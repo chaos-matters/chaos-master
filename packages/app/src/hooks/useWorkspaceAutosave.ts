@@ -6,6 +6,7 @@ import { getOldestRecentFlame, MAX_RECENT_FLAMES, saveRecentFlame, upsertRecentF
 import { createAutosaveQuestion } from './autosaveQuestion'
 import { createSaveReminder } from './saveReminder'
 import type { OverwriteOccasion } from '@/components/LoadFlameModal/ConfirmOverwriteRecentModal'
+import type { AudioMapping } from '@/flame/schema/audioWiring'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 import type { FlushOutcome } from '@/lib/documentLoad'
 import type { LeavingFor } from '@/routing/pageLinks'
@@ -55,6 +56,11 @@ export interface UseWorkspaceAutosaveParams {
    * change died with the process.
    */
   getConfig: () => TimelineConfig | undefined
+  /**
+   * The audio wiring the flame is wired with. Recents keeps it with the
+   * flame, so a change to the wiring alone is unsaved work like any other.
+   */
+  getAudioMapping?: () => AudioMapping | undefined
   agentDriving: () => boolean
   /**
    * @returns the toast's id, or -1 when nothing was shown - the store is
@@ -109,6 +115,7 @@ export function useWorkspaceAutosave(params: UseWorkspaceAutosaveParams) {
     savedFlame = () => flameDescriptor,
     getTracks,
     getConfig,
+    getAudioMapping = () => undefined,
     agentDriving,
     showToast,
     confirmOverwriteOldest,
@@ -134,6 +141,7 @@ export function useWorkspaceAutosave(params: UseWorkspaceAutosaveParams) {
       flame: savedFlame(),
       tracks: getTracks(),
       config: getConfig(),
+      audio: getAudioMapping(),
     })
   let autosaveBaseline = autosaveSnapshot()
   let editingSince: number | null = null
@@ -181,6 +189,7 @@ export function useWorkspaceAutosave(params: UseWorkspaceAutosaveParams) {
       getTracks(),
       getConfig(),
       force,
+      getAudioMapping(),
     )
     if (outcome === 'saved') {
       lastAutosaveAt = Date.now()
@@ -317,8 +326,9 @@ export function useWorkspaceAutosave(params: UseWorkspaceAutosaveParams) {
   const saveForLater = async () => {
     const tracks = getTracks() ?? []
     const config = getConfig()
+    const audio = getAudioMapping()
     const saved = (force: boolean) =>
-      saveRecentFlame(savedFlame(), undefined, tracks, force, config)
+      saveRecentFlame(savedFlame(), undefined, tracks, force, config, audio)
     const announce = (replacedOldest: boolean) => {
       markSavedBaseline()
       showToast(
