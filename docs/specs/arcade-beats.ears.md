@@ -22,7 +22,7 @@ the seam Beats mode touches.
 - `packages/app/src/recorder/replay.ts:39-52` — `canEnableReplayAudio`, the only implementation of that authorization
 - `packages/app/src/MainWorkspace.tsx:3327-3344` (`audio`) — the live facade: signals, and `canEnable` wired to the decoded buffer, track name and live analyzer
 - `packages/app/src/MainWorkspace.tsx:3137-3144` (`adoptAudioBuffer`) — the one writer of the audio buffer and track name, which the audio panel and Beats mode (`loadBundledTrack`, `:3173-3174` (`fetchBundledTrackBuffer`)) both go through
-- `packages/app/src/components/AudioReactivePanel/AudioReactivePanel.tsx:447-495` (`handleFile`) — file decode and microphone acquisition, and their failure paths
+- `packages/app/src/components/AudioReactivePanel/AudioReactivePanel.tsx:410-458` (`handleFile`) — file decode and microphone acquisition, and their failure paths
 - `packages/app/src/utils/useAudioReactive.ts` — what "enabled" actually gates: modulation, not transport
 - `packages/app/src/arcade/topics.ts:305-314` (`BEATS_ALLOWED`), `:345-356` (`beatsPromptCard`) — `BEATS_ALLOWED`, `BEATS_STEP_BUDGET`, the prompt card
 - `packages/app/src/arcade/guard.ts`, `packages/app/src/arcade/pilot.ts`, `packages/app/src/arcade/pilotActions.ts` — allow-list enforcement, step budget, session teardown
@@ -206,7 +206,7 @@ a bad preset is never an error, whereas a bad `mappings` array always is
 (REQ-AB-016).
 
 _(`arcadeBeats.ts:374-375` (`presetParsed`); `AudioPreset` at
-`packages/core/src/schema/audioWiring.ts:80-88`)_
+`packages/core/src/schema/audioWiring.ts:98-106`)_
 
 ### REQ-AB-016 — The mapping grammar is closed, and rejection applies nothing
 
@@ -221,7 +221,7 @@ shall return `Invalid audio mapping structure: <issues joined by "; ">` and
 shall not dispatch a command, count a step or write a note.
 
 _(`arcadeBeats.ts:377-387` (`mappingCandidate`); schema at
-`packages/core/src/schema/audioWiring.ts:6-94` (`AudioFeature`))_
+`packages/core/src/schema/audioWiring.ts:7-112` (`AudioFeature`))_
 
 ### REQ-AB-017 — The applied snapshot asks to be enabled and inherits the live identity
 
@@ -493,7 +493,7 @@ Requirements with no test that goes red when they are violated:
   statements and 17% of branches; its one test covers only modulation
   suspension on the mic path. The file-mode transport/modulation split and the
   mic enable-gate are unexercised.
-- **Decode and microphone failure paths** (`AudioReactivePanel.tsx:447-495` (`handleFile`)) —
+- **Decode and microphone failure paths** (`AudioReactivePanel.tsx:410-458` (`handleFile`)) —
   the panel component is at 3% of statements; `AudioReactivePanel.test.tsx`
   tests only the pure `defaultTarget` and `RENDER_PRESETS` helpers, never
   mounts the component, and never exercises a failed decode or a denied
