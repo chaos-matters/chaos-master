@@ -523,7 +523,7 @@ accumulated artwork frame with an updated caption and progress bar instead of
 waiting for a GPU re-render that would correctly never arrive.
 
 _(`recorder/replayVideo.ts:109-126` (`stochasticFilter`),
-`components/ExportJobs/OffscreenAnimationRender.tsx:247-335` (`finish`); the fingerprint is
+`components/ExportJobs/OffscreenAnimationRender.tsx:263-351` (`finish`); the fingerprint is
 guarded by `replayVideo.test.ts:159` "distinguishes visual steps from captions
 that can reuse artwork" — the run loop consuming it is not.)_
 
@@ -535,7 +535,7 @@ encoder and fail with a message about offline encoding support — an off-line
 schedule that reuses one frame many times cannot be paced by a real-time
 recorder, and the fallback carries no embedded session metadata.
 
-_(`components/ExportJobs/OffscreenAnimationRender.tsx:193-200` (`frameIndex`), `:214-223` (`audioBuffer`).)_
+_(`components/ExportJobs/OffscreenAnimationRender.tsx:209-216` (`frameIndex`), `:230-239` (`audioBuffer`).)_
 
 ### REQ-RR-033 — Interface capture prompts on the export stack and always cleans up
 
@@ -594,7 +594,7 @@ gating each sub-frame on a cumulative point budget of
 `round(((index + 1) / samples) × limit)` — capturing only once the final
 sub-frame's full budget is reached.
 
-_(`utils/animationExport.ts:179-271` (`motionBlurSamples`).)_
+_(`utils/animationExport.ts:192-281` (`motionBlurSamples`).)_
 
 ### REQ-RR-037 — Motion blur applies to the offscreen animation export too
 
@@ -638,8 +638,8 @@ report their count — or, **if** no frame has been encoded yet, be treated as a
 cancel, the main-canvas path resolving an empty blob and the offscreen job
 dismissing itself, so no zero-frame file is offered.
 
-_(`utils/animationExport.ts:190-203` (`forceAnimationExportNow`), `:237-289` (`ExportInfo`),
-`components/ExportJobs/OffscreenAnimationRender.tsx:346-373` (`actionIndex`), `:388-396` (`encodeFrame`),
+_(`utils/animationExport.ts:190-203` (`forceAnimationExportNow`), `:247-299` (`ExportInfo`),
+`components/ExportJobs/OffscreenAnimationRender.tsx:346-373` (`actionIndex`), `:404-412` (`encodeFrame`),
 `components/ExportJobs/ExportJobHost.tsx:180-205` (`handleExport`), `utils/exportJobs.ts:263-265` (`requestJobForceExport`),
 `:295-302` (`dismissJob`).)_
 
@@ -839,7 +839,7 @@ one can take a take past the 300 s limit (REQ-RR-029), which a faster speed
 fits.
 
 _(`recorder/replayVideo.ts:442-539` (`createReplayVideoSchedule`), `:548-610` (`replayStateAtFrame`), `:647-659` (`pacer`), `:987-1049` (`advanceTo`),
-`components/ExportJobs/OffscreenAnimationRender.tsx:64` (`takeMs`), `:294` (`advanceTo`); guarded by
+`components/ExportJobs/OffscreenAnimationRender.tsx:66` (`takeMs`), `:294` (`advanceTo`); guarded by
 `replayVideoPlayWindows.test.ts:77` "gives a play window its real duration, and an edit inside it its recorded time", `:93` "moves the playhead frame by frame through the window onto the Pause frame", `:114` "applies the edit at the frame the take made it on", `:124` "renders the same frame for the same moment, in any order", `:137` "keeps a take that ended still playing moving through the tail", `:149` "leaves a paused take exactly as it was",
 `:164` "refuses a window longer than the video limit, and fits it at a faster speed".)_
 
@@ -925,7 +925,7 @@ schedule.
 _(`recorder/glide.ts:48-50` (`GlideQualityPreference`), `:82-109` (`presetOf`), `recorder/replayVideo.ts:84-86` (`glideMs`),
 `:453-459` (`spec`), `:527-528` (`glideMs`), `:569-577` (`replayFrameQuality`), `:612-615` (`createReplayVideoDriver`), `:1058-1075` (`glidePlanFor`),
 `flame/glide/runtime.ts:232-236` (`planned`),
-`components/ExportJobs/OffscreenAnimationRender.tsx:56` (`createReplayVideoDriver`), `:69-85` (`Quality`), `:296` (`setPerFrameQuality`),
+`components/ExportJobs/OffscreenAnimationRender.tsx:58` (`createReplayVideoDriver`), `:71-87` (`Quality`), `:296` (`setPerFrameQuality`),
 `recorder/player.ts:524-535` (`settled`), `:243` (`viewerGlideSwitches`), `:745` (`viewerGlideSwitches`), `recorder/replayGlideLease.ts:22-24` (`GlideSwitches`),
 `:66-69` (`viewer`), `components/SessionRecorder/SessionReplayPanel.tsx:705-711` (`glide`); guarded
 by `replayGlideQuality.test.ts:175` "glides into each step at the tier in force once it ran, live", `:196` "gives the same glide lengths and

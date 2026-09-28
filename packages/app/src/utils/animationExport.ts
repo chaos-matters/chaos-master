@@ -1,11 +1,13 @@
 import { untrack } from 'solid-js'
+import { comfortPreset } from '@/comfort/comfortPreference'
 import { DEBUG_MODE } from '@/defaults'
 import { accumulatedPointCount, animationExportProgress, animationExportRunning, forceAnimationExportNow, qualityPointCountLimit, setAnimationExportCancel, setAnimationExportProgress, setAnimationExportRunning, setExportAccumulationFraction, setExportQuality, setForceAnimationExportNow, } from '@/flame/renderStats'
 import { DEFAULT_SHUTTER_ANGLE, subFrameLimit, subFrameOffsets, } from '@/utils/motionBlur'
-import { applyAudioMappingsToFlame, createAudioAnalyzer } from './audioAnalysis'
+import { applyAudioTargetValues, createAudioAnalyzer } from './audioAnalysis'
 import { createAudioVideoEncoder } from './audioExport'
 import { snapshotCanvas } from './canvasSnapshot'
 import { deepClone } from './clone'
+import { createExportAudioModulation } from './exportAudioModulation'
 import { createMetadataPayload, injectMetadataIntoMp4 } from './flameInMp4'
 import { formatPointCount } from './formatPointCount'
 import { logTime } from './logTime'
@@ -151,6 +153,17 @@ export function createAnimationExport(
       config.audioBuffer && config.audioMapping?.length
         ? await createAudioAnalyzer(config.audioBuffer, config.fps)
         : undefined
+    // Fresh per export and stepped at the export's frame rate: the envelopes
+    // and comfort caps the live preview applies, frame for frame.
+    const audioModulation =
+      audioAnalyzer && config.audioMapping
+        ? createExportAudioModulation(
+            audioAnalyzer,
+            config.audioMapping,
+            config.fps,
+            comfortPreset(),
+          )
+        : undefined
 
     return new Promise<Blob>((resolve, reject) => {
       let frameIndex = 0
@@ -230,14 +243,11 @@ export function createAnimationExport(
           const flameClone = deepClone(baseFlame)
           applyTimelineToFlameAtFrame(timeline, flameClone, subFrame)
 
-          // Apply audio-reactive mappings if configured
-          if (audioAnalyzer && config.audioMapping) {
-            const audioFrame = frameIndex % audioAnalyzer.totalFrames
-            const frameData = audioAnalyzer.getFrameData(audioFrame)
-            applyAudioMappingsToFlame(
+          // Audio stays on the whole output frame, sub-frames included.
+          if (audioModulation) {
+            applyAudioTargetValues(
               flameClone,
-              frameData,
-              config.audioMapping,
+              audioModulation.valuesAt(frameIndex, flameClone),
             )
           }
 
