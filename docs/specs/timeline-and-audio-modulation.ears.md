@@ -507,7 +507,7 @@ the envelope for the whole suspended interval. The transport clock shall keep
 advancing.
 
 _(`useAudioReactive.ts:223-231` (`modulationSuspended`), `:282-286` (`modulationSuspended`); guarded by
-`useAudioReactive.test.ts:37` "freezes both the overlay and smoothing time while replay owns the document".)_
+`useAudioReactive.test.ts:52` "freezes both the overlay and smoothing time while replay owns the document".)_
 
 ---
 
@@ -571,7 +571,16 @@ luminance of the rendered frame.
 _(`comfortGovernor.ts:187-227` (`createComfortGovernor`), `:126-161` (`advance`), `comfortPresets.ts:78-82` (`COMFORT_CAPS`),
 `audioModulator.ts:28-58` (`createAudioModulator`); guarded by `comfortGovernor.test.ts:30` "holds a 12 Hz square wave on exposure inside the window range",
 `:90` "never turns palettePhase faster than the hue cap", `:151` "switches preset without a jump" and
-`useAudioReactive.test.ts:97` "eases the overlay in from it, and again after the mic restarts".)_
+`useAudioReactive.test.ts:112` "eases the overlay in from it, and again after the mic restarts".)_
+
+The preset shall be chosen in the Audio Reactive panel's Comfort control and
+remembered across sessions. With no choice made it shall be `calm` when the
+system asks for reduced motion and `standard` otherwise. A preset chosen while
+audio drives the flame shall apply from the next frame.
+
+_(`comfortPreference.ts:22-27` (`initialComfortPreset`), `:44-47` (`setComfortPreset`); guarded by
+`comfortPreference.test.ts:40` "is calm when the system asks for reduced motion", `:46` "remembers a choice, which wins over the system" and
+`useAudioReactive.test.ts:166` "follows a preset chosen while the overlay runs".)_
 
 ---
 
