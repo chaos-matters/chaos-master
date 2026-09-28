@@ -1689,6 +1689,7 @@ export function MainWorkspace(props: AppProps) {
     setPlaybackTime,
     fileAnalyzer,
     replaySuspendsAudioModulation,
+    effectiveFlame,
   )
   useWorkspaceGlassBusy({ timeline, history, exportStore, audioModulating })
 
