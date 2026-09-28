@@ -111,7 +111,7 @@ return the "Workspace not ready" error; **if** a context exists but any of the
 "This workspace does not support audio-reactive recording." In neither case
 shall it start a recording or a pilot.
 
-_(`arcadeBeats.ts:145-152` (`execute`))_
+_(`arcadeBeats.ts:127-134` (`execute`))_
 
 ### REQ-AB-007 — One Arcade session at a time, never over a live recording
 
@@ -120,7 +120,7 @@ with "An Arcade session is already active"; **if** the recorder is already
 recording, **then** it shall refuse with "A recording is already running." Both
 refusals leave the existing session and recording untouched.
 
-_(`arcadeBeats.ts:153-162` (`agentDriving`))_
+_(`arcadeBeats.ts:135-144` (`agentDriving`))_
 
 ### REQ-AB-008 — A failed start leaves no orphaned recording
 
@@ -129,7 +129,7 @@ _(`arcadeBeats.ts:153-162` (`agentDriving`))_
 pilot's error, so a refused start cannot leave the dock recording with nobody
 driving.
 
-_(`arcadeBeats.ts:173-193` (`started`))_
+_(`arcadeBeats.ts:155-175` (`started`))_
 
 ### REQ-AB-009 — A started session locks the editor and turns reactivity on
 
@@ -139,7 +139,7 @@ budget of 30, the described allow-list, the resolved `activeTrack` and the four
 workflow tips. The pilot shall be recorded as `mode: 'beats'` with a `'screen'`
 lock on the default seat and the quality preset rank captured at start.
 
-_(`arcadeBeats.ts:180-216` (`briefed`); `BEATS_STEP_BUDGET = 30` at `topics.ts:314`;
+_(`arcadeBeats.ts:162-198` (`briefed`); `BEATS_STEP_BUDGET = 30` at `topics.ts:314`;
 the defaults at `pilot.ts:113-139` (`startPilot`))_
 
 ### REQ-AB-010 — activeTrack is the track that was loaded
@@ -152,8 +152,8 @@ was named, before recording starts. An unknown name, a workspace that cannot
 load tracks, or a failed load shall return an error and start nothing. The tool
 result shall report the track it settled on as `activeTrack`.
 
-_(`arcadeBeats.ts:96-129` (`ensureBeatsTrack`), called at `:170` (`ensureBeatsTrack`) and reported at
-`:203` (`activeTrack`). Until #90 the start loaded nothing and echoed the
+_(`arcadeBeats.ts:78-111` (`ensureBeatsTrack`), called at `:152` (`ensureBeatsTrack`) and reported at
+`:185` (`activeTrack`). Until #90 the start loaded nothing and echoed the
 resolved name only; REQ-AB-005 keeps that deviation, pinned.)_
 
 ### REQ-AB-011 — The catalogue tool is read-only and derived from the live flame
@@ -165,7 +165,7 @@ six affine parameter names, `probability`/`colorSpeed` and its variation types
 with weights, and a `finalAffine` entry **only where** the flame carries a
 final transform.
 
-_(`arcadeBeats.ts:225-267` (`execute`); the target vocabulary the mapping schema actually
+_(`arcadeBeats.ts:207-249` (`execute`); the target vocabulary the mapping schema actually
 accepts is wider — see REQ-AB-016.)_
 
 ### REQ-AB-012 — The catalogue reports the live audio state
@@ -174,11 +174,11 @@ accepts is wider — see REQ-AB-016.)_
 source and enabled flag, so an agent choosing a mapping can tell whether audio
 is loaded and running.
 
-> **Known deviation:** `packages/app/src/webmcp/tools/arcadeBeats.ts:268-272` (`currentTrack`) —
+> **Known deviation:** `packages/app/src/webmcp/tools/arcadeBeats.ts:250-254` (`currentTrack`) —
 > when no track is loaded the tool substitutes `'Ember Drift'` for the absent
 > track name and reports `enabled: true` and `source: 'file'`, which is the same
 > fiction as REQ-AB-005: the agent is told a bundled track is playing when the
-> workspace holds no buffer at all. `arcadeBeats.test.ts:75` (`currentTrack`) asserts this
+> workspace holds no buffer at all. `arcadeBeats.test.ts:76` (`currentTrack`) asserts this
 > fallback, so repairing it turns that assertion red — the test must be updated
 > in the same change.
 
@@ -188,7 +188,7 @@ is loaded and running.
 anything other than `'beats'` — including with no pilot at all — **then** it
 shall refuse, naming `arcade_start_beats` in the error, and apply nothing.
 
-_(`arcadeBeats.ts:356-362` (`state`))_
+_(`arcadeBeats.ts:338-344` (`state`))_
 
 ### REQ-AB-014 — Arguments must be an object
 
@@ -196,7 +196,7 @@ _(`arcadeBeats.ts:356-362` (`state`))_
 **then** it shall return "Arguments must be an object with a mappings array."
 and apply nothing.
 
-_(`arcadeBeats.ts:364-366` (`Arguments`))_
+_(`arcadeBeats.ts:346-348` (`Arguments`))_
 
 ### REQ-AB-015 — An unreadable preset degrades, an unreadable mapping list does not
 
@@ -205,7 +205,7 @@ values, **then** the tool shall silently substitute `'custom'` and continue —
 a bad preset is never an error, whereas a bad `mappings` array always is
 (REQ-AB-016).
 
-_(`arcadeBeats.ts:374-375` (`presetParsed`); `AudioPreset` at
+_(`arcadeBeats.ts:356-357` (`presetParsed`); `AudioPreset` at
 `packages/core/src/schema/audioWiring.ts:99-107`)_
 
 ### REQ-AB-016 — The mapping grammar is closed, and rejection applies nothing
@@ -220,7 +220,7 @@ the array is capped at 512 entries. **If** validation fails, **then** the tool
 shall return `Invalid audio mapping structure: <issues joined by "; ">` and
 shall not dispatch a command, count a step or write a note.
 
-_(`arcadeBeats.ts:377-387` (`mappingCandidate`); schema at
+_(`arcadeBeats.ts:359-369` (`mappingCandidate`); schema at
 `packages/core/src/schema/audioWiring.ts:8-120` (`AudioFeature`))_
 
 ### REQ-AB-017 — The applied snapshot asks to be enabled and inherits the live identity
@@ -231,7 +231,7 @@ and `trackName` — falling back to `'file'` and `'Ember Drift'` respectively.
 The tool shall never invent a resource: `enabled: true` is a request, and
 `canEnable` (REQ-AB-019) is what decides.
 
-_(`arcadeBeats.ts:389-395` (`currentSnapshot`))_
+_(`arcadeBeats.ts:371-377` (`currentSnapshot`))_
 
 ### REQ-AB-018 — Wiring is replaced with reactivity off
 
@@ -292,7 +292,7 @@ step simply goes uncounted (`notePilotStep` returns `-1` and the tool discards
 it). This is unlike the generic `execute_command` tool, which refuses at zero
 budget with `budgetExhaustedMessage`.
 
-_(`arcadeBeats.ts:402-427` (`notePilotStep`); `pilot.ts:149-159` (`notePilotStep`); contrast
+_(`arcadeBeats.ts:384-409` (`notePilotStep`); `pilot.ts:149-159` (`notePilotStep`); contrast
 `webmcp/tools/executeCommand.ts:121-123` (`pilotStepsRemaining`))_
 
 ### REQ-AB-023 — The result reports what landed
@@ -302,7 +302,7 @@ mapping entries accepted, the effective preset (after the `'custom'`
 degradation of REQ-AB-015), the remaining step budget and the rationale it
 narrated.
 
-_(`arcadeBeats.ts:416-429` (`reactive`))_
+_(`arcadeBeats.ts:398-411` (`reactive`))_
 
 ### REQ-AB-024 — The Beats allow-list is what the generic escape hatch enforces
 
@@ -321,7 +321,7 @@ landing any transition in flight (`finishPilot`).
 
 _(`guard.ts:29-73` (`guardCommand`); `topics.ts:305-312` (`BEATS_ALLOWED`), with
 `topics.ts:8-12` (`ALWAYS_ALLOWED`) and `topics.ts:41-44` (`PRESENTATION_SWITCHES`); the list is
-assembled at `arcadeBeats.ts:178-181` (`briefed`); enforcement at
+assembled at `arcadeBeats.ts:160-163` (`briefed`); enforcement at
 `webmcp/tools/executeCommand.ts:115-123` (`driving`). The Beats tools themselves dispatch
 `audio.applySnapshot` and `lesson.note` through `commands/registry`
 directly, bypassing this guard — both are on the list regardless.)_
@@ -349,7 +349,7 @@ commands, in every Arcade allow-list")_
 `drivingState()?.mode` is not `'beats'`, **then** it shall refuse without
 stopping any recorder or clearing any pilot.
 
-_(`arcadeBeats.ts:453-460` (`NOT_READY`))_
+_(`arcadeBeats.ts:435-442` (`NOT_READY`))_
 
 ### REQ-AB-027 — Ending stops, saves and unlocks in one pass
 
@@ -361,7 +361,7 @@ library save and toast the outcome. The title is the caller's, trimmed to 80
 characters, else `Beats: <flame name>`; the summary is the caller's, trimmed to
 400 characters, else "Audio-reactive modulation take".
 
-_(`arcadeBeats.ts:462-483` (`parsedArgs`); `finishPilot` at `pilotActions.ts:61-109`)_
+_(`arcadeBeats.ts:444-465` (`parsedArgs`); `finishPilot` at `pilotActions.ts:61-109`)_
 
 ### REQ-AB-028 — A saved Beats take is named as a lesson
 
@@ -381,7 +381,7 @@ ended pilot shall be marked `saved: false` — while `arcade_end_beats` still
 returns `{ ok: true, message: 'Beats session completed and saved to library.' }`,
 because it does not inspect `finishPilot`'s result.
 
-_(`pilotActions.ts:93-111` (`active`); `arcadeBeats.ts:472-482` (`finishPilot`))_
+_(`pilotActions.ts:93-111` (`active`); `arcadeBeats.ts:454-464` (`finishPilot`))_
 
 ### REQ-AB-030 — A Beats session records wiring, never audio bytes
 
@@ -465,7 +465,7 @@ Requirements with no test that goes red when they are violated:
   "refuses an unknown track and starts nothing".
 - **REQ-AB-014, REQ-AB-015** — the non-object argument branch and the preset
   degradation are both unexercised.
-- **REQ-AB-016** — partly guarded: `arcadeBeats.test.ts:127` "rejects malformed mapping structures with helpful error" covers one invalid
+- **REQ-AB-016** — partly guarded: `arcadeBeats.test.ts:148` "rejects malformed mapping structures with helpful error" covers one invalid
   `audioFeature`. The 512-entry cap, the non-finite `sensitivity`/`range` cases
   and four of the five `FlameTarget` variants are not covered.
 - **REQ-AB-017, REQ-AB-023** — no test inspects the snapshot the tool
@@ -485,7 +485,7 @@ Requirements with no test that goes red when they are violated:
   allowed id once. `arcadeGlideSwitches.test.ts` runs `guardCommand` under a
   real Beats pilot, but only for the presentation switches and `glide.toFlame`;
   nothing checks the rest of the list that way.
-- **REQ-AB-028, REQ-AB-029** — `arcadeBeats.test.ts:148` "ends beats session and lifts lock" asserts only `ok`, the
+- **REQ-AB-028, REQ-AB-029** — `arcadeBeats.test.ts:169` "ends beats session and lifts lock" asserts only `ok`, the
   echoed title and that driving stopped. The `Lesson:` library name and the
   save-failure path are unguarded.
 - **REQ-AB-031** — nothing asserts the post-session audio state.
