@@ -58,8 +58,9 @@ Suites (--suites, default all)
            (Dawn's trace events on one more editor load)
   lab      Benchmark Lab throughput per flame (queue-fenced, not tied to the
            display rate)
-  gpu      GPU time per pass (IFS, blur, grading) at 1440p and 4K, from a
-           second build with VITE_TRACK_PERFORMANCE=true
+  gpu      at 1440p and 4K: the editor's canvas redraw rate and rAF jank,
+           and the debug panel's GPU time per pass (from a second build
+           with VITE_TRACK_PERFORMANCE=true), shown as information only
   ui       a slider drag, the variation picker and browser, Home and back:
            input to next frame and time until each shows
 

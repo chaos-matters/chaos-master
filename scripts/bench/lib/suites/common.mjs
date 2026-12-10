@@ -84,3 +84,11 @@ export function quantileOf(values, q) {
 export function metric(id, label, unit, direction, pacing, extract, group) {
   return { id, label, unit, direction, pacing, extract, group }
 }
+
+/**
+ * A metric shown for information only: the report gives its values, delta
+ * and p but no verdict, and says `why` under "Information only".
+ */
+export function informationOnly(definition, why) {
+  return { ...definition, info: why }
+}

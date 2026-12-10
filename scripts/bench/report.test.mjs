@@ -197,6 +197,56 @@ await describe('a comparison without a noise floor', async () => {
   })
 })
 
+await describe('information-only rows', async () => {
+  const panel = {
+    ...throughput,
+    id: 'gpu.4k.ifsMs',
+    label: 'Debug panel: IFS pass, 4k',
+    direction: 'lower-is-better',
+    pacing: 'gpu',
+    info: 'the panel holds one stale value',
+  }
+  const rows = analyze({
+    metrics: [panel, throughput],
+    runsA: runsOf([100, 101, 99, 100, 102]),
+    runsB: runsOf([110, 111, 109, 112, 110]),
+    noise: { 'gpu.4k.ifsMs': 0.01, 'lab.x': 0.02 },
+  })
+
+  await it('keeps the numbers but gives no verdict', () => {
+    const row = rows.find((candidate) => candidate.id === 'gpu.4k.ifsMs')
+    assert.ok(row.p < 0.05 && row.delta > 0.01)
+    assert.equal(row.verdict.kind, 'info')
+    assert.equal(row.verdict.text, 'information only')
+  })
+
+  await it('says why in the report', () => {
+    const text = markdownReport({
+      meta: {
+        startedAt: '2026-12-10T00:00:00.000Z',
+        elapsedMs: 1000,
+        mode: 'headless',
+        runs: 5,
+        warmup: 1,
+        sides: {
+          a: { kind: 'ref', spec: 'main', short: 'aaaa', subject: 'A' },
+          b: { kind: 'ref', spec: 'b', short: 'bbbb', subject: 'B' },
+        },
+        rafHz: 60,
+        noiseSource: 'a test',
+      },
+      rows,
+      invalidRuns: [],
+      notes: [],
+    })
+    assert.match(text, /## Information only/)
+    assert.match(
+      text,
+      /- Debug panel: IFS pass, 4k: the panel holds one stale value/,
+    )
+  })
+})
+
 await describe('splitByRate', async () => {
   const rateOf = (run) => run.hz
   const runsAt = (...rates) => rates.map((hz) => ({ hz }))

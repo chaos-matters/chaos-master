@@ -92,6 +92,7 @@ export function analyze({ metrics, runsA, runsB, noise, offRate }) {
         unit: definition.unit,
         direction: definition.direction,
         pacing: definition.pacing,
+        info: definition.info,
         a: { values: valuesA, ...summarize(valuesA) },
         // A one-sided run shows the stored floor too: how far apart two
         // groups of runs of one build land.
@@ -101,8 +102,9 @@ export function analyze({ metrics, runsA, runsB, noise, offRate }) {
         row.b = { values: valuesB, ...summarize(valuesB) }
         row.delta = relativeDelta(valuesA, valuesB)
         row.p = permutationTest(valuesA, valuesB)
-        row.verdict =
-          tied && tooFew
+        row.verdict = definition.info
+          ? { kind: 'info', text: 'information only' }
+          : tied && tooFew
             ? { kind: 'mixed-rate', text: 'too few runs at one rate' }
             : verdict({
                 delta: row.delta,
@@ -276,9 +278,28 @@ export function floorWarning(meta, rows) {
   if (!meta.noiseSource) {
     return `No noise floor is stored for ${meta.mode} mode at ${rate}, so no row here can be better or worse: a difference with p < 0.05 reads "unconfirmed (no floor)". Measure the floor first by giving the same ref as A and B in this mode, then compare again.`
   }
-  const unfloored = rows.filter((row) => row.b && row.noise === undefined)
+  const unfloored = rows.filter(
+    (row) => row.b && !row.info && row.noise === undefined,
+  )
   if (unfloored.length === 0) return undefined
   return `${unfloored.length} row${unfloored.length === 1 ? ' has' : 's have'} no stored noise floor (metrics added after the floor was measured), so a difference there with p < 0.05 reads "unconfirmed (no floor)". An A-versus-A run in this mode adds them.`
+}
+
+/** The rows shown without a verdict, grouped by the reason they have none. */
+function informationLines(rows) {
+  const reasons = new Map()
+  for (const row of rows.filter((candidate) => candidate.info)) {
+    const labels = reasons.get(row.info) ?? []
+    labels.push(row.label)
+    reasons.set(row.info, labels)
+  }
+  if (reasons.size === 0) return []
+  const out = ['## Information only', '']
+  out.push('These rows have no verdict.', '')
+  for (const [why, labels] of reasons)
+    out.push(`- ${labels.join('; ')}: ${why}`)
+  out.push('')
+  return out
 }
 
 function sideLine(label, side) {
@@ -329,6 +350,7 @@ export function markdownReport({
     "the display. GPU process CPU is time on Chrome's GPU process main thread, from a trace.",
     '',
   )
+  out.push(...informationLines(rows))
   if (bundles) {
     out.push('## Bundle', '')
     out.push(

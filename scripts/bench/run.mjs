@@ -277,7 +277,8 @@ function shortRun(run) {
       const ifs = sample.panel
         ?.map((entry) => entry.ifsMs)
         .filter((value) => value > 0)
-      if (ifs?.length) parts.push(`${size} IFS ${ifs.at(-1).toFixed(2)} ms`)
+      if (ifs?.length)
+        parts.push(`${size} panel IFS ${ifs.at(-1).toFixed(2)} ms`)
     }
   }
   return parts.join(', ')
