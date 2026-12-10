@@ -15,7 +15,7 @@ import { dirname, join, resolve } from 'node:path'
 import { clearTimeout, setTimeout } from 'node:timers'
 import { fileURLToPath } from 'node:url'
 import { browserModeProblem, HELP, parseArgs, runSchedule, } from './lib/args.mjs'
-import { adapterName, adapterProblems, launchOptions } from './lib/browser.mjs'
+import { adapterName, adapterProblems, launchOptions, measureRaf, newBenchContext, } from './lib/browser.mjs'
 import { buildRef, dropSource, resolveSide } from './lib/build.mjs'
 import { measureBundle } from './lib/bundle.mjs'
 import { metricsFor } from './lib/metrics.mjs'
@@ -169,10 +169,15 @@ function adaptersOf(run) {
   return []
 }
 
+/** The rAF rate of a run: while the editor renders, else on a blank page. */
+function rafOf(run) {
+  return run.startup?.raf ?? run.raf
+}
+
 /** Problems with the machine or the window: adapter and frame rate. */
 function environmentProblems(run) {
   const problems = adapterProblems(adaptersOf(run), options)
-  const hz = run.startup?.raf?.hz
+  const hz = rafOf(run)?.hz
   if (hz !== undefined && hz < options.minRafHz) {
     problems.push(
       `rAF at ${hz.toFixed(1)} Hz is below ${options.minRafHz} Hz (a throttled window or a slow display)`,
@@ -227,6 +232,7 @@ async function measureOneRun(chromium, entry, side) {
         run.errors[suite.name] = String(error.message ?? error).split('\n')[0]
       }
     }
+    if (!run.startup?.raf) await addBlankPageRaf(run)
   } finally {
     await browser.close()
     browser = undefined
@@ -235,13 +241,32 @@ async function measureOneRun(chromium, entry, side) {
   return run
 }
 
+/**
+ * Every run records its rAF rate. The startup suite measures it while the
+ * editor renders; without that suite, a blank page shows whether the window
+ * is throttled.
+ */
+async function addBlankPageRaf(run) {
+  const context = await newBenchContext(browser, {
+    viewport: { width: 1280, height: 720 },
+  })
+  try {
+    const page = await context.newPage()
+    run.raf = await page.evaluate(measureRaf, 120)
+  } catch (error) {
+    run.errors.raf = String(error.message ?? error).split('\n')[0]
+  } finally {
+    await context.close()
+  }
+}
+
 function shortRun(run) {
   const parts = []
   if (run.startup?.firstFrame)
     parts.push(
       `first frame ${run.startup.firstFrame.firstDoneMs.toFixed(0)} ms`,
     )
-  if (run.startup?.raf) parts.push(`rAF ${run.startup.raf.hz.toFixed(1)} Hz`)
+  if (rafOf(run)) parts.push(`rAF ${rafOf(run).hz.toFixed(1)} Hz`)
   if (run.compile?.ok)
     parts.push(`compile ${run.compile.totals.pipelines.ms.toFixed(0)} ms`)
   if (run.lab?.results?.length)
@@ -498,7 +523,7 @@ function runMeta({ sides, sameBuild, runs, analysis }) {
     sameBuild,
     browserVersion: runs[0]?.browserVersion ?? 'not run',
     adapter: adapterName(first ? adaptersOf(first) : undefined),
-    rafHz: middle(analysis.valid.map((run) => run.startup?.raf?.hz)),
+    rafHz: middle(analysis.valid.map((run) => rafOf(run)?.hz)),
     driverShaderCache: 'off (MESA_SHADER_CACHE_DISABLE=true)',
     noiseSource: analysis.noiseSource,
     outDir,
