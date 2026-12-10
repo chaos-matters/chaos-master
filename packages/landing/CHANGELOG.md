@@ -6,6 +6,13 @@ Versioned independently from the app. Tag a release as `vA.B.C-web` (e.g.
 
 This file is internal (not surfaced anywhere on the site).
 
+## [Unreleased]
+
+### Security
+
+- Dependency updates shared with app 0.9.15: astro 7.4.5 -> 7.4.7,
+  @astrojs/solid-js 7.0.2 -> 7.1.2, solid-js 1.9.18 -> 1.9.20.
+
 ## [0.3.1] — 2026-11-03
 
 ### Security
