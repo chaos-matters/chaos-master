@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { chunkName, initialAssets } from './lib/bundle.mjs'
-import { layoutOf, matchModules, parseBindings, parseStructs, splitTopLevel, structChanges, structLayout, uniformLayoutViolations, } from './lib/wgsl.mjs'
+import { layoutOf, matchModules, normalizeIds, normalizeLabel, parseBindings, parseStructs, splitTopLevel, structChanges, structLayout, uniformLayoutViolations, } from './lib/wgsl.mjs'
 
 // The explorer's uniforms before 6bdf4a5f: orbit0 and orbit1 straight after
 // a u32, at bytes 36 and 60. Chrome accepted it; WebKit refused the shader.
@@ -167,5 +167,46 @@ await describe('bundle chunk names', async () => {
       'assets/vendor-def67890.js',
       'assets/index-xyz98765.css',
     ])
+  })
+})
+
+await describe('normalizeIds', async () => {
+  await it('numbers ids per module, so fresh ids compare equal', () => {
+    const first =
+      'fn transform_55d4c43f_14b8_4554_a9d1_a94eda857811() {}\n' +
+      'fn variation_d46b0a37_b919_485b_9f49_2e71d837984f() {}\n' +
+      'fn again_55d4c43f_14b8_4554_a9d1_a94eda857811() {}'
+    const second =
+      'fn transform_0022ed47_a273_4aab_b8d3_ba3387bec5f2() {}\n' +
+      'fn variation_fe66dfbd_7606_418e_a394_2e02aa765505() {}\n' +
+      'fn again_0022ed47_a273_4aab_b8d3_ba3387bec5f2() {}'
+    assert.equal(normalizeIds(first), normalizeIds(second))
+    assert.match(
+      normalizeIds(first),
+      /transform_id0\(\)[\s\S]*variation_id1\(\)[\s\S]*again_id0\(\)/,
+    )
+  })
+
+  await it('keeps a changed shader different', () => {
+    const a =
+      'fn f_55d4c43f_14b8_4554_a9d1_a94eda857811() -> f32 { return 1.0; }'
+    const b =
+      'fn f_0022ed47_a273_4aab_b8d3_ba3387bec5f2() -> f32 { return 2.0; }'
+    assert.notEqual(normalizeIds(a), normalizeIds(b))
+  })
+
+  await it('drops ids from labels, including a cut-off one', () => {
+    assert.equal(
+      normalizeLabel(
+        'IFS-PIP-55d4c43f_14b8_4554_a9d1_a94eda857811d063e601_ba48_49',
+      ),
+      normalizeLabel(
+        'IFS-PIP-c67f51f5_8e1d_435e_bc36_cc90566d431dbd58e89c_0adc_49',
+      ),
+    )
+    assert.equal(
+      normalizeLabel('renderPipeline - Shader'),
+      'renderPipeline - Shader',
+    )
   })
 })

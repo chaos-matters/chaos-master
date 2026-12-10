@@ -3,14 +3,14 @@
 // the two sides: unchanged, changed and one-sided modules, struct layout
 // changes, and uniform layout rule violations.
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { formatValue, markdownTable } from './table.mjs'
-import { matchModules, moduleKey, structChanges, uniformLayoutViolations, } from './wgsl.mjs'
+import { matchModules, moduleKey, normalizeIds, structChanges, uniformLayoutViolations, } from './wgsl.mjs'
 
 const SUITES_WITH_SHADERS = ['startup', 'lab', 'ui']
 
-/** Unique modules of one side, in first-seen order, with their labels. */
 /** Pipeline labels per module hash, for one suite's page. */
 function pipelineLabelsByModule(pipelines) {
   const byModule = new Map()
@@ -27,19 +27,23 @@ function pipelineLabelsByModule(pipelines) {
 function addSuiteModules(modules, suite, result) {
   const pipelineLabels = pipelineLabelsByModule(result.bench.pipelines ?? [])
   for (const record of result.bench.modules) {
-    const code = result.shaders.codes[record.hash]
-    if (code === undefined) continue
-    let module = modules.get(record.hash)
+    const raw = result.shaders.codes[record.hash]
+    if (raw === undefined) continue
+    // Keyed by the code with its ids numbered (see normalizeIds), so one
+    // shader made with fresh ids in every run is still one module.
+    const code = normalizeIds(raw)
+    const hash = createHash('sha1').update(code).digest('hex').slice(0, 12)
+    let module = modules.get(hash)
     if (!module) {
       module = {
-        hash: record.hash,
+        hash,
         code,
         labels: new Set(),
         pipelineLabels: new Set(),
         suites: new Set(),
         messages: result.shaders.compilation[record.hash] ?? [],
       }
-      modules.set(record.hash, module)
+      modules.set(hash, module)
     }
     if (record.label) module.labels.add(record.label)
     for (const label of pipelineLabels.get(record.hash) ?? [])
@@ -48,6 +52,7 @@ function addSuiteModules(modules, suite, result) {
   }
 }
 
+/** Unique modules of one side, in first-seen order, with their labels. */
 export function collectShaders(runs) {
   const modules = new Map()
   for (const run of runs) {
@@ -155,7 +160,13 @@ export function writeShaderReport({ outDir, modulesA, modulesB }) {
         })),
     },
   }
-  const markdown = ['## Generated WGSL', '']
+  const markdown = [
+    '## Generated WGSL',
+    '',
+    'UUID-style ids (flames, transforms, variations; some are new every session) are',
+    'numbered id0, id1, ... within each module before modules are compared and written.',
+    '',
+  ]
   if (!modulesB) {
     markdown.push(
       `${modulesA.length} unique shader modules, ${formatValue(summary.a.bytes, 'bytes')} of WGSL, written to \`wgsl/a/\`.`,
