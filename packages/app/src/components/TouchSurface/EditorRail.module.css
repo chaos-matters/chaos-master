@@ -143,6 +143,15 @@
   }
 }
 
+/* The shell bar opens over the start of this row, and where it ends depends
+   on the width: at 320 it stopped in the middle of "Shape", at 412 on the
+   edge of its chip. Whichever chip it lands on comes out cut, so while the
+   bar is open the chips step aside as a row and come back when it closes.
+   The capsule's own aria-expanded says when; the shutter stays. */
+.peekRow:has(> .leading [aria-expanded='true']) .chips {
+  visibility: hidden;
+}
+
 /* Behind the chips and the shutter, so a drag started on the row's background
    is a drag and a drag started on a control is not. */
 .dragSurface {
@@ -218,6 +227,16 @@
   transition:
     background var(--la-dur-fast) var(--la-ease),
     color var(--la-dur-fast) var(--la-ease);
+}
+
+/* At 320 the four equal chips are 43.5px and "Variations" is 48, so it
+   stood 2px out of its chip on each side. Below 375 the chips start from
+   their own labels and share the rest: "Variations" gets the room it needs
+   and the short labels keep the 40px floor. Wider phones keep equal chips. */
+@media (max-width: 374px) {
+  .chip {
+    flex-basis: auto;
+  }
 }
 
 .chip[aria-selected='true'] {
