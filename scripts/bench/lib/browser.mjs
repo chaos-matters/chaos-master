@@ -6,11 +6,6 @@ import { installProbes } from './inject.mjs'
 const WEBGPU_ARGS = [
   '--enable-unsafe-webgpu',
   '--ignore-gpu-blocklist',
-  '--use-angle=vulkan',
-  // Chrome keeps only the last --enable-features, so this one has to carry
-  // Playwright's CDPScreenshotNewSurface too. Without Vulkan, headless
-  // WebGPU falls back to SwiftShader.
-  '--enable-features=Vulkan,CDPScreenshotNewSurface',
   // Full-precision timestamp queries for the per-pass GPU timings.
   '--enable-webgpu-developer-features',
   // Every host but the local servers fails to resolve: no fonts, analytics
@@ -19,6 +14,34 @@ const WEBGPU_ARGS = [
   // the runner, which slows exactly the startup being measured.)
   '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1, EXCLUDE localhost',
 ]
+
+/**
+ * Linux only: Chrome's WebGPU needs Vulkan turned on there, with ANGLE on
+ * Vulkan too. Chrome keeps only the last --enable-features, so this one has
+ * to carry Playwright's CDPScreenshotNewSurface as well. Without Vulkan,
+ * headless WebGPU falls back to SwiftShader. Other platforms keep Chrome's
+ * default backend (Metal, D3D12); the harness has been tested on Linux only.
+ */
+const LINUX_ARGS = [
+  '--use-angle=vulkan',
+  '--enable-features=Vulkan,CDPScreenshotNewSurface',
+]
+
+/**
+ * Mesa, the usual Linux GPU driver, keeps compiled shaders on disk across
+ * browser launches, so only the first run would pay the driver's compile.
+ * Turned off, every run compiles its pipelines the way a first visit does
+ * (Chrome's own GPU cache lives in the profile, which is new for every run).
+ * Other drivers keep caches the harness cannot turn off.
+ */
+const MESA_ENV = { MESA_SHADER_CACHE_DISABLE: 'true' }
+
+/** What the report says about the driver's shader cache on this platform. */
+export function driverShaderCache(platform = process.platform) {
+  return platform === 'linux'
+    ? 'off for Mesa drivers (MESA_SHADER_CACHE_DISABLE=true)'
+    : 'left on (only a Mesa cache can be turned off)'
+}
 
 /**
  * Launch options for one browser.
@@ -31,13 +54,10 @@ const WEBGPU_ARGS = [
  * Playwright gives every launch its own temporary --user-data-dir, so no run
  * sees another run's caches or the user's own profile.
  */
-export function launchOptions(mode) {
-  const args = [...WEBGPU_ARGS]
-  // Mesa keeps compiled shaders on disk across browser launches, so only the
-  // first run would pay the driver's compile. Off, every run compiles its
-  // pipelines the way a first visit does (Chrome's own GPU cache lives in the
-  // profile, which is new for every run).
-  const env = { ...process.env, MESA_SHADER_CACHE_DISABLE: 'true' }
+export function launchOptions(mode, { platform = process.platform } = {}) {
+  const linux = platform === 'linux'
+  const args = [...WEBGPU_ARGS, ...(linux ? LINUX_ARGS : [])]
+  const env = { ...process.env, ...(linux ? MESA_ENV : {}) }
   if (mode === 'agent-window') {
     // The class is what a window rule that matches this class acts on; the
     // desktop name is its second net (it sets the Wayland app id).

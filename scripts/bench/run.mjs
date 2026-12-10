@@ -15,7 +15,7 @@ import { dirname, join, resolve } from 'node:path'
 import { clearTimeout, setTimeout } from 'node:timers'
 import { fileURLToPath } from 'node:url'
 import { browserModeProblem, HELP, parseArgs, runSchedule, } from './lib/args.mjs'
-import { adapterName, adapterProblems, launchOptions, measureRaf, newBenchContext, } from './lib/browser.mjs'
+import { adapterName, adapterProblems, driverShaderCache, launchOptions, measureRaf, newBenchContext, } from './lib/browser.mjs'
 import { buildRef, dropSource, resolveSide } from './lib/build.mjs'
 import { measureBundle } from './lib/bundle.mjs'
 import { metricsFor } from './lib/metrics.mjs'
@@ -610,7 +610,7 @@ function runMeta({ sides, sameBuild, runs, analysis }) {
         use: runUse(run, analysis),
       })),
     },
-    driverShaderCache: 'off (MESA_SHADER_CACHE_DISABLE=true)',
+    driverShaderCache: driverShaderCache(),
     noiseSource: analysis.noiseSource,
     outDir,
   }
