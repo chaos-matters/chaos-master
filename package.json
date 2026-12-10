@@ -32,7 +32,7 @@
     "test": "pnpm test:packages && pnpm test:app",
     "test:app": "pnpm --filter chaos-master exec vitest run",
     "test:packages": "pnpm --filter @chaos-master/core test && pnpm --filter @chaos-master/mobile-runtime test && pnpm --filter chaos-master test:scripts && pnpm test:scripts",
-    "test:scripts": "node --test scripts/*.test.mjs",
+    "test:scripts": "node --test scripts/*.test.mjs scripts/bench/*.test.mjs",
     "test:changed": "node scripts/test-changed.mjs",
     "test:pr": "pnpm --filter @chaos-master/core test && pnpm --filter @chaos-master/mobile-runtime test && pnpm test:changed && pnpm --filter chaos-master test:scripts && pnpm test:scripts",
     "test:ui": "pnpm --filter chaos-master exec vitest --ui",
