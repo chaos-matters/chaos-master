@@ -2,7 +2,7 @@
 // setup that led to it, and the main-thread and heap cost of the first seconds.
 /* global performance -- used only inside functions that run in the page */
 import { measureRaf, newBenchContext } from '../browser.mjs'
-import { cdpMetrics, metric, readBench, readShaders, sum, waitForMainFrame, } from './common.mjs'
+import { cdpMetrics, informationOnly, metric, readBench, readShaders, sum, waitForMainFrame, } from './common.mjs'
 
 const STARTUP_VIEWPORT = { width: 1920, height: 1080 }
 /** How long after the first flame frame the startup window closes. */
@@ -77,6 +77,18 @@ export async function run({ browser, origin, log }) {
 }
 
 const startup = (run) => (run.startup?.ok ? run.startup : undefined)
+
+/** Why the long-task rows get no verdict. */
+const LONG_TASK_NOTE =
+  'the Long Tasks API reports only tasks over 50 ms, so a task of 49 ms counts as nothing and one of 51 ms as 51 ms: one task crossing the line moves the count by one and the total by 50 ms or more. "Main-thread task time to first frame" has no such threshold.'
+
+/** The long tasks that started before the startup window closed. */
+const longTasksInWindow = (run) => {
+  const s = startup(run)
+  return s
+    ? s.bench.longTasks.filter((task) => task.startMs <= s.windowEndMs)
+    : undefined
+}
 
 const STARTUP_METRICS = [
   metric(
@@ -200,6 +212,17 @@ const STARTUP_METRICS = [
     },
   ),
   metric(
+    'startup.taskToFirstFrameMs',
+    'Main-thread task time to first frame',
+    'ms',
+    'lower-is-better',
+    'main',
+    (run) => {
+      const value = startup(run)?.cdp?.atFirstFrame?.TaskDuration
+      return value === undefined ? undefined : value * 1000
+    },
+  ),
+  metric(
     'startup.scriptMs',
     'Script time, nav to first frame + 3 s',
     'ms',
@@ -221,35 +244,30 @@ const STARTUP_METRICS = [
       return value === undefined ? undefined : value * 1000
     },
   ),
-  metric(
-    'startup.longTaskMs',
-    'Long tasks (>50 ms), total',
-    'ms',
-    'lower-is-better',
-    'main',
-    (run) => {
-      const s = startup(run)
-      if (!s) return undefined
-      return sum(
-        s.bench.longTasks
-          .filter((task) => task.startMs <= s.windowEndMs)
-          .map((task) => task.ms),
-      )
-    },
+  informationOnly(
+    metric(
+      'startup.longTaskMs',
+      'Long tasks (>50 ms), total',
+      'ms',
+      'lower-is-better',
+      'main',
+      (run) => {
+        const tasks = longTasksInWindow(run)
+        return tasks ? sum(tasks.map((task) => task.ms)) : undefined
+      },
+    ),
+    LONG_TASK_NOTE,
   ),
-  metric(
-    'startup.longTasks',
-    'Long tasks (>50 ms), count',
-    'count',
-    'lower-is-better',
-    'main',
-    (run) => {
-      const s = startup(run)
-      return s
-        ? s.bench.longTasks.filter((task) => task.startMs <= s.windowEndMs)
-            .length
-        : undefined
-    },
+  informationOnly(
+    metric(
+      'startup.longTasks',
+      'Long tasks (>50 ms), count',
+      'count',
+      'lower-is-better',
+      'main',
+      (run) => longTasksInWindow(run)?.length,
+    ),
+    LONG_TASK_NOTE,
   ),
   metric(
     'startup.heapUsed',
