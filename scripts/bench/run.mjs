@@ -8,7 +8,7 @@
 // Writes report.json, report.md and the captured WGSL to the output folder
 // and prints the comparison table.
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createConnection } from 'node:net'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -323,14 +323,18 @@ async function measureAll(sides, browserSuites) {
   return runs
 }
 
-/** The noise floor for a comparison: --noise, else the last A-versus-A run in this mode. */
-function loadNoise(noiseFile) {
-  const file = options.noise ? resolve(options.noise) : noiseFile
-  if (!existsSync(file)) return {}
-  const loaded = JSON.parse(readFileSync(file, 'utf8'))
+/** A stored noise floor (see saveNoise), or nothing when there is none. */
+function loadNoise(file) {
+  let loaded
+  try {
+    loaded = JSON.parse(readFileSync(file, 'utf8'))
+  } catch {
+    return {}
+  }
+  const meta = loaded.meta ?? {}
   return {
     noise: loaded.noise ?? {},
-    noiseSource: `A-versus-A run of ${loaded.meta?.sides?.a?.short ?? '?'} on ${loaded.meta?.startedAt ?? '?'} (${loaded.meta?.runs ?? '?'} runs a side, ${loaded.meta?.mode ?? '?'}), from ${file}`,
+    noiseSource: `A-versus-A run of ${meta.sides?.a?.short ?? '?'} on ${meta.startedAt ?? '?'} (${meta.runs ?? '?'} runs a side, ${meta.mode ?? '?'}), from ${file}`,
   }
 }
 
@@ -415,7 +419,9 @@ function analyzeRuns({ runs, twoSided, sameBuild }) {
   const runsB = twoSided ? valid.filter((run) => run.side === 'b') : undefined
   const noiseFile = join(cacheDir, 'noise', `${options.browser}.json`)
   let { noise, noiseSource } =
-    twoSided && !sameBuild ? loadNoise(noiseFile) : {}
+    twoSided && !sameBuild
+      ? loadNoise(options.noise ? resolve(options.noise) : noiseFile)
+      : {}
   const rows =
     runsA.length > 0
       ? analyze({ metrics: metricsFor(measured), runsA, runsB, noise })
@@ -424,6 +430,11 @@ function analyzeRuns({ runs, twoSided, sameBuild }) {
     noise = noiseFromRows(rows)
     noiseSource =
       'this run (A and B are the same build): its spread is the noise floor'
+    // Any difference here is chance, so no row gets a better or worse.
+    for (const row of rows) {
+      row.noise = noise[row.id]
+      row.verdict = { kind: 'same-build', text: 'same build' }
+    }
   }
   return {
     rows,
@@ -508,11 +519,23 @@ function writeOutputs({ meta, analysis, bundles, wgsl, runs, notes }) {
   writeFileSync(join(outDir, 'bench.log'), `${logLines.join('\n')}\n`)
 }
 
+/**
+ * Stores this A-versus-A run's noise floor for later comparisons in the same
+ * browser mode. Metrics it did not measure keep their earlier floor, and a
+ * run with fewer than 3 runs a side is too small to replace anything.
+ */
 function saveNoise({ meta, analysis, notes }) {
+  if (options.runs < 3) {
+    notes.push(
+      'Noise floor not saved: it needs at least 3 measured runs a side (--runs 3).',
+    )
+    return
+  }
+  const earlier = loadNoise(analysis.noiseFile).noise ?? {}
   mkdirSync(dirname(analysis.noiseFile), { recursive: true })
   writeFileSync(
     analysis.noiseFile,
-    `${JSON.stringify({ meta, noise: analysis.noise }, null, 2)}\n`,
+    `${JSON.stringify({ meta, noise: { ...earlier, ...analysis.noise } }, null, 2)}\n`,
   )
   notes.push(
     `Noise floor saved to ${analysis.noiseFile}; later comparisons in ${options.browser} mode show it.`,
