@@ -1,14 +1,22 @@
-// GPU suite: per-pass GPU time from the app's own timestamp queries (the
-// perf build, read off the debug panel) and the frame cadence, at 1440p and 4K.
+// GPU suite, at 1440p and 4K: the editor's canvas redraw rate and rAF jank,
+// and the debug panel's per-pass GPU times and points per second (from the
+// perf build), which are shown for information only (see PANEL_NOTE).
 /* global performance, requestAnimationFrame, setTimeout, setInterval, clearInterval -- used only inside functions that run in the page */
 import { newBenchContext } from '../browser.mjs'
-import { medianOf, metric, quantileOf, waitForMainFrame } from './common.mjs'
+import { informationOnly, medianOf, metric, quantileOf, waitForMainFrame, } from './common.mjs'
 
 const GPU_SIZES = [
   { id: '1440p', width: 2560, height: 1440 },
   { id: '4k', width: 3840, height: 2160 },
 ]
 const GPU_SAMPLE_WINDOW_MS = 6000
+
+/**
+ * What the debug panel's numbers are (packages/app/src/utils/
+ * createTimestampQuery.ts, flame/renderStats.ts) and why they get no verdict.
+ */
+const PANEL_NOTE =
+  "the editor's debug panel shows the mean GPU time of the last 5 timed frames, and the editor stops accumulating once the flame reaches its quality limit, so the panel soon holds one value for the rest of the sampling window (in testing it changed at most once, after the first sample) and reads 0, left out here, until 5 frames were timed. The IFS time covers the whole pass, whose iteration count the editor changes from frame to frame, so it is not the cost of a fixed amount of work. Points per second is the panel's rate over its last 100 updates, held the same way and shown to two significant digits."
 
 /** In the page: the debug panel's numbers (ms IFS / Blur / Grading, Iters / sec). */
 function readDebugPanel() {
@@ -122,38 +130,46 @@ export function metrics(runs) {
           .filter((value) => value !== undefined && value > 0),
       )
     }
+    const panelMetric = (key, label, unit, direction, pacing) =>
+      informationOnly(
+        metric(
+          `gpu.${size}.${key}`,
+          `Debug panel: ${label}, ${size}`,
+          unit,
+          direction,
+          pacing,
+          panelMedian(key),
+        ),
+        PANEL_NOTE,
+      )
     out.push(
-      metric(
-        `gpu.${size}.ifsMs`,
-        `GPU IFS pass, ${size}`,
+      panelMetric(
+        'ifsMs',
+        'IFS pass, mean of last 5 frames',
         'ms',
         'lower-is-better',
         'gpu',
-        panelMedian('ifsMs'),
       ),
-      metric(
-        `gpu.${size}.blurMs`,
-        `GPU blur pass, ${size}`,
+      panelMetric(
+        'blurMs',
+        'blur pass, mean of last 5 frames',
         'ms',
         'lower-is-better',
         'gpu',
-        panelMedian('blurMs'),
       ),
-      metric(
-        `gpu.${size}.gradingMs`,
-        `GPU grading pass, ${size}`,
+      panelMetric(
+        'gradingMs',
+        'grading pass, mean of last 5 frames',
         'ms',
         'lower-is-better',
         'gpu',
-        panelMedian('gradingMs'),
       ),
-      metric(
-        `gpu.${size}.itersPerSec`,
-        `Editor iterations per second, ${size}`,
+      panelMetric(
+        'itersPerSec',
+        'points per second before it stopped',
         'points/s',
         'higher-is-better',
         'raf',
-        panelMedian('itersPerSec'),
       ),
       // How often the editor redrew its canvas. It redraws on its own
       // schedule, not every display frame, so this describes the app's
