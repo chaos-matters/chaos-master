@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { example1 } from '@/flame/examples/example1'
 import { SHOWCASE_CONSENT_VERSION } from '@/lib/communityShowcase'
 import worker from './index'
+import { resolveOgCard } from './routes/og'
+import { MAX_OG_UPLOAD, SHORTEN_TTL } from './types'
 import type { Env } from './index'
 
 // ── Hand-mocked bindings (no Miniflare needed) ──────────────────────────────
@@ -129,6 +131,102 @@ describe('worker /api/og — S-1 OG integrity', () => {
       deduped: true,
     })
     expect(r2.put).toHaveBeenCalledTimes(1) // never overwritten
+    // Nor is the card's text: the first upload's title stands.
+    const kv = env.KV_SHORTENER as ReturnType<typeof makeKv>
+    expect(JSON.parse(kv.store.get(`og:${KEY}`)!)).toMatchObject({ t: 'A' })
+  })
+
+  it('rejects an image over the upload cap with 413', async () => {
+    const env = makeEnv()
+    const res = await worker.fetch(
+      post(`https://x.test/api/og/${KEY}`, {
+        image: `iVBORw0KGgo${'A'.repeat(MAX_OG_UPLOAD)}`,
+      }),
+      env,
+      ctx,
+    )
+    expect(res.status).toBe(413)
+    expect(
+      (env.OG_IMAGES as ReturnType<typeof makeR2>).put,
+    ).not.toHaveBeenCalled()
+  })
+
+  it('stores the image and the card text, the text for SHORTEN_TTL', async () => {
+    const env = makeEnv()
+    const kv = env.KV_SHORTENER as ReturnType<typeof makeKv>
+    const res = await worker.fetch(
+      post(`https://x.test/api/og/${KEY}`, {
+        image: PNG,
+        title: 'Fern',
+        description: 'Four transforms',
+      }),
+      env,
+      ctx,
+    )
+    expect(res.status).toBe(200)
+    expect((env.OG_IMAGES as ReturnType<typeof makeR2>).store.has(KEY)).toBe(
+      true,
+    )
+    expect(kv.put).toHaveBeenCalledWith(`og:${KEY}`, expect.any(String), {
+      expirationTtl: SHORTEN_TTL,
+    })
+  })
+
+  it('writes the card text again once it has expired, and not the image', async () => {
+    // The image never expires and the text does, after SHORTEN_TTL. A later
+    // share of the same flame was deduped before the text was written, so
+    // from then on the link preview fell back to the defaults for good.
+    const env = makeEnv()
+    const kv = env.KV_SHORTENER as ReturnType<typeof makeKv>
+    const r2 = env.OG_IMAGES as ReturnType<typeof makeR2>
+    const upload = { image: PNG, title: 'Fern', description: 'Four transforms' }
+    await worker.fetch(post(`https://x.test/api/og/${KEY}`, upload), env, ctx)
+    kv.store.delete(`og:${KEY}`) // what KV does after SHORTEN_TTL
+    kv.put.mockClear()
+
+    const again = await worker.fetch(
+      post(`https://x.test/api/og/${KEY}`, upload),
+      env,
+      ctx,
+    )
+
+    expect(again.status).toBe(200)
+    expect(await again.json()).toMatchObject({ ok: true, deduped: true })
+    expect(r2.put).toHaveBeenCalledTimes(1)
+    expect(kv.put).toHaveBeenCalledWith(`og:${KEY}`, expect.any(String), {
+      expirationTtl: SHORTEN_TTL,
+    })
+    expect(await resolveOgCard(env, 'https://x.test', KEY)).toEqual({
+      title: 'Fern',
+      description: 'Four transforms',
+      imageUrl: `https://x.test/og/${KEY}`,
+    })
+  })
+
+  it('keeps a shared card alive: a deduped upload renews the text it has', async () => {
+    const env = makeEnv()
+    const kv = env.KV_SHORTENER as ReturnType<typeof makeKv>
+    await worker.fetch(
+      post(`https://x.test/api/og/${KEY}`, { image: PNG, title: 'Fern' }),
+      env,
+      ctx,
+    )
+    kv.put.mockClear()
+
+    await worker.fetch(
+      post(`https://x.test/api/og/${KEY}`, { image: PNG, title: 'Other' }),
+      env,
+      ctx,
+    )
+
+    expect(kv.put).toHaveBeenCalledTimes(1)
+    expect(kv.put).toHaveBeenCalledWith(`og:${KEY}`, expect.any(String), {
+      expirationTtl: SHORTEN_TTL,
+    })
+    expect(JSON.parse(kv.store.get(`og:${KEY}`)!)).toMatchObject({
+      t: 'Fern',
+      img: 1,
+    })
   })
 })
 
