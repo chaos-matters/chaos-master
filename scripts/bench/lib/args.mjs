@@ -81,8 +81,8 @@ Options
   --headed              a regular Chrome window (the default outside agent
                         sessions; inside one it has to be asked for)
   --headless            headless Chrome (for agents)
-  --agent-window        headed Chrome with --class=agent-browser, which the
-                        agent window rule sends to a hidden workspace (agents)
+  --agent-window        headed Chrome with --class=agent-browser, which a
+                        window rule can send to a hidden workspace (agents)
   --help                this text
 
 Every run records the requestAnimationFrame rate and is left out below
@@ -221,10 +221,11 @@ export function runSchedule({ runs, warmup, twoSided }) {
 }
 
 /**
- * Agents must not open a regular browser window on maff's workspace (see
- * "Agent browsers never open on the user's workspace" in his CLAUDE.md), so
- * inside a Claude Code session the window mode has to be chosen explicitly.
- * Returns an error message, or undefined when the mode is fine.
+ * An agent session must choose its window mode: the default regular window
+ * opens on the desktop someone may be using. So when CLAUDE_CODE_ENTRYPOINT
+ * is set, the runner starts only with --headless, --agent-window or an
+ * explicit --headed. Returns an error message, or undefined when the mode is
+ * fine.
  */
 export function browserModeProblem(options, env) {
   if (options.browserChosen || !env.CLAUDE_CODE_ENTRYPOINT) return undefined

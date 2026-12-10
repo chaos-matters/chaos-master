@@ -81,7 +81,7 @@ await describe('parseArgs', async () => {
 })
 
 await describe('browserModeProblem', async () => {
-  await it('lets maff run with the default regular window', () => {
+  await it('opens a regular window by default outside an agent session', () => {
     assert.equal(browserModeProblem(parseArgs([]), {}), undefined)
   })
 
