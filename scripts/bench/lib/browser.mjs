@@ -45,24 +45,26 @@ export function driverShaderCache(platform = process.platform) {
 
 /**
  * Launch options for one browser.
- * - headed: a normal Chrome window (the default). It runs at the display's
- *   refresh rate only while its workspace is on screen; hidden, it can drop
- *   to a lower rate (60 Hz in testing), which the runner detects per run.
- * - headless: no window, 60 Hz (agents).
- * - agent-window: headed, with a window class that a window rule can send to
- *   a hidden workspace (agents).
+ * - headed: a normal Chrome window. It runs at the display's refresh rate
+ *   only while it is visible; hidden, it can drop to a lower rate, which the
+ *   runner detects per run.
+ * - headless: no window; Chrome runs at 60 Hz.
+ * `windowClass` (Linux) names a headed window for window manager rules.
  * Playwright gives every launch its own temporary --user-data-dir, so no run
  * sees another run's caches or the user's own profile.
  */
-export function launchOptions(mode, { platform = process.platform } = {}) {
+export function launchOptions(
+  mode,
+  { platform = process.platform, windowClass } = {},
+) {
   const linux = platform === 'linux'
   const args = [...WEBGPU_ARGS, ...(linux ? LINUX_ARGS : [])]
   const env = { ...process.env, ...(linux ? MESA_ENV : {}) }
-  if (mode === 'agent-window') {
-    // The class is what a window rule that matches this class acts on; the
-    // desktop name is its second net (it sets the Wayland app id).
-    args.push('--class=agent-browser')
-    env.CHROME_DESKTOP = 'agent-browser.desktop'
+  if (windowClass && linux && mode !== 'headless') {
+    // X11 window managers match the class; on Wayland, Chrome takes its app
+    // id from the desktop file name.
+    args.push(`--class=${windowClass}`)
+    env.CHROME_DESKTOP = `${windowClass}.desktop`
   }
   return { channel: 'chrome', headless: mode === 'headless', args, env }
 }

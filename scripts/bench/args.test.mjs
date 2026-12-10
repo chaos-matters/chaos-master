@@ -38,9 +38,11 @@ await describe('parseArgs', async () => {
     ])
   })
 
-  await it('switches the browser mode for agents', () => {
+  await it('switches the browser mode', () => {
     assert.equal(parseArgs(['--headless']).browser, 'headless')
-    assert.equal(parseArgs(['--agent-window']).browser, 'agent-window')
+    const named = parseArgs(['--window-class', 'bench-window'])
+    assert.equal(named.browser, 'headed')
+    assert.equal(named.windowClass, 'bench-window')
   })
 
   await it('refuses mistakes instead of guessing', () => {
@@ -49,6 +51,11 @@ await describe('parseArgs', async () => {
     assert.throws(() => parseArgs(['--colour']), /unknown option --colour/)
     assert.throws(() => parseArgs(['--a']), /needs a value/)
     assert.throws(() => parseArgs(['main']), /unexpected argument/)
+    assert.throws(
+      () => parseArgs(['--headless', '--window-class', 'x']),
+      /not with --headless/,
+    )
+    assert.throws(() => parseArgs(['--window-class', 'a b']), /letters/)
     assert.throws(() => parseArgs(['--deadline-min', '200']), /at most 115/)
     assert.throws(
       () => parseArgs(['--lab-protocol', 'rigorous']),
@@ -71,8 +78,9 @@ await describe('parseArgs', async () => {
       '--expect-adapter',
       '--min-raf-hz',
       '--allow-fallback',
+      '--headed',
       '--headless',
-      '--agent-window',
+      '--window-class',
       '--lab-protocol',
     ]) {
       assert.ok(HELP.includes(option), option)
@@ -81,22 +89,34 @@ await describe('parseArgs', async () => {
 })
 
 await describe('browserModeProblem', async () => {
-  await it('opens a regular window by default outside an agent session', () => {
-    assert.equal(browserModeProblem(parseArgs([]), {}), undefined)
+  const terminal = { stdinIsTTY: true, env: {} }
+
+  await it('opens a window by default when run from a terminal', () => {
+    assert.equal(browserModeProblem(parseArgs([]), terminal), undefined)
   })
 
-  await it('makes an agent session choose the window mode', () => {
-    const agent = { CLAUDE_CODE_ENTRYPOINT: 'claude-desktop' }
-    assert.match(
-      browserModeProblem(parseArgs([]), agent),
-      /--headless or --agent-window/,
-    )
-    for (const flag of ['--headless', '--agent-window', '--headed']) {
-      assert.equal(
-        browserModeProblem(parseArgs([flag]), agent),
-        undefined,
-        flag,
+  await it('needs the browser mode without a terminal or in CI', () => {
+    const contexts = [
+      { stdinIsTTY: false, env: {} },
+      { stdinIsTTY: undefined, env: {} },
+      { stdinIsTTY: true, env: { CI: 'true' } },
+    ]
+    for (const context of contexts) {
+      assert.match(
+        browserModeProblem(parseArgs([]), context),
+        /--headless, --headed or --window-class/,
       )
+      for (const flags of [
+        ['--headless'],
+        ['--headed'],
+        ['--window-class', 'bench-window'],
+      ]) {
+        assert.equal(
+          browserModeProblem(parseArgs(flags), context),
+          undefined,
+          flags.join(' '),
+        )
+      }
     }
   })
 })

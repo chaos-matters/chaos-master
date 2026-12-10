@@ -36,6 +36,21 @@ await describe('launchOptions', async () => {
     }
   })
 
+  await it('names a headed window for window manager rules on Linux', () => {
+    const options = launchOptions('headed', {
+      platform: 'linux',
+      windowClass: 'bench-window',
+    })
+    assert.equal(options.headless, false)
+    assert.ok(options.args.includes('--class=bench-window'))
+    assert.equal(options.env.CHROME_DESKTOP, 'bench-window.desktop')
+    const elsewhere = launchOptions('headed', {
+      platform: 'darwin',
+      windowClass: 'bench-window',
+    })
+    assert.ok(!elsewhere.args.some((arg) => arg.startsWith('--class')))
+  })
+
   await it('opens a window unless asked for headless', () => {
     assert.equal(launchOptions('headless').headless, true)
     assert.equal(launchOptions('headed').headless, false)
