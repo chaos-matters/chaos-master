@@ -67,6 +67,10 @@ export const floraVar = parametricVariation(
   FloraEditor,
   (pos, varInfo, P) => {
     'use gpu'
+    // sin() and cos() go negative, and WGSL leaves pow() undefined for a
+    // negative base (Chrome on an AMD GPU returns NaN for pow(-0.5, 10.0)).
+    // So squares and the fifth power are written as multiplies, and the even
+    // powers 10 and 50 take abs() first.
     const ox = pos.x
     const oy = pos.y
     let t = atan2(oy, ox)
@@ -83,7 +87,7 @@ export const floraVar = parametricVariation(
       t = t + PI2
       let gr = pos.x - pos.x
       if (sin(t) > 0.0) {
-        gr = 1.0 - sm * 0.8 * pow(cos(t), 50.0)
+        gr = 1.0 - sm * 0.8 * pow(abs(cos(t)), 50.0)
         gr = gr * (1.0 + 0.05 * cos(8.0 * t))
       }
       lx = gr * cos(t)
@@ -100,9 +104,9 @@ export const floraVar = parametricVariation(
     } else if (P.leafType < 3.0) {
       const em2 = -6.0 * sm + 0.5
       t = t + PI.$ / 4.0
+      const sin4t = sin(4.0 * t)
       const clr =
-        (1.0 + 0.8 * cos(4.0 * t)) *
-        (1.0 - (0.5 + em2 * 0.5) * pow(sin(4.0 * t), 2.0))
+        (1.0 + 0.8 * cos(4.0 * t)) * (1.0 - (0.5 + em2 * 0.5) * (sin4t * sin4t))
       lx = clr * cos(t)
       ly = clr * sin(t)
     } else if (P.leafType < 4.0) {
@@ -119,8 +123,10 @@ export const floraVar = parametricVariation(
       ly = dr * sin(t)
     } else if (P.leafType < 6.0) {
       t = t + PI2
+      const sinT12 = sin(t / 12.0)
+      const sinT12Sq = sinT12 * sinT12
       const br =
-        (exp(cos(t)) - 2.0 * cos(4.0 * t) + pow(sin(t / 12.0), 5.0)) *
+        (exp(cos(t)) - 2.0 * cos(4.0 * t) + sinT12Sq * sinT12Sq * sinT12) *
         (0.7 + sm * 0.6)
       lx = br * sin(t)
       ly = -br * cos(t)
@@ -160,8 +166,8 @@ export const floraVar = parametricVariation(
       let mbr = 1.0 - 0.9 * sin(t)
       if (mbr < 0.0) mbr = 0.0
       const fen =
-        (1.0 - sm * 0.8 * pow(sin(t * 2.5), 10.0)) *
-        (1.0 - sm * 0.7 * pow(cos(t * 3.5), 10.0))
+        (1.0 - sm * 0.8 * pow(abs(sin(t * 2.5)), 10.0)) *
+        (1.0 - sm * 0.7 * pow(abs(cos(t * 3.5)), 10.0))
       const mr = mbr * fen
       lx = mr * cos(t)
       ly = mr * sin(t)
@@ -210,7 +216,8 @@ export const floraVar = parametricVariation(
     } else if (P.leafType < 19.0) {
       t = atan2(oy, ox)
       const abr = 1.0 - sin(t)
-      const ald = 1.0 - (0.1 + sm * 0.4) * pow(cos(t), 2.0)
+      const cosT = cos(t)
+      const ald = 1.0 - (0.1 + sm * 0.4) * (cosT * cosT)
       let ar2 = abr * ald
       ar2 = ar2 * (1.0 + 0.03 * sin(15.0 * t))
       lx = ar2 * cos(t) * 0.7
