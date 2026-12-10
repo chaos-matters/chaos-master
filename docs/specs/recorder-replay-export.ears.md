@@ -640,7 +640,7 @@ report their count — or, **if** no frame has been encoded yet, be treated as a
 cancel, the main-canvas path resolving an empty blob and the offscreen job
 dismissing itself, so no zero-frame file is offered.
 
-_(`utils/animationExport.ts:190-203` (`forceAnimationExportNow`), `:247-299` (`ExportInfo`),
+_(`utils/animationExport.ts:203-216` (`forceAnimationExportNow`), `:247-299` (`ExportInfo`),
 `components/ExportJobs/OffscreenAnimationRender.tsx:346-373` (`actionIndex`), `:404-412` (`encodeFrame`),
 `components/ExportJobs/ExportJobHost.tsx:188-213` (`handleExport`), `utils/exportJobs.ts:267-269` (`requestJobForceExport`),
 `:299-306` (`dismissJob`).)_
@@ -841,7 +841,7 @@ one can take a take past the 300 s limit (REQ-RR-029), which a faster speed
 fits.
 
 _(`recorder/replayVideo.ts:442-539` (`createReplayVideoSchedule`), `:548-610` (`replayStateAtFrame`), `:647-659` (`pacer`), `:987-1049` (`advanceTo`),
-`components/ExportJobs/OffscreenAnimationRender.tsx:66` (`takeMs`), `:294` (`advanceTo`); guarded by
+`components/ExportJobs/OffscreenAnimationRender.tsx:67` (`takeMs`), `:307` (`advanceTo`); guarded by
 `replayVideoPlayWindows.test.ts:77` "gives a play window its real duration, and an edit inside it its recorded time", `:93` "moves the playhead frame by frame through the window onto the Pause frame", `:114` "applies the edit at the frame the take made it on", `:124` "renders the same frame for the same moment, in any order", `:137` "keeps a take that ended still playing moving through the tail", `:149` "leaves a paused take exactly as it was",
 `:164` "refuses a window longer than the video limit, and fits it at a faster speed".)_
 
@@ -929,7 +929,7 @@ schedule.
 _(`recorder/glide.ts:48-50` (`GlideQualityPreference`), `:82-109` (`presetOf`), `recorder/replayVideo.ts:84-86` (`glideMs`),
 `:453-459` (`spec`), `:527-528` (`glideMs`), `:569-577` (`replayFrameQuality`), `:612-615` (`createReplayVideoDriver`), `:1058-1075` (`glidePlanFor`),
 `flame/glide/runtime.ts:232-236` (`planned`),
-`components/ExportJobs/OffscreenAnimationRender.tsx:58` (`createReplayVideoDriver`), `:71-87` (`Quality`), `:296` (`setPerFrameQuality`),
+`components/ExportJobs/OffscreenAnimationRender.tsx:59` (`createReplayVideoDriver`), `:71-87` (`Quality`), `:309` (`setPerFrameQuality`),
 `recorder/player.ts:524-535` (`settled`), `:243` (`viewerGlideSwitches`), `:745` (`viewerGlideSwitches`), `recorder/replayGlideLease.ts:22-24` (`GlideSwitches`),
 `:66-69` (`viewer`), `components/SessionRecorder/SessionReplayPanel.tsx:705-711` (`glide`); guarded
 by `replayGlideQuality.test.ts:175` "glides into each step at the tier in force once it ran, live", `:196` "gives the same glide lengths and
@@ -1006,7 +1006,7 @@ the load's own writes out of the take, so the take records the Pause (REQ-RR-040
 ahead of the load's timeline snapshot, and its replay shall stop the timeline
 there and run the rest of the take on the stopped playhead, as the viewer saw it.
 
-_(`MainWorkspace.tsx:2660-2661` (`withRecordingSuppressed`); guarded by `MainWorkspace.plainLoad.test.ts:17`
+_(`MainWorkspace.tsx:2654-2655` (`withRecordingSuppressed`); guarded by `MainWorkspace.plainLoad.test.ts:17`
 "stops playback through pause(), before the unrecorded block", `:23` "never stops it through the raw setter, which reports nothing", and
 `playWindowReplay.test.ts:793` "records the Pause, so the replay stops where the
 take did", `:818` "the raw setter it replaces left the replay playing (the bug)".)_

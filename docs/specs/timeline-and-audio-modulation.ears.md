@@ -1,6 +1,6 @@
 # Timeline keyframing and audio-reactive modulation — EARS requirements
 
-**Version:** 0.9.13 (`packages/app/package.json`) with the audio-reactive P0 fixes of
+**Version:** 0.9.14 (`packages/app/package.json`) with the audio-reactive P0 fixes of
 `fix/audio-reactive-p0` on top — the behaviour this describes
 **Date:** 2026-09-28
 **Scope:** The two systems that make a flame move over time — the timeline
@@ -473,7 +473,7 @@ untracked camera keeps the frame held, its `camera.rotation` included.
 
 _(`commands/builtins/renderSettings.ts:98-111` (`tracksDriveAny`), `:142-148` (`camera3D`), `:170-176` (`camera`), `:235-240` (`setPreviewHeld`);
 `utils/timeline.ts:1437-1505` (`advanceFrame`), `:1710-1711` (`clearAllTracks`), `:1755-1756` (`loadTracks`);
-`useSeekScrubber.ts:11-17` (`finishSeek`), `:33-36` (`finishSeek`), `:68-70` (`onCleanup`); `MainWorkspace.tsx:2358-2364` (`pause`).)_
+`useSeekScrubber.ts:11-17` (`finishSeek`), `:33-36` (`finishSeek`), `:68-70` (`onCleanup`); `MainWorkspace.tsx:2352-2358` (`pause`).)_
 
 ### REQ-TA-026 — Playback advances at the configured rate, or on quality with Auto FPS
 
@@ -678,7 +678,7 @@ report the frame unchanged, and the live loop shall publish nothing for it while
 overlay is up, so the render loop sees no new work.
 
 _(`audioMapping.ts:199-202` (`dirtyThreshold`), `:265-287` (`settleTargetValue`), `:290-299` (`outputMoved`), `:322-377` (`resolveAudioMappingValues`),
-`useAudioReactive.ts:86-90` (`publishModulation`); guarded by
+`useAudioReactive.ts:98-102` (`publishModulation`); guarded by
 `audioAnalysisMappings.test.ts:338` "reports no change when a frame moves nothing past the dirty threshold",
 `audioMapping.test.ts:74` "holds a move below 0.2% of the output range" and `:88` "keeps a frame changed while the limited output is still moving".)_
 
@@ -714,7 +714,7 @@ microphone, both transport and modulation shall be gated on reactivity being
 enabled, so an idle mic capture is never held open.
 
 _(`useAudioReactive.ts:139-257` (`source`) for file mode — note the analyzer is consulted only
-at `:228` (`analyzer`); `:273-313` (`source`) for mic mode.)_
+at `:269` (`analyzer`); `:321-357` (`source`) for mic mode.)_
 
 ### REQ-TA-034 — Replay suspension freezes modulation and its clock
 
@@ -726,8 +726,8 @@ fresh `dt`, and the file loop forgets the analyzer frame it stepped last, so the
 first tick after resuming steps the frame under the playhead alone. The transport
 clock shall keep advancing.
 
-_(`useAudioReactive.ts:250-259` (`modulationSuspended`), `:315-319` (`modulationSuspended`); guarded, for the
-microphone, by `useAudioReactive.test.ts:52` "freezes both the overlay and smoothing time while replay owns the document".)_
+_(`useAudioReactive.ts:264-273` (`modulationSuspended`), `:330-334` (`modulationSuspended`); guarded, for the
+microphone, by `useAudioReactive.test.ts:53` "freezes both the overlay and smoothing time while replay owns the document".)_
 
 ---
 
@@ -837,7 +837,7 @@ A stalled tick shall count as 0.1 s at most, so the frame after a stall moves on
 capped 0.1 s step.
 
 _(`comfortGovernor.ts:342-401` (`createComfortGovernor`), `:240-279` (`advance`), `:224-237` (`record`), `:104-139` (`renderRule`), `:49-75` (`schemaSlew`), `comfortPresets.ts:90-94` (`COMFORT_CAPS`),
-`audioModulator.ts:82-211` (`createAudioModulator`), `:93-149` (`release`), `:202-204` (`idle`), `useAudioReactive.ts:119-125` (`settleModulation`); guarded by `comfortGovernor.test.ts:57` "holds a slow square wave inside the window range on %s at %i fps",
+`audioModulator.ts:82-211` (`createAudioModulator`), `:93-149` (`release`), `:202-204` (`idle`), `useAudioReactive.ts:133-139` (`settleModulation`); guarded by `comfortGovernor.test.ts:57` "holds a slow square wave inside the window range on %s at %i fps",
 `:81` "holds a 12 Hz square wave on exposure inside the window range", `:231` "holds %s %s to the window range across its domain",
 `:302` "holds %s at its schema bound %d and turns back the next frame",
 `:346` "holds %s zoom under %s at %i fps to its range inside any 5 s", `:393` "holds zoom at its authored value in Calm",
@@ -853,9 +853,9 @@ _(`comfortGovernor.ts:342-401` (`createComfortGovernor`), `:240-279` (`advance`)
 `:367` "ends the release of a value authored past the schema at the bound",
 `:404` "returns on %s from the screen when the authored value moves %i a second through the rest, %i frames after arrival",
 `:480` "switches Bloom to Drift and back inside 300 ms without a flash",
-`useAudioReactive.test.ts:113` "eases the overlay in from it, and again after the mic restarts",
-`:214` "governs its target home before the overlay comes down" and
-`:416` "holds the %s window when the row returns %i frames after its target is home".)_
+`useAudioReactive.test.ts:229` "eases the overlay in from it, and again after the mic restarts",
+`:330` "governs its target home before the overlay comes down" and
+`:532` "holds the %s window when the row returns %i frames after its target is home".)_
 
 **While** a file drives the flame, the live loop shall step every analyzer frame the
 playback clock passed since its last tick, each one analyzer frame long, reading the
@@ -869,7 +869,7 @@ preview and an export of the same track agree, and no beat between two frames is
 lost.
 
 _(`useAudioReactive.ts:261-292` (`analyzerFrameRate`), `exportAudioModulation.ts:36-93` (`createExportAudioModulation`),
-`audioModulator.ts:44-56` (`analyzerFrameRate`); guarded by `useAudioReactive.test.ts:315` "still delivers a beat that sits on the frame the tick skipped",
+`audioModulator.ts:44-56` (`analyzerFrameRate`); guarded by `useAudioReactive.test.ts:431` "still delivers a beat that sits on the frame the tick skipped",
 `exportAudioModulation.test.ts:135-140` "steps every analyzer frame up to the one at each output frame's time, at %i fps from %i Hz",
 `:185` "holds the %s windows in video time at %i fps from %i Hz",
 `:233` "hears a real analyzer's music at the output frame of its time" and
@@ -882,7 +882,7 @@ audio drives the flame shall apply from the next frame.
 
 _(`comfortPreference.ts:22-27` (`initialComfortPreset`), `:44-47` (`setComfortPreset`); guarded by
 `comfortPreference.test.ts:40` "is calm when the system asks for reduced motion", `:46` "remembers a choice, which wins over the system" and
-`useAudioReactive.test.ts:166` "follows a preset chosen while the overlay runs".)_
+`useAudioReactive.test.ts:282` "follows a preset chosen while the overlay runs".)_
 
 ### REQ-TA-040 — A target keeps pointing at what it was wired to
 
@@ -971,7 +971,7 @@ by name without calling it a steps session.
 
 _(`jsonQueryParam.ts:174-191` (`buildSharePayload`), `:294` (`parseAudioWiring`),
 `audioWiringParse.ts:8-14` (`parseAudioWiring`), `lib/audioWiringLoad.ts:13-19` (`restoreLoadedAudioWiring`),
-`MainWorkspace.tsx:3004` (`restoreLoadedAudioWiring`), `utils/shareLink.ts:33-41` (`userAudioWiring`), `ShareLinkModal.tsx:58-62` (`sharedAudioWiring`); guarded by
+`MainWorkspace.tsx:2956` (`restoreLoadedAudioWiring`), `utils/shareLink.ts:33-41` (`userAudioWiring`), `ShareLinkModal.tsx:58-62` (`sharedAudioWiring`); guarded by
 `jsonQueryParam.test.ts:50` "travels with the flame",
 `:58` "is dropped on its own when it does not fit, and the flame still opens",
 `:70` "is absent from a link made before links carried it",
@@ -981,28 +981,28 @@ _(`jsonQueryParam.ts:174-191` (`buildSharePayload`), `:294` (`parseAudioWiring`)
 `:139` "copies JSON with the wiring only when the user made it" and
 `lib/audioWiringLoad.test.ts:47` "puts the rows back and leaves audio off".)_
 
-_(`recentFlames.ts:128-140` (`readStoredEntry`), `useWorkspaceAutosave.ts:138` (`getAudioMapping`),
-`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2775` (`restoreLoadedAudioWiring`),
-`:799` (`restoreLoadedAudioWiring`), `pauseSave.ts:226` (`audio`), `ExportJobHost.tsx:83-89` (`saveImageJobToRecents`),
+_(`recentFlames.ts:128-140` (`readStoredEntry`), `useWorkspaceAutosave.ts:144` (`getAudioMapping`),
+`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2729` (`restoreLoadedAudioWiring`),
+`:802` (`restoreLoadedAudioWiring`), `pauseSave.ts:246` (`audio`), `ExportJobHost.tsx:83-89` (`saveImageJobToRecents`),
 `ExportPngDialog.tsx:1103` (`getAudioMapping`), `:1307` (`getAudioMapping`); guarded by
 `recentFlames.test.ts:764` "comes back with the entry Save for Later stored it in",
 `:794` "is dropped when it does not fit, and its entry stays",
 `ExportJobHost.recents.test.ts:69` "keeps the audio wiring it was exported under",
 `quickExport.test.tsx:186` "files the audio wiring with the flame in Recents",
-`useWorkspaceAutosave.test.ts:773` "is unsaved work on its own, and the write stores it",
+`useWorkspaceAutosave.test.ts:998` "is unsaved work on its own, and the write stores it",
 `flameLoad.test.ts:35` "carries the audio wiring, even for an entry with no animation",
-`pauseSave.test.ts:520` "reopens it with the audio wiring it was kept with" and
-`workspaceHandoff.test.ts:119` "arrives with the flame, and a later seeding without one clears it".)_
+`pauseSave.test.ts:521` "reopens it with the audio wiring it was kept with" and
+`workspaceHandoff.test.ts:166` "arrives with the flame, and a later seeding without one clears it".)_
 
-_(`useLoadFlameFromFile.ts:31-48` (`readFlameJson`), `:89` (`readFlameJson`), `:63-68` (`MAX_SESSION_JSON_CHARS`), `flameImport.ts:161` (`parseAudioWiring`),
-`useAppDragAndDrop.ts:57` (`audio`); guarded by
+_(`useLoadFlameFromFile.ts:31-48` (`readFlameJson`), `:94` (`readFlameJson`), `:63-68` (`MAX_SESSION_JSON_CHARS`), `flameImport.ts:203` (`parseAudioWiring`),
+`useAppDragAndDrop.ts:67` (`audio`); guarded by
 `useLoadFlameFromFile.test.ts:64` "opens a bare flame descriptor as that flame",
 `:70` "opens a share payload with its animation and audio wiring",
 `:79` "still opens a steps session as a session",
 `:98` "says a JSON file is too large without calling it a steps session",
 `:111` "opens a Recents record as its flame and wiring, without its timeline",
 `useAppDragAndDrop.test.ts:46` "hands the dropped flame its audio wiring" and
-`flameImport.test.ts:159` "drops audio wiring that does not fit, and keeps the flame".)_
+`flameImport.test.ts:213` "drops audio wiring that does not fit, and keeps the flame".)_
 
 ---
 

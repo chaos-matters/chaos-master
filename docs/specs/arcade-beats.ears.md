@@ -20,8 +20,8 @@ the seam Beats mode touches.
 - `packages/app/src/commands/builtins/audio.ts` — `audio.applySnapshot` and the disable-first wiring swap every Beats mapping goes through
 - `packages/app/src/commands/types.ts:207-226` — the `ctx.audio` facade contract, including `canEnable` as a workspace-supplied resource authorization
 - `packages/app/src/recorder/replay.ts:39-52` — `canEnableReplayAudio`, the only implementation of that authorization
-- `packages/app/src/MainWorkspace.tsx:3327-3344` (`audio`) — the live facade: signals, and `canEnable` wired to the decoded buffer, track name and live analyzer
-- `packages/app/src/MainWorkspace.tsx:3137-3144` (`adoptAudioBuffer`) — the one writer of the audio buffer and track name, which the audio panel and Beats mode (`loadBundledTrack`, `:3173-3174` (`fetchBundledTrackBuffer`)) both go through
+- `packages/app/src/MainWorkspace.tsx:3325-3342` (`audio`) — the live facade: signals, and `canEnable` wired to the decoded buffer, track name and live analyzer
+- `packages/app/src/MainWorkspace.tsx:3135-3142` (`adoptAudioBuffer`) — the one writer of the audio buffer and track name, which the audio panel and Beats mode (`loadBundledTrack`, `:3171-3172` (`fetchBundledTrackBuffer`)) both go through
 - `packages/app/src/components/AudioReactivePanel/AudioReactivePanel.tsx:413-461` (`handleFile`) — file decode and microphone acquisition, and their failure paths
 - `packages/app/src/utils/useAudioReactive.ts` — what "enabled" actually gates: modulation, not transport
 - `packages/app/src/arcade/topics.ts:305-314` (`BEATS_ALLOWED`), `:345-356` (`beatsPromptCard`) — `BEATS_ALLOWED`, `BEATS_STEP_BUDGET`, the prompt card
@@ -205,7 +205,7 @@ values, **then** the tool shall silently substitute `'custom'` and continue —
 a bad preset is never an error, whereas a bad `mappings` array always is
 (REQ-AB-016).
 
-_(`arcadeBeats.ts:356-357` (`presetParsed`); `AudioPreset` at
+_(`arcadeBeats.ts:361-362` (`presetParsed`); `AudioPreset` at
 `packages/core/src/schema/audioWiring.ts:99-107`)_
 
 ### REQ-AB-016 — The mapping grammar is closed, and rejection applies nothing
@@ -251,7 +251,7 @@ track name; **if** it names `source: 'mic'`, only when a live analyzer already
 exists. Otherwise the wiring is applied with reactivity left off.
 
 _(`commands/builtins/audio.ts:75` (`mayEnable`); `recorder/replay.ts:39-52` (`canEnableReplayAudio`); live wiring at
-`MainWorkspace.tsx:3338-3343` (`canEnable`))_
+`MainWorkspace.tsx:3336-3341` (`canEnable`))_
 
 ### REQ-AB-020 — A mapping call that could not enable reactivity says so
 
@@ -281,7 +281,7 @@ rationale), and **where** a non-empty rationale was supplied it shall also
 dispatch `lesson.note` with the trimmed text so the sentence is captioned over
 the flame and recorded into the session.
 
-_(`arcadeBeats.ts:397-410` (`noteText`); `notePilotStep` at `pilot.ts:150-159`)_
+_(`arcadeBeats.ts:379-392` (`noteText`); `notePilotStep` at `pilot.ts:150-159`)_
 
 ### REQ-AB-022 — The step budget is not enforced on this tool
 
@@ -413,7 +413,7 @@ playback time — only the per-frame writes into the flame descriptor stop.
 Transport shall additionally not wait on the analysis pass; only modulation
 requires a finished analyzer.
 
-_(`useAudioReactive.ts:151-235` (`mic`), explicitly `:228` (`analyzer`))_
+_(`useAudioReactive.ts:151-235` (`mic`), explicitly `:269` (`analyzer`))_
 
 ### REQ-AB-033 — Microphone capture is gated on reactivity
 
@@ -421,7 +421,7 @@ _(`useAudioReactive.ts:151-235` (`mic`), explicitly `:228` (`analyzer`))_
 reactivity is enabled, so disabling it releases the capture rather than holding
 a live microphone open with nothing to audition.
 
-_(`useAudioReactive.ts:274-278` (`source`))_
+_(`useAudioReactive.ts:322-326` (`source`))_
 
 ### REQ-AB-034 — Replay owns the document exclusively
 
@@ -429,7 +429,7 @@ _(`useAudioReactive.ts:274-278` (`source`))_
 loop shall write nothing into the flame and shall reset its smoothing clock, so
 resuming does not apply one huge accumulated delta.
 
-_(`useAudioReactive.ts:220-231` (`modulationSuspended`), `:282-286` (`modulationSuspended`); guarded by
+_(`useAudioReactive.ts:261-273` (`modulationSuspended`), `:330-334` (`modulationSuspended`); guarded by
 `useAudioReactive.test.ts`)_
 
 ### REQ-AB-035 — Loading a new flame turns reactivity off
@@ -439,7 +439,7 @@ reactivity (and sonification) before swapping the document, because the
 modulation loop writes render settings continuously and would otherwise keep
 driving the incoming flame.
 
-_(`MainWorkspace.tsx:2346-2351` (`setAudioEnabled`))_
+_(`MainWorkspace.tsx:2340-2345` (`setAudioEnabled`))_
 
 ---
 
@@ -450,18 +450,18 @@ Requirements with no test that goes red when they are violated:
 - **REQ-AB-002, REQ-AB-003** — `bundledTracks.ts` has no test of its own.
   Since #90 `fetchBundledTrackBuffer` runs from the workspace's
   `loadBundledTrack`, but the tool tests replace that loader with a mock
-  (`arcadeBeats.test.ts:238-254` (`loadBundledTrack`)), so the fetch and the
+  (`arcadeBeats.test.ts:259-275` (`loadBundledTrack`)), so the fetch and the
   decode run in no test. `getBundledTrack` still has no caller.
 - **REQ-AB-005** — the tool side is guarded since #90:
-  `arcadeBeats.test.ts:256` "loads the requested bundled track before recording starts" and the
+  `arcadeBeats.test.ts:277` "loads the requested bundled track before recording starts" and the
   rest of its `track loading` block. The workspace's fetch and decode are not
   (see REQ-AB-002).
 - **REQ-AB-007, REQ-AB-008** — no test starts a second session, starts over a
   running recording, or forces `startPilot` to refuse after `recorder.start()`
   succeeded, so the cancel-on-rollback path is unexercised.
 - **REQ-AB-010** — guarded since #90 by the `track loading` block,
-  `arcadeBeats.test.ts:296` "loads the default track when nothing usable is loaded", `:303`
-  "keeps a track that is already loaded instead of reloading it" and `:312`
+  `arcadeBeats.test.ts:317` "loads the default track when nothing usable is loaded", `:324`
+  "keeps a track that is already loaded instead of reloading it" and `:333`
   "refuses an unknown track and starts nothing".
 - **REQ-AB-014, REQ-AB-015** — the non-object argument branch and the preset
   degradation are both unexercised.
@@ -473,7 +473,7 @@ Requirements with no test that goes red when they are violated:
   (`webmcp/testUtils.ts:161` (`canEnable`)), so the mapping test never reaches the real
   authorization. That stub is why the HIGH defect behind REQ-AB-020 shipped
   green; REQ-AB-020 itself is guarded since #90 by
-  `arcadeBeats.test.ts:330` "says whether the mapping actually left reactivity on", which
+  `arcadeBeats.test.ts:351` "says whether the mapping actually left reactivity on", which
   makes `canEnable` refuse.
 - **REQ-AB-021** — the step count is asserted indirectly via `remainingSteps:
 29`; nothing asserts the log line's text or the `lesson.note` dispatch.
