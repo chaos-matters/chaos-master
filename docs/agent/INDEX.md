@@ -430,6 +430,7 @@ instead. `wc -l` gives the current size.
 | `pnpm arch` | `depcruise --config .dependency-cruiser.cjs --output-type err packages/app/src packages/core/src` |
 | `pnpm arch:summary` | `depcruise --config .dependency-cruiser.cjs --output-type err-long packages/app/src packages/core/src` |
 | `pnpm verify:webgpu` | `node scripts/verify-webgpu-headed.mjs` |
+| `pnpm bench` | `timeout --foreground --kill-after=30 7200 node scripts/bench/run.mjs` |
 | `pnpm test:coverage` | `pnpm --filter chaos-master exec vitest run --coverage --testTimeout=30000 && pnpm --filter @chaos-master/core exec vitest run --coverage` |
 | `pnpm test` | `pnpm test:packages && pnpm test:app` |
 | `pnpm test:app` | `pnpm --filter chaos-master exec vitest run` |
