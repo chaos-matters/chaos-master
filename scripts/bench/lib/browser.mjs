@@ -22,9 +22,10 @@ const WEBGPU_ARGS = [
 
 /**
  * Launch options for one browser.
- * - headed: a normal Chrome window where the user is working (maff's mode).
+ * - headed: a normal Chrome window (the default).
  * - headless: no window (agents).
- * - agent-window: headed, on the hidden agent workspace (agents).
+ * - agent-window: headed, with a window class that a window rule can send to
+ *   a hidden workspace (agents).
  * Playwright gives every launch its own temporary --user-data-dir, so no run
  * sees another run's caches or the user's own profile.
  */
@@ -36,8 +37,8 @@ export function launchOptions(mode) {
   // profile, which is new for every run).
   const env = { ...process.env, MESA_SHADER_CACHE_DISABLE: 'true' }
   if (mode === 'agent-window') {
-    // The class is what the special:agents window rule matches; the desktop
-    // name is its second net (it sets the Wayland app id).
+    // The class is what a window rule that matches this class acts on; the
+    // desktop name is its second net (it sets the Wayland app id).
     args.push('--class=agent-browser')
     env.CHROME_DESKTOP = 'agent-browser.desktop'
   }
