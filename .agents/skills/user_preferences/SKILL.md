@@ -18,7 +18,7 @@ You are assisting the user with the `chaos-master-fp` codebase.
 ## 2. No Unprompted PRs
 
 - **DO NOT** open Pull Requests unless explicitly instructed to do so.
-- When opening a PR, push to the user's `chaos-master-fp` remote (e.g. using `gh pr create --repo Komediruzecki/chaos-master-fp`). The one exception is a release the user asks for: a `release/<version>` branch pushed to the upstream repo, with a same-repo PR there.
+- When opening a PR, push the branch to the upstream repo and open the PR there from the same repo (e.g. `gh pr create --repo chaos-matters/chaos-master`). Since 2026-12-10 this holds for every new PR, feature or release; PRs already open on the user's `chaos-master-fp` fork stay there until the user moves them.
 
 ## 3. General Etiquette
 

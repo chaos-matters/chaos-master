@@ -28,13 +28,12 @@ merge, and user preferences.
 
 ## Guardrails
 
-1. **Feature branches go to `origin`; upstream takes release branches.**
-   The hackathon freeze on `chaos-matters/chaos-master` was lifted on
-   2026-10-04. Feature branches go to `origin` (the fork,
-   `Komediruzecki/chaos-master-fp`) and PRs target the fork's `main`. The fork
-   is a standalone repository, not a GitHub fork, so work reaches upstream as
-   a `release/<version>` branch pushed to `upstream` with a same-repo PR,
-   landed by Rebase and merge, and only when the user asks for one. Never push
+1. **New branches and PRs go to `upstream`.** Since 2026-12-10 every new pull
+   request, feature or release, opens on `chaos-matters/chaos-master` from a
+   branch pushed to that same repository, and lands by Rebase and merge. Both
+   repositories are public. The fork (`origin`,
+   `Komediruzecki/chaos-master-fp`) takes no new PRs; the PRs already open
+   there keep their branches on `origin` until the user moves them. Never push
    to upstream's `main`.
 2. **Never force-push.** `--force-with-lease` is acceptable for a rebase; plain
    `--force` is not.

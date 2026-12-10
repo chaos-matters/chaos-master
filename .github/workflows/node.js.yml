@@ -15,11 +15,14 @@ on:
 # build-and-e2e job each take a runner of their own.
 #
 # Type-aware linting (typescript-eslint strictTypeChecked + projectService)
-# holds the whole TS program in memory; on this codebase peak is ~2.5GB, which
-# OOMs Node's ~2GB default heap. The runner has 16GB, so the jobs that build
-# the program (lint, typecheck, the vitest shards) lift the ceiling well clear
-# of the peak rather than throttling CI. See eslint.config.js (docs content
-# files are already dropped to syntax-only linting to trim peak).
+# holds the whole TS program in memory; on this codebase the peak is 3.6 to
+# 4.0GB (measured 2026-12-10), past Node's ~2GB default heap. The runner has
+# 16GB, so the jobs that build the program (lint, typecheck, the vitest
+# shards) lift the ceiling to 6144MB, well clear of the peak, rather than
+# throttling CI. `pnpm lint` and `pnpm lint:fix` set NODE_OPTIONS themselves
+# in package.json, which replaces this job value, so the scripts carry the
+# same 6144. See eslint.config.js (docs content files are already dropped to
+# syntax-only linting to trim peak).
 
 jobs:
   lint:

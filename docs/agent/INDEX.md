@@ -46,9 +46,9 @@ file instead of rediscovering the architecture every session.
 
 ## 2. Guardrails — non-negotiable
 
-1. **Feature branches go to `origin`** (the fork). Upstream's freeze was lifted
-   on 2026-10-04; it takes `release/<version>` branches with a same-repo PR,
-   when asked. Never push to upstream's `main`.
+1. **New branches and PRs go to `upstream`.** Since 2026-12-10 every new PR
+   opens on `chaos-matters/chaos-master` from a branch in that same repo; PRs
+   already open on the fork stay there. Never push to upstream's `main`.
 2. **No Claude attribution anywhere** — no `Co-Authored-By`, no "Generated
    with", in commits, PR bodies, or any other artifact.
 3. **No emojis** in code, UI, logs, commits, or PR text. Use an SVG icon
@@ -413,8 +413,8 @@ instead. `wc -l` gives the current size.
 | `pnpm flam3:compat` | `pnpm --filter chaos-master flam3:compat` |
 | `pnpm fmt` | `prettier packages --check` |
 | `pnpm fmt:fix` | `prettier packages --write --log-level warn` |
-| `pnpm lint` | `NODE_OPTIONS="--max-old-space-size=4096" eslint` |
-| `pnpm lint:fix` | `NODE_OPTIONS="--max-old-space-size=4096" eslint --fix` |
+| `pnpm lint` | `NODE_OPTIONS="--max-old-space-size=6144" eslint` |
+| `pnpm lint:fix` | `NODE_OPTIONS="--max-old-space-size=6144" eslint --fix` |
 | `pnpm typecheck` | `pnpm --filter @chaos-master/core typecheck && pnpm --filter @chaos-master/mobile-runtime typecheck && NODE_OPTIONS="--max-old-space-size=8192" tsc --noEmit --project packages/app/tsconfig.json && tsc --noEmit --project tests/tsconfig.json && tsc --noEmit --project packages/app/e2e/tsconfig.json && pnpm --filter @chaos-master/landing check` |
 | `pnpm validate-wgsl` | `npx --yes tsx scripts/validate-wgsl-props.ts` |
 | `pnpm check` | `pnpm typecheck && pnpm lint:fix && pnpm fmt:fix && pnpm validate-wgsl` |
