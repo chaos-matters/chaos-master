@@ -3,6 +3,17 @@
 What's new in Lumen Apeiron. Concise highlights for each release; the full
 developer history lives in `dev.changelog.md`.
 
+## [0.9.15] - 2026-12-10
+
+### Security
+
+- **Updated libraries.** DOMPurify, which cleans the HTML of the tutorials
+  and formulas before the app shows it, moves to 3.5.1 to fix two advisories
+  GitHub reported against it. Solid moves to 1.9.20, its latest 1.x release.
+  The tools that lint the code and build the mobile app move to releases
+  that fix the advisories reported against the libraries they depend on.
+  No feature changes.
+
 ## [0.9.14] - 2026-11-03
 
 ### Security

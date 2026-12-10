@@ -7,6 +7,61 @@ changelog surfaced in the About panel lives in `CHANGELOG.md`.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.15] - 2026-12-10
+
+A dependency-only patch: the 18 open Dependabot alerts on upstream, in 7
+packages, all closed, and the two high advisories `pnpm audit` adds. No
+application code changes. Every version the lockfile adds was published at
+least 7 days before the release, because the lockfile reaches CI jobs that
+hold signing secrets and the Cloudflare token. Newer patches inside the same
+ranges (tar 8.1.7, glob 14.0.9, minimatch 11.0.12, lru-cache 11.6.0, all from
+the last two days) were held back; the versions taken are at or above every
+first patched release.
+
+### Security
+
+- **deps:** dompurify 3.4.17 -> 3.5.1 (GHSA-hrxw-jjj6-2g2j high,
+  GHSA-qm7q-q8h9-jg8q). The behaviour changes in 3.5 concern DOM node and
+  `IN_PLACE` input; `sanitizeRichHtml` passes a string.
+- **deps:** solid-js 1.9.18 -> 1.9.20 in app and landing, the latest 1.x.
+  No advisory; seroval stays on 1.6.12.
+- **deps:** tar 7.5.22 -> 8.1.0 through a new override,
+  `@capacitor/cli>tar` ^8.0.0 (ten advisories: GHSA-p96f-8xj2-g85p,
+  GHSA-ph3c-p786-j4rp, GHSA-rgjp-p5j7-w36x, GHSA-jmj2-9c5q-vw73,
+  GHSA-3wwj-8j6r-q339, GHSA-4pf9-5fpx-xmr6, GHSA-72fp-85cc-g945,
+  GHSA-6wwr-g865-f46r, GHSA-98v3-7xjr-fg83, GHSA-25mm-r35j-6hgm). The
+  Capacitor cli is the only package that uses tar, and neither 8.6.3 nor
+  9.1.1 asks for tar 8; 7.x has no fix for the 8.0.0 advisories. tar 8
+  rewrote the API, but the cli calls only `extract({ file, cwd })`, which
+  it keeps. All five template archives extract to the same files, modes
+  and sizes as with GNU tar, and `cap add android` and
+  `cap add ios --packagemanager SPM` succeed. The 9.1.2 nightly of the cli
+  asks for tar ^8.0.2, so the override can go once the app is on a
+  Capacitor release that does.
+- **deps:** cross-spawn 7.0.6 -> 7.1.2 within range (GHSA-m6qr-m48x-3xhh),
+  under eslint, execa and @ionic/utils-subprocess
+- **deps:** glob 14.0.3 -> 14.0.7: the `rimraf>glob` override moves to
+  ^14.0.6 (GHSA-qxr8-q827-836c), as rimraf 6.1.4 still asks for ^14.0.3.
+  Its minimatch moves 11.0.4 -> 11.0.10 within range (GHSA-cf2h-pxjq-68xw,
+  GHSA-hqmv-qgp3-jx75).
+- **deps:** ws 8.21.0 -> 8.23.1: the `ws` override moves to ^8.23.0
+  (GHSA-37g9-w4hg-h9qr high, under happy-dom). nanoid 3.3.16 -> 3.3.20
+  within range (GHSA-2v37-7h3g-55p8 high, under
+  typescript-plugin-css-modules), the release already in the lockfile.
+  Dependabot had dismissed both as development-only.
+- **deps:** astro 7.4.5 -> 7.4.7 (GHSA-r3h5-4585-7x3w) and
+  @astrojs/solid-js 7.0.2 -> 7.1.2 (GHSA-jmv2-qgxf-f995) in the landing.
+  Both are the first fixed releases: the later patches ask for a newer vite
+  than the 8.3.5 the app and landing share, and @astrojs/solid-js 8 needs
+  Solid 2.
+- Left open, with no Dependabot alert and no fix in range: `pnpm audit`
+  still reports eight moderate findings: minimatch 10.2.6 under
+  typescript-eslint, eslint-plugin-import-x and Stryker
+  (GHSA-g3hv-75wg-m249, whose alert #198 GitHub withdrew, and
+  GHSA-c859-jr93-m5j4), fixed only in 11; and css-what 6.2.2 and 7.0.0
+  under svgo (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942,
+  GHSA-9j36-46c5-8qff, published on the release day), fixed only in 8.1.
+
 ## [0.9.14] - 2026-11-03
 
 A dependency-only patch: the open Dependabot advisories on upstream, closed in
