@@ -327,8 +327,33 @@ export function entryPoints(code) {
  * pipeline or module label when it has one, else its entry points with the
  * names of the structs bound to it.
  */
+// Flame, transform and variation ids are UUIDs, and the app writes them into
+// shader identifiers and pipeline labels ("IFS-PIP-55d4c43f_14b8_..."). Some
+// are made fresh every session, so the same shader would look different on
+// every run. Each module gets its own numbering, id0, id1, ... in order of
+// appearance, so two modules that differ only by ids compare equal.
+const UUID =
+  /[0-9a-f]{8}[-_][0-9a-f]{4}[-_][0-9a-f]{4}[-_][0-9a-f]{4}[-_][0-9a-f]{12}/gi
+
+export function normalizeIds(code) {
+  const ids = new Map()
+  return code.replace(UUID, (match) => {
+    const key = match.toLowerCase().replaceAll('-', '_')
+    if (!ids.has(key)) ids.set(key, `id${ids.size}`)
+    return ids.get(key)
+  })
+}
+
+/**
+ * A label without ids, for pairing modules. Long labels are cut off in the
+ * middle of an id, so a run of 8 or more hex digits goes as well.
+ */
+export function normalizeLabel(label) {
+  return label.replace(UUID, '#').replace(/[0-9a-f]{8}[_0-9a-f]*/gi, '#')
+}
+
 export function moduleKey(module) {
-  if (module.label) return `label:${module.label}`
+  if (module.label) return `label:${normalizeLabel(module.label)}`
   const bound = parseBindings(module.code)
     .map((binding) => `${binding.space}:${binding.type}`)
     .sort()
