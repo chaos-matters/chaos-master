@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { analyze, legacyNoiseApplies, markdownReport, noiseFromRows, noiseKey, splitByRate, tableRows, } from './lib/report.mjs'
+import { analyze, floorPlan, legacyNoiseApplies, markdownReport, MIN_RUNS_AT_RATE, noiseFromRows, noiseKey, splitByRate, tableRows, } from './lib/report.mjs'
 import { sameBuildNoise } from './lib/stats.mjs'
 
 const throughput = {
@@ -223,5 +223,40 @@ await describe('analyze with runs at another frame rate', async () => {
     })
     assert.equal(pacedRow.verdict.kind, 'mixed-rate')
     assert.notEqual(labRow.verdict.kind, 'mixed-rate')
+  })
+})
+
+await describe('floorPlan', async () => {
+  const runs = (count) =>
+    Array.from({ length: count }, (_, index) => ({ index }))
+
+  await it('stores the floor when every run is at one rate', () => {
+    const plan = floorPlan({
+      runsA: runs(5),
+      runsB: runs(5),
+      offRate: new Set(),
+    })
+    assert.deepEqual(plan.kept, { a: 5, b: 5 })
+    assert.equal(plan.enough, true)
+    assert.equal(plan.mixedRates, false)
+  })
+
+  await it('stores it for the rate most runs kept when each side has enough', () => {
+    const runsA = runs(5)
+    const runsB = runs(5)
+    const plan = floorPlan({ runsA, runsB, offRate: new Set([runsB[3]]) })
+    assert.deepEqual(plan.kept, { a: 5, b: 4 })
+    assert.equal(plan.enough, true)
+    assert.equal(plan.mixedRates, true)
+  })
+
+  await it('refuses when a side has too few runs left at that rate', () => {
+    const runsA = runs(5)
+    const runsB = runs(5)
+    const offRate = new Set([runsA[0], runsA[1], runsA[2]])
+    const plan = floorPlan({ runsA, runsB, offRate })
+    assert.deepEqual(plan.kept, { a: 2, b: 5 })
+    assert.ok(plan.kept.a < MIN_RUNS_AT_RATE)
+    assert.equal(plan.enough, false)
   })
 })

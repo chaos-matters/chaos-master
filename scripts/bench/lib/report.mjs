@@ -9,6 +9,12 @@ import { formatDelta, formatP, formatSpread, formatTable, formatValue, markdownT
 export const RATE_TOLERANCE = 0.1
 
 /**
+ * Runs a side needs at one frame rate before the rows tied to the display
+ * give a verdict, and before an A-versus-A run stores its noise floor.
+ */
+export const MIN_RUNS_AT_RATE = 3
+
+/**
  * Pacing classes whose numbers move with the frame rate: rAF-paced ones, and
  * main-thread time, which is measured over windows in which the editor
  * renders one batch per frame. Lab throughput, GPU pass times, compile time
@@ -65,7 +71,8 @@ export function analyze({ metrics, runsA, runsB, noise, offRate }) {
   const display = { a: atRate(runsA), b: atRate(runsB) }
   const tooFew =
     leftOut &&
-    (display.a.length < 3 || (display.b !== undefined && display.b.length < 3))
+    (display.a.length < MIN_RUNS_AT_RATE ||
+      (display.b !== undefined && display.b.length < MIN_RUNS_AT_RATE))
   return metrics
     .map((definition) => {
       const tied = DISPLAY_PACED.has(definition.pacing)
@@ -107,6 +114,22 @@ export function analyze({ metrics, runsA, runsB, noise, offRate }) {
       return row
     })
     .filter(Boolean)
+}
+
+/**
+ * Whether an A-versus-A run has enough runs to store its noise floor. Runs at
+ * another frame rate are left out of the rows tied to the display (see
+ * analyze), so the floor is for the rate most runs kept, and each side needs
+ * MIN_RUNS_AT_RATE valid runs at it. `kept` counts them per side.
+ */
+export function floorPlan({ runsA, runsB, offRate }) {
+  const atRate = (runs) => runs.filter((run) => !offRate.has(run)).length
+  const kept = { a: atRate(runsA), b: atRate(runsB) }
+  return {
+    kept,
+    enough: kept.a >= MIN_RUNS_AT_RATE && kept.b >= MIN_RUNS_AT_RATE,
+    mixedRates: offRate.size > 0,
+  }
 }
 
 /**

@@ -19,7 +19,7 @@ import { adapterName, adapterProblems, launchOptions, measureRaf, newBenchContex
 import { buildRef, dropSource, resolveSide } from './lib/build.mjs'
 import { measureBundle } from './lib/bundle.mjs'
 import { metricsFor } from './lib/metrics.mjs'
-import { analyze, bundleRows, consoleTable, legacyNoiseApplies, markdownReport, noiseFromRows, noiseKey, RATE_TOLERANCE, splitByRate, } from './lib/report.mjs'
+import { analyze, bundleRows, consoleTable, floorPlan, legacyNoiseApplies, markdownReport, MIN_RUNS_AT_RATE, noiseFromRows, noiseKey, RATE_TOLERANCE, splitByRate, } from './lib/report.mjs'
 import { median } from './lib/stats.mjs'
 import { BROWSER_SUITES } from './lib/suites/index.mjs'
 import { formatTable } from './lib/table.mjs'
@@ -513,6 +513,8 @@ function analyzeRuns({ runs, twoSided, sameBuild }) {
     medianRate: split.rate,
     offRate: split.offRate,
     valid,
+    runsA,
+    runsB,
     invalidRuns: runs.filter((run) => run.problems.length > 0),
     refusedA: measured.length > 0 && runsA.length === 0,
     refusedB: twoSided && measured.length > 0 && runsB.length === 0,
@@ -629,19 +631,31 @@ function writeOutputs({ meta, analysis, bundles, wgsl, runs, notes }) {
 
 /**
  * Stores this A-versus-A run's noise floor for later comparisons in the same
- * browser mode at the same frame rate. Metrics it did not measure keep their earlier floor, and a
- * run with fewer than 3 runs a side is too small to replace anything.
+ * browser mode at the same frame rate. When some runs were at another rate,
+ * the floor is for the rate most runs kept, as long as each side kept
+ * MIN_RUNS_AT_RATE valid runs at it (the minimum analyze uses for the rows
+ * tied to the display). Metrics this run did not measure keep their earlier
+ * floor.
  */
 function saveNoise({ meta, analysis, notes }) {
-  if (options.runs < 3) {
+  if (options.runs < MIN_RUNS_AT_RATE) {
     notes.push(
-      'Noise floor not saved: it needs at least 3 measured runs a side (--runs 3).',
+      `Noise floor not saved: it needs at least ${MIN_RUNS_AT_RATE} measured runs a side (--runs ${MIN_RUNS_AT_RATE}).`,
     )
     return
   }
-  if (analysis.offRate.length > 0) {
+  const plan = floorPlan({
+    runsA: analysis.runsA,
+    runsB: analysis.runsB,
+    offRate: new Set(analysis.offRate),
+  })
+  const rateText =
+    analysis.rate === undefined
+      ? 'one frame rate'
+      : `${analysis.rate.toFixed(0)} Hz`
+  if (!plan.enough) {
     notes.push(
-      'Noise floor not saved: the runs mixed frame rates (see "Frame rate"). Measure it again with the window on screen, or hidden, for the whole run.',
+      `Noise floor not saved: it needs ${MIN_RUNS_AT_RATE} valid runs a side at one frame rate, and ${plan.kept.a} of A and ${plan.kept.b} of B ran at ${rateText} (see "Frame rate" and "Runs left out"). Measure it again with the window visible, or hidden, for the whole run.`,
     )
     return
   }
@@ -664,8 +678,13 @@ function saveNoise({ meta, analysis, notes }) {
   mkdirSync(dirname(analysis.noiseTarget), { recursive: true })
   writeFileSync(analysis.noiseTarget, `${JSON.stringify(stored, null, 2)}\n`)
   notes.push(
-    `Noise floor saved to ${analysis.noiseTarget}; later comparisons in ${options.browser} mode at ${analysis.rate.toFixed(0)} Hz show it.`,
+    `Noise floor saved to ${analysis.noiseTarget}; later comparisons in ${options.browser} mode at ${rateText} show it.`,
   )
+  if (plan.mixedRates) {
+    notes.push(
+      `The floor's rAF-paced and main-thread rows come from the runs at ${rateText} (${plan.kept.a} of A, ${plan.kept.b} of B); the ${analysis.offRate.length} run${analysis.offRate.length === 1 ? '' : 's'} at another rate count only in its other rows.`,
+    )
+  }
 }
 
 async function main() {
