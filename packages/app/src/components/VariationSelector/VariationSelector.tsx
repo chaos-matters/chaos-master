@@ -41,6 +41,7 @@ import { ButtonGroup } from '../Button/ButtonGroup'
 import { DelayedShow } from '../DelayedShow/DelayedShow'
 import { useRequestModal } from '../Modal/ModalContext'
 import { ModalTitleBar } from '../Modal/ModalTitleBar'
+import { createSnapshotUrls } from './snapshotUrl'
 import ui from './VariationSelector.module.css'
 import type { Setter } from 'solid-js'
 import type { v2f } from 'typegpu/data'
@@ -230,18 +231,19 @@ export function VariationPreview(props: {
   })
   const [exportImage, setExportImage] = createSignal<ExportImageType>()
   const [image, setImage] = createSignal<string | undefined>()
-  let activeObjectUrl: string | undefined
+  const snapshots = createSnapshotUrls((url) => {
+    setImage(url)
+  })
+  onCleanup(() => {
+    snapshots.dispose()
+  })
 
   createEffect(() => {
     // When version increments (point init mode changed) or the flame descriptor changes,
     // discard the stale cached image so the Flam3 canvas becomes visible again and re-renders.
     void props.version
     void props.flame
-    if (activeObjectUrl !== undefined) {
-      URL.revokeObjectURL(activeObjectUrl)
-      activeObjectUrl = undefined
-    }
-    setImage(undefined)
+    snapshots.clear()
   })
 
   // Mount the live WebGPU preview while it is rendering (allowed), settled-visible
@@ -276,26 +278,18 @@ export function VariationPreview(props: {
     })
 
     let cancelled = false
+    let withdraw: (() => void) | undefined
 
     void promise.then((blob) => {
       if (cancelled) return
-      if (activeObjectUrl !== undefined) {
-        URL.revokeObjectURL(activeObjectUrl)
-      }
-      activeObjectUrl = URL.createObjectURL(blob)
-      const img = new Image()
-      img.onload = () => {
-        if (!cancelled) setImage(img.src)
-      }
-      img.src = activeObjectUrl
+      withdraw = snapshots.load(blob)
     })
 
+    // Only the request is withdrawn here. A snapshot already shown stays, and
+    // its URL with it, until the next snapshot or a flame change replaces it.
     onCleanup(() => {
       cancelled = true
-      if (activeObjectUrl !== undefined) {
-        URL.revokeObjectURL(activeObjectUrl)
-        activeObjectUrl = undefined
-      }
+      withdraw?.()
       setExportImage(undefined)
     })
   })
