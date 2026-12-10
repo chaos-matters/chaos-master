@@ -40,7 +40,10 @@ if (options.help) {
   process.exit(0)
 }
 const modeProblem = options.suites.some((suite) => suite !== 'bundle')
-  ? browserModeProblem(options, process.env)
+  ? browserModeProblem(options, {
+      stdinIsTTY: process.stdin.isTTY,
+      env: process.env,
+    })
   : undefined
 if (modeProblem) {
   console.error(`bench: ${modeProblem}`)
@@ -215,7 +218,9 @@ async function measureOneRun(chromium, entry, side) {
     index: entry.index,
     errors: {},
   }
-  browser = await chromium.launch(launchOptions(options.browser))
+  browser = await chromium.launch(
+    launchOptions(options.browser, { windowClass: options.windowClass }),
+  )
   run.browserVersion = browser.version()
   const suites = new Set(options.suites)
   try {
@@ -550,7 +555,7 @@ function rateNotes(analysis) {
     )
     .join(', ')
   const notes = [
-    `Runs at another frame rate, left out of the rAF-paced and main-thread rows: ${list} (median of the valid runs ${analysis.medianRate.toFixed(1)} Hz). A headed window runs at the display's rate only while its workspace is on screen.`,
+    `Runs at another frame rate, left out of the rAF-paced and main-thread rows: ${list} (median of the valid runs ${analysis.medianRate.toFixed(1)} Hz). A headed window runs at the display's rate only while it is visible.`,
   ]
   if (analysis.rows.some((row) => row.verdict?.kind === 'mixed-rate'))
     notes.push(

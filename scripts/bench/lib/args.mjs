@@ -20,6 +20,7 @@ export const DEFAULTS = {
   out: undefined,
   cacheDir: undefined,
   browser: 'headed',
+  windowClass: undefined,
   portBase: 5310,
   deadlineMin: 60,
   labProtocol: 'quick',
@@ -81,21 +82,24 @@ Options
   --min-raf-hz <hz>     refuse runs whose rAF rate is below this (default 50)
   --allow-fallback      measure even on a fallback or software adapter
   --keep-source         keep the exported source of each ref after building
-  --headed              a regular Chrome window (the default outside agent
-                        sessions; inside one it has to be asked for)
-  --headless            headless Chrome (for agents)
-  --agent-window        headed Chrome with --class=agent-browser, which a
-                        window rule can send to a hidden workspace (agents)
+  --headed              a Chrome window (the default from a terminal)
+  --headless            headless Chrome, no window
+  --window-class <name> a Chrome window whose window class (X11) and app id
+                        (Wayland) are <name>, for a window manager rule (Linux)
   --help                this text
 
+Without a terminal on standard input (a script, CI or another automated
+session), or with CI set, the runner starts only when --headed, --headless or
+--window-class says which browser to open: it does not open a window on a
+desktop someone may be using unless asked to.
+
 Every run records its requestAnimationFrame rate, and a run below --min-raf-hz
-is left out. A headed window runs at the display's refresh rate only while its
-workspace is on screen; hidden, it can drop to a lower rate (60 Hz in
-testing), and headless Chrome runs at 60 Hz. A run more than 10% from the
-median rate of the valid runs is left out of the rAF-paced and main-thread
-numbers, which move with the frame rate, and kept for the rest. Noise floors
-are stored per mode and rate (headless-60, headed-165, ...) and apply only at
-that rate.`
+is left out. A headed window runs at the display's refresh rate only while it
+is visible; hidden, it can drop to a lower rate, and headless Chrome runs at
+60 Hz. A run more than 10% from the median rate of the valid runs is left out
+of the rAF-paced and main-thread numbers, which move with the frame rate, and
+kept for the rest. Noise floors are stored per mode and rate (headless-60,
+headed-165, ...) and apply only at that rate.`
 
 function positiveInteger(name, value, { allowZero = false } = {}) {
   const number = Number(value)
@@ -105,6 +109,15 @@ function positiveInteger(name, value, { allowZero = false } = {}) {
     )
   }
   return number
+}
+
+function windowClassName(name, value) {
+  if (!/^[\w.-]+$/.test(value)) {
+    throw new Error(
+      `--${name} takes letters, digits, dots, dashes and underscores, got "${value}"`,
+    )
+  }
+  return value
 }
 
 function suiteList(name, value) {
@@ -169,8 +182,8 @@ const OPTIONS = {
   },
   suites: { key: 'suites', read: suiteList },
   headless: { key: 'browser', flag: true, value: 'headless' },
-  'agent-window': { key: 'browser', flag: true, value: 'agent-window' },
   headed: { key: 'browser', flag: true, value: 'headed' },
+  'window-class': { key: 'windowClass', read: windowClassName },
   'allow-fallback': { key: 'allowFallback', flag: true, value: true },
   'keep-source': { key: 'keepSource', flag: true, value: true },
   help: { key: 'help', flag: true, value: true },
@@ -204,6 +217,13 @@ export function parseArgs(argv) {
     }
     options[spec.key] = spec.read(name, value)
   }
+  if (options.windowClass !== undefined) {
+    if (options.browser === 'headless') {
+      throw new Error('--window-class names a window, so not with --headless')
+    }
+    options.browser = 'headed'
+    options.browserChosen = true
+  }
   return options
 }
 
@@ -229,16 +249,19 @@ export function runSchedule({ runs, warmup, twoSided }) {
 }
 
 /**
- * An agent session must choose its window mode: the default regular window
- * opens on the desktop someone may be using. So when CLAUDE_CODE_ENTRYPOINT
- * is set, the runner starts only with --headless, --agent-window or an
- * explicit --headed. Returns an error message, or undefined when the mode is
- * fine.
+ * Without a terminal on standard input (a script, CI or another automated
+ * session), the default window could open on a desktop someone is using, so
+ * the runner starts only when the browser mode is given. Returns an error
+ * message, or undefined when the mode is fine.
  */
-export function browserModeProblem(options, env) {
-  if (options.browserChosen || !env.CLAUDE_CODE_ENTRYPOINT) return undefined
+export function browserModeProblem(
+  options,
+  { stdinIsTTY = false, env = {} } = {},
+) {
+  if (options.browserChosen) return undefined
+  if (stdinIsTTY && !env.CI) return undefined
   return (
-    'this is a Claude Code session: pass --headless or --agent-window ' +
-    '(or --headed to open a regular Chrome window anyway)'
+    'no terminal on standard input (or CI is set), so choose the browser: ' +
+    'pass --headless, --headed or --window-class <name>'
   )
 }

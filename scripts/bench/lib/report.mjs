@@ -24,8 +24,8 @@ export const DISPLAY_PACED = new Set(['raf', 'main'])
 
 /**
  * Splits runs by frame rate. A headed window runs at the display's rate only
- * while its workspace is on screen (hidden, it ran at 60 Hz on the machine
- * this was written on), so one set of runs can mix two rates. `rate` is the
+ * while it is visible (hidden, it can run at a lower rate), so one set of
+ * runs can mix two rates. `rate` is the
  * median of all the runs' rates; a run further than `tolerance` from it is
  * off-rate. A run without a measured rate stays in.
  */
