@@ -6,7 +6,8 @@
 // build, stopped by PID), and drives Chrome through the suites
 // (lib/suites/), alternating A B, B A, ... with a fresh browser per run.
 // Writes report.json, report.md and the captured WGSL to the output folder
-// and prints the comparison table.
+// and prints the comparison table. Everything stops at --deadline-min
+// (default 120 minutes): the browser, the servers and any build step.
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createConnection } from 'node:net'
@@ -153,9 +154,10 @@ async function shutdown(code, reason) {
 
 process.on('SIGINT', () => void shutdown(130, 'interrupted'))
 process.on('SIGTERM', () => void shutdown(143, 'terminated'))
+const deadlineAt = Date.now() + options.deadlineMin * 60_000
 const deadline = setTimeout(
   () => void shutdown(3, `deadline of ${options.deadlineMin} min reached`),
-  options.deadlineMin * 60_000,
+  deadlineAt - Date.now(),
 )
 deadline.unref()
 
@@ -319,6 +321,7 @@ function buildSides(sides, variants, notes) {
         cacheDir,
         side,
         variant,
+        deadlineAt,
         log,
       })
     }
@@ -754,8 +757,12 @@ async function main() {
 try {
   await shutdown(await main())
 } catch (error) {
-  console.error(
-    `bench: ${error instanceof Error ? error.stack : String(error)}`,
-  )
-  await shutdown(1)
+  if (error?.code === 'DEADLINE') {
+    await shutdown(3, error.message)
+  } else {
+    console.error(
+      `bench: ${error instanceof Error ? error.stack : String(error)}`,
+    )
+    await shutdown(1)
+  }
 }

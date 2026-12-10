@@ -103,14 +103,30 @@ export function buildEnvironment(variant, sha) {
   }
 }
 
-function run(command, args, options, log) {
+/**
+ * Runs one build step and returns its result; throws when it fails. A step
+ * still running at `deadlineAt` (epoch ms) is stopped, and the error it
+ * throws has code DEADLINE: the runner's own deadline timer cannot fire while
+ * a synchronous step blocks it.
+ */
+export function runCommand(command, args, { deadlineAt, ...options }, log) {
   log(`  $ ${command} ${args.join(' ')}`)
   const result = spawnSync(command, args, {
     ...options,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
     maxBuffer: 64 * 1024 * 1024,
+    ...(deadlineAt === undefined
+      ? {}
+      : { timeout: Math.max(1, deadlineAt - Date.now()) }),
   })
+  if (result.error?.code === 'ETIMEDOUT') {
+    const error = new Error(
+      `${command} ${args.join(' ')} was still running at the deadline (--deadline-min)`,
+    )
+    error.code = 'DEADLINE'
+    throw error
+  }
   if (result.status !== 0) {
     const tail = `${result.stdout ?? ''}\n${result.stderr ?? ''}`
       .trim()
@@ -147,7 +163,7 @@ function exportSource(repoRoot, sha, srcDir, log) {
   }
 }
 
-function install(srcDir, sha, log) {
+function install(srcDir, sha, deadlineAt, log) {
   const env = buildEnvironment('prod', sha)
   // --ignore-scripts: the root `prepare` script runs `git config`, which in
   // an exported tree would reach whatever repository encloses the cache.
@@ -158,13 +174,14 @@ function install(srcDir, sha, log) {
     '--prefer-offline',
   ]
   try {
-    run(
+    runCommand(
       'pnpm',
       ['install', '--offline', '--frozen-lockfile', '--ignore-scripts'],
-      { cwd: srcDir, env },
+      { cwd: srcDir, env, deadlineAt },
       log,
     )
   } catch (error) {
+    if (error.code === 'DEADLINE') throw error
     log('  offline install failed, retrying with the network allowed')
     log(
       String(error.output ?? '')
@@ -172,14 +189,22 @@ function install(srcDir, sha, log) {
         .slice(-3)
         .join('\n'),
     )
-    run('pnpm', args, { cwd: srcDir, env }, log)
+    runCommand('pnpm', args, { cwd: srcDir, env, deadlineAt }, log)
   }
 }
 
 /**
- * Builds (or reuses) `variant` of the ref side. Returns the dist folder.
+ * Builds (or reuses) `variant` of the ref side. Returns the dist folder. A
+ * step still running at `deadlineAt` (epoch ms) is stopped.
  */
-export function buildRef({ repoRoot, cacheDir, side, variant, log }) {
+export function buildRef({
+  repoRoot,
+  cacheDir,
+  side,
+  variant,
+  deadlineAt,
+  log,
+}) {
   const key = `${side.sha.slice(0, 12)}-${variant}-${buildEnvHash(variant)}`
   const outDir = join(cacheDir, 'builds', key)
   const dist = join(outDir, 'dist')
@@ -199,18 +224,20 @@ export function buildRef({ repoRoot, cacheDir, side, variant, log }) {
     rmSync(srcDir, { recursive: true, force: true })
     exportSource(repoRoot, side.sha, srcDir, log)
   }
-  if (!existsSync(join(srcDir, 'node_modules'))) install(srcDir, side.sha, log)
+  if (!existsSync(join(srcDir, 'node_modules')))
+    install(srcDir, side.sha, deadlineAt, log)
 
   const appDir = join(srcDir, 'packages', 'app')
   const appDist = join(appDir, 'dist')
   rmSync(appDist, { recursive: true, force: true })
   const started = Date.now()
-  run(
+  runCommand(
     'pnpm',
     ['exec', 'vite', 'build', '--logLevel', 'warn'],
     {
       cwd: appDir,
       env: buildEnvironment(variant, side.sha),
+      deadlineAt,
     },
     log,
   )
