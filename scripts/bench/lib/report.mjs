@@ -184,7 +184,7 @@ export function markdownReport({
     'Paced by: rAF-paced numbers are produced in requestAnimationFrame callbacks, so they',
     'are quantized to the display frame and capped by its rate; compare them only between',
     'runs at the same rAF rate. GPU timestamps and queue-fenced throughput are not tied to',
-    'the display.',
+    "the display. GPU process CPU is time on Chrome's GPU process main thread, from a trace.",
     '',
   )
   if (bundles) {

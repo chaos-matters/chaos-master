@@ -6,6 +6,7 @@ export { metricsFor } from './suites/index.mjs'
 
 export const PACING_NOTES = {
   gpu: 'GPU timestamps',
+  'gpu-process': 'GPU process CPU',
   queue: 'queue-fenced',
   raf: 'rAF-paced',
   main: 'main thread',

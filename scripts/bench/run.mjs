@@ -160,11 +160,18 @@ async function loadPlaywright() {
   return module.chromium ?? module.default.chromium
 }
 
+/** The adapters of a run: those of the first suite whose page reported any. */
+function adaptersOf(run) {
+  for (const suite of BROWSER_SUITES) {
+    const adapters = run[suite.name]?.bench?.adapters
+    if (adapters) return adapters
+  }
+  return []
+}
+
 /** Problems with the machine or the window: adapter and frame rate. */
 function environmentProblems(run) {
-  const adapters =
-    run.startup?.bench?.adapters ?? run.lab?.bench?.adapters ?? []
-  const problems = adapterProblems(adapters, options)
+  const problems = adapterProblems(adaptersOf(run), options)
   const hz = run.startup?.raf?.hz
   if (hz !== undefined && hz < options.minRafHz) {
     problems.push(
@@ -177,12 +184,14 @@ function environmentProblems(run) {
 /** Problems with what the suites measured. */
 function suiteProblems(run) {
   const problems = []
-  for (const suite of ['startup', 'lab']) {
-    const errors = run[suite]?.bench?.errors ?? []
+  for (const { name } of BROWSER_SUITES) {
+    const errors = run[name]?.bench?.errors ?? []
     for (const error of errors.filter((text) => /device lost/i.test(text)))
-      problems.push(`${suite}: ${error}`)
+      problems.push(`${name}: ${error}`)
   }
   if (run.startup?.ok === false) problems.push('startup: no flame frame')
+  if (run.compile?.ok === false)
+    problems.push('compile: no Dawn pipeline events in the trace')
   if (run.lab?.ok === false) problems.push('lab: no results')
   for (const [suite, error] of Object.entries(run.errors))
     problems.push(`${suite} failed: ${error}`)
@@ -233,6 +242,8 @@ function shortRun(run) {
       `first frame ${run.startup.firstFrame.firstDoneMs.toFixed(0)} ms`,
     )
   if (run.startup?.raf) parts.push(`rAF ${run.startup.raf.hz.toFixed(1)} Hz`)
+  if (run.compile?.ok)
+    parts.push(`compile ${run.compile.totals.pipelines.ms.toFixed(0)} ms`)
   if (run.lab?.results?.length)
     parts.push(`lab ${run.lab.results.length} flames`)
   if (run.gpu) {
@@ -486,9 +497,7 @@ function runMeta({ sides, sameBuild, runs, analysis }) {
     sides: describeSides(sides),
     sameBuild,
     browserVersion: runs[0]?.browserVersion ?? 'not run',
-    adapter: adapterName(
-      first?.startup?.bench?.adapters ?? first?.lab?.bench?.adapters,
-    ),
+    adapter: adapterName(first ? adaptersOf(first) : undefined),
     rafHz: middle(analysis.valid.map((run) => run.startup?.raf?.hz)),
     driverShaderCache: 'off (MESA_SHADER_CACHE_DISABLE=true)',
     noiseSource: analysis.noiseSource,

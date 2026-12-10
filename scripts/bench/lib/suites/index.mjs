@@ -1,5 +1,6 @@
 // The browser suites, in the order a run does them: which option turns each
 // on, which build variant it measures, how it runs and which metrics it yields.
+import * as compile from './compile.mjs'
 import * as gpu from './gpu.mjs'
 import * as lab from './lab.mjs'
 import * as startup from './startup.mjs'
@@ -12,6 +13,12 @@ export const BROWSER_SUITES = [
     wanted: (suites) => suites.has('startup') || suites.has('wgsl'),
     variant: 'prod',
     ...startup,
+  },
+  {
+    name: 'compile',
+    wanted: (suites) => suites.has('compile'),
+    variant: 'prod',
+    ...compile,
   },
   {
     name: 'lab',
