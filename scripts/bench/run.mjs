@@ -462,10 +462,9 @@ function analyzeRuns({ runs, twoSided, sameBuild }) {
   const runsA = valid.filter((run) => run.side === 'a')
   const runsB = twoSided ? valid.filter((run) => run.side === 'b') : undefined
   const noiseFile = join(cacheDir, 'noise', `${options.browser}.json`)
-  let { noise, noiseSource } =
-    twoSided && !sameBuild
-      ? loadNoise(options.noise ? resolve(options.noise) : noiseFile)
-      : {}
+  let { noise, noiseSource } = sameBuild
+    ? {}
+    : loadNoise(options.noise ? resolve(options.noise) : noiseFile)
   const rows =
     runsA.length > 0
       ? analyze({ metrics: metricsFor(measured), runsA, runsB, noise })

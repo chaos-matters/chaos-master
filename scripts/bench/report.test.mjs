@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { analyze, markdownReport, noiseFromRows } from './lib/report.mjs'
+import { analyze, markdownReport, noiseFromRows, tableRows, } from './lib/report.mjs'
 import { sameBuildNoise } from './lib/stats.mjs'
 
 const throughput = {
@@ -74,6 +74,19 @@ await describe('analyze', async () => {
     const [row] = analyze({ metrics: [throughput], runsA: a })
     assert.equal(row.a.median, 100)
     assert.equal(row.verdict, undefined)
+  })
+
+  await it('shows the stored noise floor next to a one-sided result', () => {
+    const rows = analyze({
+      metrics: [throughput],
+      runsA: a,
+      noise: { 'lab.x': 0.02 },
+    })
+    assert.equal(rows[0].noise, 0.02)
+    assert.equal(rows[0].verdict, undefined)
+    const table = tableRows(rows, { twoSided: false })
+    assert.ok(table.headers.includes('Noise floor'))
+    assert.ok(table.rows[0].includes('±2.0%'))
   })
 
   await it('skips a metric no run produced', () => {
