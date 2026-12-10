@@ -22,7 +22,7 @@ export const DEFAULTS = {
   browser: 'headed',
   windowClass: undefined,
   portBase: 5310,
-  deadlineMin: 60,
+  deadlineMin: 120,
   labProtocol: 'quick',
   noise: undefined,
   expectAdapter: undefined,
@@ -77,7 +77,8 @@ Options
   --noise <file>        noise floor from an A-versus-A report.json, used as
                         given whatever its frame rate
   --port-base <port>    first of the four local ports (default 5310)
-  --deadline-min <m>    stop everything after m minutes (default 60, at most 115)
+  --deadline-min <m>    stop everything, builds included, after m minutes
+                        (default 120)
   --expect-adapter <s>  refuse runs whose GPU adapter does not contain s
   --min-raf-hz <hz>     refuse runs whose rAF rate is below this (default 50)
   --allow-fallback      measure even on a fallback or software adapter
@@ -162,8 +163,8 @@ const OPTIONS = {
     key: 'deadlineMin',
     read: (name, value) => {
       const minutes = positiveInteger(name, value)
-      // pnpm bench runs under `timeout 7200`; stop cleanly before that.
-      if (minutes > 115) throw new Error('--deadline-min is at most 115')
+      // A day is plenty, and well inside what setTimeout can wait.
+      if (minutes > 1440) throw new Error('--deadline-min is at most 1440')
       return minutes
     },
   },

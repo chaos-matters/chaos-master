@@ -13,6 +13,7 @@ await describe('parseArgs', async () => {
     assert.equal(options.b, undefined)
     assert.equal(options.browser, 'headed')
     assert.equal(options.runs, DEFAULTS.runs)
+    assert.equal(options.deadlineMin, 120)
     assert.deepEqual(options.suites, SUITES)
   })
 
@@ -56,7 +57,7 @@ await describe('parseArgs', async () => {
       /not with --headless/,
     )
     assert.throws(() => parseArgs(['--window-class', 'a b']), /letters/)
-    assert.throws(() => parseArgs(['--deadline-min', '200']), /at most 115/)
+    assert.throws(() => parseArgs(['--deadline-min', '2000']), /at most 1440/)
     assert.throws(
       () => parseArgs(['--lab-protocol', 'rigorous']),
       /quick or standard/,

@@ -28,7 +28,7 @@
     "arch": "depcruise --config .dependency-cruiser.cjs --output-type err packages/app/src packages/core/src",
     "arch:summary": "depcruise --config .dependency-cruiser.cjs --output-type err-long packages/app/src packages/core/src",
     "verify:webgpu": "node scripts/verify-webgpu-headed.mjs",
-    "bench": "timeout --foreground --kill-after=30 7200 node scripts/bench/run.mjs",
+    "bench": "node scripts/bench/run.mjs",
     "test:coverage": "pnpm --filter chaos-master exec vitest run --coverage --testTimeout=30000 && pnpm --filter @chaos-master/core exec vitest run --coverage",
     "test": "pnpm test:packages && pnpm test:app",
     "test:app": "pnpm --filter chaos-master exec vitest run",
