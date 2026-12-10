@@ -163,12 +163,15 @@ function closeChannel(): void {
 }
 
 // A reloading document stops answering before the new one asks; a page kept
-// in the back-forward cache answers again when it is shown.
+// in the back-forward cache answers again when it is shown. Only a page has
+// another tab to answer: outside one (the steps CLI bundles this module into
+// node) an open BroadcastChannel is a handle that keeps the process running
+// after its work is done.
 if (typeof window !== 'undefined') {
   window.addEventListener('pagehide', closeChannel)
   window.addEventListener('pageshow', openChannel)
+  openChannel()
 }
-openChannel()
 
 /**
  * Whether a live tab wrote the marker with this id. Only the tab this one was

@@ -216,37 +216,48 @@ export async function withBundleDir(fn) {
   }
 }
 
+/**
+ * How esbuild bundles app code to run in plain node: the planner here, and
+ * any entry a test needs to load the way the planner does.
+ */
+export function bundleOptions(entry, outfile) {
+  return {
+    entryPoints: [entry],
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    logLevel: 'error',
+    alias: { '@': join(appDir, 'src') },
+    define: {
+      'import.meta.env': '__SYNTHESIZE_ENV__',
+      __GIT_SHA__: '"synthesize-steps"',
+      // `src/version.ts` reads it at module scope and the planner stamps the
+      // app version into every session, so leaving it out made the bundle
+      // throw `__NATIVE_BUILD__ is not defined` before it read a flame.
+      __NATIVE_BUILD__: 'false',
+      // The app mints entity ids with `window.crypto.randomUUID()`, and some
+      // of its modules do so while they load. Node has the same `crypto` on
+      // `globalThis`, so only that one expression is rewritten. Giving node a
+      // `window` (`globalThis.window ??= globalThis`, as this did) told every
+      // `typeof window` check in the app that it ran in a page:
+      // arcade/interruptedSession.ts then called `window.addEventListener`,
+      // which node's global does not have, and the bundle died on load.
+      'window.crypto': 'globalThis.crypto',
+    },
+    banner: {
+      js: `const __SYNTHESIZE_ENV__ = ${JSON.stringify(viteEnv())};`,
+    },
+    outfile,
+  }
+}
+
 async function runPlanner(payload) {
   const esbuild = await import('esbuild')
   return withBundleDir(async (dir) => {
     const bundle = join(dir, 'synthesize.mjs')
-    await esbuild.build({
-      entryPoints: [join(scriptDir, 'synthesize-steps.entry.ts')],
-      bundle: true,
-      platform: 'node',
-      format: 'esm',
-      logLevel: 'error',
-      alias: { '@': join(appDir, 'src') },
-      define: {
-        'import.meta.env': '__SYNTHESIZE_ENV__',
-        __GIT_SHA__: '"synthesize-steps"',
-        // `src/version.ts` reads it at module scope and the planner stamps the
-        // app version into every session, so leaving it out made the bundle
-        // throw `__NATIVE_BUILD__ is not defined` before it read a flame.
-        __NATIVE_BUILD__: 'false',
-      },
-      banner: {
-        js: [
-          `const __SYNTHESIZE_ENV__ = ${JSON.stringify(viteEnv())};`,
-          // The app mints entity ids with `window.crypto.randomUUID()`, and
-          // some of its modules do so while they load. Node has the same
-          // `crypto` on `globalThis`; this is the one browser assumption the
-          // bundle needs.
-          'globalThis.window ??= globalThis;',
-        ].join('\n'),
-      },
-      outfile: bundle,
-    })
+    await esbuild.build(
+      bundleOptions(join(scriptDir, 'synthesize-steps.entry.ts'), bundle),
+    )
     // Child stderr goes straight to the terminal: a planner that throws should
     // print the stack, not a Buffer dump of it inside an execFileSync error.
     const out = execFileSync('node', [bundle], {
