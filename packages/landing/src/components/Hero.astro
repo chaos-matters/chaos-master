@@ -4,6 +4,9 @@ import { LAUNCH_ICON } from '../icons'
 
 const appUrl = 'https://lumenapeiron.com'
 const repoUrl = 'https://github.com/chaos-matters/chaos-master'
+// The Product Hunt badge is switched off between launches. Set this to true
+// for the next one and the badge comes back as it was: link, image and styles.
+const SHOW_PRODUCT_HUNT_BADGE = false
 // Product Hunt. The badge image is theirs and is keyed to the launch post id
 // (1252539); `theme=dark` is the one drawn on #221D21, so it sits on the black
 // hero instead of punching a white card through it. Built here rather than
@@ -42,22 +45,26 @@ const productHuntBadge =
       >
       <a class="btn btn-ghost" href={repoUrl}>View on GitHub</a>
     </div>
-    <a
-      class="ph-badge"
-      href={productHuntUrl}
-      target="_blank"
-      rel="noopener"
-      title="Lumen Apeiron on Product Hunt"
-    >
-      <img
-        src={productHuntBadge}
-        alt="Lumen Apeiron on Product Hunt"
-        width="250"
-        height="54"
-        loading="lazy"
-        decoding="async"
-      />
-    </a>
+    {
+      SHOW_PRODUCT_HUNT_BADGE && (
+        <a
+          class="ph-badge"
+          href={productHuntUrl}
+          target="_blank"
+          rel="noopener"
+          title="Lumen Apeiron on Product Hunt"
+        >
+          <img
+            src={productHuntBadge}
+            alt="Lumen Apeiron on Product Hunt"
+            width="250"
+            height="54"
+            loading="lazy"
+            decoding="async"
+          />
+        </a>
+      )
+    }
     <ul class="hero-badges">
       <li>WebGPU</li>
       <li>TypeGPU</li>
