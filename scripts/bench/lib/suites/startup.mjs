@@ -82,6 +82,25 @@ const startup = (run) => (run.startup?.ok ? run.startup : undefined)
 const LONG_TASK_NOTE =
   'the Long Tasks API reports only tasks over 50 ms, so a task of 49 ms counts as nothing and one of 51 ms as 51 ms: one task crossing the line moves the count by one and the total by 50 ms or more. "Main-thread task time to first frame" has no such threshold.'
 
+/** The first pipeline labelled IFS: the editor's flame pass. */
+const ifsPipeline = (run) =>
+  startup(run)?.bench?.pipelines?.find((pipeline) =>
+    pipeline.label?.startsWith('IFS'),
+  )
+
+/** When any canvas but the editor's main one first submitted a frame. */
+const firstOtherCanvasFrameMs = (run) => {
+  const s = startup(run)
+  if (!s?.firstFrame) return undefined
+  const times = (s.bench?.canvases ?? [])
+    .filter(
+      (canvas) =>
+        canvas.id !== s.firstFrame.id && canvas.firstSubmitMs !== undefined,
+    )
+    .map((canvas) => canvas.firstSubmitMs)
+  return times.length > 0 ? Math.min(...times) : undefined
+}
+
 /** The long tasks that started before the startup window closed. */
 const longTasksInWindow = (run) => {
   const s = startup(run)
@@ -116,6 +135,31 @@ const STARTUP_METRICS = [
     (run) => {
       const frame = startup(run)?.firstFrame
       return frame ? frame.firstDoneMs - frame.firstSubmitMs : undefined
+    },
+  ),
+  // The editor creates its IFS pipeline once its canvas has a size; the
+  // smaller canvases on the page draw before that. The gap is how long the
+  // editor waited for its size.
+  metric(
+    'startup.ifsPipelineAt',
+    'Navigation to first IFS pipeline created',
+    'ms',
+    'lower-is-better',
+    'raf',
+    (run) => ifsPipeline(run)?.atMs,
+  ),
+  metric(
+    'startup.smallFrameToIfsPipeline',
+    'First smaller canvas frame to first IFS pipeline',
+    'ms',
+    'lower-is-better',
+    'raf',
+    (run) => {
+      const created = ifsPipeline(run)?.atMs
+      const other = firstOtherCanvasFrameMs(run)
+      return created === undefined || other === undefined
+        ? undefined
+        : created - other
     },
   ),
   metric(

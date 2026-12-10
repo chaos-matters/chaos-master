@@ -8,13 +8,21 @@ import { metrics } from './lib/suites/startup.mjs'
 const byId = Object.fromEntries(metrics().map((entry) => [entry.id, entry]))
 
 /** One startup run as the suite records it, with what a test needs. */
-function runWith({ cdp = {}, longTasks = [], windowEndMs = 3600 } = {}) {
+function runWith({
+  cdp = {},
+  longTasks = [],
+  windowEndMs = 3600,
+  pipelines = [],
+  canvases = [],
+  firstFrame = { id: 2 },
+} = {}) {
   return {
     startup: {
       ok: true,
       windowEndMs,
+      firstFrame,
       cdp: { atFirstFrame: cdp, atWindowEnd: {} },
-      bench: { longTasks },
+      bench: { longTasks, pipelines, canvases },
     },
   }
 }
@@ -41,5 +49,42 @@ await describe('startup metrics', async () => {
     }
     assert.equal(byId['startup.longTasks'].extract(run), 2)
     assert.equal(byId['startup.longTaskMs'].extract(run), 144)
+  })
+})
+
+await describe('the wait for the editor canvas', async () => {
+  const run = runWith({
+    pipelines: [
+      { label: 'blur', atMs: 120 },
+      { label: 'IFS-PIP-1', atMs: 529.7 },
+      { label: 'IFS-PIP-2', atMs: 610 },
+    ],
+    canvases: [
+      { id: 0, width: 385, height: 192, firstSubmitMs: 299.8 },
+      { id: 1, width: 385, height: 192, firstSubmitMs: 307.1 },
+      { id: 2, width: 1920, height: 1080, firstSubmitMs: 539 },
+      { id: 3, width: 385, height: 192 },
+    ],
+  })
+
+  await it('times the first pipeline labelled IFS', () => {
+    assert.equal(byId['startup.ifsPipelineAt'].extract(run), 529.7)
+  })
+
+  await it('measures from the first frame of any other canvas to it', () => {
+    const gap = byId['startup.smallFrameToIfsPipeline'].extract(run)
+    assert.ok(Math.abs(gap - 229.9) < 1e-9, String(gap))
+  })
+
+  await it('has no value without an IFS pipeline or another canvas', () => {
+    assert.equal(byId['startup.ifsPipelineAt'].extract(runWith()), undefined)
+    const alone = runWith({
+      pipelines: [{ label: 'IFS-PIP-1', atMs: 500 }],
+      canvases: [{ id: 2, firstSubmitMs: 510 }],
+    })
+    assert.equal(
+      byId['startup.smallFrameToIfsPipeline'].extract(alone),
+      undefined,
+    )
   })
 })
