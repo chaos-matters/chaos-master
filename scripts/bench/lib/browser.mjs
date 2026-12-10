@@ -22,8 +22,10 @@ const WEBGPU_ARGS = [
 
 /**
  * Launch options for one browser.
- * - headed: a normal Chrome window (the default).
- * - headless: no window (agents).
+ * - headed: a normal Chrome window (the default). It runs at the display's
+ *   refresh rate only while its workspace is on screen; hidden, it can drop
+ *   to a lower rate (60 Hz in testing), which the runner detects per run.
+ * - headless: no window, 60 Hz (agents).
  * - agent-window: headed, with a window class that a window rule can send to
  *   a hidden workspace (agents).
  * Playwright gives every launch its own temporary --user-data-dir, so no run

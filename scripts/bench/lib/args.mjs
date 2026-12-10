@@ -45,7 +45,8 @@ Usage
 A side is a git ref (main, origin/main, HEAD~2, a SHA, a branch) or a folder
 that holds a finished build (its index.html). Leave out --b for a one-sided
 baseline. Give the same ref twice (--a main --b main) to measure the noise
-floor; later comparisons in the same browser mode show it next to each delta.
+floor; later comparisons in the same browser mode and at the same frame rate
+show it next to each delta.
 
 Suites (--suites, default all)
   wgsl     every shader module the app creates, A and B diffed, with struct
@@ -71,7 +72,8 @@ Options
   --lab-protocol <p>    Benchmark Lab protocol: quick or standard (default quick)
   --out <dir>           where reports go (default bench-out/<time> in the repo)
   --cache-dir <dir>     build cache (default ~/.cache/lumen-bench)
-  --noise <file>        noise floor from an earlier A-versus-A report.json
+  --noise <file>        noise floor from an A-versus-A report.json, used as
+                        given whatever its frame rate
   --port-base <port>    first of the four local ports (default 5310)
   --deadline-min <m>    stop everything after m minutes (default 60, at most 115)
   --expect-adapter <s>  refuse runs whose GPU adapter does not contain s
@@ -85,9 +87,14 @@ Options
                         window rule can send to a hidden workspace (agents)
   --help                this text
 
-Every run records the requestAnimationFrame rate and is left out below
---min-raf-hz. rAF-paced numbers compare only at the same rate: a headed window
-runs at the display's refresh rate, headless Chrome at 60 Hz.`
+Every run records its requestAnimationFrame rate, and a run below --min-raf-hz
+is left out. A headed window runs at the display's refresh rate only while its
+workspace is on screen; hidden, it can drop to a lower rate (60 Hz in
+testing), and headless Chrome runs at 60 Hz. A run more than 10% from the
+median rate of the valid runs is left out of the rAF-paced and main-thread
+numbers, which move with the frame rate, and kept for the rest. Noise floors
+are stored per mode and rate (headless-60, headed-165, ...) and apply only at
+that rate.`
 
 function positiveInteger(name, value, { allowZero = false } = {}) {
   const number = Number(value)

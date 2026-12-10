@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { analyze, markdownReport, noiseFromRows, tableRows, } from './lib/report.mjs'
+import { analyze, legacyNoiseApplies, markdownReport, noiseFromRows, noiseKey, splitByRate, tableRows, } from './lib/report.mjs'
 import { sameBuildNoise } from './lib/stats.mjs'
 
 const throughput = {
@@ -139,5 +139,89 @@ await describe('markdownReport', async () => {
     assert.match(text, /queue-fenced/)
     assert.match(text, /better/)
     assert.match(text, /a test/)
+  })
+})
+
+await describe('splitByRate', async () => {
+  const rateOf = (run) => run.hz
+  const runsAt = (...rates) => rates.map((hz) => ({ hz }))
+
+  await it('keeps every run of a steady set', () => {
+    const { rate, offRate } = splitByRate(runsAt(60, 60.1, 59.9), rateOf)
+    assert.equal(rate, 60)
+    assert.deepEqual(offRate, [])
+  })
+
+  await it('finds the runs a hidden window made at a lower rate', () => {
+    const runs = runsAt(165.1, 165, 60, 165.1, 164.9, 165, 60.1)
+    const { rate, onRate, offRate } = splitByRate(runs, rateOf)
+    assert.equal(rate, 165)
+    assert.deepEqual(offRate.map(rateOf), [60, 60.1])
+    assert.equal(onRate.length, 5)
+  })
+
+  await it('leaves every run out of an even split between two rates', () => {
+    const { offRate } = splitByRate(runsAt(165, 165, 60, 60), rateOf)
+    assert.equal(offRate.length, 4)
+  })
+
+  await it('keeps a run whose rate was not measured', () => {
+    const { offRate } = splitByRate(runsAt(60, undefined, 60), rateOf)
+    assert.deepEqual(offRate, [])
+  })
+})
+
+await describe('noise floor keys', async () => {
+  await it('names a floor after the browser mode and the rounded rate', () => {
+    assert.equal(noiseKey('headed', 165.08), 'headed-165')
+    assert.equal(noiseKey('headed', 60.2), 'headed-60')
+    assert.equal(noiseKey('headless', 59.94), 'headless-60')
+    assert.equal(noiseKey('headless', undefined), undefined)
+  })
+
+  await it('reads a floor stored by mode alone only at its own rate', () => {
+    assert.equal(legacyNoiseApplies({ rafHz: 60.02 }, 'headless', 60.1), true)
+    assert.equal(legacyNoiseApplies(undefined, 'headless', 60), true)
+    assert.equal(legacyNoiseApplies({ rafHz: 60 }, 'headed', 165.1), false)
+    assert.equal(legacyNoiseApplies(undefined, 'headed', 165.1), false)
+    assert.equal(
+      legacyNoiseApplies({ rafHz: 60 }, 'headless', undefined),
+      false,
+    )
+  })
+})
+
+await describe('analyze with runs at another frame rate', async () => {
+  const paced = { ...throughput, id: 'ui.x', label: 'UI X', pacing: 'raf' }
+  const at = (hz, value) => ({ hz, value })
+
+  await it('leaves them out of rAF-paced rows and keeps them elsewhere', () => {
+    const runsA = [at(165, 10), at(165, 10), at(165, 10), at(60, 40)]
+    const runsB = [at(165, 10), at(165, 10), at(165, 10), at(60, 40)]
+    const offRate = new Set([runsA[3], runsB[3]])
+    const rows = analyze({
+      metrics: [paced, throughput],
+      runsA,
+      runsB,
+      offRate,
+    })
+    const byId = Object.fromEntries(rows.map((row) => [row.id, row]))
+    assert.equal(byId['ui.x'].a.n, 3)
+    assert.equal(byId['ui.x'].a.max, 10)
+    assert.equal(byId['lab.x'].a.n, 4)
+  })
+
+  await it('gives rAF-paced rows no verdict with fewer than 3 runs a side', () => {
+    const runsA = [at(165, 10), at(165, 11), at(60, 30), at(60, 31)]
+    const runsB = [at(165, 20), at(165, 21), at(60, 40), at(60, 41)]
+    const offRate = new Set([runsA[2], runsA[3], runsB[2], runsB[3]])
+    const [pacedRow, labRow] = analyze({
+      metrics: [paced, throughput],
+      runsA,
+      runsB,
+      offRate,
+    })
+    assert.equal(pacedRow.verdict.kind, 'mixed-rate')
+    assert.notEqual(labRow.verdict.kind, 'mixed-rate')
   })
 })

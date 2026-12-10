@@ -2,18 +2,80 @@
 // their permutation p-values and noise floors, the console table and the
 // Markdown summary.
 import { PACING_NOTES } from './metrics.mjs'
-import { minimumPValue, permutationTest, relativeDelta, sameBuildNoise, summarize, verdict, } from './stats.mjs'
+import { median, minimumPValue, permutationTest, relativeDelta, sameBuildNoise, summarize, verdict, } from './stats.mjs'
 import { formatDelta, formatP, formatSpread, formatTable, formatValue, markdownTable, } from './table.mjs'
 
-/** One row per metric: values per side, summaries, delta, p, verdict. */
-export function analyze({ metrics, runsA, runsB, noise }) {
+/** A run this far (relative) from the median frame rate is at another rate. */
+export const RATE_TOLERANCE = 0.1
+
+/**
+ * Pacing classes whose numbers move with the frame rate: rAF-paced ones, and
+ * main-thread time, which is measured over windows in which the editor
+ * renders one batch per frame. Lab throughput, GPU pass times, compile time
+ * and exact counts are not tied to the display.
+ */
+export const DISPLAY_PACED = new Set(['raf', 'main'])
+
+/**
+ * Splits runs by frame rate. A headed window runs at the display's rate only
+ * while its workspace is on screen (hidden, it ran at 60 Hz on the machine
+ * this was written on), so one set of runs can mix two rates. `rate` is the
+ * median of all the runs' rates; a run further than `tolerance` from it is
+ * off-rate. A run without a measured rate stays in.
+ */
+export function splitByRate(runs, rateOf, tolerance = RATE_TOLERANCE) {
+  const rate = median(runs.map(rateOf))
+  const onRate = []
+  const offRate = []
+  for (const run of runs) {
+    const hz = rateOf(run)
+    const off =
+      rate > 0 && Number.isFinite(hz) && Math.abs(hz - rate) / rate > tolerance
+    if (off) offRate.push(run)
+    else onRate.push(run)
+  }
+  return { rate, onRate, offRate }
+}
+
+/** The name a noise floor is stored under: browser mode and rounded rate. */
+export function noiseKey(mode, hz) {
+  return Number.isFinite(hz) && hz > 0 ? `${mode}-${Math.round(hz)}` : undefined
+}
+
+/**
+ * Whether a noise floor stored before floors were keyed by rate (in a file
+ * named after the mode alone) applies at this rate. Such a file records its
+ * runs' median rate in meta.rafHz; headless Chrome runs at 60 Hz.
+ */
+export function legacyNoiseApplies(meta, mode, hz) {
+  const stored = meta?.rafHz ?? (mode === 'headless' ? 60 : undefined)
+  const key = noiseKey(mode, hz)
+  return key !== undefined && key === noiseKey(mode, stored)
+}
+
+/**
+ * One row per metric: values per side, summaries, delta, p, verdict. Runs in
+ * `offRate` (a Set) are left out of the metrics tied to the display; when
+ * that leaves a side with fewer than 3 runs, those metrics get no verdict.
+ */
+export function analyze({ metrics, runsA, runsB, noise, offRate }) {
+  const leftOut = (offRate?.size ?? 0) > 0
+  const atRate = (runs) =>
+    leftOut && runs ? runs.filter((run) => !offRate.has(run)) : runs
+  const display = { a: atRate(runsA), b: atRate(runsB) }
+  const tooFew =
+    leftOut &&
+    (display.a.length < 3 || (display.b !== undefined && display.b.length < 3))
   return metrics
     .map((definition) => {
-      const valuesA = runsA
+      const tied = DISPLAY_PACED.has(definition.pacing)
+      const sideA = tied ? display.a : runsA
+      const sideB = tied ? display.b : runsB
+      const valuesA = sideA
         .map((run) => definition.extract(run))
         .filter(Number.isFinite)
-      const valuesB = runsB
-        ? runsB.map((run) => definition.extract(run)).filter(Number.isFinite)
+      const valuesB = sideB
+        ? sideB.map((run) => definition.extract(run)).filter(Number.isFinite)
         : undefined
       if (valuesA.length === 0 && (!valuesB || valuesB.length === 0))
         return undefined
@@ -32,12 +94,15 @@ export function analyze({ metrics, runsA, runsB, noise }) {
         row.b = { values: valuesB, ...summarize(valuesB) }
         row.delta = relativeDelta(valuesA, valuesB)
         row.p = permutationTest(valuesA, valuesB)
-        row.verdict = verdict({
-          delta: row.delta,
-          p: row.p,
-          noise: row.noise,
-          direction: definition.direction,
-        })
+        row.verdict =
+          tied && tooFew
+            ? { kind: 'mixed-rate', text: 'too few runs at one rate' }
+            : verdict({
+                delta: row.delta,
+                p: row.p,
+                noise: row.noise,
+                direction: definition.direction,
+              })
       }
       return row
     })
@@ -155,6 +220,28 @@ export function chunkChanges(bundleA, bundleB, limit = 25) {
   return changes.slice(0, limit)
 }
 
+/** The frame rate of every run, per side, and the runs at another rate. */
+function rateLines(rates) {
+  if (!rates?.runs?.length) return []
+  const out = ['## Frame rate', '']
+  out.push(
+    `Median of the runs used: ${rates.median === undefined ? 'not measured' : `${rates.median.toFixed(1)} Hz`}. A run more than ${Math.round(rates.tolerance * 100)}% from the median of all valid runs is at another frame rate: it is left out of the rAF-paced and main-thread rows and kept in the rest.`,
+    '',
+  )
+  out.push(
+    markdownTable(
+      ['Run', 'rAF', 'Used'],
+      rates.runs.map((run) => [
+        `${run.side.toUpperCase()} ${run.phase} ${run.index + 1}`,
+        run.hz === undefined ? '-' : `${run.hz.toFixed(1)} Hz`,
+        run.use,
+      ]),
+    ),
+    '',
+  )
+  return out
+}
+
 function sideLine(label, side) {
   if (side.kind === 'dist') return `- ${label}: built folder ${side.dist}`
   return `- ${label}: \`${side.spec}\` = ${side.short} "${side.subject}"`
@@ -177,7 +264,7 @@ export function markdownReport({
     `- Runs: ${meta.runs} measured per side after ${meta.warmup} warm-up, ${twoSided ? 'interleaved A B, B A, ...' : 'one side'}; a fresh Chrome per run`,
     `- Browser: ${meta.browserVersion}, ${meta.mode}; adapter ${meta.adapter}; rAF ${meta.rafHz ? `${meta.rafHz.toFixed(1)} Hz` : 'not measured'}`,
     `- Started ${meta.startedAt}, took ${(meta.elapsedMs / 60000).toFixed(1)} min; harness ${meta.harness ?? 'unknown'}; driver shader cache ${meta.driverShaderCache ?? 'unknown'}`,
-    `- Noise floor: ${meta.noiseSource ?? 'none measured for this mode yet (run the same ref as A and B)'}`,
+    `- Noise floor: ${meta.noiseSource ?? 'none stored for this mode and frame rate yet (run the same ref as A and B)'}`,
     '',
   )
   const { headers, rows: body } = tableRows(rows, { twoSided })
@@ -193,7 +280,7 @@ export function markdownReport({
     '',
     'Paced by: rAF-paced numbers are produced in requestAnimationFrame callbacks, so they',
     'are quantized to the display frame and capped by its rate; compare them only between',
-    'runs at the same rAF rate. GPU timestamps and queue-fenced throughput are not tied to',
+    'runs at the same rAF rate (see "Frame rate"). GPU timestamps and queue-fenced throughput are not tied to',
     "the display. GPU process CPU is time on Chrome's GPU process main thread, from a trace.",
     '',
   )
@@ -228,6 +315,7 @@ export function markdownReport({
       }
     }
   }
+  out.push(...rateLines(meta.rates))
   if (wgsl) out.push(...wgsl.markdown, '')
   if (invalidRuns.length > 0) {
     out.push('## Runs left out', '')
