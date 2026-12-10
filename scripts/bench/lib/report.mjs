@@ -265,6 +265,22 @@ function rateLines(rates) {
   return out
 }
 
+/**
+ * What a comparison has to say first when it has no noise floor to judge its
+ * rows by, as plain text, or undefined when there is nothing to say. Without
+ * a floor, no row can be better or worse (see verdict in stats.mjs).
+ */
+export function floorWarning(meta, rows) {
+  if (!meta.sides.b || meta.sameBuild) return undefined
+  const rate = meta.rafHz ? `${meta.rafHz.toFixed(0)} Hz` : 'this frame rate'
+  if (!meta.noiseSource) {
+    return `No noise floor is stored for ${meta.mode} mode at ${rate}, so no row here can be better or worse: a difference with p < 0.05 reads "unconfirmed (no floor)". Measure the floor first by giving the same ref as A and B in this mode, then compare again.`
+  }
+  const unfloored = rows.filter((row) => row.b && row.noise === undefined)
+  if (unfloored.length === 0) return undefined
+  return `${unfloored.length} row${unfloored.length === 1 ? ' has' : 's have'} no stored noise floor (metrics added after the floor was measured), so a difference there with p < 0.05 reads "unconfirmed (no floor)". An A-versus-A run in this mode adds them.`
+}
+
 function sideLine(label, side) {
   if (side.kind === 'dist') return `- ${label}: built folder ${side.dist}`
   return `- ${label}: \`${side.spec}\` = ${side.short} "${side.subject}"`
@@ -281,6 +297,8 @@ export function markdownReport({
   const twoSided = Boolean(meta.sides.b)
   const out = []
   out.push(`# Benchmark ${twoSided ? 'comparison' : 'baseline'}`, '')
+  const warning = floorWarning(meta, rows)
+  if (warning) out.push(`> ${warning}`, '')
   out.push(sideLine('A', meta.sides.a))
   if (twoSided) out.push(sideLine('B', meta.sides.b))
   out.push(
@@ -295,11 +313,15 @@ export function markdownReport({
   out.push(
     'Delta is (median B - median A) / median A. p is an exact rank-sum (Mann-Whitney)',
     'permutation test over the runs; with this many runs a side the smallest possible p is',
-    `${formatP(minimumPValue(meta.runs, meta.runs))}. A delta counts only when p < 0.05 and it is larger than the noise`,
-    'floor (the 95th percentile delta between two groups of runs of one build, from an',
-    'A-versus-A run); otherwise the verdict says "inside the noise". With this many metrics,',
-    `about ${Math.max(1, Math.round(rows.length / 20))} can reach p < 0.05 by chance in any comparison; the noise floor screens most`,
-    'of them, and a lone verdict with p close to 0.05 is worth a rerun before acting on it.',
+    `${formatP(minimumPValue(meta.runs, meta.runs))}. The noise floor is the 95th percentile delta between two groups of runs`,
+    'of one build, from an A-versus-A run. A row is better or worse only when p < 0.05 and',
+    'the delta is larger than the floor; otherwise it is "inside the noise", and with',
+    'p < 0.05 but no floor it is "unconfirmed (no floor)". p alone is not enough: two groups',
+    'of runs of one build can differ with p < 0.05 (in one A-versus-A run the JS heap',
+    'differed by 0.2% with p = 0.016), so p says that the groups differ, not that the',
+    `change made them differ. With this many metrics, about ${Math.max(1, Math.round(rows.length / 20))} can reach p < 0.05 by chance in`,
+    'any comparison; the noise floor screens most of them, and a lone verdict with p close',
+    'to 0.05 is worth a rerun before acting on it.',
     '',
     'Paced by: rAF-paced numbers are produced in requestAnimationFrame callbacks, so they',
     'are quantized to the display frame and capped by its rate; compare them only between',

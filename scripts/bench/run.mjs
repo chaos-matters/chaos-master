@@ -19,7 +19,7 @@ import { adapterName, adapterProblems, launchOptions, measureRaf, newBenchContex
 import { buildRef, dropSource, resolveSide } from './lib/build.mjs'
 import { measureBundle } from './lib/bundle.mjs'
 import { metricsFor } from './lib/metrics.mjs'
-import { analyze, bundleRows, consoleTable, floorPlan, legacyNoiseApplies, markdownReport, MIN_RUNS_AT_RATE, noiseFromRows, noiseKey, RATE_TOLERANCE, splitByRate, } from './lib/report.mjs'
+import { analyze, bundleRows, consoleTable, floorPlan, floorWarning, legacyNoiseApplies, markdownReport, MIN_RUNS_AT_RATE, noiseFromRows, noiseKey, RATE_TOLERANCE, splitByRate, } from './lib/report.mjs'
 import { median } from './lib/stats.mjs'
 import { BROWSER_SUITES } from './lib/suites/index.mjs'
 import { formatTable } from './lib/table.mjs'
@@ -424,8 +424,17 @@ function describeSides(sides) {
   )
 }
 
-function printSummary({ rows, bundles, wgsl, invalidRuns, notes, twoSided }) {
+function printSummary({
+  rows,
+  bundles,
+  wgsl,
+  invalidRuns,
+  notes,
+  twoSided,
+  warning,
+}) {
   console.log('')
+  if (warning) console.log(`bench: ${warning}\n`)
   if (rows.length > 0) console.log(consoleTable(rows, { twoSided }))
   if (bundles) {
     console.log('')
@@ -731,6 +740,7 @@ async function main() {
     invalidRuns: analysis.invalidRuns,
     notes,
     twoSided,
+    warning: floorWarning(meta, analysis.rows),
   })
   return analysis.refusedA || analysis.refusedB ? 4 : 0
 }
