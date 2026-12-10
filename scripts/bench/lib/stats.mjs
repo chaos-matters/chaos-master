@@ -234,17 +234,21 @@ export function minimumPValue(na, nb) {
  *
  * - `noise`: the noise floor for this metric as a relative delta (from an
  *   A-versus-A run), or undefined when none was measured.
- * - A delta counts only when the permutation test says p < alpha AND, when a
- *   noise floor is known, the delta is larger than it.
+ * - A delta counts only when the permutation test says p < alpha AND the
+ *   delta is larger than the noise floor. p alone is not enough: two groups of
+ *   runs of one build can differ with p < alpha. So without a floor, a delta
+ *   with p < alpha is `unconfirmed`, never better or worse.
  */
 export function verdict({ delta, p, noise, direction, alpha = 0.05 }) {
   if (delta === undefined || Number.isNaN(delta))
     return { kind: 'no-data', text: 'no data' }
   if (delta === 0) return { kind: 'same', text: 'identical' }
   if (p === undefined) return { kind: 'unknown', text: 'too few runs' }
-  const significant =
-    p < alpha && (noise === undefined || Math.abs(delta) > noise)
-  if (!significant) return { kind: 'noise', text: 'inside the noise' }
+  if (p >= alpha) return { kind: 'noise', text: 'inside the noise' }
+  if (noise === undefined)
+    return { kind: 'unconfirmed', text: 'unconfirmed (no floor)' }
+  if (Math.abs(delta) <= noise)
+    return { kind: 'noise', text: 'inside the noise' }
   if (!direction || direction === 'neutral') {
     return { kind: 'changed', text: delta > 0 ? 'higher' : 'lower' }
   }

@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { analyze, floorPlan, legacyNoiseApplies, markdownReport, MIN_RUNS_AT_RATE, noiseFromRows, noiseKey, splitByRate, tableRows, } from './lib/report.mjs'
+import { analyze, floorPlan, floorWarning, legacyNoiseApplies, markdownReport, MIN_RUNS_AT_RATE, noiseFromRows, noiseKey, splitByRate, tableRows, } from './lib/report.mjs'
 import { sameBuildNoise } from './lib/stats.mjs'
 
 const throughput = {
@@ -139,6 +139,61 @@ await describe('markdownReport', async () => {
     assert.match(text, /queue-fenced/)
     assert.match(text, /better/)
     assert.match(text, /a test/)
+  })
+})
+
+await describe('a comparison without a noise floor', async () => {
+  const meta = {
+    startedAt: '2026-12-10T00:00:00.000Z',
+    elapsedMs: 1000,
+    mode: 'headed',
+    runs: 5,
+    warmup: 1,
+    suites: ['lab'],
+    sides: {
+      a: { kind: 'ref', spec: 'main', short: 'aaaa', subject: 'A' },
+      b: { kind: 'ref', spec: 'b', short: 'bbbb', subject: 'B' },
+    },
+    browserVersion: '1',
+    adapter: 'test adapter',
+    rafHz: 165.08,
+  }
+  const rows = analyze({
+    metrics: [throughput],
+    runsA: runsOf([100, 101, 99, 100, 102]),
+    runsB: runsOf([110, 111, 109, 112, 110]),
+  })
+
+  await it('reads a clear difference as unconfirmed, not better', () => {
+    assert.equal(rows[0].verdict.kind, 'unconfirmed')
+  })
+
+  await it('says so at the top of the report', () => {
+    const text = markdownReport({ meta, rows, invalidRuns: [], notes: [] })
+    const lines = text.split('\n')
+    assert.equal(lines[0], '# Benchmark comparison')
+    assert.match(
+      lines[2],
+      /^> No noise floor is stored for headed mode at 165 Hz/,
+    )
+    assert.match(text, /unconfirmed \(no floor\)/)
+    assert.doesNotMatch(text, /\| better \|/)
+  })
+
+  await it('names the rows a stored floor does not cover', () => {
+    const withFloor = { ...meta, noiseSource: 'a test' }
+    assert.match(
+      floorWarning(withFloor, rows),
+      /^1 row has no stored noise floor/,
+    )
+    const covered = rows.map((row) => ({ ...row, noise: 0.02 }))
+    assert.equal(floorWarning(withFloor, covered), undefined)
+  })
+
+  await it('has nothing to say in an A-versus-A run or a one-sided one', () => {
+    assert.equal(floorWarning({ ...meta, sameBuild: true }, rows), undefined)
+    const oneSided = { ...meta, sides: { a: meta.sides.a } }
+    assert.equal(floorWarning(oneSided, rows), undefined)
   })
 })
 

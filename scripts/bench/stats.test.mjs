@@ -72,13 +72,37 @@ await describe('permutationTest', async () => {
 await describe('verdict', async () => {
   await it('calls a significant drop in time better', () => {
     assert.equal(
-      verdict({ delta: -0.2, p: 0.008, direction: 'lower-is-better' }).kind,
+      verdict({
+        delta: -0.2,
+        p: 0.008,
+        noise: 0.05,
+        direction: 'lower-is-better',
+      }).kind,
       'better',
     )
     assert.equal(
-      verdict({ delta: -0.2, p: 0.008, direction: 'higher-is-better' }).kind,
+      verdict({
+        delta: -0.2,
+        p: 0.008,
+        noise: 0.05,
+        direction: 'higher-is-better',
+      }).kind,
       'worse',
     )
+  })
+
+  await it('reads a difference that rests on p alone as unconfirmed', () => {
+    // Two groups of runs of one build differed in JS heap by 0.2% with
+    // p = 0.016: p says the groups differ, not that the code made them.
+    for (const direction of [
+      'lower-is-better',
+      'higher-is-better',
+      'neutral',
+    ]) {
+      const result = verdict({ delta: -0.002, p: 0.016, direction })
+      assert.equal(result.kind, 'unconfirmed', direction)
+      assert.equal(result.text, 'unconfirmed (no floor)')
+    }
   })
 
   await it('keeps a delta inside the noise floor inside the noise', () => {
