@@ -127,7 +127,9 @@ jobs:
       run: ${{ matrix.run }}
 
   build:
-    runs-on: ubuntu-latest
+    # Pinned: Playwright 1.60 has no Chromium build for Ubuntu 26.04, which
+    # ubuntu-latest now is. The pin goes away with the Playwright bump.
+    runs-on: ubuntu-24.04
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
