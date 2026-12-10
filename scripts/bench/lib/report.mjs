@@ -24,12 +24,14 @@ export function analyze({ metrics, runsA, runsB, noise }) {
         direction: definition.direction,
         pacing: definition.pacing,
         a: { values: valuesA, ...summarize(valuesA) },
+        // A one-sided run shows the stored floor too: how far apart two
+        // groups of runs of one build land.
+        noise: noise?.[definition.id],
       }
       if (valuesB) {
         row.b = { values: valuesB, ...summarize(valuesB) }
         row.delta = relativeDelta(valuesA, valuesB)
         row.p = permutationTest(valuesA, valuesB)
-        row.noise = noise?.[definition.id]
         row.verdict = verdict({
           delta: row.delta,
           p: row.p,
@@ -64,7 +66,14 @@ function noiseText(row) {
 export function tableRows(rows, { twoSided }) {
   if (!twoSided) {
     return {
-      headers: ['Metric', 'Median (min-max)', 'Spread', 'n', 'Paced by'],
+      headers: [
+        'Metric',
+        'Median (min-max)',
+        'Spread',
+        'n',
+        'Noise floor',
+        'Paced by',
+      ],
       rows: rows.map((row) => [
         row.label,
         formatSpread(row.a, row.unit),
@@ -72,6 +81,7 @@ export function tableRows(rows, { twoSided }) {
           ? '-'
           : `±${(row.a.relativeMad * 100).toFixed(1)}%`,
         row.a.n,
+        noiseText(row),
         PACING_NOTES[row.pacing],
       ]),
     }
