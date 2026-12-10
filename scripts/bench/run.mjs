@@ -367,11 +367,19 @@ function loadNoise(file) {
   } catch {
     return {}
   }
-  const meta = loaded.meta ?? {}
+  // Files from before `sources` existed name only their last run, in `meta`.
+  const sources = loaded.sources ?? [noiseRunText(loaded.meta ?? {})]
   return {
     noise: loaded.noise ?? {},
-    noiseSource: `A-versus-A run of ${meta.sides?.a?.short ?? '?'} on ${meta.startedAt ?? '?'} (${meta.runs ?? '?'} runs a side, ${meta.mode ?? '?'}), from ${file}`,
+    sources,
+    noiseSource: `A-versus-A runs ${sources.join('; ')}, from ${file}`,
   }
+}
+
+/** One A-versus-A run, as the noise floor's source lists it. */
+function noiseRunText(meta) {
+  const suites = meta.suites?.join(', ') ?? '?'
+  return `of ${meta.sides?.a?.short ?? '?'} on ${meta.startedAt ?? '?'} (${meta.runs ?? '?'} runs a side, ${meta.mode ?? '?'}, suites ${suites})`
 }
 
 function describeSides(sides) {
@@ -565,12 +573,20 @@ function saveNoise({ meta, analysis, notes }) {
     )
     return
   }
-  const earlier = loadNoise(analysis.noiseFile).noise ?? {}
+  if (Object.keys(analysis.noise ?? {}).length === 0) {
+    notes.push('Noise floor not saved: no metric was measured on both sides.')
+    return
+  }
+  // A run of some suites replaces only their metrics' floors.
+  const earlier = loadNoise(analysis.noiseFile)
+  const stored = {
+    meta,
+    // The last five runs, newest last.
+    sources: [...(earlier.sources ?? []), noiseRunText(meta)].slice(-5),
+    noise: { ...earlier.noise, ...analysis.noise },
+  }
   mkdirSync(dirname(analysis.noiseFile), { recursive: true })
-  writeFileSync(
-    analysis.noiseFile,
-    `${JSON.stringify({ meta, noise: { ...earlier, ...analysis.noise } }, null, 2)}\n`,
-  )
+  writeFileSync(analysis.noiseFile, `${JSON.stringify(stored, null, 2)}\n`)
   notes.push(
     `Noise floor saved to ${analysis.noiseFile}; later comparisons in ${options.browser} mode show it.`,
   )
