@@ -1,7 +1,15 @@
 // Command-line options of scripts/bench/run.mjs. Pure, so the parser and the
 // help text are tested without starting anything.
 
-export const SUITES = ['wgsl', 'bundle', 'startup', 'lab', 'gpu', 'ui']
+export const SUITES = [
+  'wgsl',
+  'bundle',
+  'startup',
+  'compile',
+  'lab',
+  'gpu',
+  'ui',
+]
 
 export const DEFAULTS = {
   a: 'HEAD',
@@ -45,6 +53,8 @@ Suites (--suites, default all)
   bundle   JS and CSS bytes per chunk, raw and gzip, and the entry's first load
   startup  navigation to the first flame frame, WebGPU setup and pipelines,
            script and task time, long tasks, JS heap
+  compile  time the GPU process spends creating shader modules and pipelines
+           (Dawn's trace events on one more editor load)
   lab      Benchmark Lab throughput per flame (queue-fenced, not tied to the
            display rate)
   gpu      GPU time per pass (IFS, blur, grading) at 1440p and 4K, from a
