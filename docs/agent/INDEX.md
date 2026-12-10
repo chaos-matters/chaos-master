@@ -413,8 +413,8 @@ instead. `wc -l` gives the current size.
 | `pnpm flam3:compat` | `pnpm --filter chaos-master flam3:compat` |
 | `pnpm fmt` | `prettier packages --check` |
 | `pnpm fmt:fix` | `prettier packages --write --log-level warn` |
-| `pnpm lint` | `NODE_OPTIONS="--max-old-space-size=4096" eslint` |
-| `pnpm lint:fix` | `NODE_OPTIONS="--max-old-space-size=4096" eslint --fix` |
+| `pnpm lint` | `NODE_OPTIONS="--max-old-space-size=6144" eslint` |
+| `pnpm lint:fix` | `NODE_OPTIONS="--max-old-space-size=6144" eslint --fix` |
 | `pnpm typecheck` | `pnpm --filter @chaos-master/core typecheck && pnpm --filter @chaos-master/mobile-runtime typecheck && NODE_OPTIONS="--max-old-space-size=8192" tsc --noEmit --project packages/app/tsconfig.json && tsc --noEmit --project tests/tsconfig.json && tsc --noEmit --project packages/app/e2e/tsconfig.json && pnpm --filter @chaos-master/landing check` |
 | `pnpm validate-wgsl` | `npx --yes tsx scripts/validate-wgsl-props.ts` |
 | `pnpm check` | `pnpm typecheck && pnpm lint:fix && pnpm fmt:fix && pnpm validate-wgsl` |
