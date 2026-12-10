@@ -3,11 +3,12 @@
 // into. Both are pure enough to test without bundling the planner, which is a
 // twenty-second esbuild run per case.
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { existsSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { describe, it } from 'node:test'
-import { isInside, outputPath, safeName, withBundleDir, } from './synthesize-steps.mjs'
+import { bundleOptions, isInside, outputPath, safeName, withBundleDir, } from './synthesize-steps.mjs'
 
 const OUT = '/tmp/steps-out'
 
@@ -111,5 +112,39 @@ await describe('the scratch directory the bundle goes into', async () => {
     assert.notEqual(dirs[0], dirs[1])
     // Not next to anybody's flames, and named so a stray one is identifiable.
     assert.ok(dirs[0].startsWith(join(tmpdir(), 'synthesize-steps-')))
+  })
+})
+
+await describe('app code bundled the way the planner is', async () => {
+  // The planner's own bundle takes twenty seconds; this one holds just the
+  // modules that broke it. arcade/interruptedSession.ts registers page
+  // listeners and opens a BroadcastChannel when it loads, and the app mints
+  // ids with `window.crypto` while its modules load. In node the bundle used
+  // to die on `window.addEventListener is not a function`, and with that
+  // fixed alone, the open channel kept node running after the output.
+  await it('loads, mints an id, and lets node exit', async () => {
+    const esbuild = await import('esbuild')
+    await withBundleDir(async (dir) => {
+      const entry = join(dir, 'entry.ts')
+      const bundle = join(dir, 'entry.mjs')
+      writeFileSync(
+        entry,
+        [
+          "import '@/arcade/interruptedSession'",
+          "import { generateVariationId } from '@/flame/transformFunction'",
+          'process.stdout.write(`${typeof window} ${generateVariationId()}`)',
+        ].join('\n'),
+      )
+      await esbuild.build(bundleOptions(entry, bundle))
+
+      const run = spawnSync('node', [bundle], {
+        encoding: 'utf8',
+        timeout: 20_000,
+      })
+
+      assert.equal(run.error, undefined, 'node did not exit within 20 s')
+      assert.equal(run.status, 0, run.stderr)
+      assert.match(run.stdout, /^undefined [0-9a-f]{8}_[0-9a-f]{4}_/)
+    })
   })
 })
