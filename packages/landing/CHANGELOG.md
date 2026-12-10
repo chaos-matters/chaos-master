@@ -6,12 +6,19 @@ Versioned independently from the app. Tag a release as `vA.B.C-web` (e.g.
 
 This file is internal (not surfaced anywhere on the site).
 
-## [Unreleased]
+## [0.3.2] — 2026-12-10
 
 ### Security
 
 - Dependency updates shared with app 0.9.15: astro 7.4.5 -> 7.4.7,
   @astrojs/solid-js 7.0.2 -> 7.1.2, solid-js 1.9.18 -> 1.9.20.
+
+### Changed
+
+- The hero hides the Product Hunt badge for now, as the launch is over. The
+  `SHOW_PRODUCT_HUNT_BADGE` constant in `Hero.astro` brings it back, with
+  the same link, image and styles, for the next launch. Without it the tech
+  pills sit under the buttons with the spacing they had before the badge.
 
 ## [0.3.1] — 2026-11-03
 
