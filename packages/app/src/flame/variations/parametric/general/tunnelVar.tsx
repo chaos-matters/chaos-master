@@ -1,5 +1,5 @@
 import { f32, struct, vec2f } from 'typegpu/data'
-import { pow, sqrt } from 'typegpu/std'
+import { sqrt } from 'typegpu/std'
 import { RangeEditor } from '@/components/Sliders/ParametricEditors/RangeEditor'
 import { editorProps } from '@/components/Sliders/ParametricEditors/types'
 import { parametricVariation } from '../types'
@@ -50,9 +50,11 @@ export const tunnelVar = parametricVariation(
 
     const dist = vec2f(0.5).sub(uv)
 
+    // term is negative where pos.y < 0, and WGSL leaves pow() undefined for a
+    // negative base, so square it with a multiply.
     const term = uv.y * deformVal - deformVal * 0.5
     const distortion =
-      -sqrt(0.25 - pow(term, 2.0)) * DEFORM_SIZE + DEFORM_SIZE * 0.5
+      -sqrt(0.25 - term * term) * DEFORM_SIZE + DEFORM_SIZE * 0.5
 
     const shiftX = distortion * dist.x * P.Sx
 
