@@ -430,11 +430,12 @@ instead. `wc -l` gives the current size.
 | `pnpm arch` | `depcruise --config .dependency-cruiser.cjs --output-type err packages/app/src packages/core/src` |
 | `pnpm arch:summary` | `depcruise --config .dependency-cruiser.cjs --output-type err-long packages/app/src packages/core/src` |
 | `pnpm verify:webgpu` | `node scripts/verify-webgpu-headed.mjs` |
+| `pnpm bench` | `node scripts/bench/run.mjs` |
 | `pnpm test:coverage` | `pnpm --filter chaos-master exec vitest run --coverage --testTimeout=30000 && pnpm --filter @chaos-master/core exec vitest run --coverage` |
 | `pnpm test` | `pnpm test:packages && pnpm test:app` |
 | `pnpm test:app` | `pnpm --filter chaos-master exec vitest run` |
 | `pnpm test:packages` | `pnpm --filter @chaos-master/core test && pnpm --filter @chaos-master/mobile-runtime test && pnpm --filter chaos-master test:scripts && pnpm test:scripts` |
-| `pnpm test:scripts` | `node --test scripts/*.test.mjs` |
+| `pnpm test:scripts` | `node --test scripts/*.test.mjs scripts/bench/*.test.mjs` |
 | `pnpm test:changed` | `node scripts/test-changed.mjs` |
 | `pnpm test:pr` | `pnpm --filter @chaos-master/core test && pnpm --filter @chaos-master/mobile-runtime test && pnpm test:changed && pnpm --filter chaos-master test:scripts && pnpm test:scripts` |
 | `pnpm test:ui` | `pnpm --filter chaos-master exec vitest --ui` |
