@@ -933,8 +933,6 @@ export function MainWorkspace(props: AppProps) {
   // Named, not carried: a recorded session can say which track it was wired
   // against, but an AudioBuffer can never ride in a `.steps.json`.
   const [audioTrackName, setAudioTrackName] = createSignal<string>()
-  // Disposes the analyzer it replaces; leaving the microphone drops it.
-  const [liveAnalyzer, setLiveAnalyzer] = ownLiveAnalyzer(audioSource)
   const [playbackPaused, setPlaybackPaused] = createSignal(false)
   const [seekTarget, setSeekTarget] = createSignal<number | null>(null)
   const [playbackTime, setPlaybackTime] = createSignal(0)
@@ -1014,7 +1012,7 @@ export function MainWorkspace(props: AppProps) {
   const [showSonificationPanel, setShowSonificationPanel] = createSignal(false)
   const [sonificationEnabled, setSonificationEnabled] = createSignal(false)
   const audioPanelVisible = () =>
-    showAudioPanel() && showSidebar() && (!isMobile() || !sidebarHidden())
+    showAudioPanel() && layoutStore.sidebarPanelShown() && !sidebarDiffView()
   const sonificationPanelVisible = () =>
     showSonificationPanel() &&
     showSidebar() &&
@@ -1025,8 +1023,9 @@ export function MainWorkspace(props: AppProps) {
    *
    * Keyed off each panel's visibility rather than bolted onto its `onClose`,
    * because a panel also disappears when the sidebar closes, when the other
-   * panel takes its place, and on the gallery hand-off reset. Audio still
-   * playing after any of those is a sound with no visible source and no
+   * panel takes its place, and on the gallery hand-off reset; the audio panel
+   * also under the diff view and in the touch layouts, which have none. Audio
+   * still playing after any of those is a sound with no visible source and no
    * obvious stop button — the user is left hunting for which pane is making
    * noise. Sonification matters more here, not less: it generates audio
    * continuously from the flame, so every edit keeps feeding it.
@@ -1034,10 +1033,9 @@ export function MainWorkspace(props: AppProps) {
    * The file transport is only PAUSED — buffer, analysis and position all
    * survive, so reopening resumes instead of reloading.
    */
+  const audible = () => audioPanelVisible() || keepAudioPlayingWhenClosed()
   createEffect(() => {
-    if (audioPanelVisible() || keepAudioPlayingWhenClosed()) {
-      return
-    }
+    if (audible()) return
     if (!untrack(playbackPaused)) {
       setPlaybackPaused(true)
     }
@@ -1054,6 +1052,8 @@ export function MainWorkspace(props: AppProps) {
       setSonificationEnabled(false)
     }
   })
+  // The microphone follows the same rule; leaving it drops the analyzer.
+  const [liveAnalyzer, setLiveAnalyzer] = ownLiveAnalyzer(audioSource, audible)
   const [sonificationConfig, setSonificationConfig] =
     createSignal<SonificationConfig>({
       model: 'orchestral',
