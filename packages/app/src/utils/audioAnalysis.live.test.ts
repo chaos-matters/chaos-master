@@ -488,3 +488,18 @@ describe('the live events', () => {
     30_000,
   )
 })
+
+describe('a disposed microphone', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('gives the microphone back once, however often it is disposed', async () => {
+    const calls = stubMicrophone('running', () => Promise.resolve())
+    const analyzer = await createLiveAnalyzer()
+    analyzer.dispose()
+    analyzer.dispose()
+    expect(calls.stopTrack).toHaveBeenCalledOnce()
+    expect(calls.close).toHaveBeenCalledOnce()
+  })
+})
