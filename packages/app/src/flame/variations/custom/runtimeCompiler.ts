@@ -1,5 +1,5 @@
 import { parse } from 'acorn'
-import { transpileFn } from 'tinyest-for-wgsl'
+import { transpileAcornFn } from 'tinyest-for-wgsl'
 import { tgpu } from 'typegpu'
 import { vec2f } from 'typegpu/data'
 import { VariationInfo } from '../simple/types'
@@ -303,7 +303,7 @@ export function compileCustomVariationCode(wgslBody: string): CompileResult {
 
   let irResult
   try {
-    irResult = transpileFn(rootNode)
+    irResult = transpileAcornFn(rootNode)
   } catch (err) {
     return {
       valid: false,
