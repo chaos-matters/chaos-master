@@ -17,6 +17,16 @@ export async function ogKey(encoded: string): Promise<string> {
     .slice(0, 32)
 }
 
+/** The stored card text for a content key, or none (absent or unreadable). */
+async function readOgMeta(env: Env, key: string): Promise<OgMeta | undefined> {
+  try {
+    const raw = (await env.KV_SHORTENER.get(`og:${key}`)) as string | null
+    return raw ? (JSON.parse(raw) as OgMeta) : undefined
+  } catch {
+    return undefined
+  }
+}
+
 /** Look up the stored OG title/description/image for a content key. */
 export async function resolveOgCard(
   env: Env,
@@ -138,13 +148,21 @@ export async function handleOgPost(
     }
     const ogBytes = base64ToBytes(body.image)
     const existing = await env.OG_IMAGES.head(key)
-    if (existing) {
-      return json({ ok: true, deduped: true })
+    if (!existing) {
+      await env.OG_IMAGES.put(key, ogBytes, {
+        httpMetadata: { contentType: 'image/png' },
+      })
     }
-    await env.OG_IMAGES.put(key, ogBytes, {
-      httpMetadata: { contentType: 'image/png' },
-    })
-    const meta: OgMeta = {
+    // The image is kept for good and its text for SHORTEN_TTL, so the text is
+    // written on every upload, deduped or not. Returning before this left a
+    // card whose text had expired without any: every later share of the
+    // flame was deduped, and its link preview showed the defaults for good.
+    // A card that still has text keeps it and only lives longer: a later
+    // upload may not retitle a card any more than replace its image. Where
+    // the text is gone the upload's own will do, since the key is the hash
+    // of the share payload and the text comes from the flame in it.
+    const stored = existing ? await readOgMeta(env, key) : undefined
+    const meta: OgMeta = stored ?? {
       t: body.title?.slice(0, 200),
       d: body.description?.slice(0, 300),
       img: 1,
@@ -152,7 +170,7 @@ export async function handleOgPost(
     await env.KV_SHORTENER.put(`og:${key}`, JSON.stringify(meta), {
       expirationTtl: SHORTEN_TTL,
     })
-    return json({ ok: true })
+    return json(existing ? { ok: true, deduped: true } : { ok: true })
   } catch (err) {
     console.error('Error handling /api/og POST:', errMsg(err))
     return json({ error: 'Bad request' }, 400)

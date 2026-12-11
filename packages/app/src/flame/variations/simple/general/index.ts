@@ -1,5 +1,5 @@
 import { f32, vec2f } from 'typegpu/data'
-import { abs, atan2, cos, cosh, dot, exp, floor, length, log, pow, select, sin, sinh, sqrt, tan, } from 'typegpu/std'
+import { abs, atan2, cos, cosh, dot, exp, floor, length, log, select, sin, sinh, sqrt, tan, } from 'typegpu/std'
 import { random, randomUnitDisk } from '@/shaders/random'
 import { EPS, EPS_SMALL, EPS_TINY, PI } from '../../../constants'
 import { simpleVariation } from '../types'
@@ -324,7 +324,10 @@ export const erfVar = simpleVariation('erfVar', (pos, varInfo) => {
 export const apollonyVar = simpleVariation('apollonyVar', (pos, varInfo) => {
   'use gpu'
   const r = sqrt(3.0)
-  const denom = pow(1.0 + r - pos.x, 2.0) + pos.y * pos.y
+  // dx is negative for pos.x > 1 + sqrt(3), and WGSL leaves pow() undefined for
+  // a negative base, so square it with a multiply.
+  const dx = 1.0 + r - pos.x
+  const denom = dx * dx + pos.y * pos.y
   const a0 = (3.0 * (1.0 + r - pos.x)) / denom - (1.0 + r) / (2.0 + r)
   const b0 = (3.0 * pos.y) / denom
   const f1x = a0 / (a0 * a0 + b0 * b0)
