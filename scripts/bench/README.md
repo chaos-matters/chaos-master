@@ -24,6 +24,9 @@ difference between two groups of runs of one build.
 
     pnpm bench --a main --b my-branch --headless
 
+It needs Google Chrome installed (the stable channel, which Playwright
+drives) and a GPU that Chrome can use for WebGPU.
+
 Reports land in `bench-out/<time>/` (`report.md`, `report.json`, the log and
 the shaders). Builds are cached in `~/.cache/lumen-bench` by commit, so a rerun
 only measures. Without `--headless` the runs open a Chrome window, which is
