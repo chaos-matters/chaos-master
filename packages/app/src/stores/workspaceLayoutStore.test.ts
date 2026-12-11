@@ -238,6 +238,30 @@ describe('workspaceLayoutStore', () => {
     })
   })
 
+  it('shows a sidebar panel only in the open desktop sidebar', () => {
+    createRoot((dispose) => {
+      const store = createWorkspaceLayoutStore(true)
+      store.setTouchLayoutPreference('desktop')
+      resizeTo(1440, 900)
+      expect(store.sidebarPanelShown()).toBe(true)
+      store.setShowSidebar(false)
+      expect(store.sidebarPanelShown()).toBe(false)
+      store.setShowSidebar(true)
+      // A narrow window slides the sidebar away rather than unmounting it.
+      store.setIsMobile(true)
+      store.setSidebarHidden(true)
+      expect(store.sidebarPanelShown()).toBe(false)
+      store.setSidebarHidden(false)
+      expect(store.sidebarPanelShown()).toBe(true)
+      // The touch layouts have no sidebar at all.
+      store.setTouchLayoutPreference('touch')
+      expect(store.sidebarPanelShown()).toBe(false)
+      store.setTouchLayoutPreference('auto')
+      resizeTo(1024, 768)
+      dispose()
+    })
+  })
+
   it('measures the short edge on the screen, not on the window', () => {
     screenIs(1280, 800)
     // The variation search is focused and the keyboard takes half the window.

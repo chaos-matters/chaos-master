@@ -618,7 +618,7 @@ REQ-TL-015, REQ-TL-018, REQ-TL-019, REQ-TL-023, REQ-TL-024, REQ-TL-026,
 REQ-TL-027, REQ-TL-030, REQ-TL-031, REQ-TL-036, REQ-TL-038.
 
 The superseded requirements (REQ-TL-002, 003, 006, 007, 016, 017, 020, 021 and 022) are left out. REQ-TL-009 is covered since #90:
-`workspaceLayoutStore.test.ts:253` "creates its module-level memos inside a root, so Solid does not warn".
+`workspaceLayoutStore.test.ts:277` "creates its module-level memos inside a root, so Solid does not warn".
 
 **Partially covered** — a test names the surface but no assertion covers the
 requirement's substance:

@@ -95,6 +95,9 @@ export interface WorkspaceLayoutStore {
   setSidebarHidden: Setter<boolean>
   showSidebar: Accessor<boolean>
   setShowSidebar: Setter<boolean>
+  /** Is the desktop sidebar, and so the panel it holds, on screen? The touch
+   *  layouts have no sidebar, and a narrow window can slide it away. */
+  sidebarPanelShown: Accessor<boolean>
   sidebarLayoutMode: Accessor<'compact' | 'wide'>
   setSidebarLayoutMode: (mode: 'compact' | 'wide') => void
   sidebarWidth: Accessor<number>
@@ -236,6 +239,8 @@ export function createWorkspaceLayoutStore(
   )
   const [sidebarHidden, setSidebarHidden] = createSignal(!wide)
   const [showSidebar, setShowSidebar] = createSignal(true)
+  const sidebarPanelShown = () =>
+    showSidebar() && (!isMobile() || !sidebarHidden()) && !isTouchLayout()
   const [sidebarLayoutMode, setSidebarLayoutMode] = persistentSignal<
     'compact' | 'wide'
   >('sidebar-layout-mode', 'wide')
@@ -280,6 +285,7 @@ export function createWorkspaceLayoutStore(
     setSidebarHidden,
     showSidebar,
     setShowSidebar,
+    sidebarPanelShown,
     sidebarLayoutMode,
     setSidebarLayoutMode,
     sidebarWidth,

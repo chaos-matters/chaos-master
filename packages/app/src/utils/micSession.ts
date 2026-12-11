@@ -1,7 +1,8 @@
 // The microphone's lifecycle: one request at a time, a request abandoned while
 // the browser answers gives back what it opened, and the workspace disposes a
 // live analyzer that is replaced, dropped or left by a switch away from the
-// microphone, whichever control or command made the switch.
+// microphone, whichever control or command made the switch. Hidden audio
+// follows the file track's rule: it stops unless "keep playing" is on.
 import { createEffect, createSignal, onCleanup, untrack } from 'solid-js'
 import { createLiveAnalyzer } from './audioAnalysis'
 import type { Accessor } from 'solid-js'
@@ -62,21 +63,27 @@ export function createMicRequests<T extends Disposable>(
 
 /**
  * The workspace's live analyzer: at most one, and only while the source is
- * the microphone. Returns it with the setter to change it by: the analyzer
- * it replaces is disposed at once, and one offered while the source is not
- * the microphone is disposed instead of kept. A switch of `audioSource` away
- * from 'mic' drops the analyzer, from any control or command, and so does
- * the owner's end. Disposing stops every track of its stream and closes its
- * AudioContext.
+ * the microphone and `audible()` holds (the audio panel is on screen, or
+ * "keep playing when closed" is on). Returns it with the setter to change it
+ * by: the analyzer it replaces is disposed at once, and one offered while
+ * either does not hold is disposed instead of kept, so a request answered
+ * after the panel went is given back. A switch of `audioSource` away from
+ * 'mic' or `audible()` turning false drops the analyzer, from any control,
+ * command or layout change, and so does the owner's end. The panel going
+ * away does not stop the microphone by itself. Disposing stops every track
+ * of its stream and closes its AudioContext.
  */
 export function ownLiveAnalyzer<T extends Disposable = LiveAudioAnalyzer>(
   audioSource: Accessor<'file' | 'mic'>,
+  audible: Accessor<boolean> = () => true,
 ): [Accessor<T | undefined>, (analyzer: T | undefined) => void] {
   const [liveAnalyzer, setLiveAnalyzer] = createSignal<T>()
+  const wanted = () => audioSource() === 'mic' && audible()
   const replace = (next: T | undefined) => {
     // An analyzer that arrives after the source moved off the microphone
-    // (a command refused the switch, or reverted it) has nobody to drive.
-    if (next !== undefined && untrack(audioSource) !== 'mic') {
+    // (a command refused the switch, or reverted it), or after its panel
+    // went with "keep playing" off, has nobody to drive.
+    if (next !== undefined && !untrack(wanted)) {
       next.dispose()
       next = undefined
     }
@@ -86,7 +93,7 @@ export function ownLiveAnalyzer<T extends Disposable = LiveAudioAnalyzer>(
     previous?.dispose()
   }
   createEffect(() => {
-    if (audioSource() !== 'mic') replace(undefined)
+    if (!wanted()) replace(undefined)
   })
   onCleanup(() => {
     untrack(liveAnalyzer)?.dispose()
@@ -104,8 +111,10 @@ export type MicSourceProps = {
 /**
  * A panel's microphone. `enable` asks for it once, however often it is
  * called while the browser answers, and hands it to the workspace with the
- * source set first. `release` stops it, and the request in flight with it;
- * the panel going away releases it too.
+ * source set first. `release` stops it, and the request in flight with it.
+ * The panel going away releases nothing: whether hidden audio keeps playing
+ * is the workspace's rule (see ownLiveAnalyzer), and a request answered after
+ * the panel went is handed over all the same, to be kept or given back.
  */
 export function useMicSource(
   props: MicSourceProps,
@@ -142,6 +151,5 @@ export function useMicSource(
     if (props.liveAnalyzer()) props.onLiveAnalyzerChange(undefined)
   }
 
-  onCleanup(release)
   return { connecting: requests.pending, error, enable, release }
 }

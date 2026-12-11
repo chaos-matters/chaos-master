@@ -67,8 +67,9 @@ describe('ownLiveAnalyzer', () => {
   function own(initial: 'file' | 'mic' = 'mic') {
     return createRoot((dispose) => {
       const [source, setSource] = createSignal<'file' | 'mic'>(initial)
-      const [live, replace] = ownLiveAnalyzer<Analyzer>(source)
-      return { live, replace, setSource, dispose }
+      const [audible, setAudible] = createSignal(true)
+      const [live, replace] = ownLiveAnalyzer<Analyzer>(source, audible)
+      return { live, replace, setSource, setAudible, dispose }
     })
   }
 
@@ -110,5 +111,25 @@ describe('ownLiveAnalyzer', () => {
     owner.replace(live)
     owner.dispose()
     expect(live.dispose).toHaveBeenCalledTimes(1)
+  })
+
+  it('drops the analyzer once audio is no longer audible', () => {
+    const owner = own()
+    const live = analyzer()
+    owner.replace(live)
+    owner.setAudible(false)
+    expect(live.dispose).toHaveBeenCalledTimes(1)
+    expect(owner.live()).toBeUndefined()
+    owner.dispose()
+  })
+
+  it('disposes an analyzer offered while audio is not audible', () => {
+    const owner = own()
+    owner.setAudible(false)
+    const late = analyzer()
+    owner.replace(late)
+    expect(late.dispose).toHaveBeenCalledTimes(1)
+    expect(owner.live()).toBeUndefined()
+    owner.dispose()
   })
 })
