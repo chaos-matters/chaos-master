@@ -14,6 +14,7 @@ net and the motion blur work (2026-09-11) -- those carry their lens and the PR
 that found or fixed them. Finding 64 came later, from maff's report from the
 iOS app (2026-09-23), and is under [Found after the audit](#found-after-the-audit).
 Finding 65 came from the review of #141 (2026-09-25), and is there too.
+Finding 66 came from the TypeGPU 0.12.12 study (2026-12-10), and is there too.
 
 Every finding below cites a file and a line and was found by reading code, not
 by pattern-matching a linter.
@@ -75,7 +76,8 @@ with, pinned to `a5c2f26f`; this table is the part that tracks main. Every
 citation in it is checked on every pull request by `pnpm docs:cite`, so a
 change that moves or removes the cited code fails CI until the row is
 updated. Row 64 was added later, with the pull request that finished its fix,
-and row 65 with the pull request whose review found it.
+row 65 with the pull request whose review found it, and row 66 with the pull
+request that fixed it.
 
 | Found as | Findings | Fixed | Open | Refuted |
 | --- | ---: | ---: | ---: | ---: |
@@ -86,7 +88,8 @@ and row 65 with the pull request whose review found it.
 | Low, not verified | 21 | 4 | 16 | 1 |
 | Device report | 1 | 1 | 0 | 0 |
 | Review report | 1 | 0 | 1 | 0 |
-| **All** | **65** | **21** | **38** | **6** |
+| Study report | 1 | 1 | 0 | 0 |
+| **All** | **66** | **22** | **38** | **6** |
 
 4 of the open findings are partly fixed; the row says which part is left.
 "Refuted, still" means the audit's refutation still holds on main.
@@ -158,6 +161,7 @@ and row 65 with the pull request whose review found it.
 | 63 | [`CompletedRunCard` captures `props.run`](#reported-low-severity-not-independently-verified) | low, not verified | open | `packages/app/src/pages/Benchmarks/BenchmarksPage.tsx:599` (`props.run`); harmless inside its `<For>` today |
 | 64 | [A dialog pick stays hidden on iOS](#a-flame-picked-from-a-dialog-stayed-hidden-behind-the-previous-one-on-ios-until-the-canvas-was-touched) | device report | fixed, #122 (`a37f4b88`, `14545b77`) and #131 (`9895189f`) | `packages/app/src/lib/viewTransition.ts:36` (`isAppleWebKit`), `packages/app/src/flame/renderDrivers/createInteractiveRenderDriver.ts:85` (`transitionsSettled`); test `packages/app/src/flame/renderDrivers/viewTransitionPresent.test.tsx:365` "on Apple WebKit, is on screen with no view transition and no snapshot", test `packages/app/src/flame/renderDrivers/viewTransitionPresent.test.tsx:374` "elsewhere, is on screen with no view transition and no snapshot" |
 | 65 | [IFS pipeline caches never evict](#the-ifs-pipeline-caches-never-drop-an-entry-a-long-lived-canvas-keeps-the-pipelines-of-every-flame-shape-and-custom-variation-change-it-has-drawn) | review report | open | `packages/app/src/flame/ifsPipeline.ts:48` (`pipelineCache`), `:73` (`basePipelineByRoot`), `packages/app/src/flame/ifsPipeline3D.ts:51` (`pipelineCache3D`), `:63` (`basePipeline3DByRoot`). Entries are only ever set: `packages/app/src/flame/ifsPipeline.ts:630` (`pipelineCache`), `:712` (`rootCache`), `packages/app/src/flame/ifsPipeline3D.ts:348` (`pipelineCache3D`), `:426` (`rootCache`) |
+| 66 | [Negative bases in `pow()` drop points](#variations-raised-negative-numbers-to-powers-with-pow-which-wgsl-leaves-undefined-and-floras-default-leaf-drew-almost-nothing-in-chrome-on-an-amd-gpu) | study report | fixed by the pull request that added this row | `packages/app/src/flame/variations/parametric/general/tunnelVar.tsx:55-57` (`term`), `packages/app/src/flame/variations/parametric/general/floraVar.tsx:90` (`pow(abs(cos(t)), 50.0)`), `:107-109` (`sin4t`), `:126-129` (`sinT12`), `:168-170` (`fen`), `:219-220` (`cosT`), `packages/app/src/flame/variations/simple/general/index.ts:329-330` (`denom`); test `packages/app/src/flame/ifsPipeline.wgslGolden.test.ts:112` "resolves example20.2d to the pinned shader" holds Tunnel's change, and no test holds Flora's or Apollony's |
 
 ---
 
@@ -957,3 +961,17 @@ Rated low by the finder and so never put through refutation. Check before acting
 **How it fails.** Memory grows with the flame shapes a session visits (randomizing, browsing the gallery, arcade rounds) and with custom-variation edits. The shader definitions and the workspace canvas's pipelines are not freed until the page reloads. Since #141 an edit rebuilds every open renderer at once, and the version is in every signature, so each edit adds a pipeline for every open renderer, whether or not its flame uses a custom variation. The growth has not been measured.
 
 **Suggested fix.** Bound the caches, for example least recently used over a few dozen signatures, or drop the entries of an older custom-variations version when the version changes.
+
+### Variations raised negative numbers to powers with `pow()`, which WGSL leaves undefined, and Flora's default leaf drew almost nothing in Chrome on an AMD GPU
+
+`packages/app/src/flame/variations/parametric/general/floraVar.tsx:90` (`pow(abs(cos(t)), 50.0)`) — **medium** · correctness · found in the TypeGPU 0.12.12 study, 2026-12-10 · present since `818ab4a1` (Tunnel, 2026-03) and `53e1486f` (Flora and Apollony, 2026-06) · lens: shader audit, GPU probes, and renders before and after the fix
+
+**Now:** fixed by the pull request that added this entry. See [Status on main](#status-on-main).
+
+**Evidence.** WGSL leaves `pow(x, y)` undefined for x < 0. Eight calls in three variations raised a value that goes negative to an integer power: 609dbe4e `tunnelVar.tsx:55` (`pow(term, 2.0)`), where `term` is negative wherever pos.y < 0; 609dbe4e `floraVar.tsx:86,105,123,163-164,213`, the sine or cosine of the angle or of a multiple of it, to the powers 50, 2, 5, 10, 10 and 2, in leaf types 0, 2, 5, 11 and 18; and Apollony at 609dbe4e `simple/general/index.ts:327`, whose base `1 + sqrt(3) - pos.x` is negative for pos.x > 2.73. Probes in Chrome on an AMD RDNA 4 GPU under Vulkan, compute shaders that read the base from a storage buffer so nothing folds at compile time, measured `pow()` for the bases -2, -1, -0.5 and -0.001: the literal exponents 2.0, 3.0, 4.0, 5.0, 6.0 and 8.0 gave the right value, odd powers keeping the sign; the literal exponents 10.0 and 50.0 gave NaN, and so did 2, 5 and 10 passed in a uniform; `pow(abs(x), 10.0)` and `sign(x) * pow(abs(x), 5.0)` were right. 7.0 and 9.0 were not measured. The IFS loop skips a point whose position is NaN when it plots (`packages/app/src/flame/ifsPipeline.ts:552-559` (`oob`)) and stores it back as it is (`:619` (`pointPositions`)), so a point that turns NaN stays NaN until the points are reset.
+
+**How it fails.** On that GPU, Flora's leaf type 0, the default, and leaf type 11 drew almost nothing. A 640 by 640 export of a flame whose every transform uses Flora lit 0.30% of the pixels with either leaf type before the fix, and 18.69% (leaf type 0) and 19.31% (leaf type 11) after it. The squares in Tunnel, in Flora's leaf types 2 and 18 and in Apollony, and the fifth power in leaf type 5, came out right there only because that GPU returns the right value for those literal exponents; passed in a uniform, the same exponents give NaN. TypeGPU's pull request 3289 reports NaN for a negative base on Metal, D3D12 and Firefox on Windows, where these variations would lose points the same way. Safari on an iPhone and Firefox were not measured.
+
+**Verification.** Each case was rendered with the code before the fix and with the fix, in headless Chrome on that GPU with the same seed. The exports of Tunnel, Apollony, Flora's leaf types 2, 5 and 18 and the default flame are identical to the pixel; leaf types 0 and 11 change as above. Two renders of the code before the fix differ by at most 1 of 255, in 191 and 360 pixels, for the near-empty leaf types 0 and 11, and not at all for the others; two renders with the fix do not differ at all. The shaders differ only in the changed lines. `ifsPipeline.wgslGolden.test.ts` pins the Tunnel change through example20 and example25; no example uses Flora or Apollony.
+
+**Suggested fix.** Fixed: the squares and leaf type 5's fifth power are multiplies, which keep the sign, and the powers 10 and 50 take `abs()` of the base first, which gives the same value for an even power.
