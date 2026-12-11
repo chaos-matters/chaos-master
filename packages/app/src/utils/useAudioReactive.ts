@@ -63,6 +63,8 @@ export function useAudioReactive(
 ): Accessor<boolean> {
   // --- Closure-scope mutable state (persists across effect re-runs) ---
   let audioCtx: AudioContext | undefined
+  /** The context's last suspend() or resume(): see closeContext. */
+  let transition: Promise<void> | undefined
   let sourceNode: AudioBufferSourceNode | undefined
   let analyzer: AudioAnalyzer | undefined
   let interval: ReturnType<typeof setInterval> | undefined
@@ -168,8 +170,7 @@ export function useAudioReactive(
       interval = undefined
     }
     stopSource()
-    void audioCtx?.close()
-    audioCtx = undefined
+    closeContext()
     analyzer = undefined
     modulator.reset()
     lastTickTime = undefined
@@ -186,12 +187,15 @@ export function useAudioReactive(
   // ---- main setup/teardown effect ----
 
   createEffect(() => {
-    const enabled = audioEnabled()
     const source = audioSource()
-    const buffer = audioBuffer()
-    const mic = liveAnalyzer()
 
     if (source === 'file') {
+      // Only the track and the source rebuild the transport. The modulation
+      // switch and the analysis are read on every tick instead: rebuilt on
+      // them, the context closed while the resume() it had just started was
+      // pending (Beats turns audio on 30 ms after loading its track), and the
+      // track restarted from the top when the analysis finished.
+      const buffer = audioBuffer()
       if (!buffer) {
         fullCleanup()
         return
@@ -211,7 +215,6 @@ export function useAudioReactive(
        * buffer and a context, so it no longer waits on the analysis pass that
        * an 18-minute file spends a minute on.
        */
-      analyzer = fileAnalyzer()
 
       // Create AudioContext
       try {
@@ -224,7 +227,7 @@ export function useAudioReactive(
         const offset = seekBaseOffset
         createSource(buffer, offset)
         if (paused) {
-          void audioCtx.suspend()
+          setRunning(audioCtx, false)
         }
       }
 
@@ -240,7 +243,7 @@ export function useAudioReactive(
           lastSeekTarget = st
           createSource(buffer, st)
           if (paused) {
-            void audioCtx.suspend()
+            setRunning(audioCtx, false)
           }
         }
 
@@ -266,7 +269,8 @@ export function useAudioReactive(
           dropModulation()
           return
         }
-        if (!enabled || !analyzer) {
+        analyzer = fileAnalyzer()
+        if (!audioEnabled() || !analyzer) {
           lastAudioFrame = undefined
           dropModulation()
           return
@@ -323,7 +327,8 @@ export function useAudioReactive(
     // has a transport worth keeping alive with modulation off, a live mic has
     // nothing to audition — holding the capture open would be all cost and a
     // privacy surprise.
-    if (source === 'mic' && mic && enabled) {
+    const mic = liveAnalyzer()
+    if (source === 'mic' && mic && audioEnabled()) {
       const tickMs = 1000 / 30
       micRunning = true
       interval = setInterval(() => {
@@ -366,7 +371,7 @@ export function useAudioReactive(
     if (!audioCtx) return
 
     if (shouldPause) {
-      void audioCtx.suspend()
+      setRunning(audioCtx, false)
     } else {
       /*
        * Resume and touch NOTHING else.
@@ -386,9 +391,29 @@ export function useAudioReactive(
        * is suspended with it, so the mapping from context time to playback
        * position survives a pause untouched.
        */
-      void audioCtx.resume()
+      setRunning(audioCtx, true)
     }
   })
+
+  /** Suspends or resumes the context, after the transition before it. */
+  function setRunning(ctx: AudioContext, run: boolean) {
+    const step = () => (run ? ctx.resume() : ctx.suspend())
+    transition = transition ? transition.then(step) : step()
+  }
+
+  /**
+   * Closes the context once its last suspend() or resume() has settled. A
+   * context closed under a pending resume() rejects that promise with
+   * "AudioContext is closed.", and nothing is left to hear it.
+   */
+  function closeContext() {
+    const closing = audioCtx
+    const settling = transition
+    audioCtx = undefined
+    transition = undefined
+    if (!closing) return
+    void (settling ? settling.finally(() => closing.close()) : closing.close())
+  }
 
   return modulating
 }

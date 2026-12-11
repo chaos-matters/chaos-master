@@ -413,7 +413,7 @@ playback time — only the per-frame writes into the flame descriptor stop.
 Transport shall additionally not wait on the analysis pass; only modulation
 requires a finished analyzer.
 
-_(`useAudioReactive.ts:151-235` (`mic`), explicitly `:269` (`analyzer`))_
+_(`useAudioReactive.ts:192-238` (`audioBuffer`): only the track and the source rebuild the transport, explicitly `:272` (`analyzer`))_
 
 ### REQ-AB-033 — Microphone capture is gated on reactivity
 
