@@ -39,6 +39,7 @@ import type { SnapshotOrigin } from '@/recorder/snapshotOrigin'
 import type { AudioAnalyzer, LiveAudioAnalyzer } from '@/utils/audioAnalysis'
 import type { HardwareTier } from '@/utils/hardwareTier'
 import type { SonificationConfig } from '@/utils/sonification'
+import type { AdoptTrack, TrackLoad } from '@/utils/trackLoads'
 
 // Lazy, like MainWorkspace's DiffViewModal: a static import of this module from
 // here pinned it into the eager bundle and defeated that lazy boundary.
@@ -94,8 +95,9 @@ export interface WorkspaceSidebarProps {
   breakRecordingCoalescing: () => void
 
   audioBuffer: Accessor<AudioBuffer | undefined>
-  /** Adopt a decoded file as the audio source, or clear it with undefined. */
-  onAudioChange: (buf: AudioBuffer | undefined, fileName?: string) => void
+  onAudioChange: AdoptTrack
+  /** Starts a track load, before its decode. */
+  beginAudioLoad: () => TrackLoad
   analysisProgress: Accessor<number | null>
   setPlaybackPaused: (paused: boolean) => void
   setSeekTarget: (target: number | null) => void
@@ -440,6 +442,7 @@ export function WorkspaceSidebar(props: WorkspaceSidebarProps) {
                         }}
                         audioBuffer={props.audioBuffer}
                         onAudioChange={props.onAudioChange}
+                        beginAudioLoad={props.beginAudioLoad}
                         audioMapping={props.audioMapping}
                         onMappingChange={(mapping) =>
                           props.transformsSectionProps.executeCommand(

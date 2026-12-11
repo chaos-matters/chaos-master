@@ -229,6 +229,8 @@ export async function createAudioAnalyzer(
   audioBuffer: AudioBuffer,
   targetFps: number,
   onProgress?: (current: number, total: number) => void,
+  /** Stops the pass at its next yield, rejecting with the abort reason. */
+  signal?: AbortSignal,
 ): Promise<AudioAnalyzer> {
   const { sampleRate, length, duration, numberOfChannels } = audioBuffer
 
@@ -286,6 +288,7 @@ export async function createAudioAnalyzer(
     onProgress?.(i + 1, totalFrames)
     if (i % BATCH_SIZE === 0 && i > 0) {
       await new Promise((r) => setTimeout(r, 0))
+      signal?.throwIfAborted()
     }
   }
 
