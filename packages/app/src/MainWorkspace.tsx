@@ -118,6 +118,7 @@ import { resolveExportFrameRange } from './utils/exportRequests'
 import { addFlameDataToPng } from './utils/flameInPng'
 import { hardwareTierToPreset } from './utils/hardwareTier'
 import { compressJsonQueryParam } from './utils/jsonQueryParam'
+import { ownLiveAnalyzer } from './utils/micSession'
 import { addRandomizerHistoryEntry, clearRandomizerHistory, loadRandomizerHistoryEntries, MAX_RANDOMIZER_HISTORY_LIMIT, } from './utils/randomizerHistoryDB'
 import { buildReadableIds } from './utils/readableIds'
 import { getOldestRecentFlame } from './utils/recentFlames'
@@ -146,7 +147,7 @@ import type { SnapshotOrigin } from './recorder/snapshotOrigin'
 import type { SonificationSnapshot } from './recorder/sonificationState'
 import type { LeavingFor } from './routing/pageLinks'
 import type { AnimationExportConfig } from './utils/animationExport'
-import type { AudioAnalyzer, AudioTargetValue, LiveAudioAnalyzer, } from './utils/audioAnalysis'
+import type { AudioAnalyzer, AudioTargetValue } from './utils/audioAnalysis'
 import type { HardwareTier } from './utils/hardwareTier'
 import type { SharePayload } from './utils/jsonQueryParam'
 import type { RandomizerHistoryEntry } from './utils/randomizerHistoryDB'
@@ -930,9 +931,8 @@ export function MainWorkspace(props: AppProps) {
   // Named, not carried: a recorded session can say which track it was wired
   // against, but an AudioBuffer can never ride in a `.steps.json`.
   const [audioTrackName, setAudioTrackName] = createSignal<string>()
-  const [liveAnalyzer, setLiveAnalyzer] = createSignal<
-    LiveAudioAnalyzer | undefined
-  >(undefined)
+  // Disposes the analyzer it replaces; leaving the microphone drops it.
+  const [liveAnalyzer, setLiveAnalyzer] = ownLiveAnalyzer(audioSource)
   const [playbackPaused, setPlaybackPaused] = createSignal(false)
   const [seekTarget, setSeekTarget] = createSignal<number | null>(null)
   const [playbackTime, setPlaybackTime] = createSignal(0)

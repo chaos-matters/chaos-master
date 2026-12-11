@@ -482,6 +482,7 @@ export async function createLiveAnalyzer(
 
   const processor = createLiveFrameProcessor(sampleRate, fftSize)
   const timeData = new Float32Array(fftSize)
+  let disposed = false
 
   return {
     getFrameData() {
@@ -489,7 +490,10 @@ export async function createLiveAnalyzer(
       return processor.process(timeData, audioCtx.currentTime)
     },
     sampleRate,
+    // Once: a second close() of the context rejects.
     dispose() {
+      if (disposed) return
+      disposed = true
       stream.getTracks().forEach((t) => {
         t.stop()
       })

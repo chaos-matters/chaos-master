@@ -927,7 +927,7 @@ touched. Every row in the audio panel shall show its attack and release.
 
 _(`audioEnvelope.ts:19-27` (`effectiveEnvelope`), `:10` (`ATTACK_MAX_MS`), `:12` (`RELEASE_MAX_MS`),
 `ParamsPanel.tsx:160` (`ATTACK_MAX_MS`), `:184` (`RELEASE_MAX_MS`),
-`AudioReactivePanel.tsx:1147` (`envelopeLabel`); guarded by
+`AudioReactivePanel.tsx:1133` (`envelopeLabel`); guarded by
 `audioEnvelope.test.ts:15` "runs an unset attack at the release, as the envelope does",
 `ParamsPanel.test.tsx:39` "reach a three-second attack and a six-second release",
 `:52` "keep an imported time past their end instead of clamping it" and

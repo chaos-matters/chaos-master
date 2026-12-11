@@ -1,10 +1,11 @@
 import { createEffect, createMemo, createSignal, For, Index, lazy, onCleanup, Show, Suspense, } from 'solid-js'
 import { Portal } from 'solid-js/web'
 import { Cross, MusicNote } from '@/icons'
-import { createLiveAnalyzer, decodeAudioFile, getAudioFeatureNormalized, } from '@/utils/audioAnalysis'
+import { decodeAudioFile, getAudioFeatureNormalized, } from '@/utils/audioAnalysis'
 import { envelopeLabel } from '@/utils/audioEnvelope'
 import { reconcileTransformTargets, retargetTransform, } from '@/utils/audioTargetIds'
 import { buildFlamePreset, buildPreset, FLAME_PRESET_IDS, PRESET_DESCRIPTIONS, PRESET_LABELS, randomizeMappings, RENDER_PRESET_IDS, RENDER_PRESETS, } from '@/utils/audioWiringPresets'
+import { useMicSource } from '@/utils/micSession'
 import ui from './AudioReactivePanel.module.css'
 import { computeBeatFrames, drawWaveform } from './audioWaveform'
 import { ComfortPresetControl } from './ComfortPresetControl'
@@ -284,8 +285,6 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
       : beatProgress()
   const [beatProgress, setBeatProgress] = createSignal(0)
   const [audioFileName, setAudioFileName] = createSignal<string | null>(null)
-  const [micError, setMicError] = createSignal<string | null>(null)
-  const [micConnecting, setMicConnecting] = createSignal(false)
   const [showWiringModal, setShowWiringModal] = createSignal(false)
   const [liveFeatureLevels, setLiveFeatureLevels] = createSignal<
     Record<string, number>
@@ -442,42 +441,19 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
     input.value = ''
   }
 
-  function enableMic() {
-    setMicError(null)
-    setMicConnecting(true)
-    createLiveAnalyzer(30)
-      .then((analyzer) => {
-        setMicConnecting(false)
-        props.onLiveAnalyzerChange(analyzer)
-        props.onSourceChange('mic')
-      })
-      .catch((e: unknown) => {
-        setMicConnecting(false)
-        setMicError(
-          e instanceof DOMException && e.name === 'NotAllowedError'
-            ? 'Microphone access denied. Check browser permissions.'
-            : e instanceof Error
-              ? e.message
-              : 'Failed to access microphone',
-        )
-      })
-  }
+  // One request at a time; File, the close button and this panel going away
+  // all stop the microphone, and a request still in flight with it.
+  const mic = useMicSource(props)
+  const micConnecting = mic.connecting
+  const micError = mic.error
 
   function disableMic() {
-    const a = props.liveAnalyzer()
-    if (a) {
-      a.dispose()
-      props.onLiveAnalyzerChange(undefined)
-    }
+    mic.release()
     props.onSourceChange('file')
   }
 
   function closePanel() {
-    const a = props.liveAnalyzer()
-    if (a) {
-      a.dispose()
-      props.onLiveAnalyzerChange(undefined)
-    }
+    mic.release()
     props.onClose()
   }
 
@@ -594,7 +570,7 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
               (props.audioSource() === 'mic' ? ` ${ui.sourceBtnActive}` : '')
             }
             onClick={() => {
-              if (props.audioSource() !== 'mic') enableMic()
+              if (!props.liveAnalyzer()) mic.enable()
             }}
             aria-label="Switch to microphone audio source"
           >
@@ -620,7 +596,17 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
             <Show
               when={!micConnecting() && !micError() && props.liveAnalyzer()}
               fallback={
-                <Show when={micConnecting()}>
+                <Show
+                  when={micConnecting()}
+                  fallback={
+                    // Left by closing the panel: the Mic button opens it again.
+                    <Show when={!micError()}>
+                      <div class={ui.micStatus}>
+                        Microphone off. Press Mic to listen again.
+                      </div>
+                    </Show>
+                  }
+                >
                   <div class={ui.micStatus}>
                     <span class={`${ui.micDot} ${ui.micDotPulse}`} />
                     Requesting microphone access...
