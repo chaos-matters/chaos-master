@@ -14,6 +14,7 @@ import { VariationWeightPills } from './VariationWeightPills'
 import type { Accessor } from 'solid-js'
 import type { AffineKey, AudioAnalyzer, AudioFeature, FlameTarget, LiveAudioAnalyzer, RenderSettingKey, TransformInfo, TransformPropertyKey, } from '@/utils/audioAnalysis'
 import type { WiringPresetId } from '@/utils/audioWiringPresets'
+import type { AdoptTrack, TrackLoad } from '@/utils/trackLoads'
 
 // The wiring modal and its node graph are ~90 KB of source that only matter
 // once the user opens it, so they load on demand instead of with the panel.
@@ -56,9 +57,10 @@ export type AudioPreset = WiringPresetId | 'custom'
 type AudioReactivePanelProps = {
   onClose: () => void
   audioBuffer: Accessor<AudioBuffer | undefined>
-  /** `fileName` rides along so a recorded session can NAME the track it was
-   *  wired against — the buffer itself can never be part of a session. */
-  onAudioChange: (buffer: AudioBuffer | undefined, fileName?: string) => void
+  onAudioChange: AdoptTrack
+  /** Starts a track load before its decode, so a decode that finishes after
+   *  a newer load began is dropped. */
+  beginAudioLoad?: () => TrackLoad
   audioMapping: Accessor<AudioMapping>
   /** Returns false when the workspace refused the mapping and nothing
    *  changed; anything else means it was taken. */
@@ -342,14 +344,21 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
     if (!buffer || !analyzer || !canvas) return
 
     setBeatProgress(0)
+    // A scan overtaken by a newer track, analyzer or canvas draws nothing.
+    let stale = false
+    onCleanup(() => {
+      stale = true
+    })
     // Yield so UI paints the progress state before scanning beat frames
     setTimeout(async () => {
+      if (stale) return
       const { beatFrames, totalFrames } = await computeBeatFrames(
         analyzer,
         (current, total) => {
-          setBeatProgress(Math.round((current / total) * 100))
+          if (!stale) setBeatProgress(Math.round((current / total) * 100))
         },
       )
+      if (stale) return
       drawWaveform(canvas, buffer, beatFrames, totalFrames, 0)
       setBeatProgress(0)
     }, 30)
@@ -410,20 +419,28 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
     })
   })
 
+  // The newest file picked here: an older decode finishing late leaves the
+  // loading state to it.
+  let newestFile: File | undefined
+
   function handleFile(file: File) {
     if (!file) return
+    newestFile = file
+    const load = props.beginAudioLoad?.()
     setError(null)
     setLoading(true)
-    setAudioFileName(file.name)
     decodeAudioFile(file)
       .then((buffer) => {
-        props.onAudioChange(buffer, file.name)
+        if (file !== newestFile) return
         setLoading(false)
+        if (load && !load.current()) return
+        setAudioFileName(file.name)
+        props.onAudioChange(buffer, file.name, load)
       })
       .catch((e: unknown) => {
+        if (file !== newestFile) return
         setError(e instanceof Error ? e.message : 'Failed to decode audio')
         setLoading(false)
-        setAudioFileName(null)
       })
   }
 

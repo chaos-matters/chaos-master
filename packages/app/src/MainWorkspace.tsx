@@ -126,6 +126,7 @@ import { storeImportedSession, storeSession } from './utils/sessionsDB'
 import { createShareLink, deriveOgMeta, uploadOgPreview, } from './utils/shareLink'
 import { sum } from './utils/sum'
 import { applyTimelineToFlameAtFrame, createTimelineState, defaultConfig as defaultTimelineConfig, } from './utils/timeline'
+import { createTrackLoads } from './utils/trackLoads'
 import { sortedTransformEntries } from './utils/transformOrder'
 import { createUndoRouter } from './utils/undoRouting'
 import { useAppDragAndDrop } from './utils/useAppDragAndDrop'
@@ -153,6 +154,7 @@ import type { SharePayload } from './utils/jsonQueryParam'
 import type { RandomizerHistoryEntry } from './utils/randomizerHistoryDB'
 import type { SonificationConfig } from './utils/sonification'
 import type { EasingCurve, KeyframeInterpolation, TimelineConfig, TimelineTrack, } from './utils/timeline'
+import type { TrackLoad } from './utils/trackLoads'
 import type { BundledTrack } from '@/arcade/bundledTracks'
 import type { CommandContext } from '@/commands/types'
 import type { CommunityShowcaseRequest } from '@/lib/communityShowcase'
@@ -3120,6 +3122,14 @@ export function MainWorkspace(props: AppProps) {
     })
   }
 
+  // A load that lands after a newer one began, or after Clear, is dropped,
+  // and an analysis lands only on the track it was started for.
+  const trackLoads = createTrackLoads({
+    analyze: (buffer, onProgress, signal) =>
+      createAudioAnalyzer(buffer, 30, onProgress, signal),
+    setAnalyzer: (analyzer) => setFileAnalyzer(analyzer),
+    setProgress: (progress) => setAnalysisProgress(progress),
+  })
   // Command context: bridges registered commands to app signals
   /**
    * Adopt a decoded track as the file audio source, or clear it with
@@ -3130,32 +3140,17 @@ export function MainWorkspace(props: AppProps) {
   const adoptAudioBuffer = (
     buf: AudioBuffer | undefined,
     fileName: string | undefined,
+    load: TrackLoad = trackLoads.begin(),
   ) => {
+    if (!load.current()) return
     history.takeOverOwnedPreview()
     setAudioBuffer(buf)
     setAudioTrackName(fileName)
     setFileAnalyzer(undefined)
     setAnalysisProgress(null)
+    trackLoads.adopt(load, buf)
     if (!buf) {
       setAudioEnabled(false)
-    } else {
-      setAnalysisProgress(0)
-      setTimeout(async () => {
-        let lastPercent = -1
-        const analyzer = await createAudioAnalyzer(
-          buf,
-          30,
-          (current, total) => {
-            if (total <= 0) return
-            const percent = Math.floor((current / total) * 100)
-            if (percent === lastPercent) return
-            lastPercent = percent
-            setAnalysisProgress(percent / 100)
-          },
-        )
-        setFileAnalyzer(analyzer)
-        setAnalysisProgress(null)
-      }, 30)
     }
     setPlaybackPaused(false)
     setPlaybackTime(0)
@@ -3164,8 +3159,9 @@ export function MainWorkspace(props: AppProps) {
   }
 
   const loadBundledTrack = async (track: BundledTrack) => {
+    const load = trackLoads.begin()
     const bytes = await fetchBundledTrackBuffer(track)
-    adoptAudioBuffer(await decodeAudioBytes(bytes), track.name)
+    adoptAudioBuffer(await decodeAudioBytes(bytes), track.name, load)
   }
 
   const cmdContext: CommandContext = {
@@ -4068,6 +4064,7 @@ export function MainWorkspace(props: AppProps) {
               breakRecordingCoalescing={breakRecordingCoalescing}
               audioBuffer={audioBuffer}
               onAudioChange={adoptAudioBuffer}
+              beginAudioLoad={trackLoads.begin}
               analysisProgress={analysisProgress}
               setPlaybackPaused={setPlaybackPaused}
               setSeekTarget={setSeekTarget}
