@@ -458,11 +458,10 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
     input.value = ''
   }
 
-  // One request at a time; File, the close button and this panel going away
-  // all stop the microphone, and a request still in flight with it.
+  // One request at a time; File and the close button stop the microphone, and
+  // a request still in flight with it. A hidden panel is the workspace's rule.
   const mic = useMicSource(props)
   const micConnecting = mic.connecting
-  const micError = mic.error
 
   function disableMic() {
     mic.release()
@@ -611,13 +610,13 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
         <Show when={props.audioSource() === 'mic'}>
           <div class={ui.micSection}>
             <Show
-              when={!micConnecting() && !micError() && props.liveAnalyzer()}
+              when={!micConnecting() && !mic.error() && props.liveAnalyzer()}
               fallback={
                 <Show
                   when={micConnecting()}
                   fallback={
                     // Left by closing the panel: the Mic button opens it again.
-                    <Show when={!micError()}>
+                    <Show when={!mic.error()}>
                       <div class={ui.micStatus}>
                         Microphone off. Press Mic to listen again.
                       </div>
@@ -636,10 +635,11 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
                 Live — fractal reacts to ambient sound
               </div>
             </Show>
-            <Show when={micError()}>
-              <div class={ui.micError}>{micError()}</div>
-            </Show>
           </div>
+        </Show>
+        {/* A refused request leaves the source on File: show why either way. */}
+        <Show when={mic.error()}>
+          <div class={ui.micError}>{mic.error()}</div>
         </Show>
 
         {/* File mode: drop zone or waveform */}
