@@ -111,7 +111,8 @@ export type MicSourceProps = {
 /**
  * A panel's microphone. `enable` asks for it once, however often it is
  * called while the browser answers, and hands it to the workspace with the
- * source set first. `release` stops it, and the request in flight with it.
+ * source set first. `release` stops it, and the request in flight with it,
+ * and clears the reason a refused request left in `error`.
  * The panel going away releases nothing: whether hidden audio keeps playing
  * is the workspace's rule (see ownLiveAnalyzer), and a request answered after
  * the panel went is handed over all the same, to be kept or given back.
@@ -148,6 +149,7 @@ export function useMicSource(
 
   function release() {
     requests.release()
+    setError(null)
     if (props.liveAnalyzer()) props.onLiveAnalyzerChange(undefined)
   }
 

@@ -2,7 +2,7 @@
 // click opens one stream, and File, the close button and a source switch from
 // a command each stop every track the panel opened. Hiding the panel follows
 // the workspace's rule for hidden audio: the microphone stops unless "keep
-// playing when closed" is on.
+// playing when closed" is on. A refused request says why on either source.
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -23,10 +23,10 @@ type FakeTrack = { readyState: 'live' | 'ended'; stop(): void }
 function stubMicrophone() {
   const tracks: FakeTrack[] = []
   const contexts: { state: string }[] = []
-  const answers: { grant(): void }[] = []
+  const answers: { grant(): void; deny(): void }[] = []
   const getUserMedia = vi.fn(
     () =>
-      new Promise((resolve) => {
+      new Promise((resolve, reject) => {
         answers.push({
           grant() {
             const track: FakeTrack = {
@@ -37,6 +37,9 @@ function stubMicrophone() {
             }
             tracks.push(track)
             resolve({ getTracks: () => [track] })
+          },
+          deny() {
+            reject(new DOMException('Permission denied', 'NotAllowedError'))
           },
         })
       }),
@@ -72,6 +75,8 @@ function stubMicrophone() {
     getUserMedia,
     /** Grants the oldest unanswered request. */
     answer: () => answers.shift()?.grant(),
+    /** Refuses the oldest unanswered request, as a denied permission does. */
+    deny: () => answers.shift()?.deny(),
     live: () => tracks.filter((t) => t.readyState === 'live').length,
     running: () => contexts.filter((c) => c.state !== 'closed').length,
   }
@@ -328,6 +333,40 @@ describe('the panel and the microphone', () => {
       await flush()
       expect(mic.live()).toBe(0)
       expect(mic.running()).toBe(0)
+    })
+  })
+
+  describe('a refused request', () => {
+    const denied = 'Microphone access denied. Check browser permissions.'
+
+    it('says so while the source stays on File', async () => {
+      const panel = renderPanel()
+      fireEvent.click(micButton())
+      mic.deny()
+      await flush()
+      expect(panel.source()).toBe('file')
+      expect(screen.getByText(denied)).toBeTruthy()
+    })
+
+    it('clears its message when File is pressed', async () => {
+      renderPanel()
+      fireEvent.click(micButton())
+      mic.deny()
+      await flush()
+      fireEvent.click(fileButton())
+      expect(screen.queryByText(denied)).toBeNull()
+    })
+
+    it('clears its message once a later request succeeds', async () => {
+      renderPanel()
+      fireEvent.click(micButton())
+      mic.deny()
+      await flush()
+      fireEvent.click(micButton())
+      mic.answer()
+      await flush()
+      expect(screen.queryByText(denied)).toBeNull()
+      expect(mic.live()).toBe(1)
     })
   })
 })
