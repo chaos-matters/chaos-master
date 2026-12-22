@@ -430,7 +430,7 @@ single auditable command. The More items are the shared list from
 
 _(`TouchHUD.tsx:135-138` (`onUndo`), `:152-155` (`onRedo`);
 `TabletInspectorDeck.tsx:194-196` (`onUndo`), `:210-212` (`onRedo`);
-`TouchControlSurface.tsx:584-585` (`onMutate`), `:597-598` (`onRandomize`).)_
+`TouchControlSurface.tsx:607-608` (`onMutate`), `:620-621` (`onRandomize`).)_
 
 ### REQ-TL-024 — Popovers dismiss on an outside tap
 
@@ -438,7 +438,7 @@ _(`TouchHUD.tsx:135-138` (`onUndo`), `:152-155` (`onRedo`);
 backdrop shall be rendered beneath it, and tapping that backdrop shall close the
 popover — a touch layout has no hover-out to rely on.
 
-_(`TouchHUD.tsx:72-78` (`popoverBackdrop`); `TouchSurface.module.css:179-185` (`.popoverBackdrop`) fixes the
+_(`TouchHUD.tsx:72-78` (`popoverBackdrop`); `TouchSurface.module.css:196-202` (`.popoverBackdrop`) fixes the
 backdrop at `z-index: 41`, below the popovers' 60 and above the rail's 40.)_
 
 ### REQ-TL-025 — The control surface owns its tab, and honours a new `initialTab`
@@ -459,7 +459,7 @@ for the tab switch, though not for the `initialTab` effect.)_
 `ComputeGate` capped at `COMPUTE_GATE_CAPACITY` — so a 36-tile carousel on a
 phone never asks the GPU for 36 simultaneous renders.
 
-_(`TouchControlSurface.tsx:93-99` (`HTMLDivElement`), `:139-145` (`galleryVariationTypes`), `:324-373` (`ComputeGate`).)_
+_(`TouchControlSurface.tsx:93-99` (`HTMLDivElement`), `:155-161` (`galleryVariationTypes`), `:352-401` (`ComputeGate`).)_
 
 ### REQ-TL-027 — Tapping a tile adds; tapping an active tile does nothing
 
@@ -468,7 +468,7 @@ is tapped, the surface shall dispatch `flame.addVariation` for that transform;
 **if** the variation is already active, **then** the tap shall be a no-op rather
 than adding a duplicate.
 
-_(`TouchControlSurface.tsx:132-137` (`isVariationActive`), `:343-351` (`active`).)_
+_(`TouchControlSurface.tsx:148-153` (`isVariationActive`), `:371-379` (`active`).)_
 
 ### REQ-TL-028 — The transform strip cannot delete the last transform
 
@@ -477,7 +477,7 @@ one marked `aria-pressed`, shall always offer Add Transform, and shall offer
 Delete Transform **only where** more than one transform exists.
 
 _(`TouchControlSurface.tsx:155-200` (`transformNav`); the delete button is wrapped in
-`<Show when={transformIds().length > 1}>` at `:186`.)_
+`<Show when={transformIds().length > 1}>` at `:202`.)_
 
 ### REQ-TL-029 — The weight slider writes through a command
 
@@ -485,7 +485,7 @@ _(`TouchControlSurface.tsx:155-200` (`transformNav`); the delete button is wrapp
 `flame.setVariationWeight` with the transform id, variation id and the numeric
 value, over the range −1 … 2 in steps of 0.02.
 
-_(`TouchControlSurface.tsx:260-276` (`input`); guarded by `TouchSurface.test.tsx:308-326` "dispatches flame.setVariationWeight when variation slider changes",
+_(`TouchControlSurface.tsx:290-303` (`input`); guarded by `TouchSurface.test.tsx:308-326` "dispatches flame.setVariationWeight when variation slider changes",
 which asserts the resulting descriptor value.)_
 
 ### REQ-TL-030 — Shape edits all route through one affine command
@@ -496,7 +496,7 @@ transform with slot `'pre'` and origin `'grid'` — the scrub path recomposing t
 full affine from the decomposed controls so an edit to one control cannot drop
 the others.
 
-_(`TouchControlSurface.tsx:437-503` (`shape`); recomposition at `:469-479` (`nextControls`).)_
+_(`TouchControlSurface.tsx:437-503` (`shape`); recomposition at `:497-507` (`nextControls`).)_
 
 ### REQ-TL-031 — The colour tab offers a fixed hue-spread palette strip
 
@@ -693,7 +693,7 @@ destination as the current one, since the hub is neither. On every other layout
 the hub shall cover the whole screen, as before.
 
 _(`ArcadeHub.tsx:98` (`deckFits`), `ArcadeHub.module.css:36,40` (`.deck`) beside
-`HomeTab.module.css:155` (`.deck`), `ArcadeHub.module.css:7` (`z-index`) under
+`HomeTab.module.css:169` (`.deck`), `ArcadeHub.module.css:7` (`z-index`) under
 `NavRail.module.css:76` (`z-index`), `destinations.ts:36` (`shellDestination`),
 `moreMenuItems.ts:78` (`onOpenDrawer`) and `useWorkspaceTake.tsx:143`
 (`setActiveTab`). Guarded by `ArcadeHub.deck.test.tsx:25` "leaves the rail
@@ -713,9 +713,49 @@ last button, Back to the editor, shall sit above the bar, clear of it by what
 the page's own scroll clears it by, so a tap on it reaches it. On a phone the
 section rail is a row along the top and keeps its padding.
 
-_(`HomeTab.module.css:171` (`.rail`), for `HomeTab.tsx:733` "Back to the
-editor". Guarded by `HomeTab.module.test.ts:24` "clears the bar by what the
+_(`HomeTab.module.css:185` (`.rail`), for `HomeTab.tsx:733` "Back to the
+editor". Guarded by `HomeTab.module.test.ts:25` "clears the bar by what the
 page clears it by, where the rail is a column".)_
+
+### REQ-TL-046 — On a phone, Home's way back to the editor stays in view
+
+**Where** Home's section rail is a row along the top of a phone, only the
+sections shall scroll sideways; Back to the editor shall stay at the row's
+end, in view without scrolling the row, at 320, 360, 390 and 412 px. A
+vertical swipe that starts on the sections shall still scroll the page.
+Where the rail is a column, its layout shall be as before.
+
+_(`HomeTab.tsx:712` (`railLinks`), `HomeTab.module.css:419` (`.rail-links`)
+and `:442` (`.rail-back`). Guarded by `HomeTab.module.test.ts:47` "scrolls
+the sections, not the row that holds Back to the editor", `:53` "leaves Back
+to the editor out of the box that scrolls" and `:62` "keeps the column
+layout as it was where the rail is a column".)_
+
+### REQ-TL-047 — A vertical swipe that starts on a slider scrolls, and sets nothing
+
+**While** a touch or a pen is down on a slider, the slider shall hold the
+value the finger landed on from its owner until the finger taps or drags: a
+second input event shall apply that value and every one after it, a lift (or
+a change event where no lift comes) shall apply the held value once, and a
+cancel, sent when the browser takes the swipe as a scroll of the page or
+panel, shall drop the held value and put the thumb back, so the flame, the
+undo history, a running take and the timeline hear nothing. The shared
+slider shall apply a tap before it commits its undo preview. A mouse and the
+keyboard shall apply at once. Under a coarse pointer the shared slider shall
+take `touch-action: pan-y`, so the swipe scrolls.
+
+_(`rangeTouchHold.ts:27` (`createRangeTouchHold`), used by `Slider.tsx:43`
+(`touchHold`) and `TouchControlSurface.tsx:128` (`colourHold`), `:136`
+(`speedHold`) and `:275` (`weightHold`); `touch-action: pan-y` at
+`Slider.module.css:207` (`.slider`). Guarded by `rangeTouchHold.test.ts:35`
+"reaches the owner with nothing when it lands and scrolls away", `:45`
+"applies a tap once, when the finger lifts", `:55` "applies a tap on change
+when no lift arrives", `:64` "applies a drag from its second event on", `:74`
+"keeps what a released drag set when the pointer is cancelled later", `:85`
+"applies a mouse at once", `:94` "applies the keyboard without a pointer",
+and `Slider.touch.test.tsx:56` "leaves the flame and the undo history alone
+after a cancelled landing" and `:66` "sets the value of a tap as one undo
+step".)_
 
 ---
 
