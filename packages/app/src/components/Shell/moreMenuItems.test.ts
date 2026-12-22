@@ -56,6 +56,20 @@ describe('buildMoreMenu', () => {
     }
   })
 
+  it('opens the advanced tools in the editor, whichever page is in front', () => {
+    // Their drawer is part of the editor's layout: from Home or the hub, both
+    // beside the tablet's rail, it opened behind the page.
+    const openedOn: string[] = []
+    const onOpenDrawer = () => openedOn.push(activeTab())
+    for (const tab of ['home', 'arcade'] as const) {
+      setActiveTab(tab)
+      buildMoreMenu({ onOpenDrawer })
+        .find((item) => item.label === 'Advanced tools')
+        ?.run()
+    }
+    expect(openedOn).toEqual(['workspace', 'workspace'])
+  })
+
   it('gives every item an icon of its own', () => {
     // The Quick GPU benchmark wore the Arcade's Zap, so two rows of the same
     // list looked like one thing offered twice.
