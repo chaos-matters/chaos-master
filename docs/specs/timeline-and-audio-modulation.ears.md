@@ -98,8 +98,8 @@ not a gap.
 - `packages/app/src/utils/audioMappingClamp.test.ts` — schema clamping, integer
   `skipIters`, probability floor, degenerate ranges
 - `packages/app/src/utils/audioWiringPresets.test.ts` — preset determinism, targets that
-  exist, ranges inside the schema, every exposure and zoom row in factors, no preset
-  driving zoom, and a default wiring that leaves exposure as authored
+  exist, ranges inside the schema, every exposure and zoom row in factors, only Drift
+  driving zoom, and a default wiring that scales the brightness the flame has
 - `packages/app/src/utils/audioRelativeRows.test.ts` — factors on the flame's own value,
   saved rows restated, and rows moved between a target that scales and one that sets
 - `packages/app/src/utils/useAudioReactive.test.ts` — modulation suspension, easing in
