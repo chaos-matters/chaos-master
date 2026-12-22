@@ -18,6 +18,7 @@ async function importText(text: string, accept: boolean) {
   render(() => (
     <AudioWiringModal
       mappings={[]}
+      presets={{}}
       transforms={[]}
       onMappingsChange={(next) => {
         changes.push(next)

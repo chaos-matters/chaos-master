@@ -19,7 +19,6 @@ export function HeaderBar(props: {
   onClose: () => void
 }) {
   function formatPresetName(name: string): string {
-    if (name === 'clear') return 'Clear'
     return name.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
   }
 
@@ -42,18 +41,14 @@ export function HeaderBar(props: {
             onClick={() => {
               props.onSelectPreset(name)
             }}
-            title={
-              name === 'clear'
-                ? 'Remove all connections'
-                : `${formatPresetName(name)}: ${
-                    props.presets[name]
-                      ?.map(
-                        (e) =>
-                          `${e.audioFeature} → ${e.target.kind}.${'param' in e.target ? e.target.param : ''}`,
-                      )
-                      .join(', ') ?? ''
-                  }`
-            }
+            title={`${formatPresetName(name)}: ${
+              props.presets[name]
+                ?.map(
+                  (e) =>
+                    `${e.audioFeature} → ${e.target.kind}.${'param' in e.target ? e.target.param : ''}`,
+                )
+                .join(', ') ?? ''
+            }`}
           >
             {formatPresetName(name)}
           </button>

@@ -55,6 +55,7 @@ describe('AudioWiringModal paste', () => {
             range: [0, 1],
           },
         ]}
+        presets={{}}
         transforms={transforms}
         onMappingsChange={(next) => changes.push(next)}
         onClose={() => undefined}
