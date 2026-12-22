@@ -1,5 +1,7 @@
 import { batch } from 'solid-js'
+import { useOptionalToast } from '@/contexts/ToastContext'
 import { openExplorerAt } from '@/routing/pageLinks'
+import { ANIMATION_DAMAGED_MESSAGE } from '@/utils/animationPayload'
 import { deepClone } from '@/utils/clone'
 import { defaultConfig as defaultTimelineConfig } from '@/utils/timeline'
 import { useLoadFlameFromFile } from '@/utils/useLoadFlameFromFile'
@@ -44,6 +46,7 @@ export function useAppDragAndDrop(
   ) => Promise<void> | void,
 ) {
   const loadFlameFromFile = useLoadFlameFromFile()
+  const toast = useOptionalToast()
 
   async function onDrop(file: File) {
     const result = await loadFlameFromFile(file)
@@ -103,6 +106,11 @@ export function useAppDragAndDrop(
         })
       }
     })
+    // The flame is open; its animation was not, and the person who dropped
+    // the file is the one to tell.
+    if (result.animationDamaged) {
+      toast?.showToast(ANIMATION_DAMAGED_MESSAGE, 6000)
+    }
     // After the flame is in place, so replaying starts from the same
     // document the file describes.
     if (result.session) await onSessionDropped?.(result.session, file)

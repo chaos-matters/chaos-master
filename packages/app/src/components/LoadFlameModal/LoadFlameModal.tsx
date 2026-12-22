@@ -17,7 +17,7 @@ import { Root } from '@/lib/Root'
 import { deepClone } from '@/utils/clone'
 import { EMPTY_DROP_MESSAGE, filesFromDataTransfer, } from '@/utils/dataTransferFiles'
 import { createFileDragState } from '@/utils/fileDragState'
-import { applyFlameImport, MAX_IMPORT_FILE_SIZE, readFlameFiles, readSingleFlameFile, summarizeImport, } from '@/utils/flameImport'
+import { ANIMATION_DAMAGED_MESSAGE, applyFlameImport, MAX_IMPORT_FILE_SIZE, readFlameFiles, readSingleFlameFile, summarizeImport, } from '@/utils/flameImport'
 import { useElementIsScrolling } from '@/utils/isScrolling'
 import { persistentSignal } from '@/utils/persistentSignal'
 import { pickFiles } from '@/utils/pickFiles'
@@ -773,10 +773,9 @@ export function LoadFlameModal(props: LoadFlameModalProps) {
    * dropped when that image was opened again.
    */
   async function processImportFile(file: File) {
-    const name = file.name.toLowerCase()
     const parsed = await readSingleFlameFile(file)
     if (!parsed) {
-      const isXml = name.endsWith('.flame') || name.endsWith('.xml')
+      const isXml = /\.(?:flame|xml)$/i.test(file.name)
       void showAlert(
         isXml
           ? `'${file.name}' does not appear to be a valid .flame file.`
@@ -789,6 +788,7 @@ export function LoadFlameModal(props: LoadFlameModalProps) {
     // and the workspace applies what it is handed (MainWorkspace's animation
     // effect).
     props.respond(flameLoadOf(parsed))
+    if (parsed.animationDamaged) showToast(ANIMATION_DAMAGED_MESSAGE, 6000)
   }
 
   /** Bulk path: store every dropped flame in Recent flames and leave the
