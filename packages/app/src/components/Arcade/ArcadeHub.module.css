@@ -85,6 +85,23 @@
   list-style: none;
 }
 
+/* The pill keeps its look under a finger. What a tap hits grows from the
+   20px line to 44: up through the pill's padding into the header's 10px gap,
+   and down no further than the open pill's 10px before its text. The body's
+   opacity makes it a layer of its own, so the line sits above it. */
+@media (pointer: coarse) {
+  .pill summary {
+    position: relative;
+    z-index: 1;
+  }
+
+  .pill summary::after {
+    content: '';
+    position: absolute;
+    inset: -15px 0 -10px;
+  }
+}
+
 .pillBody {
   max-width: 46ch;
   text-align: left;
@@ -254,6 +271,15 @@
     600 13px system-ui,
     sans-serif;
   cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .footer button,
+  .footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--la-tap);
+  }
 }
 
 .panel {
