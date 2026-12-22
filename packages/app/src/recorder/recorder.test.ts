@@ -1691,6 +1691,29 @@ describe('live recording persistence budgets', () => {
     )
     expect(validateSession(session)).toBeDefined()
   })
+
+  it('trims the newest steps at Stop until the take stores, in bytes as well as characters', () => {
+    // Two bytes a character: the take fits its character budget while it
+    // records, and is over its byte budget once it is written out.
+    const wide = deepClone(examples.example1)
+    wide.metadata = {
+      name: 'Wide',
+      author: '',
+      description: 'é'.repeat(2_200_000),
+    }
+    const wider = deepClone(wide)
+    wider.metadata.description = 'é'.repeat(2_100_000)
+    startSessionRecording(wide)
+    recordSyntheticAction('flame.setGamma', [3])
+    recordSyntheticAction('flame.load', [wider])
+    recordSyntheticAction('flame.setExposure', [0.5])
+
+    const session = stopOrThrow()
+    expect(session.actions.map((a) => a.id)).toEqual(['flame.setGamma'])
+    expect(session.unnamedWriteCount).toBe(1)
+    expect(recordedActionCount()).toBe(1)
+    expect(validateSession(session)).toBeDefined()
+  })
 })
 
 describe('.steps.json serialization', () => {

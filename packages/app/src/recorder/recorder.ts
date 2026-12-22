@@ -548,8 +548,6 @@ function replaceCurrentRecordedActionIn(
   )
   if (snapshot === undefined) {
     removeAction(s, rec, index)
-    s.pendingActionIndex = undefined
-    s.coalesceAnchors = new Map()
     return
   }
   rec.actionJsonCharsTotal +=
@@ -572,10 +570,7 @@ function retractCurrentRecordedActionIn(s: StreamState, onlyIf: string): void {
   const rec = s.active
   const index = s.pendingActionIndex
   if (!rec || index === undefined || suppressDepth > 0) return
-  if (rec.actions[index]?.id !== onlyIf) return
-  removeAction(s, rec, index)
-  s.pendingActionIndex = undefined
-  s.coalesceAnchors = new Map()
+  if (rec.actions[index]?.id === onlyIf) removeAction(s, rec, index)
 }
 
 /**
@@ -595,7 +590,6 @@ function reportUnreplayableIn(s: StreamState, reason: string): void {
   if (!rec || suppressDepth > 0) return
   if (s.pendingActionIndex !== undefined) {
     removeAction(s, rec, s.pendingActionIndex)
-    s.pendingActionIndex = undefined
   }
   s.coalesceAnchors = new Map()
   noteUncapturedIn(s, rec, reason)

@@ -107,7 +107,7 @@ not move the live-workspace mutation stamp, and shall not flag the document
 writes that run under it — so a compound command replays through its own
 implementation, and replay machinery never absorbs itself into a live take.
 
-_(`recorder/recorder.ts:425` (`isTopLevel`), `:432-446` (`isTopLevel`), `:871-878` (`breakRecordingCoalescingIn`); guarded by
+_(`recorder/recorder.ts:425` (`isTopLevel`), `:432-446` (`isTopLevel`), `:865-872` (`breakRecordingCoalescingIn`); guarded by
 `recorder.test.ts:1600` "ignores commands and writes inside
 withRecordingSuppressed".)_
 
@@ -125,7 +125,7 @@ recording active.
 
 _(`recorder/startResult.ts:8-15` (`SessionRecordingStartResult`), `recorder/recorder.ts:182-241` (`startIn`),
 `schema.ts:204-235` (`TransformColorSnapshotSchema`); guarded by `recorder.test.ts:156` "reports a successful start and an already-active race", `:165` "reports a workspace that cannot be serialized", `:178` "reports a workspace outside the bounded session schema", and
-`:1854` "carries timeline, audio, sonification, and view state through a round trip".)_
+`:1877` "carries timeline, audio, sonification, and view state through a round trip".)_
 
 ### REQ-RR-004 — The audio file is never captured, only its wiring
 
@@ -147,7 +147,7 @@ entry lands, so a second drag of the same control becomes a second action
 matching the second undo step. A timeline undo push arriving while a flame
 command is running shall not clear those anchors.
 
-_(`recorder/recorder.ts:313-348` (`coalesceRecordedAction`), `:380-408` (`recordActiveCommandAction`), `:668-733` (`slider`), `:732-748` (`anchors`); guarded by
+_(`recorder/recorder.ts:313-348` (`coalesceRecordedAction`), `:380-408` (`recordActiveCommandAction`), `:662-727` (`slider`), `:726-742` (`anchors`); guarded by
 `recorder.test.ts:407` "folds one drag into a single action holding the final value", `:428` "keeps two drags of the same control as two actions (two undo steps)", `:447` "keeps distinct controls apart but folds a return to an earlier one".)_
 
 ### REQ-RR-006 — An unclaimed document write raises the honesty counter
@@ -159,7 +159,7 @@ entry, publish the new count, and warn — rather than dropping the mutation
 silently. `unnamedWriteCount` is the log's fidelity marker and 0 is the goal
 state; REQ-RR-041 is what it saves about each one.
 
-_(`recorder/recorder.ts:668-733` (`slider`), `:732-748` (`anchors`), `:838-848` (`named`), `schema.ts:231-236` (`TransformColorSnapshotSchema`);
+_(`recorder/recorder.ts:662-727` (`slider`), `:726-742` (`anchors`), `:832-842` (`named`), `schema.ts:231-236` (`TransformColorSnapshotSchema`);
 guarded by `recorder.test.ts:1441` "attributes command writes, counts direct
 writes as unnamed".)_
 
@@ -174,9 +174,9 @@ seat reporting transport is the seat an Arcade agent is currently driving, no
 marker shall be recorded at all: the tool's own preview is not a claim that the
 session reproduces it.
 
-_(`recorder/recorder.ts:103-112` (`noteSessionBudgetExceeded`), `:608-617` (`reportUnreplayableOnceIn`), `:756-770` (`Direct`); guarded by
+_(`recorder/recorder.ts:103-112` (`noteSessionBudgetExceeded`), `:602-611` (`reportUnreplayableOnceIn`), `:750-764` (`Direct`); guarded by
 `recorder.test.ts:1419` "reports a high-rate unreplayable effect only once per
-take", `recorder.test.ts:2124` "tracks direct timeline seeks without flooding
+take", `recorder.test.ts:2147` "tracks direct timeline seeks without flooding
 the recording" and `uiCoverageRatchet.test.ts:301` "keeps document and transport boundaries honest".)_
 
 ### REQ-RR-008 — Undo/redo is represented by its result, not the viewer's stacks
@@ -218,8 +218,8 @@ recording is active, the recorder shall clear the last finished session — so a
 export can never embed steps describing a different flame from the one it
 rendered.
 
-_(`recorder/recorder.ts:243-255` (`lastFinishedSessionIn`), `:441-446` (`preservesFinishedSession`), `:497-504` (`commandDepth`), `:662-665` (`fromPreview`), `:758-760` (`commandDepth`);
-guarded by `recorder.test.ts:2080` "finished-session export association".)_
+_(`recorder/recorder.ts:243-255` (`lastFinishedSessionIn`), `:441-446` (`preservesFinishedSession`), `:497-504` (`commandDepth`), `:656-659` (`fromPreview`), `:752-754` (`commandDepth`);
+guarded by `recorder.test.ts:2103` "finished-session export association".)_
 
 ### REQ-RR-011 — Compound timeline edits record one value-pinned snapshot
 
@@ -268,7 +268,7 @@ seek, or anything else that moves the playhead, restarts the count.
 
 _(`recorder/timelineActions.ts:196-220` (`setCurrentFrame`), `utils/timeline.ts:705-710` (`setCurrentFrameRaw`),
 `:1438-1474` (`advanceFrame`); guarded by `timelineActions.test.ts:439` "records paused
-previous/next buttons as deterministic frame actions" and `recorder.test.ts:2141`
+previous/next buttons as deterministic frame actions" and `recorder.test.ts:2164`
 "records direct Play and Pause as steps that pin the frame", whose Pause
 carries the count.)_
 
@@ -278,7 +278,7 @@ carries the count.)_
 `validateSession` shall reject the whole session. Equal timestamps are accepted:
 that is how a companion pair says it is one gesture and not two.
 
-_(`recorder/schema.ts:308-317` (`initialAudio`), `:343-350` (`RecordedSession`); guarded by `recorder.test.ts:1743`
+_(`recorder/schema.ts:308-317` (`initialAudio`), `:343-350` (`RecordedSession`); guarded by `recorder.test.ts:1766`
 "rejects malformed payloads".)_
 
 ### REQ-RR-014 — Only registry-shaped command ids, never history commands
@@ -303,7 +303,7 @@ at most 16 — the last so a hostile zero-gap session cannot force hundreds of
 synchronous Web Audio graph rebuilds on replay.
 
 _(`recorder/schema.ts:26-47` (`MAX_SESSION_JSON_CHARS`), `:73-112` (`RecordedActionSchema`), `:308-349` (`initialAudio`); guarded by
-`recorder.test.ts:1743` "rejects malformed payloads" and `:1904` "bounds
+`recorder.test.ts:1766` "rejects malformed payloads" and `:1927` "bounds
 synchronous sonification model graph transitions".)_
 
 ### REQ-RR-016 — Untrusted payloads are rejected, not silently normalized
@@ -316,7 +316,7 @@ and migrates older saves), **then** the whole session shall be rejected, rather
 than accepted as a different, quietly repaired session.
 
 _(`recorder/schema.ts:117-175` (`animated`), `:289-306` (`RecordedSessionShellSchema`), `:351-356` (`parseSession`), `:376-378` (`initialView`); guarded for
-the round-trip half by `recorder.test.ts:1722` "round-trips through
+the round-trip half by `recorder.test.ts:1745` "round-trips through
 serialize/parse".)_
 
 ### REQ-RR-017 — Snapshot origins are a closed vocabulary
@@ -703,7 +703,7 @@ target shall pause first, because every take starts paused. `execute_command`
 shall refuse the step live (`agentCallable: false`).
 
 _(`utils/timeline.ts:1438-1474` (`advanceFrame`), `:1494-1528` (`play`), `recorder/recorder.ts:269-273` (`stopIn`),
-`:779-828` (`Playback`), `recorder/documentWriteHook.ts:89-105` (`playbackProbes`),
+`:773-822` (`Playback`), `recorder/documentWriteHook.ts:89-105` (`playbackProbes`),
 `recorder/transportStep.ts:14-29` (`TIMELINE_PLAYBACK_COMMAND_ID`), `commands/builtins/timeline.ts:503-532` (`reportTimelinePlaybackIn`),
 `commands/registry.ts:616-620` (`agentCallable`), `hooks/useWorkspaceReplay.ts:481-485` (`loadInitial`); guarded
 by `timelineActions.test.ts:613` "records Space pressed twice as two steps and
@@ -739,10 +739,10 @@ carries a count but no list, **then** they shall say "Details were not saved by
 the version that recorded it."
 
 _(`recorder/uncapturedSteps.ts:20-74` (`UncapturedLog`), `:94-150` (`summarizeUncapturedSteps`), `recorder/streamState.ts:140` (`uncapturedSessionFields`),
-`:152` (`uncapturedJsonChars`), `recorder/recorder.ts:297-298` (`uncaptured`), `:588-598` (`claiming`), `:823-848` (`snapshot`), `recorder/schema.ts:273-286` (`UncapturedStepSchema`),
+`:152` (`uncapturedJsonChars`), `recorder/recorder.ts:297-298` (`uncaptured`), `:583-592` (`claiming`), `:817-842` (`snapshot`), `recorder/schema.ts:273-286` (`UncapturedStepSchema`),
 `:338-340` (`uncapturedSteps`), `:435-441` (`unnamedWriteCount`), `commands/builtins/history.ts:82-93` (`unreplayableHistoryReason`),
 `components/SessionRecorder/UncapturedSteps.tsx:19-46` (`session`); guarded by
-`recorder.test.ts:2227` "saves each one with the time it happened and why it was not captured", `:2259` "names an undo that has nothing left to undo", `:2273` "names each one while the take is still recording", `:2286` "logs the named list when the take stops",
+`recorder.test.ts:2250` "saves each one with the time it happened and why it was not captured", `:2282` "names an undo that has nothing left to undo", `:2296` "names each one while the take is still recording", `:2309` "logs the named list when the take stops",
 `uncapturedSteps.test.ts`, `SessionRecorderControls.test.tsx:307` "names each uncaptured step while the take records",
 `SessionLibraryPanel.test.tsx:53` "names the steps each saved take did not capture", `SessionReplayPanel.test.tsx:255`, `:264` (`session`),
 and `recorder.test.ts` "an export during a take".)_
@@ -1114,7 +1114,7 @@ is over the renderer's limits), **then** the step shall be taken back. **When** 
 replay or a video runs a seeded step from a take saved before this, it shall
 still run it through the generator.
 
-_(`commands/builtins/generate.ts:246` (`recordGeneratedFlame`); `recorder/recorder.ts:573`
+_(`commands/builtins/generate.ts:246` (`recordGeneratedFlame`); `recorder/recorder.ts:571`
 (`retractCurrentRecordedActionIn`). Guarded by `generatorSteps.test.tsx:140` "from the phone rail",
 `:183` "from the tablet deck", `:215` "from the randomize_flame and mutate_flame tools, which still
 answer with the seed", `:235` "from execute_command", `:267` "leaves no step behind when the
@@ -1131,7 +1131,7 @@ focus; a step that already was a `flame.load` keeps its label, palette stash and
 origin. A glide that lands instead (its deadline, the next agent command, an
 undo) leaves its step as it was.
 
-_(`recorder/cutShortGlide.ts:26` (`glideEntryHooks`), `recorder/recorder.ts:696`
+_(`recorder/cutShortGlide.ts:26` (`glideEntryHooks`), `recorder/recorder.ts:690`
 (`amendStepForEntryIn`). Guarded by `cutShortGlide.test.ts:123` "replays to the flame the document
 kept, with the step saying what the agent did", `:148` "keeps a Mutate step a Mutate, on the flame
 it stopped at", `:205` "lands for the next agent command, and two Mutates stay two steps" and
@@ -1148,7 +1148,7 @@ unguarded.
 
 | ID         | Why it is unguarded                                                                                                                                                           |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| REQ-RR-007 | The Arcade-pilot exemption for seeks (`recorder.ts:763` (`reportTimelineTransportIn`)) has no test of its own; the same exemption for Play and Pause is guarded (REQ-RR-040). |
+| REQ-RR-007 | The Arcade-pilot exemption for seeks (`recorder.ts:757` (`reportTimelineTransportIn`)) has no test of its own; the same exemption for Play and Pause is guarded (REQ-RR-040). |
 | REQ-RR-011 | The facade is tested; the **MainWorkspace wiring** that decides whether the facade is used at all is not — which is how its deviation (fixed in #90) shipped.                 |
 | REQ-RR-016 | Nothing constructs a prototype-bearing `paletteRestoreColors` and asserts the session is rejected rather than emptied.                                                        |
 | REQ-RR-027 | `focusPreparation.test.ts` covers derivation only. Nothing tests `useWorkspaceReplay.ts:375-445` (`prepareReplayFocus`), which applies it — that hook has no test file.       |
