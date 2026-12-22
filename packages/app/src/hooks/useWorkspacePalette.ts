@@ -31,6 +31,13 @@ export function useWorkspacePalette(params: UseWorkspacePaletteParams) {
     )
   }
 
+  /** A write that replaces the whole flame. The stash empties in the same
+   *  undo step: a new flame has no colours from before a palette to give
+   *  back, so removing its palette keeps the colours it shows. */
+  const withNewFlame = (description: string, writeDocument: () => void) => {
+    withPaletteRestoreTransition({}, description, writeDocument)
+  }
+
   const selectedPalette = createMemo<Palette | undefined>(() => {
     const stored = flameDescriptor.renderSettings.palette
     if (!stored) return undefined
@@ -49,6 +56,7 @@ export function useWorkspacePalette(params: UseWorkspacePaletteParams) {
     prePaletteColors,
     setPrePaletteColors,
     withPaletteRestoreTransition,
+    withNewFlame,
     selectedPalette,
     selectedPaletteId,
   }
