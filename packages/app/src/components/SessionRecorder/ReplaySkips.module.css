@@ -1,8 +1,8 @@
-/* A replay's skipped steps: the line under each in the step list, and the
-   note at the end of a replay that skipped one. */
+/* What a replay adds to its step list: the line under a step it skipped or
+   that wanted an audio file, and the note at the end of a replay that skipped
+   one. */
 .skipped {
   margin: 0 0 0.15rem 2rem;
-  font-size: 0.85em;
   line-height: 1.3;
   opacity: 0.85;
   overflow-wrap: anywhere;
