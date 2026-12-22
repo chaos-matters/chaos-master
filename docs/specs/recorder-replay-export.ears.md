@@ -27,6 +27,7 @@ drive a recording, or the PNG/MP4 chunk formats (`utils/flameInPng.ts`,
 - `packages/app/src/recorder/replay.ts` — `ReplayTarget`, instant replay, baseline load order, audio-resource policy
 - `packages/app/src/recorder/replaySideState.ts`, `replayPaletteState.ts`, `sonificationState.ts` — non-flame side state captured and restored around a replay batch
 - `packages/app/src/recorder/replayVideo.ts` — the deterministic artwork-replay schedule, isolated driver, job spec and burnt-in overlay
+- `packages/app/src/flame/autoExposure3D.ts`, `packages/app/src/lib/flyModeRoll.ts` — the two 3D camera rules the editor and the artwork driver share
 - `packages/app/src/recorder/replayInterfaceVideo.ts` — real-time full-interface screen capture
 - `packages/app/src/recorder/player.ts` — `stepGapMs` / `closingHoldMs`, shared with the video schedule
 - `packages/app/src/recorder/playWindows.ts`, `playWindowPace.ts` — a take's play windows and the one pace both replays move the playhead by
@@ -69,6 +70,7 @@ drive a recording, or the PNG/MP4 chunk formats (`utils/flameInPng.ts`,
 - `packages/app/src/recorder/replayVideoPlayWindows.test.ts` — the artwork schedule and driver inside a window
 - `packages/app/src/recorder/replayGlideSwitches.test.ts`, `packages/app/src/components/SessionRecorder/SessionReplayPanelGlide.test.tsx` — the Glide switches on every way a replay or export ends, the viewer's own flips, the live glide runtime no replay world reaches, and the timeline an early end pauses
 - `packages/app/src/recorder/replayVideo.test.ts` — schedule, driver isolation, job-spec refusals, overlay caption fitting
+- `packages/app/src/recorder/replayVideoCamera3D.test.tsx` — a 3D take's artwork driver against the editor's camera hook and 3D camera, step by step
 - `packages/app/src/recorder/replayGlideQuality.test.ts`, `packages/app/src/recorder/glide.test.ts` — the take's own Glide tier, step by step, in the live replay and the artwork export
 - `packages/app/src/hooks/useWorkspaceReplay.exportStep.test.ts` — an export step in a live replay opens nothing and queues nothing
 - `packages/app/src/recorder/replayInterfaceVideo.test.ts` — capture orchestration, dimension budget, abort paths
@@ -496,7 +498,7 @@ privacy-sensitive screen-share picker is shown. A non-zero `unnamedWriteCount`
 is not such a problem (REQ-RR-042).
 
 _(`recorder/replayVideo.ts:61` (`MAX_REPLAY_VIDEO_DURATION_MS`), `:354-420` (`flameUsesCustomVariation`), `:424-452` (`buildScheduleSpec`), `:501-507` (`durationMs`),
-`:1093-1123` (`createReplayVideoJobSpec`), `recorder/replayInterfaceVideo.ts:318-333` (`captureReplayInterfaceVideo`); guarded by
+`:1133-1163` (`createReplayVideoJobSpec`), `recorder/replayInterfaceVideo.ts:318-333` (`captureReplayInterfaceVideo`); guarded by
 `replayVideo.test.ts:40` "refuses pathological videos before allocating an encoder", `:235` "refuses custom variation code that the portable session cannot package", `:246` "checks custom variations introduced by a later whole-flame step", `:260` "checks custom variation ids carried by semantic add steps", `:275` "refuses an empty take that has no creation sequence to publish", and the last sentence
 by `:214` "publishes a take with uncaptured steps by skipping them, as replay does".)_
 
@@ -512,10 +514,33 @@ or a frame asks for an earlier moment of the step it has already paced past
 (REQ-RR-045). The plate shall be a fixed 1920×1080 landscape, matching the
 framing the editor authors in.
 
-_(`recorder/replayVideo.ts:37-42` (`landscape`), `:612-1078` (`createReplayVideoDriver`), `:760` (`play`), `:863` (`canEnable`), `:932-934` (`APART_FROM_LIVE_GLIDE`),
-`:998-1003` (`lastApplied`); guarded by `replayVideo.test.ts:86` "replays registered commands
+_(`recorder/replayVideo.ts:37-42` (`landscape`), `:613-1116` (`createReplayVideoDriver`), `:782` (`play`), `:885` (`canEnable`), `:969-971` (`APART_FROM_LIVE_GLIDE`),
+`:1036-1041` (`lastApplied`); guarded by `replayVideo.test.ts:86` "replays registered commands
 in an isolated world without mutating input", `:114` "preserves timeline write-through and renders the held frame", `:181` "builds a detached landscape MP4 without cropping the editor framing",
 `replayVideoPlayWindows.test.ts:124` "renders the same frame for the same moment, in any order" and `replayGlideSwitches.test.ts:179` (`advanceTimersByTime`).)_
+
+### REQ-RR-055 — A 3D artwork video follows the editor's camera rules
+
+**While** an artwork replay renders a 3D take, the driver shall run the two rules
+the editor runs around a take's steps, and run them through the same functions:
+**when** the flame the take starts from or a step moves the Auto exposure target
+(the camera's distance, or one of the rule's own settings), the exposure shall
+follow it, and an exposure set by hand shall stay while the target holds; **when** a step ends fly mode on a 3D
+flame, the camera's roll shall be levelled through the same command the editor's
+camera uses. The driver shall follow the document's distance only, never the
+timeline's pose of it, as the editor does. A take records neither rule as a step,
+so every step and the frames between steps show the flame the editor's own replay
+shows. A glide refuses a 3D flame, so no glide moves a 3D distance.
+
+_(`recorder/replayVideo.ts:678` (`followAutoExposure`), `:944` (`rollAfterFlyModeChange`),
+`flame/autoExposure3D.ts:37` (`followAutoExposure3D`), `lib/flyModeRoll.ts:10` (`rollAfterFlyModeChange`),
+`hooks/useWorkspaceCamera.ts:77` (`followAutoExposure3D`), `lib/WheelZoomCamera3D.tsx:643` (`rollAfterFlyModeChange`); guarded by
+`replayVideoCamera3D.test.tsx:172` "ends on the exposure the editor ends on",
+`:180` "ends on the level horizon the editor ends on, after a flight",
+`:191` "follows Auto exposure on the flame the take starts from, as the editor does",
+`:211` "shows the flame the editor replay shows after every step",
+`:226` "shows the settled flame on every glide frame, as the editor does" and
+`:251` "keeps an exposure set by hand while the distance holds, as the editor does".)_
 
 ### REQ-RR-031 — Caption-only steps reuse the accumulated artwork frame
 
@@ -778,7 +803,7 @@ for them, and the embedded session keeps their count and names.
 
 _(`components/SessionRecorder/SessionReplayPanel.tsx:681-688` (`unnamedWriteCount`), `:782-790` (`confirmingSkips`),
 `components/SessionRecorder/UncapturedSteps.tsx:53-82` (`ExportSkipNotice`),
-`recorder/uncapturedSteps.ts:159-172` (`describeExportSkips`), `recorder/replayVideo.ts:1100` (`uncaptured`),
+`recorder/uncapturedSteps.ts:159-172` (`describeExportSkips`), `recorder/replayVideo.ts:1140` (`uncaptured`),
 `recorder/replayInterfaceVideo.ts:324` (`uncaptured`); guarded by `replayVideo.test.ts:214` "publishes a take with uncaptured steps by skipping them, as replay does",
 `replayInterfaceVideo.test.ts:162` "records a take with uncaptured steps instead of refusing it", `SessionReplayPanel.test.tsx:302` "lists what an artwork export will skip before it starts",
 `:348` "starts a full-interface capture on the click that accepts the skipped steps".)_
@@ -943,7 +968,7 @@ _(`recorder/replayGlideLease.ts`, `recorder/player.ts:306-308` (`glideLease`), `
 `commands/registry.ts:555-568` (`beforeCommand`), `:564` (`rejectArgs`), `webmcp/tools/executeCommand.ts:286-295` (`presentationSwitch`),
 `flame/glide/types.ts:181-188` (`GlideDriver`),
 `recorder/recorder.ts:597-603` (`isTopLevel`),
-`recorder/replayVideo.ts:932-934` (`APART_FROM_LIVE_GLIDE`), `recorder/synthesize/sandbox.ts:125-127` (`APART_FROM_LIVE_GLIDE`),
+`recorder/replayVideo.ts:969-971` (`APART_FROM_LIVE_GLIDE`), `recorder/synthesize/sandbox.ts:125-127` (`APART_FROM_LIVE_GLIDE`),
 `seats/seat.ts:279-280` (`APART_FROM_LIVE_GLIDE`), `components/Home/portalScript.ts:219-220` (`APART_FROM_LIVE_GLIDE`),
 `components/SessionRecorder/SessionReplayPanel.tsx:185-190` (`exportTookReplay`), `:714-729` (`setExportError`),
 `flame/glide/runtime.ts:410-433` (`captureGlideSwitches`); guarded by `replayGlideSwitches.test.ts:98` "follows the take while it plays and hands them back when it finishes",
