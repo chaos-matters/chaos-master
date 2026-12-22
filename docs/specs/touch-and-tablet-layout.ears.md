@@ -277,7 +277,7 @@ wraps the whole panel in `<Show when={props.open}>`.)_
 mobile sidebar-toggle button, because the sidebar it opens is not mounted.
 
 _(`MainWorkspace.tsx:3709` passes `hideMobileSidebarToggle={isPhone() ||
-isTablet()}`; `CanvasViewport.tsx:239` (`hideMobileSidebarToggle`) gates the button on
+isTablet()}`; `CanvasViewport.tsx:252` (`hideMobileSidebarToggle`) gates the button on
 `props.isMobile() && !props.hideMobileSidebarToggle`.)_
 
 ### REQ-TL-015 — The phone grid is one full-bleed viewport cell
@@ -344,7 +344,7 @@ only grid classes and sibling chrome — never the `AutoCanvas` element, its
 device, or its accumulated render.
 
 _(`MainWorkspace.tsx:3770-3906` (`CanvasViewport`) mounts one `CanvasViewport` outside every
-layout gate; `CanvasViewport.tsx:253-262` (`AutoCanvas`) mounts one `AutoCanvas`. The layout
+layout gate; `CanvasViewport.tsx:266-275` (`AutoCanvas`) mounts one `AutoCanvas`. The layout
 reads beside it, `MainWorkspace.tsx:3709` (`railLayout`) and `:3716`
 (`hideMobileSidebarToggle`), only feed a class string and a boolean prop.)_
 
