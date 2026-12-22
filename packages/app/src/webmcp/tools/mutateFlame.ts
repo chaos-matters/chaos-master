@@ -1,6 +1,7 @@
 import { executeCommand } from '@/commands/registry'
 import { MUTATION_PRESETS } from '@/flame/randomize'
 import { getWebMcpContext } from '@/webmcp/contextBridge'
+import { resolveSeed, seedTooLarge } from './generatorSeed'
 import type { GenerateRandomFlameConfig, MutateFlameOptions, MutationPresetName, } from '@/flame/randomize'
 import type { WebMcpTool } from '@/webmcp/types'
 
@@ -49,13 +50,6 @@ function resolveMutationOptions(
       typeof raw?.mutateColors === 'boolean' ? raw.mutateColors : true,
     ...presetRates,
   }
-}
-
-function resolveSeed(rawSeed?: unknown): number {
-  if (typeof rawSeed === 'number' && Number.isFinite(rawSeed)) {
-    return rawSeed >>> 0
-  }
-  return Math.floor(Math.random() * 0x1_0000_0000)
 }
 
 function createMutationConfig(dimensions: number): GenerateRandomFlameConfig {
@@ -126,12 +120,9 @@ export const mutateFlame: WebMcpTool = {
     const config = createMutationConfig(dims)
 
     try {
-      // False when the command refused: this seed would take the flame past
-      // the renderer limits, and the flame is as it was.
+      // False when the command refused: the flame is as it was.
       if (!executeCommand('flame.mutate', ctx, seed, config, options)) {
-        return {
-          error: `Seed ${seed} would mutate the flame past the renderer limits; nothing changed.`,
-        }
+        return seedTooLarge(seed)
       }
       return { success: true, seed }
     } catch (error) {

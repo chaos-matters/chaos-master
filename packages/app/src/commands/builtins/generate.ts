@@ -6,6 +6,7 @@ import { snapshotOrigin, snapshotOriginLabel } from '@/recorder/snapshotOrigin'
 import { DEFAULT_SEAT } from '@/seats/seatId'
 import { deepClone } from '@/utils/clone'
 import { registerCommand } from '../registry'
+import { TOO_LARGE_REFUSAL } from './flame/helpers'
 import type { CommandContext } from '../types'
 import type { GenerateRandomFlameConfig, MutateFlameOptions, } from '@/flame/randomize'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
@@ -237,27 +238,22 @@ function resolveSeededArgs(
  * as a `flame.load` with the origin the desktop card records, so the step
  * still reads "Randomize Flame" or "Mutate Flame". A seed replays through the
  * generator of the app that replays it, and a later change to that generator
- * would rebuild another flame. A run that declined leaves no step at all.
+ * would rebuild another flame.
  *
  * Once, here, for every caller: the phone rail, the tablet deck, the agent
- * tools and `execute_command`. The recorder ignores both calls while a replay
- * or a video runs the command, so a take saved with seeds still replays them.
+ * tools and `execute_command`. The recorder ignores the call while a replay or
+ * a video runs the command, so a take saved with seeds still replays them.
  */
 function recordGeneratedFlame(
   ctx: CommandContext,
   kind: 'flame.randomize' | 'flame.mutate',
-  flame: FlameDescriptor | undefined,
+  flame: FlameDescriptor,
 ): void {
-  const stream = recorderStream(ctx.seatId ?? DEFAULT_SEAT)
-  if (flame === undefined) {
-    stream.retractCurrentRecordedAction(kind)
-    return
-  }
   const origin = snapshotOrigin(kind)
   const label = snapshotOriginLabel(origin)
   // The palette stash is the editor's own, and neither command touches it.
   const paletteRestoreColors = deepClone(ctx.paletteRestoreColors?.() ?? {})
-  stream.replaceCurrentRecordedAction(
+  recorderStream(ctx.seatId ?? DEFAULT_SEAT).replaceCurrentRecordedAction(
     'flame.load',
     [deepClone(flame), label, paletteRestoreColors, origin],
     label,
@@ -316,17 +312,12 @@ registerCommand({
   // Generating is cheap (about 1.5 ms for twelve transforms), so the flame a
   // seed makes is built once to refuse and again to apply.
   rejectArgs: (ctx, [seed, config]) =>
-    randomizedFlame(ctx, seed, config)
-      ? undefined
-      : 'the generated flame would exceed the renderer limits',
+    randomizedFlame(ctx, seed, config) ? undefined : TOO_LARGE_REFUSAL,
   execute(ctx, seed?: unknown, config?: unknown) {
     // Built OUTSIDE the setter: the setter must stay pure (it runs once
     // under produceWithPatches, but purity is the contract).
     const generated = randomizedFlame(ctx, seed, config)
-    if (!generated) {
-      recordGeneratedFlame(ctx, 'flame.randomize', undefined)
-      return
-    }
+    if (!generated) return
     ctx.setFlameDescriptor(() => generated, 'Randomize Flame')
     recordGeneratedFlame(ctx, 'flame.randomize', ctx.flameDescriptor())
   },
@@ -358,15 +349,10 @@ registerCommand({
     return [...resolveSeededArgs(ctx, seed, config), options ?? MUTATE_DEFAULTS]
   },
   rejectArgs: (ctx, [seed, config, options]) =>
-    mutatedFlame(ctx, seed, config, options)
-      ? undefined
-      : 'the mutation would take the flame past the renderer limits',
+    mutatedFlame(ctx, seed, config, options) ? undefined : TOO_LARGE_REFUSAL,
   execute(ctx, seed?: unknown, config?: unknown, options?: unknown) {
     const validated = mutatedFlame(ctx, seed, config, options)
-    if (!validated) {
-      recordGeneratedFlame(ctx, 'flame.mutate', undefined)
-      return
-    }
+    if (!validated) return
     ctx.setFlameDescriptor(() => validated, 'Mutate Flame')
     recordGeneratedFlame(ctx, 'flame.mutate', ctx.flameDescriptor())
   },

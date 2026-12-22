@@ -1,6 +1,6 @@
 // randomize_flame and mutate_flame answer with an error when the generator
-// made a flame past the renderer limits, instead of a success with a seed for
-// a flame that never opened.
+// made a flame the app cannot draw, instead of a success with a seed for a
+// flame that never opened.
 import '@/commands/builtins'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clearWebMcpContext, setWebMcpContext } from '@/webmcp/contextBridge'
@@ -29,7 +29,8 @@ describe('a generator that declines', () => {
     const result = await randomizeFlame.execute({ seed: 7 }, {})
 
     expect(result).toEqual({
-      error: 'Seed 7 makes a flame past the renderer limits; nothing changed.',
+      error:
+        'Seed 7 makes a flame with more transforms or variations than the app can draw. Nothing changed: try another seed.',
     })
     expect(JSON.stringify(ctx.flameDescriptor())).toBe(before)
   })
@@ -43,7 +44,7 @@ describe('a generator that declines', () => {
 
     expect(result).toEqual({
       error:
-        'Seed 7 would mutate the flame past the renderer limits; nothing changed.',
+        'Seed 7 makes a flame with more transforms or variations than the app can draw. Nothing changed: try another seed.',
     })
     expect(JSON.stringify(ctx.flameDescriptor())).toBe(before)
   })

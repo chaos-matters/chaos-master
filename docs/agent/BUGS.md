@@ -92,7 +92,7 @@ the pull request that fixed it.
 | Study report | 1 | 1 | 0 | 0 |
 | **All** | **67** | **23** | **38** | **6** |
 
-5 of the open findings are partly fixed; the row says which part is left.
+6 of the open findings are partly fixed; the row says which part is left.
 "Refuted, still" means the audit's refutation still holds on main.
 
 | # | Finding | Found as | Now | Evidence on main |
@@ -152,7 +152,7 @@ the pull request that fixed it.
 | 53 | [Champion card image never times out](#reported-low-severity-not-independently-verified) | low, not verified | fixed, #90 (`b940415b`) | `packages/app/src/components/ArenaOverlay/championCardCanvas.ts:86` (`Promise.race`); test `packages/app/src/components/ArenaOverlay/championCardCanvas.test.ts:174` "gives up instead of hanging when the canvas never delivers a blob" |
 | 54 | [Bundled-track helpers and manifest unused](#reported-low-severity-not-independently-verified) | low, not verified | open; #90 (`f1b74bb9`) gave `fetchBundledTrackBuffer` its caller | `packages/app/src/arcade/bundledTracks.ts:38` (`getBundledTrack`) has no caller, and `packages/app/scripts/generate-tracks.mjs:194` (`writeFileSync`) writes a `tracks.json` manifest nothing reads |
 | 55 | [Arena `gameState` written, never read](#reported-low-severity-not-independently-verified) | low, not verified | open | `packages/app/src/components/ArenaOverlay.tsx:492` (`gameState`), `packages/app/src/commands/types.ts:134` (`gameState`) |
-| 56 | [Two `resolveSeed`, two `mulberry32`](#reported-low-severity-not-independently-verified) | low, not verified | open | `packages/app/src/webmcp/tools/randomizeFlame.ts:78` (`resolveSeed`), `packages/app/src/webmcp/tools/mutateFlame.ts:54` (`resolveSeed`), `packages/app/src/flame/stats.ts:65` (`mulberry32`), `packages/app/src/webmcp/tools/scoreClashRound.ts:4` (`mulberry32`) |
+| 56 | [Two `resolveSeed`, two `mulberry32`](#reported-low-severity-not-independently-verified) | low, not verified | open; one `resolveSeed` is left | Both tools now use `packages/app/src/webmcp/tools/generatorSeed.ts:5` (`resolveSeed`). Left: `packages/app/src/flame/stats.ts:65` (`mulberry32`), `packages/app/src/webmcp/tools/scoreClashRound.ts:4` (`mulberry32`) |
 | 57 | [`simulateClash` inputs unbounded](#reported-low-severity-not-independently-verified) | low, not verified | open | `packages/app/src/webmcp/tools/simulateClash.ts:201` (`raw.rounds`), `:203` (`raw.separation`), loop at `:238` (`rounds`) |
 | 58 | [Blur sub-frames past the limit add nothing](#reported-low-severity-not-independently-verified) | low, not verified | fixed, #91 (`26348360`, `7b1aee27`) | `packages/app/src/utils/animationExport.ts:248` (`setExportAccumulationFraction`), `packages/app/src/flame/Flam3.tsx:974` (`exportTickIterations`); test `packages/app/src/utils/motionBlur.test.ts:74` "stops a tick at the sub-frame share instead of the whole budget" |
 | 59 | [`shutterAngle` never set](#reported-low-severity-not-independently-verified) | low, not verified | fixed, #91 (`98f80d64`) | `packages/app/src/components/ExportPngDialog/ExportPngDialog.tsx:1377` (`motionBlurSettings`), `packages/app/src/utils/motionBlur.ts:25` (`shutterAngle`); test `packages/app/src/utils/motionBlur.test.ts:35` "hands both export paths the same settings, shutter angle included" |
@@ -888,7 +888,7 @@ Rated low by the finder and so never put through refutation. Check before acting
 - `packages/app/src/components/ArenaOverlay.tsx:125` — getVictorImage returns promises with no timeout, so a stalled image leaves the champion-card export button permanently in its exporting state _(error-handling, #76 (84a3315b))_ **Now:** fixed, #90 (`b940415b`).
 - `packages/app/src/arcade/bundledTracks.ts:38` — getBundledTrack and fetchBundledTrackBuffer have no callers, and public/audio/tracks.json duplicates the same manifest with no reader _(dead-code, #75 (60361cd5))_ **Now:** open; #90 (`f1b74bb9`) gave `fetchBundledTrackBuffer` its caller.
 - `packages/app/src/components/ArenaOverlay.tsx:834` — props.arena.gameState is written on mount but read by nothing _(dead-code, #76 (84a3315b))_ **Now:** open.
-- `packages/app/src/webmcp/tools/randomizeFlame.ts:78` — The Phase 9 decomposition produced two byte-identical resolveSeed helpers and left two copies of mulberry32 _(duplication, #81 (30dcb934))_ **Now:** open.
+- `packages/app/src/webmcp/tools/randomizeFlame.ts:78` — The Phase 9 decomposition produced two byte-identical resolveSeed helpers and left two copies of mulberry32 _(duplication, #81 (30dcb934))_ **Now:** open; one resolveSeed is left.
 - `packages/app/src/webmcp/tools/simulateClash.ts:201` — parseSimulateClashInput, the validation seam Phase 9 introduced, leaves rounds/separation unbounded on an agent-callable synchronous tool _(error-handling, #81 (30dcb934))_ **Now:** open.
 - `packages/app/src/utils/animationExport.ts:243` — Motion-blur sub-frames past the quality limit contribute zero samples, collapsing 8x/16x blur to a few effective sub-frames _(correctness, #? (commit 94a6241c, Phase 6.2))_ **Now:** fixed, #91 (`26348360`, `7b1aee27`).
 - `packages/app/src/utils/animationExport.ts:39` — shutterAngle is declared on two public config types but no caller ever sets it _(dead-code, #? (commit 94a6241c))_ **Now:** fixed, #91 (`98f80d64`).

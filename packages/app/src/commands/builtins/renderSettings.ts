@@ -107,7 +107,7 @@ function renderSettingRefusal(
   path: unknown,
   value: unknown,
 ): string | undefined {
-  if (typeof path !== 'string') return 'the setting path must be a string'
+  if (typeof path !== 'string') return 'the setting name must be text'
   if (
     (path === 'camera3D' || path === 'camera') &&
     typeof value === 'object' &&
