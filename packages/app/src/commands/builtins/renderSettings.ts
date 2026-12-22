@@ -1,3 +1,4 @@
+import { autoExposureRebase, tryAutoExposureBase, } from '@/flame/autoExposureBase'
 import { ColorInitMode } from '@/flame/colorInitMode'
 import { DrawMode } from '@/flame/drawMode'
 import { PointInitMode } from '@/flame/pointInitMode'
@@ -168,12 +169,19 @@ registerCommand({
       : undefined,
   // The value that lands is the one the schema's domain allows, and that is
   // the one a take records (settingDomain.ts).
-  normalizeArgs: (ctx, args) =>
-    args.length >= 2 && typeof args[0] === 'string'
-      ? [args[0], projectRenderSetting(ctx, args[0], args[1]), ...args.slice(2)]
-      : args,
+  // Exposure under Auto exposure also records the base it moved to, as
+  // `flame.setExposure` does.
+  normalizeArgs: (ctx, args) => {
+    if (args.length < 2 || typeof args[0] !== 'string') return args
+    const value = projectRenderSetting(ctx, args[0], args[1])
+    const base =
+      args[0] === 'exposure'
+        ? autoExposureRebase(ctx.flameDescriptor().renderSettings, value)
+        : undefined
+    return base ? [args[0], value, base] : [args[0], value, ...args.slice(2)]
+  },
   rejectArgs: (_ctx, [path, value]) => renderSettingRefusal(path, value),
-  execute(ctx, path?: unknown, value?: unknown) {
+  execute(ctx, path?: unknown, value?: unknown, recordedBase?: unknown) {
     if (renderSettingRefusal(path, value) !== undefined) return
     if (typeof path !== 'string') return
 
@@ -284,6 +292,9 @@ registerCommand({
         node = node[segment] as Record<string, unknown>
       }
       node[leaf] = projectRenderSetting(ctx, path, value)
+      const base =
+        path === 'exposure' ? tryAutoExposureBase(recordedBase) : undefined
+      if (base) Object.assign(draft.renderSettings, base)
     }, `Set ${path}`)
   },
 })
