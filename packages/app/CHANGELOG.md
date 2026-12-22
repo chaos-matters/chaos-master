@@ -11,6 +11,8 @@ developer history lives in `dev.changelog.md`.
   while you record asks first, and leaving saves the take to Recordings. A
   reload or a closed tab asks too, and if the page goes anyway, or crashes,
   the take is in Recordings the next time you open the editor.
+- **Undo right after Record.** An undo or redo that reaches back before the
+  take is recorded like any other, so the replay follows it.
 
 ## [0.9.15] - 2026-12-10
 

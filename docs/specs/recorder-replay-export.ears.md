@@ -108,7 +108,7 @@ writes that run under it — so a compound command replays through its own
 implementation, and replay machinery never absorbs itself into a live take.
 
 _(`recorder/recorder.ts:582` (`isTopLevel`), `:589-603` (`isTopLevel`), `:960-967` (`breakRecordingCoalescingIn`); guarded by
-`recorder.test.ts:1516` "ignores commands and writes inside
+`recorder.test.ts:1599` "ignores commands and writes inside
 withRecordingSuppressed".)_
 
 ### REQ-RR-003 — Record start snapshots the whole world, or refuses with a reason
@@ -125,7 +125,7 @@ recording active.
 
 _(`recorder/startResult.ts:8-15` (`SessionRecordingStartResult`), `recorder/recorder.ts:341-399` (`startIn`),
 `schema.ts:204-235` (`TransformColorSnapshotSchema`); guarded by `recorder.test.ts:156` "reports a successful start and an already-active race", `:165` "reports a workspace that cannot be serialized", `:178` "reports a workspace outside the bounded session schema", and
-`:1770` "carries timeline, audio, sonification, and view state through a round trip".)_
+`:1853` "carries timeline, audio, sonification, and view state through a round trip".)_
 
 ### REQ-RR-004 — The audio file is never captured, only its wiring
 
@@ -160,7 +160,7 @@ silently. `unnamedWriteCount` is the log's fidelity marker and 0 is the goal
 state; REQ-RR-041 is what it saves about each one.
 
 _(`recorder/recorder.ts:806-822` (`slider`), `:821-837` (`anchors`), `:927-937` (`named`), `schema.ts:231-236` (`TransformColorSnapshotSchema`);
-guarded by `recorder.test.ts:1357` "attributes command writes, counts direct
+guarded by `recorder.test.ts:1440` "attributes command writes, counts direct
 writes as unnamed".)_
 
 ### REQ-RR-007 — A continuous effect earns exactly one fidelity marker per take
@@ -175,25 +175,28 @@ marker shall be recorded at all: the tool's own preview is not a claim that the
 session reproduces it.
 
 _(`recorder/recorder.ts:251-260` (`noteSessionBudgetExceeded`), `:747-756` (`reportUnreplayableOnceIn`), `:845-859` (`Direct`); guarded by
-`recorder.test.ts:1335` "reports a high-rate unreplayable effect only once per
-take", `recorder.test.ts:2040` "tracks direct timeline seeks without flooding
+`recorder.test.ts:1418` "reports a high-rate unreplayable effect only once per
+take", `recorder.test.ts:2123` "tracks direct timeline seeks without flooding
 the recording" and `uiCoverageRatchet.test.ts:287` "keeps document and transport boundaries honest".)_
 
 ### REQ-RR-008 — Undo/redo is represented by its result, not the viewer's stacks
 
-**When** an undo or redo lands on a history entry created during the take, the
-command shall replace its own recorded action with a value-pinned snapshot
-(`flame.load`, or a timeline workspace snapshot) carrying the resulting document.
-**If** it would instead land on an entry whose journal sequence is not greater
-than the take's baseline, **then** the recorder shall retract the action it
-logged, count an unnamed write naming the reason, and clear the coalescing
-anchors.
+**When** an undo or redo lands on a history entry, the command shall replace
+its own recorded action with a value-pinned snapshot (`flame.load`, or a
+timeline workspace snapshot) carrying the resulting document, whether the
+entry was created during the take or before it: the result is just as exact
+either way. **If** the target has no journal stamp, there is nothing to act on,
+or it is a timeline entry older than the take while the workspace offers no
+timeline snapshot, **then** the recorder shall retract the action it logged,
+count an unnamed write naming the reason, and clear the coalescing anchors.
 
-_(`recorder/recorder.ts:676-713` (`accumulated`), `:727-737` (`claiming`), `:767-778` (`started`); `schema.ts:364-374` (`isSessionJsonLengthValid`)
+_(`commands/builtins/history.ts:103` (`recordableHistoryTarget`); `schema.ts:364-374` (`isSessionJsonLengthValid`)
 refuses imported `history.undo`/`history.redo`. Guarded by
 `recorder.test.ts:347` "records undo as the resulting snapshot so batched replay
-stays faithful" and `:1247` "flags an undo of an edit made BEFORE recording
-started".)_
+stays faithful", `:1273` "records the flame an undo of an edit made BEFORE
+recording started leaves", `:1306` "records the workspace a timeline undo older
+than the take leaves" and `:1332` "flags a timeline undo older than the take
+when there is no timeline to snapshot".)_
 
 ### REQ-RR-009 — A budget overrun degrades to a valid prefix plus one marker
 
@@ -205,7 +208,7 @@ pretty-printed persisted form still does not fit at Stop, it shall trim the
 newest actions one at a time until it does, leaving an earlier valid prefix.
 
 _(`recorder/recorder.ts:251-260` (`noteSessionBudgetExceeded`), `:264-325` (`snapshotAction`), `:427-458` (`stopIn`), `schema.ts:26-47` (`MAX_SESSION_JSON_CHARS`);
-guarded by `recorder.test.ts:1555` "keeps at most the schema action limit and reports one fidelity marker", `:1567` "drops schema-oversized actions without letting repeated events flood markers", `:1582` "drops actions after the timestamp limit with one fidelity marker", `:1596` "rejects an action that would exceed the whole-session JSON budget".)_
+guarded by `recorder.test.ts:1638` "keeps at most the schema action limit and reports one fidelity marker", `:1650` "drops schema-oversized actions without letting repeated events flood markers", `:1665` "drops actions after the timestamp limit with one fidelity marker", `:1679` "rejects an action that would exceed the whole-session JSON budget".)_
 
 ### REQ-RR-010 — A finished session detaches when the workspace diverges
 
@@ -216,7 +219,7 @@ export can never embed steps describing a different flame from the one it
 rendered.
 
 _(`recorder/recorder.ts:401-413` (`lastFinishedSessionIn`), `:598-603` (`preservesFinishedSession`), `:654-661` (`commandDepth`), `:801-803` (`fromPreview`), `:847-849` (`commandDepth`);
-guarded by `recorder.test.ts:1996` "finished-session export association".)_
+guarded by `recorder.test.ts:2079` "finished-session export association".)_
 
 ### REQ-RR-011 — Compound timeline edits record one value-pinned snapshot
 
@@ -263,9 +266,9 @@ since it started, for as long as the playhead is where the last advance left
 it, so the stop that ends the playback can say how far it got (REQ-RR-040). A
 seek, or anything else that moves the playhead, restarts the count.
 
-_(`recorder/timelineActions.ts:196-220` (`setCurrentFrame`), `utils/timeline.ts:705-710` (`setCurrentFrameRaw`),
-`:1438-1474` (`advanceFrame`); guarded by `timelineActions.test.ts:439` "records paused
-previous/next buttons as deterministic frame actions" and `recorder.test.ts:2057`
+_(`recorder/timelineActions.ts:196-220` (`setCurrentFrame`), `utils/timeline.ts:704-709` (`setCurrentFrameRaw`),
+`:1437-1473` (`advanceFrame`); guarded by `timelineActions.test.ts:439` "records paused
+previous/next buttons as deterministic frame actions" and `recorder.test.ts:2140`
 "records direct Play and Pause as steps that pin the frame", whose Pause
 carries the count.)_
 
@@ -275,7 +278,7 @@ carries the count.)_
 `validateSession` shall reject the whole session. Equal timestamps are accepted:
 that is how a companion pair says it is one gesture and not two.
 
-_(`recorder/schema.ts:308-317` (`initialAudio`), `:343-350` (`RecordedSession`); guarded by `recorder.test.ts:1659`
+_(`recorder/schema.ts:308-317` (`initialAudio`), `:343-350` (`RecordedSession`); guarded by `recorder.test.ts:1742`
 "rejects malformed payloads".)_
 
 ### REQ-RR-014 — Only registry-shaped command ids, never history commands
@@ -286,7 +289,7 @@ _(`recorder/schema.ts:308-317` (`initialAudio`), `:343-350` (`RecordedSession`);
 or `history.redo`, **then** `validateSession` shall reject the whole session
 rather than let an imported file operate on the viewer's own history stacks.
 
-_(`recorder/schema.ts:48-71` (`isCommandId`), `:364-374` (`isSessionJsonLengthValid`); guarded by `recorder.test.ts:1435`
+_(`recorder/schema.ts:48-71` (`isCommandId`), `:364-374` (`isSessionJsonLengthValid`); guarded by `recorder.test.ts:1518`
 "accepts bounded symmetry edges and rejects imported history commands".)_
 
 ### REQ-RR-015 — Every session field is bounded before it is retained
@@ -300,7 +303,7 @@ at most 16 — the last so a hostile zero-gap session cannot force hundreds of
 synchronous Web Audio graph rebuilds on replay.
 
 _(`recorder/schema.ts:26-47` (`MAX_SESSION_JSON_CHARS`), `:73-112` (`RecordedActionSchema`), `:308-349` (`initialAudio`); guarded by
-`recorder.test.ts:1659` "rejects malformed payloads" and `:1820` "bounds
+`recorder.test.ts:1742` "rejects malformed payloads" and `:1903` "bounds
 synchronous sonification model graph transitions".)_
 
 ### REQ-RR-016 — Untrusted payloads are rejected, not silently normalized
@@ -313,7 +316,7 @@ and migrates older saves), **then** the whole session shall be rejected, rather
 than accepted as a different, quietly repaired session.
 
 _(`recorder/schema.ts:117-175` (`animated`), `:289-306` (`RecordedSessionShellSchema`), `:351-356` (`parseSession`), `:376-378` (`initialView`); guarded for
-the round-trip half by `recorder.test.ts:1638` "round-trips through
+the round-trip half by `recorder.test.ts:1721` "round-trips through
 serialize/parse".)_
 
 ### REQ-RR-017 — Snapshot origins are a closed vocabulary
@@ -341,7 +344,7 @@ close any batch it had opened.
 _(`recorder/replay.ts:199-203` (`isSessionRecording`), `recorder/player.ts:405-431` (`rejectBeforeStart`),
 `recorder/replayVideo.ts:620-625` (`validatedSession`); guarded by
 `player.test.ts:1142` "preflights every action before opening a batch or loading
-state", `replayVideo.test.ts:150` "rejects an imported action before touching replay state", `recorder.test.ts:1535` "refuses to replay while a recording is active" and
+state", `replayVideo.test.ts:150` "rejects an imported action before touching replay state", `recorder.test.ts:1618` "refuses to replay while a recording is active" and
 `player.test.ts:1117` "closes an open replay batch when a recording blocks a seek".)_
 
 ### REQ-RR-019 — A replay is invisible to the recorder and lands as one undo step
@@ -717,8 +720,9 @@ stopped while playing on the frame the playback had, still playing", and
 happened (take time, held to the session's timestamp range) and why, in words a
 person can read: the history entry's own description for an edit made outside
 the commands, the command's label for a command that is not a step, and which
-case an unreplayable undo or redo is (an edit from before recording started,
-nothing left to undo, a history with no journal stamps). A command that changes
+case an unreplayable undo or redo is (a timeline edit from before recording
+started with no timeline to snapshot, nothing left to undo, a history with no
+journal stamps). A command that changes
 nothing a replay reproduces (`preservesFinishedSession`: every `export.*`
 command) shall count as no uncaptured step and end no coalescing run, while
 one that does, such as `timeline.play`, still counts. A finished session
@@ -738,7 +742,7 @@ _(`recorder/uncapturedSteps.ts:20-74` (`UncapturedLog`), `:94-150` (`summarizeUn
 `:225` (`uncapturedJsonChars`), `:455-456` (`uncaptured`), `:727-737` (`claiming`), `:912-937` (`snapshot`), `recorder/schema.ts:273-286` (`UncapturedStepSchema`),
 `:338-340` (`uncapturedSteps`), `:435-441` (`unnamedWriteCount`), `commands/builtins/history.ts:81-92` (`unreplayableHistoryReason`),
 `components/SessionRecorder/UncapturedSteps.tsx:19-46` (`session`); guarded by
-`recorder.test.ts:2143` "saves each one with the time it happened and why it was not captured", `:2176` "names an undo that has nothing left to undo", `:2190` "names each one while the take is still recording", `:2203` "logs the named list when the take stops",
+`recorder.test.ts:2226` "saves each one with the time it happened and why it was not captured", `:2258` "names an undo that has nothing left to undo", `:2272` "names each one while the take is still recording", `:2285` "logs the named list when the take stops",
 `uncapturedSteps.test.ts`, `SessionRecorderControls.test.tsx:307` "names each uncaptured step while the take records",
 `SessionLibraryPanel.test.tsx:53` "names the steps each saved take did not capture", `SessionReplayPanel.test.tsx:255`, `:264` (`session`),
 and `recorder.test.ts` "an export during a take".)_

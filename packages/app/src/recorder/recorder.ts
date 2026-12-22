@@ -762,14 +762,14 @@ function reportUnreplayableOnceIn(
 }
 
 /**
- * Can an undo/redo of `target` be reproduced by replaying this log?
+ * Does an undo/redo of `target` land on an entry created during this take?
  *
- * Only if it lands on an entry created after recording started. The history
- * command snapshots the resulting flame (and timeline, for timeline entries)
- * into the log, so replay never depends on reconstructing the viewer's undo
- * stacks. An older entry predates `initial` and cannot be represented by the
- * session. True when nothing is being recorded — there is no log to keep
- * faithful.
+ * The history command snapshots the resulting flame (and timeline, for
+ * timeline entries) into the log, so replay never depends on reconstructing
+ * the viewer's undo stacks. For an entry from before `initial` that snapshot
+ * is just as exact, and the command records it as long as it can take one
+ * (commands/builtins/history.ts). True when nothing is being recorded: there
+ * is no log to keep faithful.
  */
 function isUndoTargetWithinRecordingIn(
   s: StreamState,
