@@ -385,6 +385,18 @@ the replay and library panels it opens.
   the bar does not keep a hole where it was. Double-click the grip to dock it
   again. Position, opacity, collapsed and visible states all persist.
 
+On touch layouts the dock is not in a bottom bar:
+
+- **Phone, and a tablet narrower than the deck** — no dock. More offers
+  **Record**, and while a take runs **Stop and save**; the More button shows a
+  recording dot meanwhile. No library or replay there.
+- **Tablet with the deck** — the dock sits in the canvas's bottom leading
+  corner, beside the navigation rail, hidden until More's **Show recorder**.
+  That choice has its own preference, apart from the desktop's. While a take
+  runs the dock stays up whatever it says.
+- **Home or the Arcade over the editor** — while a take runs behind them, a
+  **Recording** chip at the top offers **Stop and save**.
+
 ## Practical notes for recording
 
 - Start the recording **before** the work you want captured; the log embeds

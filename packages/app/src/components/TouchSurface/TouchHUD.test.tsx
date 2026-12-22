@@ -13,6 +13,9 @@
 import '@/commands/builtins'
 import { cleanup, render, screen } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { examples } from '@/flame/examples'
+import { discardPersonTake, startPersonTake } from '@/recorder/personTake'
+import { deepClone } from '@/utils/clone'
 import { createMockCommandContext } from '@/webmcp/testUtils'
 import { TouchHUD } from './TouchHUD'
 
@@ -51,5 +54,17 @@ describe('TouchHUD popovers and the pill', () => {
     expect(
       screen.getByTestId('hud-pill').contains(screen.getByRole('tooltip')),
     ).toBe(true)
+  })
+
+  it('marks More while a take a person started records, since its Stop is there', () => {
+    mount()
+    expect(screen.getByRole('button', { name: 'More' })).toBeTruthy()
+    startPersonTake({
+      flame: deepClone(examples.example1),
+      showToast: () => {},
+    })
+    expect(screen.getByRole('button', { name: 'More, recording' })).toBeTruthy()
+    discardPersonTake()
+    expect(screen.getByRole('button', { name: 'More' })).toBeTruthy()
   })
 })

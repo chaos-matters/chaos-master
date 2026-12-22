@@ -1,0 +1,59 @@
+/* Over Home and the Arcade hub (z-index 10005), centred at the top so it
+   lands on neither the shell bar at the bottom nor the hub's own controls. */
+.chip {
+  composes: chrome from '@/styles/designSystem/glass.module.css';
+  position: fixed;
+  top: calc(var(--la-safe-top) + var(--la-s-2));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10010;
+  display: flex;
+  align-items: center;
+  gap: var(--la-s-2);
+  padding: 0 var(--la-s-1) 0 var(--la-s-3);
+  border-radius: var(--la-r-pill);
+  background: var(--la-glass-strong);
+  box-shadow: var(--la-e-3);
+  color: var(--la-ink);
+  font: var(--la-t-body-sm);
+  white-space: nowrap;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--la-error);
+  flex: 0 0 auto;
+}
+
+.label {
+  color: var(--la-ink-2);
+}
+
+.stop {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--la-s-2);
+  min-height: var(--la-tap);
+  min-width: var(--la-tap);
+  padding: 0 var(--la-s-3);
+  border: 0;
+  border-radius: var(--la-r-pill);
+  background: none;
+  color: var(--la-ink);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.stop:hover,
+.stop:focus-visible {
+  background: var(--la-surface-3);
+}
+
+.icon {
+  width: 18px;
+  height: 18px;
+  color: var(--la-error);
+}

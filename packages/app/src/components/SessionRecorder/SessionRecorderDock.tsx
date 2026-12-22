@@ -98,6 +98,9 @@ export function SessionRecorderDock(props: {
     playing: boolean
     timelineTargeted: boolean
   }) => void
+  /** Where the hide button sends the dock and how to bring it back. Defaults
+   *  to the desktop preference, which the toolbar toggles. */
+  hide?: { run: () => void; comeBack: string }
 }) {
   const { showToast } = useToast()
   const [libraryOpen, setLibraryOpen] = createSignal(false)
@@ -591,7 +594,8 @@ export function SessionRecorderDock(props: {
           type="button"
           class={styles.iconButton}
           onClick={() => {
-            setRecorderVisible(false)
+            if (props.hide) props.hide.run()
+            else setRecorderVisible(false)
           }}
           disabled={isSessionRecording() || recorderTaskPending()}
           title={
@@ -601,7 +605,7 @@ export function SessionRecorderDock(props: {
                 ? 'Wait for the replay video recording to finish'
                 : recorderSavePending()
                   ? 'Wait for the caption save to finish'
-                  : 'Hide the recorder (bring it back from the toolbar)'
+                  : `Hide the recorder (bring it back ${props.hide?.comeBack ?? 'from the toolbar'})`
           }
           aria-label="Hide recorder"
         >

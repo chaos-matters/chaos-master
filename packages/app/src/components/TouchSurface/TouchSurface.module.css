@@ -63,6 +63,39 @@
   cursor: default;
 }
 
+/* A take is recording and its Stop is in More. */
+.hudButtonRecording {
+  position: relative;
+}
+
+.recordingDot {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--la-error);
+  box-shadow: 0 0 0 2px var(--la-glass-strong, transparent);
+  animation: la-recording-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes la-recording-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recordingDot {
+    animation: none;
+  }
+}
+
 .hudButtonIcon {
   width: 22px;
   height: 22px;

@@ -27,7 +27,8 @@ import { FloatingActions } from './components/FloatingActions/FloatingActions'
 import { createLoadFlame } from './components/LoadFlameModal/LoadFlameModal'
 import { useRequestModal } from './components/Modal/ModalContext'
 import { qualityPresets } from './components/Quality/QualityPresets'
-import { recorderExportPending, recorderTaskPending, setRecorderCollapsed, setRecorderVisible, } from './components/SessionRecorder/recorderUi'
+import { recorderExportPending, recorderTaskPending, } from './components/SessionRecorder/recorderUi'
+import { DeckRecorder } from './components/SessionRecorder/WorkspaceRecorderDock'
 import { goToDestination, shellDestination, } from './components/Shell/destinations'
 import { NavRail } from './components/Shell/NavRail'
 import { ShellBar } from './components/Shell/ShellBar'
@@ -38,6 +39,7 @@ import { SIDEBAR_DRAWER_QUERY, WorkspaceSidebar, } from './components/WorkspaceS
 import { useWorkspaceAnimationGen, useWorkspaceArena, useWorkspaceArtDirector, useWorkspaceAutosave, useWorkspaceBlendPick, useWorkspaceCamera, useWorkspaceCommands, useWorkspaceGlassBusy, useWorkspacePalette, useWorkspaceReplay, useWorkspaceShortcuts, useWorkspaceTake, useWorkspaceTimelineBinding, } from './hooks'
 import { createWorkspaceExportStore, createWorkspaceLayoutStore, createWorkspaceSelectionStore, isWideLayout, } from './stores'
 import { deckFits, isTouchDevice } from './stores/workspaceLayoutStore'
+import type { WorkspaceRecorderBinding } from './components/SessionRecorder/WorkspaceRecorderDock'
 import type { MoreMenuHandlers } from './components/Shell/moreMenuItems'
 
 const AncestryTreeModal = lazy(() =>
@@ -98,7 +100,7 @@ import { collectFlameCustomVariations, deleteCustomVariation, duplicateCustomVar
 import { getVariationDefault } from './flame/variations/utils'
 import { installPauseSave, isReopenedFlame } from './lib/pauseSave'
 import { IS_NATIVE } from './lib/platform'
-import { breakRecordingCoalescing, cancelSessionRecording, invalidateLastFinishedSession, isSessionRecording, notePreviewStarted, recordedActionCount, recordSyntheticAction, reportDocumentWrite, reportTimelineTransport, reportUnreplayable, startSessionRecording, stopSessionRecording, withRecordingSuppressed, } from './recorder/recorder'
+import { breakRecordingCoalescing, invalidateLastFinishedSession, isSessionRecording, notePreviewStarted, recordSyntheticAction, reportDocumentWrite, reportTimelineTransport, reportUnreplayable, withRecordingSuppressed, } from './recorder/recorder'
 import { canEnableReplayAudio } from './recorder/replay'
 import { captureTransformColors, runPaletteRestoreTransition, } from './recorder/replayPaletteState'
 import { snapshotOrigin, snapshotOriginLabel } from './recorder/snapshotOrigin'
@@ -124,7 +126,7 @@ import { addRandomizerHistoryEntry, clearRandomizerHistory, loadRandomizerHistor
 import { buildReadableIds } from './utils/readableIds'
 import { getOldestRecentFlame } from './utils/recentFlames'
 import { createRenderedFlame } from './utils/renderedFlame'
-import { storeImportedSession, storeSession } from './utils/sessionsDB'
+import { storeImportedSession } from './utils/sessionsDB'
 import { createShareLink, deriveOgMeta, uploadOgPreview, } from './utils/shareLink'
 import { sum } from './utils/sum'
 import { applyTimelineToFlameAtFrame, createTimelineState, defaultConfig as defaultTimelineConfig, } from './utils/timeline'
@@ -3066,10 +3068,14 @@ export function MainWorkspace(props: AppProps) {
       },
     }
   }
-  useWorkspaceTake({
+  const take = useWorkspaceTake({
     flameDescriptor,
+    startExtras: captureRecorderStartExtras,
+    timeline,
+    blocked: animationExportRunning,
     showToast,
     onLibraryChanged: () => setExternalSessionLibraryRevision((r) => r + 1),
+    openReplaySession,
   })
 
   const initialStartClash = async (opts?: {
@@ -3339,42 +3345,8 @@ export function MainWorkspace(props: AppProps) {
       peekUndoTarget: undoRouter.peekUndoTarget,
       peekRedoTarget: undoRouter.peekRedoTarget,
     },
-    // The recorder as the Arcade pilot drives it. Starting a take from a tool
-    // must be indistinguishable from pressing Record in the dock, hence the
-    // shared extras closure and the same "freeze wall-clock playback" step.
-    recorder: {
-      isRecording: isSessionRecording,
-      start: (now) => {
-        const result = startSessionRecording(
-          flameDescriptor,
-          captureRecorderStartExtras(),
-          now,
-        )
-        if (result.ok && timeline.isPlaying()) {
-          withRecordingSuppressed(() => {
-            timeline.pause()
-          })
-        }
-        return result
-      },
-      stop: stopSessionRecording,
-      cancel: cancelSessionRecording,
-      save: async (session, name) => {
-        await storeSession(session, name)
-        setExternalSessionLibraryRevision((revision) => revision + 1)
-      },
-      openReplay: (session) => {
-        // The dock is only mounted while it is visible or recording, and the
-        // pilot hides it for the duration of a take. Without this, a user who
-        // had the dock switched off clicks Replay on the end card and nothing
-        // happens. `setRecorderVisible` no-ops while a task is pending, which
-        // is the correct behaviour here too.
-        setRecorderVisible(true)
-        setRecorderCollapsed(false)
-        openReplaySession(session)
-      },
-      actionCount: recordedActionCount,
-    },
+    // The recorder as the Arcade pilot drives it (hooks/useWorkspaceTake.ts).
+    recorder: take.agentRecorder,
     // Background export with no dialog, for a script or an agent driving
     // through `execute_command`. Everything ambient an export job snapshots —
     // palette, blend, timeline, recorded session, audio wiring — is filled in
@@ -3659,6 +3631,21 @@ export function MainWorkspace(props: AppProps) {
       setReplayPreservesSonificationOutput,
     })
 
+  /** The recorder dock, as the bottom bar and the tablet deck both mount it. */
+  const recorderDock: WorkspaceRecorderBinding = {
+    flameDescriptor,
+    startExtras: captureRecorderStartExtras,
+    onRecordingStarted: take.freezePlayback,
+    replayTarget,
+    prepareReplayFocus,
+    replaySession,
+    openReplaySession,
+    libraryRevision: externalSessionLibraryRevision,
+    exportReplayVideo,
+    setReplayPresentation: setRecorderReplayPresentation,
+    isPlaying: timeline.isPlaying,
+  }
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   runTourCommand.fn = (id, ...args: any[]) => {
     executeCommand(id, cmdContext, ...args)
@@ -3700,6 +3687,7 @@ export function MainWorkspace(props: AppProps) {
       setTouchLayoutPreference('desktop')
       showToast('Switched to the desktop layout', 3500)
     },
+    recorderItem: take.recorderItem,
   }
 
   return (
@@ -3765,17 +3753,8 @@ export function MainWorkspace(props: AppProps) {
                   isMobile={isMobile}
                   flameDescriptor={flameDescriptor}
                   effectiveFlame={effectiveFlame}
-                  captureRecorderStartExtras={captureRecorderStartExtras}
-                  replayTarget={replayTarget}
-                  prepareReplayFocus={prepareReplayFocus}
-                  replaySession={replaySession}
-                  openReplaySession={openReplaySession}
-                  externalSessionLibraryRevision={
-                    externalSessionLibraryRevision
-                  }
-                  exportReplayVideo={exportReplayVideo}
+                  recorder={recorderDock}
                   recorderReplayPresentation={recorderReplayPresentation}
-                  setRecorderReplayPresentation={setRecorderReplayPresentation}
                   effectiveZoom={effectiveZoom}
                   setFlameZoom={setFlameZoom}
                   effectivePosition={effectivePosition}
@@ -3934,6 +3913,7 @@ export function MainWorkspace(props: AppProps) {
               onOpenDrawer={() => setTouchDrawerOpen(true)}
               onPickGallery={pickGalleryFlame}
             />
+            <DeckRecorder binding={recorderDock} />
           </Show>
 
           {/* Touch Advanced Tools Drawer */}
