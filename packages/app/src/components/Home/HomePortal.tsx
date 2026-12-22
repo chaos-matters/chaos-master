@@ -7,7 +7,7 @@ import { AutoCanvas } from '@/lib/AutoCanvas'
 import { Camera2D } from '@/lib/Camera2D'
 import { Default3DPreviewCamera } from '@/lib/Camera3D'
 import { gpuReady } from '@/lib/gpuStatus'
-import { fetchHomeConfig as TEMP_fetchHomeConfig, resolvePortalTourId, } from '@/lib/homeConfig'
+import { loadHomeConfig, resolvePortalTourId } from '@/lib/homeConfig'
 import { Root } from '@/lib/Root'
 import { getTour, isKnownTour } from '@/tours/registry'
 import { useIsScrolling } from '@/utils/isScrolling'
@@ -189,16 +189,10 @@ export function HomePortal(props: HomePortalProps) {
     // empty map, which lands on the default tour exactly as an unset key does.
     // A portal that said "settings unavailable" instead of playing something
     // would be worse content.
-    void TEMP_fetchHomeConfig().then(
-      (settings) => {
-        setConfig(settings)
-        setConfigResolved(true)
-      },
-      (err: unknown) => {
-        console.error('Home portal: using the default tour —', err)
-        setConfigResolved(true)
-      },
-    )
+    void loadHomeConfig().then((settings) => {
+      setConfig(settings)
+      setConfigResolved(true)
+    })
   })
 
   /**
