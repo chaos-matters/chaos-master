@@ -1,6 +1,7 @@
 // The flame a main-canvas video shows: the open document as it was when the
 // export started, through the camera the user steers where they may.
 import { createEffect, createRoot, on } from 'solid-js'
+import { autoExposure3D } from '@/flame/autoExposure3D'
 import { cameraDuringExportEnabled } from '@/flame/renderStats'
 import { deepClone } from './clone'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
@@ -33,7 +34,10 @@ export function createExportedFlame(
     forFrame(): FlameDescriptor {
       const flame = deepClone(authored)
       if (steering) {
-        Object.assign(flame.renderSettings, cameraOf(openFlame.renderSettings))
+        const { renderSettings } = flame
+        Object.assign(renderSettings, cameraOf(openFlame.renderSettings))
+        const exposure = autoExposure3D(renderSettings)
+        if (exposure !== undefined) renderSettings.exposure = exposure
       }
       return flame
     },
