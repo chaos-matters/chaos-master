@@ -628,8 +628,8 @@ the first frame, leave the metadata as the user has it by then, and clear the
 export-running, progress, cancel, force-export, export-image and export-quality
 signals — on every one of those exit paths.
 
-_(`utils/animationExport.ts:404-414` (`restoreFlameState`), `:446-457` (`setAnimationExportCancel`), `:459-469` (`cleanup`),
-`:472-475` (`fail`); guarded, for a failure, by `animationExport.test.ts:151` "puts everything back when a frame cannot be $step".)_
+_(`utils/animationExport.ts:404-414` (`restoreFlameState`), `:453-462` (`giveBack`), `:464-467` (`cleanup`),
+`:469-472` (`fail`); guarded, for a failure, by `animationExport.test.ts:151` "puts everything back when a frame cannot be $step".)_
 
 ### REQ-RR-053 — Every main-canvas export frame starts from the flame as authored
 
