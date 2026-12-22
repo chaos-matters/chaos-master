@@ -614,6 +614,57 @@ describe('worker OG meta injection — XSS escaping guard', () => {
     expect(html).not.toContain('<script>alert(1)</script>')
     expect(html).toContain('&lt;script&gt;')
   })
+
+  // String.replace reads $$, $&, $` and $' in a replacement string as
+  // patterns, so a flame named "Cash $$$" lost a sign and "A $& B" pulled the
+  // replaced text into its own card.
+  const pageWithDefaults =
+    '<html><head><title>old</title>\n' +
+    '    <!-- og:default:start -->\n' +
+    '    <meta property="og:title" content="default" />\n' +
+    '    <!-- og:default:end -->\n' +
+    '  </head><body></body></html>'
+  const pageWithoutDefaults =
+    '<html><head><title>old</title></head><body></body></html>'
+
+  it.each([
+    ['with the default tags', pageWithDefaults],
+    ['without them', pageWithoutDefaults],
+  ])(
+    'keeps dollar signs in a card title and description, %s',
+    async (_, page) => {
+      const env = makeEnv({
+        ASSETS: {
+          fetch: () =>
+            Promise.resolve(
+              new Response(page, { headers: { 'Content-Type': 'text/html' } }),
+            ),
+        },
+      })
+      const kv = env.KV_SHORTENER as ReturnType<typeof makeKv>
+      const flame = 'payload-dollars'
+      kv.store.set(
+        `og:${await ogKey(flame)}`,
+        JSON.stringify({ t: "Cash $$$ $' $`", d: 'A $& B', img: 0 }),
+      )
+      const res = await worker.fetch(
+        new Request(`https://x.test/?flame=${flame}`),
+        env,
+        ctx,
+      )
+      const html = await res.text()
+      expect(html).toContain('<title>Cash $$$ $&#39; $`</title>')
+      expect(html).toContain(
+        '<meta property="og:title" content="Cash $$$ $&#39; $`" />',
+      )
+      expect(html).toContain(
+        '<meta property="og:description" content="A $&amp; B" />',
+      )
+      expect(html).not.toContain('content="default"')
+      expect(html.match(/<title>/g)).toHaveLength(1)
+      expect(html.match(/og:title/g)).toHaveLength(1)
+    },
+  )
 })
 
 // ── Home gallery content (D1) ───────────────────────────────────────────────
