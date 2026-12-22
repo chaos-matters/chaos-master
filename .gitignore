@@ -39,3 +39,5 @@ eslint-report.json
 .stryker-tmp/
 **/reports/mutation/
 webgpu-verify-out/
+# pnpm bench reports (scripts/bench/run.mjs)
+bench-out/
