@@ -50,6 +50,21 @@ export function canEnableReplayAudio(
   )
 }
 
+/**
+ * The audio file a take wanted on that the viewer has not loaded, by the
+ * name the take kept, or undefined. The wiring still replays; only the
+ * reactivity waits for the file, so a replay can say which one to load.
+ */
+export function missingReplayAudioFile(
+  audio: AudioWiringSnapshot,
+  resources: ReplayAudioResources,
+): string | undefined {
+  if (!audio.enabled || audio.source !== 'file') return undefined
+  const name = audio.trackName
+  if (typeof name !== 'string' || name === '') return undefined
+  return canEnableReplayAudio(audio, resources) ? undefined : name
+}
+
 export type ReplayAudioTarget = {
   setMapping: (mapping: AudioWiringSnapshot['mapping']) => void
   setSource: (source: AudioWiringSnapshot['source']) => void
@@ -114,6 +129,9 @@ export type ReplayTarget = {
   loadView?: (view: SessionViewSnapshot) => void
   /** False rejects an untrusted action and aborts the replay. */
   execute: (id: string, args: unknown[]) => unknown
+  /** The audio file `audio` wants on that this target has not loaded, if
+   *  any (`missingReplayAudioFile`). Absent where there is nobody to tell. */
+  missingAudio?: (audio: AudioWiringSnapshot) => string | undefined
   /**
    * The document as it stands, for a glide's starting point.
    *

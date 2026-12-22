@@ -3,6 +3,7 @@ import { deepClone } from '@/utils/clone'
 import { glideMsForAction, selfGlideOf } from './glide'
 import { NARRATION_COMMAND_ID } from './narrationMode'
 import { createPlayerPlayWindows } from './playerPlayWindows'
+import { createPlayerStepNotes } from './playerStepNotes'
 import { getLiveWorkspaceMutationGeneration, isSessionRecording, withRecordingSuppressed, } from './recorder'
 import { loadSessionStart } from './replay'
 import { createReplayGlideLease } from './replayGlideLease'
@@ -243,6 +244,9 @@ export type SessionPlayer = {
   /** The steps applied so far that their command refused, by index, each
    *  with the reason. A skipped step changed nothing; the replay went on. */
   readonly skipped: () => ReadonlyMap<number, string>
+  /** The first step that wanted an audio file the viewer has not loaded (-1:
+   *  the take started with it), and the file's name. Set once a take. */
+  readonly audioNeeded: () => { index: number; name: string } | undefined
   /** The viewer's Glide switches, whatever the take has switched meanwhile. */
   readonly viewerGlideSwitches: () => GlideSwitches
   readonly total: number
@@ -280,19 +284,7 @@ export function createSessionPlayer(
   const [isPlaying, setIsPlaying] = createSignal(false)
   const [isFinished, setIsFinished] = createSignal(false)
   const [lastError, setLastError] = createSignal<string>()
-  const [skipped, setSkipped] = createSignal<ReadonlyMap<number, string>>(
-    new Map(),
-  )
-
-  /** Note whether step `index` ran or was skipped, and why. */
-  function markStep(index: number, reason: string | undefined): void {
-    const current = skipped()
-    if (current.get(index) === reason) return
-    const next = new Map(current)
-    if (reason === undefined) next.delete(index)
-    else next.set(index, reason)
-    setSkipped(next)
-  }
+  const notes = createPlayerStepNotes(target)
   const [actionPublished, setActionPublished] = createSignal(false)
   let timer: ReturnType<typeof setTimeout> | undefined
   let batchOpen = false
@@ -500,7 +492,7 @@ export function createSessionPlayer(
     windows.holdAt(action.t, true)
     const result = glideLease.step(() => executeAction(action, prepareUi))
     if (result.ok) {
-      markStep(index, result.skipped)
+      notes.stepRan(index, action, result.skipped)
       windows.afterStep(index)
     }
     return result
@@ -576,8 +568,8 @@ export function createSessionPlayer(
       return rejectAction(Math.max(0, index), error)
     }
     baselineLoaded = true
+    notes.rebuilt(session.initialAudio)
     setStepIndex(-1)
-    setSkipped(new Map())
     setActionPublished(false)
     // Every take starts paused, and with the Glide switches the viewer had:
     // the steps before the seek point set them again as the take did.
@@ -770,7 +762,8 @@ export function createSessionPlayer(
     isPlaying,
     isFinished,
     lastError,
-    skipped,
+    skipped: notes.skipped,
+    audioNeeded: notes.audioNeeded,
     viewerGlideSwitches: glideLease.viewer,
     total: actions.length,
   }

@@ -1,7 +1,7 @@
 import { executeReplayCommand, preflightReplayCommand, } from '@/commands/registry'
 import { qualityPresets } from '@/components/Quality/QualityPresets'
 import { getGlideRuntime } from '@/flame/glide/runtime'
-import { applyReplayAudioWiring, sessionMayEnableSonification, } from '@/recorder/replay'
+import { applyReplayAudioWiring, missingReplayAudioFile, sessionMayEnableSonification, } from '@/recorder/replay'
 import { captureReplayInterfaceVideo } from '@/recorder/replayInterfaceVideo'
 import { paletteRestoreColorsAfterReplayCommand } from '@/recorder/replayPaletteState'
 import { timelineReplayPlayback } from '@/recorder/replayPlayback'
@@ -537,6 +537,12 @@ export function useWorkspaceReplay(params: UseWorkspaceReplayParams) {
       return accepted
     },
     preflight: preflightReplayCommand,
+    missingAudio: (audioState) =>
+      missingReplayAudioFile(audioState, {
+        hasFileBuffer: audio.hasFileBuffer(),
+        currentTrackName: audio.trackName(),
+        hasLiveAnalyzer: audio.hasLiveAnalyzer(),
+      }),
     beginBatch: (onTakeover?: () => void) => {
       invalidateLastFinishedSession()
       setReplaySuspendsAudioModulation(true)
