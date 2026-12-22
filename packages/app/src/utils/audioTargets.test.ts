@@ -94,8 +94,7 @@ describe('readTargetValue', () => {
         transformIdx: 0,
         variationType: 'swirlVar',
       }),
-      readTargetValue({}, { kind: 'finalAffine', param: 'a' }),
-    ]).toEqual([undefined, undefined, undefined, undefined])
+    ]).toEqual([undefined, undefined, undefined])
   })
 })
 
@@ -268,4 +267,47 @@ describe('values worked out on another value of the flame', () => {
     ])
     expect(flame.renderSettings.exposure).toBeCloseTo(-0.5, 12)
   })
+})
+
+describe('a final transform row on a flame that has none', () => {
+  const IDENTITY = {
+    2: { a: 1, b: 0, c: 0, d: 0, e: 1, f: 0 },
+    3: {
+      a: 1,
+      b: 0,
+      c: 0,
+      d: 0,
+      e: 0,
+      f: 1,
+      g: 0,
+      h: 0,
+      i: 0,
+      j: 0,
+      k: 1,
+      l: 0,
+    },
+  }
+
+  it.each([2, 3] as const)(
+    'moves the identity a %dD flame renders with, and only its own term',
+    (dimensions) => {
+      const flame: Record<string, unknown> = { renderSettings: { dimensions } }
+      applyAudioTargetValues(flame, [
+        { target: { kind: 'finalAffine', param: 'c' }, value: 0.2 },
+      ])
+      expect(flame.finalTransform).toEqual({ ...IDENTITY[dimensions], c: 0.2 })
+    },
+  )
+
+  it.each([2, 3] as const)(
+    'eases in from the identity a %dD flame renders with',
+    (dimensions) => {
+      const flame = { renderSettings: { dimensions } }
+      const read = (['a', 'b', 'c', 'd', 'e', 'f'] as const).map((param) =>
+        readTargetValue(flame, { kind: 'finalAffine', param }),
+      )
+      const { a, b, c, d, e, f } = IDENTITY[dimensions]
+      expect(read).toEqual([a, b, c, d, e, f])
+    },
+  )
 })

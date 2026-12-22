@@ -1,4 +1,5 @@
 import { createSignal, getOwner, onCleanup } from 'solid-js'
+import { identityFinalTransform } from '@/flame/identityFinalTransform'
 import { notifyDocumentWrite, notifyTimelinePlayback, notifyTimelineTransport, registerTimelinePlaybackProbe, } from '@/recorder/documentWriteHook'
 import { PLAYHEAD_MOVE_REASON } from '@/recorder/transportStep'
 import { applyEasing, catmullRom, clamp } from './easing'
@@ -2112,25 +2113,9 @@ function applyFinalTransformTracks(
   frame: number,
   loop: LoopOptions | null,
 ): void {
-  if (!flame.finalTransform) {
-    flame.finalTransform =
-      flame.renderSettings.dimensions === 3
-        ? {
-            a: 1,
-            b: 0,
-            c: 0,
-            d: 0,
-            e: 0,
-            f: 1,
-            g: 0,
-            h: 0,
-            i: 0,
-            j: 0,
-            k: 1,
-            l: 0,
-          }
-        : { a: 1, b: 0, c: 0, d: 0, e: 1, f: 0 }
-  }
+  flame.finalTransform ??= identityFinalTransform(
+    flame.renderSettings.dimensions,
+  )
   // The terms the final transform has in its own layout: a-f in 2D, a-l in
   // 3D. A track on g-l never turns a 2D-layout final transform into a 3D one,
   // which would change what its a-f mean.
