@@ -1,5 +1,6 @@
 import { createSignal, lazy, Show, Suspense } from 'solid-js'
 import ui from '@/App.module.css'
+import { pageOverEditor } from '@/arcade/editorCover'
 import { AudioReactivePanel } from '@/components/AudioReactivePanel/AudioReactivePanel'
 import { BlendFlameGallery } from '@/components/BlendFlameGallery/BlendFlameGallery'
 import diffUi from '@/components/DiffViewModal/DiffViewModal.module.css'
@@ -193,8 +194,12 @@ export function WorkspaceSidebar(props: WorkspaceSidebarProps) {
 
   return (
     <Show when={props.showSidebar()}>
+      {/* Behind a page (arcade/editorCover.ts) the sidebar stays mounted and
+          is inert: out of the tab order and off the screen reader, as the
+          canvas beside it is, until the page goes or a duel raises it. */}
       <div
         class={ui.sidebar}
+        inert={pageOverEditor()}
         data-replay-region="dim"
         classList={{
           [ui.sidebarLocked as string]: props.isPlaying(),

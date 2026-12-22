@@ -1,4 +1,5 @@
 import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js'
+import { pageOverEditor } from '@/arcade/editorCover'
 import { Book, DeepZoom, GridIcon, Info, SidebarPanel, Star, Stopwatch, } from '@/icons'
 import { setActiveTab } from '@/lib/activeTab'
 import { BENCHMARKS_PATH, EXPLORER_PATH } from '@/routing/appPath'
@@ -217,7 +218,10 @@ export function SoftwareVersion(props: SoftwareVersionProps) {
     <div>
       <DebugPanel />
       <Show when={!props.hideTrigger?.()}>
-        <div class={ui.desktopContainer}>
+        {/* Inside the editor's layout, whose stacking is isolated, so a page
+            over the editor covers the pill too, whatever its z-index: inert
+            keeps it out of the tab order meanwhile. */}
+        <div class={ui.desktopContainer} inert={pageOverEditor()}>
           <Show when={open()}>
             <div
               class={ui.popoverBackdrop}

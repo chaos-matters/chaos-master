@@ -1,6 +1,6 @@
 import { createMemo, createSignal } from 'solid-js'
+import { pageOverEditor } from '@/arcade/editorCover'
 import { useTimeline } from '@/contexts/TimelineContext'
-import { workspaceIsVisible } from '@/lib/activeTab'
 import { buildReadableIds } from '@/utils/readableIds'
 import { resolveKeyframeValue } from '@/utils/timeline'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
@@ -24,8 +24,8 @@ export function DebugOverlay(props: DebugOverlayProps) {
     buildReadableIds(props.flameDescriptor.transforms),
   )
 
-  // Dev only, and behind Home and the Arcade while either is up, like the
-  // rest of the editor: the z-index of 10000 below buys nothing against
+  // Dev only, and behind Home, the Arcade and a duel while one is up, like
+  // the rest of the editor: the z-index of 10000 below buys nothing against
   // them, because this sits inside `.layout`, which is `isolation: isolate`
   // and clamps every layer in it. So it was a focusable control under a
   // full-screen overlay, and the same `inert` its neighbours carry takes it
@@ -85,7 +85,7 @@ export function DebugOverlay(props: DebugOverlayProps) {
     <>
       {/* Toggle tab */}
       <button
-        inert={!workspaceIsVisible()}
+        inert={pageOverEditor()}
         onClick={() => setExpanded(!expanded())}
         style={{
           position: 'fixed',
@@ -112,7 +112,7 @@ export function DebugOverlay(props: DebugOverlayProps) {
 
       {/* Panel */}
       <div
-        inert={!workspaceIsVisible()}
+        inert={pageOverEditor()}
         style={{
           position: 'fixed',
           top: topStyle(),

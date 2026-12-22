@@ -1,6 +1,9 @@
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { closeDuelView } from '@/arcade/duel'
+import { setActiveTab } from '@/lib/activeTab'
 import { askBeforeLeaving } from '@/routing/pageLinks'
+import { openDuel } from '@/test/openDuel'
 import workspaceSource from '../../MainWorkspace.tsx?raw'
 import { openSettings } from './settingsOpener'
 import { SoftwareVersion } from './SoftwareVersion'
@@ -244,5 +247,54 @@ describe.each([
     } finally {
       dispose()
     }
+  })
+})
+
+describe('SoftwareVersion under a page', () => {
+  afterEach(() => {
+    cleanup()
+    closeDuelView()
+    setActiveTab('workspace')
+  })
+
+  const mount = () =>
+    render(() => (
+      <SoftwareVersion
+        showHelp={vi.fn()}
+        showDocs={vi.fn()}
+        showBenchmark={vi.fn()}
+      />
+    ))
+
+  it('takes the stats panel out of the tab order with it', () => {
+    mount()
+    const toggle = screen.getByTitle(/(collapse|expand) stats/i)
+    expect(toggle.closest('[inert]')).toBeNull()
+    setActiveTab('home')
+    expect(toggle.closest('[inert]')).not.toBeNull()
+    setActiveTab('workspace')
+    expect(toggle.closest('[inert]')).toBeNull()
+  })
+
+  it('takes the pill out of the tab order while a page covers it', () => {
+    mount()
+    const trigger = screen.getByRole('button', { name: /lumen apeiron.*menu/i })
+    const covered = () => trigger.closest('[inert]') !== null
+    expect(covered()).toBe(false)
+
+    // The pill sits inside the editor's layout, which isolates its stacking:
+    // its z-index cannot lift it over a page, so each of them covers it.
+    fireEvent.click(trigger)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Open Lumen Arcade' }))
+    expect(covered()).toBe(true)
+
+    setActiveTab('home')
+    expect(covered()).toBe(true)
+
+    setActiveTab('workspace')
+    expect(covered()).toBe(false)
+
+    openDuel()
+    expect(covered()).toBe(true)
   })
 })
