@@ -1,5 +1,6 @@
 import { onCleanup } from 'solid-js'
 import { Cross } from '@/icons'
+import { dialogIsOpen } from '@/lib/openDialog'
 import ui from './SonificationPanel.module.css'
 import type { SonificationConfig, SonificationModel, } from '@/utils/sonification'
 
@@ -60,7 +61,7 @@ const SCALES = ['pentatonicMajor', 'pentatonicMinor', 'chromatic']
 
 export function SonificationPanel(props: SonificationPanelProps) {
   function handleKey(e: KeyboardEvent) {
-    if (e.key === 'Escape') props.onClose()
+    if (e.key === 'Escape' && !dialogIsOpen()) props.onClose()
   }
 
   window.addEventListener('keydown', handleKey)
