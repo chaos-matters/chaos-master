@@ -180,6 +180,14 @@
   top: calc(100% + var(--la-s-2));
   right: 0;
   z-index: 60;
+  /* On a 320x568 phone the twelve rows ran 74px past the bottom of the
+     screen, and Desktop layout could not be reached. Where the screen is
+     too short the list scrolls, inside the same inset the dock keeps. */
+  max-height: calc(
+    100dvh - var(--la-hud-bottom) - var(--la-s-2) - var(--la-dock-bottom)
+  );
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* Covers the screen under the top bar: the rail (40) and the canvas below it
