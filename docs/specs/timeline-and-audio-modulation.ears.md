@@ -722,8 +722,8 @@ only the modulation step shall wait on both. **Where** the source is the
 microphone, both transport and modulation shall be gated on reactivity being
 enabled, so an idle mic capture is never held open.
 
-_(`useAudioReactive.ts:139-257` (`source`) for file mode — note the analyzer is consulted only
-at `:269` (`analyzer`); `:321-357` (`source`) for mic mode.)_
+_(`useAudioReactive.ts:192-325` (`source`) for file mode — note the analyzer is consulted only
+at `:271` (`analyzer`); `:333-364` (`source`) for mic mode.)_
 
 ### REQ-TA-034 — Replay suspension freezes modulation and its clock
 
@@ -733,10 +733,12 @@ stood, rather than charge the envelope for the whole suspended interval: the
 microphone loop clears its `lastTickTime`, so the first tick after resuming uses a
 fresh `dt`, and the file loop forgets the analyzer frame it stepped last, so the
 first tick after resuming steps the frame under the playhead alone. The transport
-clock shall keep advancing.
+clock shall keep advancing. **While** a file track is paused, the overlay shall hold
+the last step; a suspension, or audio switched off, shall take it down all the same.
 
-_(`useAudioReactive.ts:264-273` (`modulationSuspended`), `:330-334` (`modulationSuspended`); guarded, for the
-microphone, by `useAudioReactive.test.ts:54` "freezes both the overlay and smoothing time while replay owns the document".)_
+_(`useAudioReactive.ts:266-275` (`modulationSuspended`), `:337-341` (`modulationSuspended`), `:279` (`paused`); guarded, for the
+microphone, by `useAudioReactive.test.ts:54` "freezes both the overlay and smoothing time while replay owns the document" and, for a
+paused track, by `:238` "shows the authored flame when $when on a paused track".)_
 
 ---
 
@@ -866,9 +868,9 @@ _(`comfortGovernor.ts:391-459` (`createComfortGovernor`), `:277-316` (`advance`)
 `:367` "ends the release of a value authored past the schema at the bound",
 `:404` "returns on %s from the screen when the authored value moves %i a second through the rest, %i frames after arrival",
 `:480` "switches Bloom to Drift and back inside 300 ms without a flash",
-`useAudioReactive.test.ts:229` "eases the overlay in from it, and again after the mic restarts",
-`:330` "governs its target home before the overlay comes down" and
-`:532` "holds the %s window when the row returns %i frames after its target is home".)_
+`useAudioReactive.test.ts:260` "eases the overlay in from it, and again after the mic restarts",
+`:361` "governs its target home before the overlay comes down" and
+`:563` "holds the %s window when the row returns %i frames after its target is home".)_
 
 **While** a file drives the flame, the live loop shall step every analyzer frame the
 playback clock passed since its last tick, each one analyzer frame long, reading the
@@ -886,8 +888,8 @@ frame shall be captured; **when** the analysis is done, the export shall start i
 first frame again on an empty buffer, with the music of that frame. **If** the
 analysis fails, **then** the job shall end with its error.
 
-_(`useAudioReactive.ts:261-292` (`analyzerFrameRate`), `exportAudioModulation.ts:36-93` (`createExportAudioModulation`),
-`audioModulator.ts:47-59` (`analyzerFrameRate`), `components/ExportJobs/OffscreenAnimationRender.tsx:253` (`analyseTrack`); guarded by `useAudioReactive.test.ts:431` "still delivers a beat that sits on the frame the tick skipped",
+_(`useAudioReactive.ts:261-294` (`analyzerFrameRate`), `exportAudioModulation.ts:36-93` (`createExportAudioModulation`),
+`audioModulator.ts:47-59` (`analyzerFrameRate`), `components/ExportJobs/OffscreenAnimationRender.tsx:253` (`analyseTrack`); guarded by `useAudioReactive.test.ts:462` "still delivers a beat that sits on the frame the tick skipped",
 `exportAudioModulation.test.ts:140-140` "steps every analyzer frame up to the one at each output frame's time, at %i fps from %i Hz",
 `:185` "holds the %s windows in video time at %i fps from %i Hz",
 `:233` "hears a real analyzer's music at the output frame of its time" and
@@ -905,7 +907,7 @@ audio drives the flame shall apply from the next frame.
 
 _(`comfortPreference.ts:22-27` (`initialComfortPreset`), `:44-47` (`setComfortPreset`); guarded by
 `comfortPreference.test.ts:40` "is subtle when the system asks for reduced motion", `:46` "remembers a choice, which wins over the system" and
-`useAudioReactive.test.ts:283` "follows a preset chosen while the overlay runs".)_
+`useAudioReactive.test.ts:314` "follows a preset chosen while the overlay runs".)_
 
 ### REQ-TA-040 — A target keeps pointing at what it was wired to
 
@@ -1087,5 +1089,5 @@ are listed instead.
 | REQ-TA-025                         | Neither the `previewHeld` latch nor the scrub gesture lifecycle is tested. `tests/timeline.ci.spec.ts:51` "steps and seeks the playhead from the transport bar" seeks with the transport buttons but asserts only the frame readout. |
 | REQ-TA-026                         | The advance **arithmetic** is tested (`utils/timeline.test.ts:435-463` "advanceFrame"); the interval rate, `timeScale` multiplication, the Auto-FPS handoff and the EMA are not.                                                     |
 | REQ-TA-033                         | `useAudioReactive.test.ts` covers suspension, the mic restart and the file loop's frame stepping. Nothing covers transport-without-reactivity or seek.                                                                               |
-| REQ-TA-034 (file loop)             | `useAudioReactive.test.ts` drives the microphone loop through a suspension. Nothing drives the file loop through one.                                                                                                                |
+| REQ-TA-034 (file loop)             | `useAudioReactive.test.ts` suspends the file loop on a paused track only. Nothing drives it through a suspension and back while it plays.                                                                                            |
 | REQ-TA-035, REQ-TA-036, REQ-TA-038 | `AudioWiringModal.tsx` has **no e2e coverage**, and its two render tests import wiring (REQ-TA-037) and paste it (REQ-TA-040). Nothing drives connecting, the new-wire defaults or the shortcuts.                                    |

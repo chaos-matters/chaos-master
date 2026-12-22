@@ -413,7 +413,7 @@ playback time — only the per-frame writes into the flame descriptor stop.
 Transport shall additionally not wait on the analysis pass; only modulation
 requires a finished analyzer.
 
-_(`useAudioReactive.ts:192-238` (`audioBuffer`): only the track and the source rebuild the transport, explicitly `:272` (`analyzer`))_
+_(`useAudioReactive.ts:192-238` (`audioBuffer`): only the track and the source rebuild the transport, explicitly `:271` (`analyzer`))_
 
 ### REQ-AB-033 — Microphone capture is gated on reactivity
 
@@ -421,7 +421,7 @@ _(`useAudioReactive.ts:192-238` (`audioBuffer`): only the track and the source r
 reactivity is enabled, so disabling it releases the capture rather than holding
 a live microphone open with nothing to audition.
 
-_(`useAudioReactive.ts:322-326` (`source`))_
+_(`useAudioReactive.ts:324-328` (`source`))_
 
 ### REQ-AB-034 — Replay owns the document exclusively
 
@@ -429,7 +429,7 @@ _(`useAudioReactive.ts:322-326` (`source`))_
 loop shall write nothing into the flame and shall reset its smoothing clock, so
 resuming does not apply one huge accumulated delta.
 
-_(`useAudioReactive.ts:261-273` (`modulationSuspended`), `:330-334` (`modulationSuspended`); guarded by
+_(`useAudioReactive.ts:261-272` (`modulationSuspended`), `:332-336` (`modulationSuspended`); guarded by
 `useAudioReactive.test.ts`)_
 
 ### REQ-AB-035 — Loading a new flame turns reactivity off

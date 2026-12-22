@@ -156,13 +156,17 @@ describe('whether modulation is running', () => {
     const [paused, setPaused] = createSignal(false)
     const [suspended, setSuspended] = createSignal(false)
     const [track, setTrack] = createSignal<AudioBuffer | undefined>(buffer)
+    const [enabled, setEnabled] = createSignal(true)
+    let overlay: AudioTargetValue[] | undefined
     createRoot((rootDispose) => {
       dispose = rootDispose
       modulating = useAudioReactive(
-        () => true,
+        enabled,
         track,
         () => mapping,
-        () => {},
+        (values) => {
+          overlay = values
+        },
         () => mic,
         () => source,
         paused,
@@ -174,6 +178,8 @@ describe('whether modulation is running', () => {
     })
     return {
       modulating: () => modulating(),
+      overlay: () => overlay,
+      setEnabled,
       setPaused,
       setSuspended,
       setTrack,
@@ -217,6 +223,31 @@ describe('whether modulation is running', () => {
 
     audio.setTrack(undefined)
     expect(audio.modulating()).toBe(false)
+    audio.dispose()
+  })
+
+  it.each([
+    {
+      when: 'audio goes off',
+      act: (audio: ReturnType<typeof mount>) => audio.setEnabled(false),
+    },
+    {
+      when: 'a replay starts',
+      act: (audio: ReturnType<typeof mount>) => audio.setSuspended(true),
+    },
+  ])('shows the authored flame when $when on a paused track', async (row) => {
+    vi.useFakeTimers()
+    vi.stubGlobal('AudioContext', FakeAudioContext)
+    const audio = mount('file')
+    await Promise.resolve()
+    vi.advanceTimersByTime(34)
+    audio.setPaused(true)
+    vi.advanceTimersByTime(100)
+    expect(audio.overlay()).toHaveLength(1)
+
+    row.act(audio)
+    vi.advanceTimersByTime(34)
+    expect(audio.overlay()).toBeUndefined()
     audio.dispose()
   })
 })
