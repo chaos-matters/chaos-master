@@ -445,18 +445,12 @@ export function createAnimationExport(
         } catch (e: unknown) {
           reject(e instanceof Error ? e : new Error(String(e)))
         } finally {
-          setAnimationExportCancel(undefined)
-          setAnimationExportRunning(false)
-          setAnimationExportProgress(undefined)
-          setForceAnimationExportNow(false)
-          setOnExportImage(undefined)
-          setExportQuality(undefined)
-          setExportAccumulationFraction(undefined)
-          restoreFlameState()
+          giveBack()
         }
       }
 
-      function cleanup() {
+      /** Gives back all the export took over, the flame included. */
+      function giveBack() {
         setAnimationExportCancel(undefined)
         setAnimationExportRunning(false)
         setAnimationExportProgress(undefined)
@@ -465,10 +459,13 @@ export function createAnimationExport(
         setExportQuality(undefined)
         setExportAccumulationFraction(undefined)
         restoreFlameState()
+      }
+
+      function cleanup() {
+        giveBack()
         encoder.cancel()
       }
 
-      /** Ends the export on an error, with all it took over given back. */
       function fail(err: unknown) {
         cleanup()
         reject(err instanceof Error ? err : new Error(String(err)))
