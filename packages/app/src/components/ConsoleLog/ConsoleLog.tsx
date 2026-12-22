@@ -1,5 +1,6 @@
 import { createEffect, createSignal, For, Show } from 'solid-js'
 import { clearConsoleLogs, consoleLogs } from '@/stores/console-store'
+import { createCopyFeedback } from '@/utils/createCopyFeedback'
 import ui from './ConsoleLog.module.css'
 import type { LogType } from '@/stores/console-store'
 
@@ -30,7 +31,7 @@ type ConsoleLogProps = {
 
 export function ConsoleLog(props: ConsoleLogProps) {
   let containerRef: HTMLDivElement | undefined
-  const [copied, setCopied] = createSignal(false)
+  const { copied, copy } = createCopyFeedback(1500)
   const [open, setOpen] = createSignal(props.defaultOpen ?? true)
 
   createEffect(() => {
@@ -47,10 +48,10 @@ export function ConsoleLog(props: ConsoleLogProps) {
           `[${formatTime(entry.timestamp)}] ${entry.type.toUpperCase().padEnd(5)} ${entry.text}`,
       )
       .join('\n')
-    // eslint-disable-next-line no-restricted-globals
-    void navigator.clipboard.writeText(text).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
+    // Refused: select the log on screen, or prompt while it is folded away.
+    void copy(text, {
+      select: open() ? containerRef : undefined,
+      prompt: 'Copy this log',
     })
   }
 

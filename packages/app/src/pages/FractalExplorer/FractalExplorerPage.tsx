@@ -20,6 +20,7 @@ import { ChevronLeft, Redo, Settings, SplitView, Undo } from '@/icons'
 import { AutoCanvas } from '@/lib/AutoCanvas'
 import { gpuError, gpuReady } from '@/lib/gpuStatus'
 import { downloadBlob } from '@/utils/blob'
+import { copyText } from '@/utils/clipboard'
 import { addExplorerLocationToPng, extractExplorerFromPng, } from '@/utils/flameInPng'
 import { useKeyboardShortcuts } from '@/utils/useKeyboardShortcuts'
 import { ExplorerControls } from './ExplorerControls'
@@ -209,10 +210,9 @@ export function FractalExplorerPage() {
   }
 
   async function copyLink() {
-    try {
-      await globalThis.navigator.clipboard.writeText(link())
+    if (await copyText(link())) {
       showToast('Link copied: it reopens this view in these colours.')
-    } catch {
+    } else {
       showToast(
         'Could not reach the clipboard. The address bar has the same link.',
       )

@@ -2,6 +2,7 @@ import { createEffect, createMemo, createSignal, For, onCleanup, Show, } from 's
 import { clearDuelResult, setDuelCard, setDuelShareUrl, } from '@/arcade/duelResult'
 import { Check, Cross, Download, Info, Share } from '@/icons'
 import { downloadBlob } from '@/utils/blob'
+import { createCopyFeedback } from '@/utils/createCopyFeedback'
 import { addFlameDataToPng } from '@/utils/flameInPng'
 import { compressJsonQueryParam } from '@/utils/jsonQueryParam'
 import { createShareLink } from '@/utils/shareLink'
@@ -38,7 +39,7 @@ export function DuelResultCard(props: {
 }) {
   const [stillUrl, setStillUrl] = createSignal<string>()
   const [bitmap, setBitmap] = createSignal<ImageBitmap>()
-  const [copied, setCopied] = createSignal(false)
+  const { copied, copy } = createCopyFeedback(COPIED_MS)
   const [sharing, setSharing] = createSignal(false)
   const [openInfo, setOpenInfo] = createSignal(false)
 
@@ -119,19 +120,11 @@ export function DuelResultCard(props: {
         })
         return
       }
-      try {
-        await window.navigator.clipboard.writeText(url)
-      } catch {
-        // No clipboard permission. `prompt` is the one dialog that hands over
-        // a selectable string without putting a 10,000-character URL through
-        // the card's layout.
-        window.prompt('Copy this link', url)
-        return
-      }
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), COPIED_MS)
+      // Refused: `prompt` is the one dialog that hands over a selectable
+      // string without putting a 10,000-character URL through the layout.
+      await copy(url, { prompt: 'Copy this link' })
     } catch {
-      setCopied(false)
+      // No link to copy: nothing was copied, and nothing claims it was.
     } finally {
       setSharing(false)
     }

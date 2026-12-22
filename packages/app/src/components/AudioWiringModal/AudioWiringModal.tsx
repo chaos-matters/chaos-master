@@ -1,4 +1,5 @@
 import { createMemo, createSignal, onCleanup, onMount, Show } from 'solid-js'
+import { createCopyFeedback } from '@/utils/createCopyFeedback'
 import { flameTargetKey, flameTargetPath } from '../../utils/audioAnalysis'
 import { adoptImportedWiring, retargetTransform, } from '../../utils/audioTargetIds'
 import styles from './AudioWiringModal.module.css'
@@ -645,27 +646,13 @@ export function AudioWiringModal(props: {
 
   // ── Wiring JSON export / import ──
 
-  const [exportCopied, setExportCopied] = createSignal(false)
-  let exportCopiedTimer: ReturnType<typeof setTimeout> | undefined
-  onCleanup(() => {
-    clearTimeout(exportCopiedTimer)
-  })
+  // Button-local feedback: this overlay sits above every global toast layer,
+  // so confirmation must live inside the modal itself.
+  const { copied: exportCopied, copy: copyExport } = createCopyFeedback(1600)
 
   function exportJSON() {
     const json = JSON.stringify(props.mappings, null, 2)
-    globalThis.navigator.clipboard
-      .writeText(json)
-      .then(() => {
-        // Button-local feedback — this overlay sits above every global toast
-        // layer, so confirmation must live inside the modal itself.
-        setExportCopied(true)
-        clearTimeout(exportCopiedTimer)
-        exportCopiedTimer = setTimeout(() => setExportCopied(false), 1600)
-      })
-      .catch(() => {
-        // Clipboard unavailable (permissions/insecure context) — last resort.
-        prompt('Copy this JSON:', json)
-      })
+    void copyExport(json, { prompt: 'Copy this JSON' })
   }
 
   const [importPanel, setImportPanel] = createSignal<{

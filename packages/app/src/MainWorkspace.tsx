@@ -2011,15 +2011,7 @@ export function MainWorkspace(props: AppProps) {
       onDownload: () => {
         downloadBlob(blob, 'flame.png')
       },
-      onCopyLink: async () => {
-        try {
-          const { primaryUrl } = await sharePromise
-          await globalThis.navigator.clipboard.writeText(primaryUrl)
-          return true
-        } catch {
-          return false
-        }
-      },
+      getShareLink: async () => (await sharePromise).primaryUrl,
       discordUrl: '/discord',
     })
     URL.revokeObjectURL(previewUrl)

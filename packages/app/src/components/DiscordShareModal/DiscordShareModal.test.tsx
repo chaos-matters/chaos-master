@@ -16,6 +16,7 @@ const shared: DiscordShareResult = {
 }
 
 function renderModal(options: {
+  getShareLink?: () => Promise<string>
   eligible?: boolean
   onShare?: (meta: DiscordShareMeta) => Promise<DiscordShareResult | undefined>
 }) {
@@ -30,7 +31,10 @@ function renderModal(options: {
       showcaseEligible={options.eligible ?? true}
       showcaseUnavailableReason="Custom variations are not portable yet."
       onDownload={vi.fn()}
-      onCopyLink={() => Promise.resolve(true)}
+      getShareLink={
+        options.getShareLink ??
+        (() => Promise.resolve('https://example.test/?s=abc'))
+      }
       discordUrl="https://discord.test/invite"
     />
   ))
@@ -107,6 +111,44 @@ describe('Discord Home showcase consent', () => {
 
     expect(await screen.findByText("Couldn't post to Discord")).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Download image' })).toBeTruthy()
+    unmount()
+  })
+})
+
+describe('Discord copy share link', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('says the link is copied only once the clipboard took it', async () => {
+    const writeText = vi
+      .spyOn(globalThis.navigator.clipboard, 'writeText')
+      .mockResolvedValue(undefined)
+    const { unmount } = renderModal({})
+    fireEvent.click(screen.getByRole('button', { name: /Copy share link/ }))
+    expect(await screen.findByText('Link copied')).toBeTruthy()
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(
+      'https://example.test/?s=abc',
+    )
+    unmount()
+  })
+
+  it('hands the link over in a prompt when the clipboard refuses', async () => {
+    vi.spyOn(globalThis.navigator.clipboard, 'writeText').mockRejectedValue(
+      new DOMException('Document is not focused.', 'NotAllowedError'),
+    )
+    const prompt = vi.fn(() => null)
+    vi.stubGlobal('prompt', prompt)
+    const { unmount } = renderModal({})
+    fireEvent.click(screen.getByRole('button', { name: /Copy share link/ }))
+    await waitFor(() => {
+      expect(prompt).toHaveBeenCalledExactlyOnceWith(
+        'Copy this link',
+        'https://example.test/?s=abc',
+      )
+    })
+    expect(screen.queryByText('Link copied')).toBeNull()
     unmount()
   })
 })
