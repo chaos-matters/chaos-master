@@ -3,7 +3,7 @@ import { example1 } from '@/flame/examples/example1'
 import { SHOWCASE_CONSENT_VERSION } from '@/lib/communityShowcase'
 import worker from './index'
 import { resolveOgCard } from './routes/og'
-import { MAX_OG_UPLOAD, SHORTEN_TTL } from './types'
+import { MAX_DISCORD_UPLOAD, MAX_OG_UPLOAD, MAX_SHORTEN_BODY, MAX_SHORTEN_PAYLOAD, SHORTEN_TTL, } from './types'
 import type { Env } from './index'
 
 // ── Hand-mocked bindings (no Miniflare needed) ──────────────────────────────
@@ -79,6 +79,49 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+/**
+ * A POST whose JSON body arrives as a stream with no content-length:
+ * `{"<field>":"<value>","pad":"<spaces>"}` with the pad cut into 64 KiB
+ * chunks until the body holds about `bytes` bytes. Counts the chunks pulled
+ * and whether the reader cancelled it.
+ */
+function streamedPost(
+  url: string,
+  fields: Record<string, string>,
+  bytes: number,
+) {
+  const seen = { pulled: 0, cancelled: false }
+  const encoder = new TextEncoder()
+  const head = encoder.encode(`${JSON.stringify(fields).slice(0, -1)},"pad":"`)
+  const pad = new Uint8Array(64 * 1024).fill(0x20)
+  const padChunks = Math.ceil(bytes / pad.byteLength)
+  const chunks = [
+    head,
+    ...Array.from({ length: padChunks }, () => pad),
+    encoder.encode('"}'),
+  ]
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      const next = chunks[seen.pulled]
+      if (!next) {
+        controller.close()
+        return
+      }
+      seen.pulled += 1
+      controller.enqueue(next)
+    },
+    cancel() {
+      seen.cancelled = true
+    },
+  })
+  const request = new Request(url, {
+    method: 'POST',
+    body,
+    duplex: 'half',
+  } as RequestInit)
+  return { request, seen, chunks: chunks.length }
+}
+
 // Mirror of the Worker's `ogKey` so a test can address the same content key.
 async function ogKey(encoded: string): Promise<string> {
   const digest = await globalThis.crypto.subtle.digest(
@@ -146,6 +189,23 @@ describe('worker /api/og — S-1 OG integrity', () => {
       ctx,
     )
     expect(res.status).toBe(413)
+    expect(
+      (env.OG_IMAGES as ReturnType<typeof makeR2>).put,
+    ).not.toHaveBeenCalled()
+  })
+
+  it('stops reading a body over the cap that has no content-length', async () => {
+    const env = makeEnv()
+    const { request, seen, chunks } = streamedPost(
+      `https://x.test/api/og/${KEY}`,
+      { image: PNG, title: 'Fern' },
+      2 * MAX_OG_UPLOAD,
+    )
+    const res = await worker.fetch(request, env, ctx)
+    expect(res.status).toBe(413)
+    expect(await res.json()).toEqual({ error: 'Image too large' })
+    expect(seen.cancelled).toBe(true)
+    expect(seen.pulled).toBeLessThan(chunks / 2 + 3)
     expect(
       (env.OG_IMAGES as ReturnType<typeof makeR2>).put,
     ).not.toHaveBeenCalled()
@@ -252,6 +312,39 @@ describe('worker /api/shorten — S-2 payload cap', () => {
       ctx,
     )
     expect(res.status).toBe(413)
+  })
+
+  it('stops reading a body over the cap that has no content-length', async () => {
+    const env = makeEnv()
+    const kv = env.KV_SHORTENER as ReturnType<typeof makeKv>
+    const { request, seen, chunks } = streamedPost(
+      'https://x.test/api/shorten',
+      { payload: 'abc' },
+      4 * MAX_SHORTEN_BODY,
+    )
+    const res = await worker.fetch(request, env, ctx)
+    expect(res.status).toBe(413)
+    expect(await res.json()).toEqual({ error: 'Payload too large' })
+    expect(seen.cancelled).toBe(true)
+    expect(seen.pulled).toBeLessThan(chunks / 4 + 3)
+    expect(kv.put).not.toHaveBeenCalled()
+  })
+
+  // The cap counts characters of the payload; a body counts bytes. A payload
+  // at the cap is accepted however many bytes its characters take in JSON.
+  it.each([
+    ['ASCII', 'x'],
+    ['three-byte', '€'],
+    ['escaped control', '\u0001'],
+  ])('accepts a payload of 256 KiB %s characters', async (_, char) => {
+    const res = await worker.fetch(
+      post('https://x.test/api/shorten', {
+        payload: char.repeat(MAX_SHORTEN_PAYLOAD),
+      }),
+      makeEnv(),
+      ctx,
+    )
+    expect(res.status).toBe(200)
   })
 
   it('rejects an empty payload with 400', async () => {
@@ -408,6 +501,26 @@ describe('worker /api/share-discord — community showcase staging', () => {
     expect(r2.put.mock.calls[0]?.[0]).toMatch(
       /^gallery\/community\/community-shared-flame-[a-f0-9]{8}\.png$/,
     )
+  })
+
+  it('stops reading a body over the cap that has no content-length', async () => {
+    const discord = successfulDiscord()
+    vi.stubGlobal('fetch', discord)
+    const { request, seen, chunks } = streamedPost(
+      'https://x.test/api/share-discord',
+      { image: SHOWCASE_PNG, title: 'Shared Flame', author: 'Ada Artist' },
+      2 * MAX_DISCORD_UPLOAD,
+    )
+    const res = await worker.fetch(
+      request,
+      makeEnv({ DISCORD_WEBHOOK_URL: 'https://discord.test/webhook' }),
+      ctx,
+    )
+    expect(res.status).toBe(413)
+    expect(await res.json()).toEqual({ error: 'Image too large' })
+    expect(seen.cancelled).toBe(true)
+    expect(seen.pulled).toBeLessThan(chunks / 2 + 3)
+    expect(discord).not.toHaveBeenCalled()
   })
 
   it('does not touch gallery storage without explicit consent', async () => {
