@@ -73,18 +73,20 @@
   gap: var(--la-s-4);
   margin: 0;
   padding: var(--la-s-2) var(--la-s-4);
-  border-radius: var(--la-r-pill);
+  /* A pill while the names fit on one line (40 px tall), rounded corners
+     once a long name takes a second line: a 999 px radius would curve
+     into the text. */
+  border-radius: var(--la-r-lg);
   list-style: none;
 
+  /* A long name wraps onto a second line rather than being cut: on a phone
+     a title shows nothing to a finger. */
   & li {
     display: flex;
     align-items: center;
     gap: var(--la-s-2);
     min-width: 0;
     max-width: 40vw;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 }
 
