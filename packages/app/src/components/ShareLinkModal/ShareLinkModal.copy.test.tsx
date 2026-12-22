@@ -114,7 +114,8 @@ async function animated(encoded: string) {
 }
 
 let writes: string[]
-let prompt: ReturnType<typeof vi.fn>
+/** The share dialog alone, or one more that holds a refused text. */
+const openDialogs = () => document.querySelectorAll('dialog').length
 
 /** Sets the clipboard on the page's own navigator, the one every module
  *  sees, or takes it away. */
@@ -149,15 +150,12 @@ beforeEach(() => {
   net.cardsToFail = 0
   captureCard = () => Promise.resolve(card())
   writes = []
-  prompt = vi.fn(() => null)
-  vi.stubGlobal('prompt', prompt)
 })
 
 afterEach(() => {
   cleanup()
   // Back to the navigator's own clipboard, if a test took it away.
   Reflect.deleteProperty(globalThis.navigator, 'clipboard')
-  vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
 
@@ -177,8 +175,8 @@ describe('the share dialog says what the copy did', () => {
       0,
       box.value.length,
     ])
-    // A copy the dialog made on its own opens no prompt.
-    expect(prompt).not.toHaveBeenCalled()
+    // Nobody tapped for this copy, so no dialog opens over this one.
+    expect(openDialogs()).toBe(1)
   })
 
   it('claims nothing where the browser has no clipboard', async () => {
@@ -193,7 +191,7 @@ describe('the share dialog says what the copy did', () => {
       0,
       box.value.length,
     ])
-    expect(prompt).not.toHaveBeenCalled()
+    expect(openDialogs()).toBe(1)
   })
 
   it('says the short link is copied once the clipboard took it', async () => {
@@ -219,8 +217,6 @@ describe('the share dialog says what the copy did', () => {
     expect(box.value).toBe(writes.at(-1))
     expect(JSON.parse(box.value)).toHaveProperty('animation')
     expect(screen.queryByText(/Copied/)).toBeNull()
-    // A prompt would do for a short link; Chrome cuts longer text in one.
-    expect(prompt).not.toHaveBeenCalled()
   })
 })
 

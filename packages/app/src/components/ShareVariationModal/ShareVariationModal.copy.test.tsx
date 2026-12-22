@@ -1,7 +1,7 @@
 // Pins what the custom variation's share dialog says about its copy: it
 // copies the link as it opens, says "copied" only once the clipboard took it,
-// and a refused copy selects the link instead, with no prompt for a copy
-// nobody tapped for.
+// and a refused copy selects the link instead, which is on screen already,
+// so no second dialog opens.
 import { cleanup, fireEvent, render, screen, waitFor, } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Modal } from '../Modal/Modal'
@@ -40,7 +40,7 @@ const linkBox = () => screen.findByDisplayValue<HTMLTextAreaElement>(/\?cv=/)
 const settle = () => new Promise((r) => setTimeout(r, 30))
 
 let writes: string[]
-let prompt: ReturnType<typeof vi.fn>
+const openDialogs = () => document.querySelectorAll('dialog').length
 
 /** Sets the clipboard on the page's own navigator, or takes it away. */
 function clipboard(writeText: ((text: string) => Promise<void>) | undefined) {
@@ -58,14 +58,11 @@ function clipboard(writeText: ((text: string) => Promise<void>) | undefined) {
 
 beforeEach(() => {
   writes = []
-  prompt = vi.fn(() => null)
-  vi.stubGlobal('prompt', prompt)
 })
 
 afterEach(() => {
   cleanup()
   Reflect.deleteProperty(globalThis.navigator, 'clipboard')
-  vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
 
@@ -86,12 +83,11 @@ describe('the variation share dialog', () => {
       0,
       box.value.length,
     ])
-    expect(prompt).not.toHaveBeenCalled()
-    // A tap on Copy link is refused too: the link is on screen, so it is
-    // selected rather than put in a prompt.
+    expect(openDialogs()).toBe(1)
+    // A tap on Copy link is refused too, and selects the same link.
     fireEvent.click(screen.getByRole('button', { name: 'Copy link' }))
     await settle()
-    expect(prompt).not.toHaveBeenCalled()
+    expect(openDialogs()).toBe(1)
     expect(screen.queryByText(/Copied/)).toBeNull()
   })
 
