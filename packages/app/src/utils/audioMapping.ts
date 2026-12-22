@@ -132,6 +132,12 @@ export type AudioMappingEntry = {
   target: FlameTarget
   sensitivity: number
   range: [number, number]
+  /**
+   * Set on an exposure or zoom row whose range is factors on the flame's own
+   * value. Rows saved before there were any set plain values
+   * (audioRelativeRows.ts).
+   */
+  relative?: boolean
   attackMs?: number
   releaseMs?: number
 }
@@ -302,6 +308,11 @@ function outputMoved(
 export type AudioTargetValue = {
   target: FlameTarget
   value: number
+  /**
+   * For a row that scales the flame, the value the flame had when this one was
+   * worked out. The writer carries it over to the one the flame has by then.
+   */
+  own?: number
 }
 
 /**

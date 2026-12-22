@@ -652,3 +652,78 @@ describe('edge cases', () => {
     expect(worstSwing(after, 15)).toBeCloseTo(0.18, 9)
   })
 })
+
+describe('a target measured from the value the flame has', () => {
+  // A square wave every 20 frames, on a flame that moves by itself: an edit
+  // that jumps at frame 40, and a timeline that travels all the way.
+  const music = (frame: number) => (Math.floor(frame / 20) % 2 === 0 ? 1 : 0)
+
+  it.each(COMFORT_PRESETS)(
+    'caps the same motion on %s however the flame moves under it',
+    (preset) => {
+      const still = createComfortGovernor(preset)
+      const moving = createComfortGovernor(preset)
+      const stillZoom = createComfortGovernor(preset)
+      const movingZoom = createComfortGovernor(preset)
+      for (let frame = 0; frame < 200; frame++) {
+        const own = -4 + frame * 0.02 + (frame >= 40 ? 3 : 0)
+        const a = still.step(exposure, 'e', music(frame), 1 / 30, undefined, 0)
+        const b = moving.step(
+          exposure,
+          'e',
+          own + music(frame),
+          1 / 30,
+          undefined,
+          own,
+        )
+        expect(b - own).toBeCloseTo(a, 9)
+
+        const ownZoom = Math.exp(frame * 0.02)
+        const breath = 1 + 0.4 * music(frame)
+        const c = stillZoom.step(zoom, 'z', breath, 1 / 30, undefined, 1)
+        const d = movingZoom.step(
+          zoom,
+          'z',
+          ownZoom * breath,
+          1 / 30,
+          undefined,
+          ownZoom,
+        )
+        expect(d / ownZoom).toBeCloseTo(c, 9)
+      }
+    },
+  )
+
+  it('starts from the value the flame has', () => {
+    const governor = createComfortGovernor('standard')
+    const first = governor.step(exposure, 'e', -3, 1 / 30, undefined, -4)
+    expect(first).toBeCloseTo(
+      -4 + COMFORT_CAPS.standard.brightnessRate / 30,
+      12,
+    )
+  })
+
+  it('records a value it did not choose from the same place', () => {
+    const governor = createComfortGovernor('standard')
+    governor.step(exposure, 'e', -4, 1 / 30, undefined, -4)
+    // The flame jumps by 5 while the target rests: no part of that is the
+    // music's, so the next step may use the whole of its cap.
+    governor.track(exposure, 'e', 1, 1 / 30, 1)
+    const next = governor.step(exposure, 'e', 3, 1 / 30, undefined, 1)
+    expect(next).toBeCloseTo(1 + COMFORT_CAPS.standard.brightnessRate / 30, 12)
+  })
+
+  it('stays where it is on screen when a row that sets the value takes over', () => {
+    const governor = createComfortGovernor('standard')
+    let shown = Number.NaN
+    for (let frame = 0; frame < 10; frame++) {
+      shown = governor.step(exposure, 'e', -2, 1 / 30, undefined, -4)
+    }
+    // Its window came along too: there is room to go back down at once.
+    const next = governor.step(exposure, 'e', -8, 1 / 30, () => -4)
+    expect(next - shown).toBeCloseTo(
+      -COMFORT_CAPS.standard.brightnessRate / 30,
+      12,
+    )
+  })
+})

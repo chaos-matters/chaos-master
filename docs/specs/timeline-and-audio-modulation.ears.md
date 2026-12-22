@@ -1,7 +1,7 @@
 # Timeline keyframing and audio-reactive modulation — EARS requirements
 
-**Version:** 0.9.14 (`packages/app/package.json`) with the audio-reactive P0 fixes of
-`fix/audio-reactive-p0` on top — the behaviour this describes
+**Version:** 0.9.14 (`packages/app/package.json`) with the audio-reactive fixes of
+chaos-matters/chaos-master#192 on top — the behaviour this describes
 **Date:** 2026-09-28
 **Scope:** The two systems that make a flame move over time — the timeline
 (tracks, keyframes, interpolation, loop synthesis, auto-keyframing, transport)
@@ -90,8 +90,10 @@ not a gap.
 - `packages/app/src/utils/audioMappingClamp.test.ts` — schema clamping, integer
   `skipIters`, probability floor, degenerate ranges
 - `packages/app/src/utils/audioWiringPresets.test.ts` — preset determinism, targets that
-  exist, ranges inside the schema, no preset driving the absolute zoom target, and a
-  default wiring that leaves exposure as authored
+  exist, ranges inside the schema, every exposure and zoom row in factors, no preset
+  driving zoom, and a default wiring that leaves exposure as authored
+- `packages/app/src/utils/audioRelativeRows.test.ts` — factors on the flame's own value,
+  saved rows restated, and rows moved between a target that scales and one that sets
 - `packages/app/src/utils/useAudioReactive.test.ts` — modulation suspension, easing in
   from the authored flame and again after a mic restart, a preset chosen mid-track, a
   target governed home when its mapping is unwired, and a beat on a frame a late file
@@ -232,7 +234,7 @@ mode for the segment `prev → next` from **`next`**, defaulting to `'linear'` f
 each when unset — so a curve authored on a keyframe describes how the animation
 arrives at it, not how it leaves it.
 
-_(`utils/timeline.ts:632-633` (`easedT`); exercised throughout `utils/timeline.test.ts:366-410` "should use easeIn interpolation", which
+_(`utils/timeline.ts:632-633` (`easedT`); exercised throughout `utils/timeline.test.ts:393-410` "should use easeIn interpolation", which
 authors the curve on the second keyframe.)_
 
 ### REQ-TA-009 — Outside the keyframe span the value holds
@@ -255,7 +257,7 @@ interpolating, supporting exactly `linear`, `easeIn` (cubic), `easeOut`
 unrecognised curve as `linear`.
 
 _(`utils/timeline.ts:628-632` (`rawT`), `core/src/math/easing.ts:7-24` (`applyEasing`); every curve guarded by
-`utils/timeline.test.ts:366-410` "should use easeIn interpolation".)_
+`utils/timeline.test.ts:393-410` "should use easeIn interpolation".)_
 
 ### REQ-TA-011 — Interpolation mode is orthogonal to easing
 
@@ -266,7 +268,7 @@ keyframes as tangent controls, substituting the boundary value when a neighbour
 is missing or is of a different shape; otherwise it shall interpolate linearly.
 The eased `t` shall be fed to all three modes alike.
 
-_(`utils/timeline.ts:534-586` (`interpolateNumberKeyframe`), `:633-662` (`linear`); guarded by `utils/timeline.test.ts:768-836` "spline (Catmull-Rom) interpolation".)_
+_(`utils/timeline.ts:534-586` (`interpolateNumberKeyframe`), `:633-662` (`linear`); guarded by `utils/timeline.test.ts:795-836` "spline (Catmull-Rom) interpolation".)_
 
 ### REQ-TA-012 — Arrays blend component-wise; strings and booleans hold
 
@@ -539,7 +541,7 @@ _(The frames a beat or an onset may land on: `audioAnalysis.ts:294-299` (`trackA
 `:108-110` (`noiseWobbleDb`). Guarded by `bandNormalization.test.ts:105` "holds a frame audible when
 some band stands 9 dB or more over its zero", `:113` "holds a frame audible when a band stands 9 dB
 over its quiet level lifted by its noise wobble", `:57` "lifts the quiet level by what it is given,
-as the file gate does by noise" and `audioAnalysis.test.ts:98` "finds no beat and no onset in a file
+as the file gate does by noise" and `audioAnalysis.test.ts:99` "finds no beat and no onset in a file
 of room noise at %i dB, at 24, 30 and 60 fps".)_
 
 _(Band levels at `bandNormalization.ts:57-66` (`trackBandRange`), put on every frame of
@@ -564,8 +566,8 @@ _(Onsets guarded by `onsetDetection.test.ts:29` "marks the peaks that clear the 
 threshold, strong against the loud onsets", `:49` "rounds the 50 ms gap up to whole
 frames at 24 and 25 fps", `:64` "finds no onset in silence", `:68` "finds no onset on a
 frame where no band stands over its zero", `:76` "finds no onset in a steady hiss",
-`audioAnalysis.test.ts:74` "finds an onset at every click of a 120 BPM click track at %i
-fps, %s s off the frame grid, and none in silence" and `audioAnalysis.demoTracks.test.ts:44`
+`audioAnalysis.test.ts:78` "finds an onset at every click of a 120 BPM click track at %i
+fps, %s s off the frame grid, and none in silence" and `audioAnalysis.demoTracks.test.ts:45`
 "%s has %i onsets at 30 fps".)_
 
 ### REQ-TA-043 — The microphone is heard as music, timed in seconds
@@ -614,16 +616,16 @@ _(Guarded by `audioAnalysis.live.test.ts:125` "is asked for as music, with the b
 call processing off", `:104` "starts a suspended audio context, and leaves a running one
 be", `:114` "fails the start when the context will not run, and gives the microphone
 back", `:151` "finds an onset and a beat at every click polled %i times a second at %i Hz,
-and none in silence", `:179` "shows the modulation loop every event while the node graph
+and none in silence", `:180` "shows the modulation loop every event while the node graph
 and the meters poll the same input %s s after it", `:207` "shows the modulation loop every
 event on a clock that steps, even when its timer is late", `:264` "does not let one knock
 19 dB over the clicks quieten the onsets 2 s after it", `:299` "gives a caller that polls
 within 5 ms of the last analysis the same frame", `:307` "holds a beat for 100 ms of audio,
 however often it is polled", `:323` "reads a band from its quiet level, 0, to its loud one,
-1", `:374` "read room noise at %i dB as about 0 in every band, from the first second and
+1", `:375` "read room noise at %i dB as about 0 in every band, from the first second and
 still at 120 s", `:395` "read about 0 in every band within 5 s of the music stopping, and
 long after", `:415` "keep every band within 0.1 of their reading 2 s after a burst 30 dB
-over the clicks", `:459` "find no onset and no beat in room noise at %i dB, polled by one
+over the clicks", `:460` "find no onset and no beat in room noise at %i dB, polled by one
 caller or three".)_
 
 _(And by `bandNormalization.test.ts:140` "is how far a band of n bins wobbles on noise, from
@@ -650,7 +652,7 @@ falling, falling back to whichever of the two is set when the other is absent.
 unsmoothed. `prev` shall come from the per-target smoothing state, seeded with the
 current value on the first frame so a mapping does not ramp up from zero.
 
-_(`audioMapping.ts:229-249` (`computeSmoothedEnvelope`), called from `:346-352` (`smoothed`), which takes its
+_(`audioMapping.ts:235-255` (`computeSmoothedEnvelope`), called from `:361-367` (`smoothed`), which takes its
 times from `audioEnvelope.ts:19-27` (`effectiveEnvelope`); guarded by
 `audioAnalysisMappings.test.ts:303` "applies attack and release envelope smoothing across consecutive frames".)_
 
@@ -663,7 +665,7 @@ past `range[1]`; keeping the result inside the schema is the comfort governor's
 job for what it steps (REQ-TA-039) and the writers' for what they write
 (REQ-TA-032), not this formula's.
 
-_(`audioMapping.ts:175-181` (`mappingToVal`), `:363` (`mappingToVal`); guarded by `audioAnalysisMappings.test.ts:100` "scales the output by the mapping sensitivity".)_
+_(`audioMapping.ts:181-187` (`mappingToVal`), `:374` (`mappingToVal`); guarded by `audioAnalysisMappings.test.ts:100` "scales the output by the mapping sensitivity".)_
 
 ### REQ-TA-031 — Sub-threshold movement does not re-render
 
@@ -677,7 +679,7 @@ the value last published. **If** no target changed on a frame, the mapper shall
 report the frame unchanged, and the live loop shall publish nothing for it while an
 overlay is up, so the render loop sees no new work.
 
-_(`audioMapping.ts:199-202` (`dirtyThreshold`), `:265-287` (`settleTargetValue`), `:290-299` (`outputMoved`), `:322-377` (`resolveAudioMappingValues`),
+_(`audioMapping.ts:205-208` (`dirtyThreshold`), `:271-293` (`settleTargetValue`), `:296-305` (`outputMoved`), `:333-392` (`resolveAudioMappingValues`),
 `useAudioReactive.ts:98-102` (`publishModulation`); guarded by
 `audioAnalysisMappings.test.ts:338` "reports no change when a frame moves nothing past the dirty threshold",
 `audioMapping.test.ts:74` "holds a move below 0.2% of the output range" and `:88` "keeps a frame changed while the limited output is still moving".)_
@@ -701,7 +703,7 @@ flame, but an export embeds the modulated flame in the file it writes, and one
 out-of-range `palettePhase` makes that flame permanently un-breedable,
 un-exportable and un-openable in the ancestry tree.
 
-_(`audioTargets.ts:26-40` (`heldRenderSetting`), `:192-232` (`applyTransformPropertyTarget`), `:176-190` (`applyTransformAffineTarget`), `:234-244` (`applyVariationWeightTarget`), `:246-256` (`applyFinalAffineTarget`); guarded by
+_(`audioTargets.ts:27-41` (`heldRenderSetting`), `:193-233` (`applyTransformPropertyTarget`), `:177-191` (`applyTransformAffineTarget`), `:235-245` (`applyVariationWeightTarget`), `:247-257` (`applyFinalAffineTarget`); guarded by
 `audioMappingClamp.test.ts:80` "keeps a wildly out-of-range palettePhase valid" and `audioAnalysisMappings.test.ts:194` "enforces safe probability lower bound for transform probability target", `:262` "gracefully handles out-of-bounds transform indices", `audioTargets.test.ts:172` "keeps the authored weight when the settled value is not a number", `:242` "%s keeps its authored value for %d".)_
 
 ### REQ-TA-033 — Auditioning a track is not the same as driving the flame
@@ -727,7 +729,7 @@ first tick after resuming steps the frame under the playhead alone. The transpor
 clock shall keep advancing.
 
 _(`useAudioReactive.ts:264-273` (`modulationSuspended`), `:330-334` (`modulationSuspended`); guarded, for the
-microphone, by `useAudioReactive.test.ts:53` "freezes both the overlay and smoothing time while replay owns the document".)_
+microphone, by `useAudioReactive.test.ts:54` "freezes both the overlay and smoothing time while replay owns the document".)_
 
 ---
 
@@ -741,16 +743,17 @@ a non-blocking replacement toast naming the displaced source for 2.5 s. **If** t
 target is already wired to that same source, **then** the editor shall select the
 existing wire and change nothing.
 
-_(`AudioWiringModal.tsx:643-678` (`doConnect`).)_
+_(`AudioWiringModal.tsx:313-337` (`doConnect`).)_
 
 ### REQ-TA-036 — A new wire is audible by default
 
 **When** a wire is created by drag or click, the editor shall give the entry
-`sensitivity: 0.3`, `attackMs: 40`, `releaseMs: 150`, and a range of `[0, 1]` —
-or `[0.5, 1.5]` **where** the target is camera zoom, for which `[0, 1]` would
-collapse the view.
+`sensitivity: 0.3`, `attackMs: 40`, `releaseMs: 150`, and a range of `[0, 1]`.
+**Where** the target is exposure or camera zoom, the range shall be `[1, 2]` in
+factors (REQ-TA-044), so silence shows the flame as authored and the music adds.
 
-_(`AudioWiringModal.tsx:36-42` (`NEW_ENTRY_DEFAULTS`), `:662-669` (`isZoom`).)_
+_(`wiringRows.ts:12-22` (`newWire`), `:6-10` (`NEW_ENTRY_DEFAULTS`), `audioRelativeRows.ts:101-106` (`newRange`); guarded by
+`wiringRows.test.ts:12` "starts %o at the flame as authored", `:24` "sets every other target between 0 and 1".)_
 
 ### REQ-TA-037 — Imported wiring is checked against the wiring schema before it is applied
 
@@ -768,12 +771,12 @@ refused mapping shall change nothing, so it shall not take the workspace back
 from a timed replay either.
 
 _(`wiringImport.ts:14-33` (`parseWiringImport`), `packages/core/src/schema/audioWiring.ts:128-136` (`validateAudioMappingEntriesWithErrors`),
-`AudioWiringModal.tsx:1039-1063` (`applyImport`), `commands/builtins/audio.ts:115-120` (`rejectArgs`), `commands/registry.ts:516-520` (`refusal`), `:563-567` (`rejectArgs`); guarded by
-`AudioWiringModal.import.test.tsx:54` "keeps the panel open and says why when a row does not fit",
-`:66` "keeps the panel open when the workspace refuses the wiring" and
+`AudioWiringModal.tsx:697-721` (`applyImport`), `commands/builtins/audio.ts:115-120` (`rejectArgs`), `commands/registry.ts:516-520` (`refusal`), `:563-567` (`rejectArgs`); guarded by
+`AudioWiringModal.import.test.tsx:55` "keeps the panel open and says why when a row does not fit",
+`:67` "keeps the panel open when the workspace refuses the wiring" and
 `commands/builtins/audio.test.ts:224` "is refused before it is recorded, and the caller hears so" and
 `commands/registry.test.ts:487` "leave a replay preview alone, while an accepted one hands it back". The editor keeps its own
-50-entry undo stack at `AudioWiringModal.tsx:503` (`MAX_UNDO`), `:693-721` (`saveForUndo`), cleared of redo on every mutating operation.)_
+50-entry undo stack at `AudioWiringModal.tsx:175` (`MAX_UNDO`), `:351-359` (`saveForUndo`), cleared of redo on every mutating operation.)_
 
 ### REQ-TA-038 — Editor shortcuts never steal keys from a text field
 
@@ -782,7 +785,7 @@ editor shall not handle undo/redo or delete for it. Escape shall unwind exactly
 one layer per press, in the order import panel → pending paste → active drag →
 pending connection → selected wire → close the modal.
 
-_(`AudioWiringModal.tsx:863-923` (`isEditableTarget`).)_
+_(`AudioWiringModal.tsx:521-579` (`isEditableTarget`).)_
 
 ### REQ-TA-039 — Audio-driven motion is held to a comfort preset
 
@@ -802,6 +805,9 @@ renderer shows it in:
   minimum;
 - affine coefficients, transform properties and variation weights shall move no
   faster than their preset's caps.
+
+**Where** a row scales the flame (REQ-TA-044), the caps and windows shall hold its
+distance from the value the flame has, not the sum of the two.
 
 A window holds every pair of outputs up to its length apart, the pair exactly one
 window apart included. The caps limit parameters, not the measured luminance of
@@ -836,14 +842,14 @@ nothing, and on a target's first step such a value shall show the authored one.
 A stalled tick shall count as 0.1 s at most, so the frame after a stall moves one
 capped 0.1 s step.
 
-_(`comfortGovernor.ts:342-401` (`createComfortGovernor`), `:240-279` (`advance`), `:224-237` (`record`), `:104-139` (`renderRule`), `:49-75` (`schemaSlew`), `comfortPresets.ts:90-94` (`COMFORT_CAPS`),
-`audioModulator.ts:82-211` (`createAudioModulator`), `:93-149` (`release`), `:202-204` (`idle`), `useAudioReactive.ts:133-139` (`settleModulation`); guarded by `comfortGovernor.test.ts:57` "holds a slow square wave inside the window range on %s at %i fps",
+_(`comfortGovernor.ts:391-459` (`createComfortGovernor`), `:277-316` (`advance`), `:261-274` (`record`), `:105-140` (`renderRule`), `:50-76` (`schemaSlew`), `comfortPresets.ts:91-95` (`COMFORT_CAPS`),
+`audioModulator.ts:90-248` (`createAudioModulator`), `:101-158` (`release`), `:239-241` (`idle`), `useAudioReactive.ts:133-139` (`settleModulation`); guarded by `comfortGovernor.test.ts:57` "holds a slow square wave inside the window range on %s at %i fps",
 `:81` "holds a 12 Hz square wave on exposure inside the window range", `:231` "holds %s %s to the window range across its domain",
 `:302` "holds %s at its schema bound %d and turns back the next frame",
 `:346` "holds %s zoom under %s at %i fps to its range inside any 5 s", `:393` "holds zoom at its authored value in Subtle",
-`:422` "never turns palettePhase faster than the hue cap", `:495` "moves at most one capped step after a stall",
-`:518` "starts the next step from a tracked value, which the window holds like an output",
-`:582` "shows the authored value for a first value of %d, then eases in from it", `:616` "keeps the window through a switch to a wider preset",
+`:422` "never turns palettePhase faster than the hue cap", `:498` "moves at most one capped step after a stall",
+`:521` "starts the next step from a tracked value, which the window holds like an output",
+`:585` "shows the authored value for a first value of %d, then eases in from it", `:619` "keeps the window through a switch to a wider preset",
 `audioModulator.test.ts:132` "turns Pulse's bass row at sensitivity 2 back as soon as the bass drops, on %s",
 `:197` "governs a departing target back to its authored value", `:222` "eases a target back in when its mapping returns",
 `:241` "keeps the window of a target home from its release when it returns, on %s %i frames after",
@@ -869,8 +875,8 @@ preview and an export of the same track agree, and no beat between two frames is
 lost.
 
 _(`useAudioReactive.ts:261-292` (`analyzerFrameRate`), `exportAudioModulation.ts:36-93` (`createExportAudioModulation`),
-`audioModulator.ts:44-56` (`analyzerFrameRate`); guarded by `useAudioReactive.test.ts:431` "still delivers a beat that sits on the frame the tick skipped",
-`exportAudioModulation.test.ts:135-140` "steps every analyzer frame up to the one at each output frame's time, at %i fps from %i Hz",
+`audioModulator.ts:47-59` (`analyzerFrameRate`); guarded by `useAudioReactive.test.ts:431` "still delivers a beat that sits on the frame the tick skipped",
+`exportAudioModulation.test.ts:140-140` "steps every analyzer frame up to the one at each output frame's time, at %i fps from %i Hz",
 `:185` "holds the %s windows in video time at %i fps from %i Hz",
 `:233` "hears a real analyzer's music at the output frame of its time" and
 `exportAudioWiring.test.ts:45` "carries the eased, governed values, not the mapped ones".)_
@@ -882,7 +888,7 @@ audio drives the flame shall apply from the next frame.
 
 _(`comfortPreference.ts:22-27` (`initialComfortPreset`), `:44-47` (`setComfortPreset`); guarded by
 `comfortPreference.test.ts:40` "is subtle when the system asks for reduced motion", `:46` "remembers a choice, which wins over the system" and
-`useAudioReactive.test.ts:282` "follows a preset chosen while the overlay runs".)_
+`useAudioReactive.test.ts:283` "follows a preset chosen while the overlay runs".)_
 
 ### REQ-TA-040 — A target keeps pointing at what it was wired to
 
@@ -904,17 +910,56 @@ drive nothing and its row shall say the transform was deleted. **When** wiring i
 that transform; **when** imported wiring names no transform of the open flame,
 its keys shall be dropped and it shall be placed by position.
 
-_(`audioTargets.ts:66-81` (`targetTransform`), `:87-105` (`targetVariation`), `audioMapping.ts:116-118` (`flameTargetKey`),
-`audioTargetIds.ts:78-90` (`reconcileTransformTargets`), `:98-115` (`retargetTransform`), `:131-146` (`adoptImportedWiring`), `:180-190` (`keyLegacyWiring`),
-`commands/builtins/audio.ts:81` (`keyLegacyWiring`), `:161` (`keyLegacyWiring`), `hooks/useWorkspaceReplay.ts:293` (`keyLegacyWiring`); guarded by
+_(`audioTargets.ts:66-81` (`targetTransform`), `:87-105` (`targetVariation`), `audioMapping.ts:118-120` (`flameTargetKey`),
+`audioTargetIds.ts:77-89` (`reconcileTransformTargets`), `:97-114` (`retargetTransform`), `:130-145` (`adoptImportedWiring`), `audioWiringUpgrade.ts:38-52` (`upgradeLegacyWiring`),
+`commands/builtins/audio.ts:81` (`upgradeLegacyWiring`), `:161` (`upgradeLegacyWiring`), `hooks/useWorkspaceReplay.ts:293` (`upgradeLegacyWiring`); guarded by
 `audioTargets.test.ts:128` "drives two variations of one type separately", `:138` "follows its transform when the flame is reordered",
 `:152` "goes inert when its transform or variation is gone", `audioTargetIds.test.ts:130` "takes wiring from another flame by position",
-`AudioReactivePanel.rows.test.tsx:75` "says so when the transform a row drives was deleted",
+`AudioReactivePanel.rows.test.tsx:87` "says so when the transform a row drives was deleted",
 `AudioWiringModal.paste.test.tsx:46` "names the transform the wiring is pasted onto",
 `commands/builtins/audio.test.ts:310` "follows its transform after a reorder",
 `:319` "goes inert after its transform is deleted, and stays inert when set again",
-`:333` "keys a legacy row inside a replayed snapshot too" and
-`useWorkspaceReplay.legacyWiring.test.ts:12` "gives a legacy row the keys of the transform at its position".)_
+`:365` "keys a legacy row inside a replayed snapshot too" and
+`useWorkspaceReplay.legacyWiring.test.ts:40` "gives a legacy row the keys of the transform at its position".)_
+
+### REQ-TA-044 — An exposure or zoom row scales what the flame has
+
+**Where** a row on exposure or camera zoom carries `relative`, the mapper shall
+read its `range` as factors on the value the flame has on that frame, 1 being the
+flame as authored: zoom times the factor, and exposure plus the factor's ln, as
+exposure is the ln of a gain. Between its ends the row shall move evenly in the
+setting's own units, and a brightness factor shall count as at least 0.001.
+`relative` shall mean nothing on any other target. Presets, Randomize and the
+wiring editor shall write every exposure and zoom row this way. The editor shall
+show such a range as times the flame's own value and take no factor under 0.01.
+
+**When** a timeline or an edit moves the setting under such a row, the value shown
+shall move with it in the same frame, uncapped: the comfort governor shall hold
+only what the audio adds (REQ-TA-039). **When** settled values are written into a
+flame that has another value by then, as an edit made while the music is paused or
+the sub-frames of one motion-blurred frame leave it, the writer shall carry each
+over to stand as far from the flame's value as it was worked out to.
+
+**When** wiring is set by any path REQ-TA-040 names, the workspace shall restate an
+exposure or zoom row without `relative`, as wiring saved before factors existed
+has it, on the value the open flame has: its ends become the factors, to four
+digits, that play over the values it was saved with. A row in factors shall be
+stored as it is, whatever flame is open. **When** a row moves between a target it
+scales and one it sets, it shall start from a new range.
+
+_(`audioRelativeRows.ts:56-68` (`rangeOn`), `:75-95` (`restatedRow`), `:112-121` (`withTarget`), `:127-136` (`carriedTo`), `:40-44` (`relativeRow`),
+`audioModulator.ts:169-173` (`rangeOn`), `comfortGovernor.ts:221-228` (`baseOf`), `:240-247` (`rebase`), `audioTargets.ts:288-307` (`applyAudioTargetValues`), `audioWiringUpgrade.ts:38-52` (`upgradeLegacyWiring`),
+`ParamsPanel.tsx:87-99` (`setRangeEnd`), `AudioReactivePanel.tsx:529-538` (`withTarget`); guarded by
+`audioRelativeRows.test.ts:21` "reads an exposure range as factors on the brightness the flame has", `:28` "reads a zoom range as factors on the zoom the flame has",
+`:42` "does not scale a target that is not measured in factors, whatever it says", `:105` "gives a row moved off exposure a plain range again",
+`audioModulator.test.ts:535` "light a flame authored at %d by the same factor", `:550` "follow an edit of the exposure they scale in the same frame",
+`comfortGovernor.test.ts:662` "caps the same motion on %s however the flame moves under it",
+`audioTargets.test.ts:253` "are carried to the one it has now, so an edit shows under a held overlay",
+`commands/builtins/audio.test.ts:333` "restates a saved exposure and zoom row on the open flame, once",
+`useWorkspaceReplay.legacyWiring.test.ts:60` "restates a saved exposure row on the flame the replay starts from",
+`audioWiringPresets.test.ts:110` "is written in factors, and no other row is",
+`ParamsPanel.test.tsx:73` "reads as times the brightness the flame has", `:89` "stays above 0, where there is no brightness to scale" and
+`AudioReactivePanel.rows.test.tsx:99` "scales the flame once a row is moved onto exposure, and not after it leaves".)_
 
 ### REQ-TA-042 — The editor shows, and can reach, the envelope a row runs at
 
@@ -926,11 +971,11 @@ longer time, **then** the slider shall widen to it rather than clamp it when
 touched. Every row in the audio panel shall show its attack and release.
 
 _(`audioEnvelope.ts:19-27` (`effectiveEnvelope`), `:10` (`ATTACK_MAX_MS`), `:12` (`RELEASE_MAX_MS`),
-`ParamsPanel.tsx:160` (`ATTACK_MAX_MS`), `:184` (`RELEASE_MAX_MS`),
+`ParamsPanel.tsx:178` (`ATTACK_MAX_MS`), `:202` (`RELEASE_MAX_MS`),
 `AudioReactivePanel.tsx:1150` (`envelopeLabel`); guarded by
 `audioEnvelope.test.ts:15` "runs an unset attack at the release, as the envelope does",
 `ParamsPanel.test.tsx:39` "reach a three-second attack and a six-second release",
-`:52` "keep an imported time past their end instead of clamping it" and
+`:54` "keep an imported time past their end instead of clamping it" and
 `AudioReactivePanel.envelope.test.tsx:48` "names the attack and release each row runs at".)_
 
 ### Wiring that travels with a flame

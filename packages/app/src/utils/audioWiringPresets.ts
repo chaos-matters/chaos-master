@@ -24,8 +24,11 @@
  * assumed), and driving it to 1.589 meant that flame could never be bred,
  * exported or opened in the ancestry tree again. An export still embeds the
  * modulated flame, so the writers (`applyAudioTargetValues`) hold every value
- * to the schema as a backstop; these ranges should not need it.
+ * to the schema as a backstop; these ranges should not need it. An exposure or
+ * zoom range is factors on the flame's own value, 1 being the flame as
+ * authored (audioRelativeRows.ts).
  */
+import { relativeRow } from './audioRelativeRows'
 import type { AudioFeature, AudioMappingEntry, FlameTarget, TransformInfo, } from './audioAnalysis'
 
 /** A preset that needs nothing but render settings. */
@@ -65,7 +68,13 @@ function entry(
   range: [number, number],
   overrides: Partial<AudioMappingEntry> = {},
 ): AudioMappingEntry {
-  return { audioFeature, target, range, ...ENTRY_DEFAULTS, ...overrides }
+  return relativeRow({
+    audioFeature,
+    target,
+    range,
+    ...ENTRY_DEFAULTS,
+    ...overrides,
+  })
 }
 
 const render = (param: Parameters<typeof renderTarget>[0]) =>
@@ -97,10 +106,8 @@ export const RENDER_PRESETS: Record<RenderPresetId, AudioMappingEntry[]> = {
       attackMs: 60,
       releaseMs: 900,
     }),
-    // No exposure row. A row sets exposure outright, and most flames are
-    // authored well under any range that reads as a reaction (the schema's
-    // default is 0.25): the default wiring would brighten a typical flame
-    // several times over, and cut back as far whenever audio stops.
+    // No exposure row: the caps hold each setting by itself, and brightness on
+    // every kick waits for a limit on the whole frame's.
   ],
   bloom: [
     entry('rms', render('exposure'), [0.6, 1.9], { attackMs: 120 }),
@@ -109,10 +116,6 @@ export const RENDER_PRESETS: Record<RenderPresetId, AudioMappingEntry[]> = {
     entry('onset', render('contrast'), [0.9, 1.6], { releaseMs: 140 }),
   ],
   drift: [
-    // No zoom row. Zoom is an absolute value, not a relative one: a row here
-    // drives it toward the row's own range regardless of what the flame was
-    // authored at, so it slowly walks a flame away from its authored zoom
-    // and snaps back the moment audio stops.
     entry('centroid', render('palettePhase'), [0, 1], { attackMs: 400 }),
     entry('hiMid', render('paletteSpeed'), [0.4, 2.4]),
     entry('subBass', render('vibrancy'), [0.5, 1.6], { attackMs: 180 }),

@@ -1,6 +1,6 @@
 import { batch } from 'solid-js'
 import { AudioMapping, AudioWiringSnapshot } from '@/flame/schema/audioWiring'
-import { keyLegacyWiring } from '@/utils/audioTargetIds'
+import { upgradeLegacyWiring } from '@/utils/audioWiringUpgrade'
 import { deepClone } from '@/utils/clone'
 import * as v from '@/valibot'
 import { registerCommand } from '../registry'
@@ -78,7 +78,7 @@ function applySnapshot(ctx: CommandContext, value: unknown): boolean {
     // unrelated resource, even transiently between signal writes.
     audio.setEnabled(false)
     audio.setMapping(
-      keyLegacyWiring(deepClone(snapshot.mapping), ctx.flameDescriptor),
+      upgradeLegacyWiring(deepClone(snapshot.mapping), ctx.flameDescriptor),
     )
     audio.setSource(snapshot.source)
     if (mayEnable) audio.setEnabled(true)
@@ -158,7 +158,7 @@ registerCommand({
     if (!audio) return
     batch(() => {
       audio.setEnabled(false)
-      audio.setMapping(keyLegacyWiring(parsed.output, ctx.flameDescriptor))
+      audio.setMapping(upgradeLegacyWiring(parsed.output, ctx.flameDescriptor))
     })
   },
 })

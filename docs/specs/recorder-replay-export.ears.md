@@ -376,9 +376,9 @@ source, or a loaded file buffer whose current track name is a non-empty exact
 match for the recorded `trackName` for a `file` source. A missing recorded track
 name shall never be treated as a wildcard.
 
-_(`recorder/replay.ts:39-77` (`canEnableReplayAudio`), `hooks/useWorkspaceReplay.ts:293` (`keyLegacyWiring`); guarded by `replay.test.ts:20` "enables a loaded file only when its name matches the session", `:37` "restores wiring without acquiring or relabelling a mismatched file", `:76` "keeps file reactivity off when no buffer is loaded",
+_(`recorder/replay.ts:39-77` (`canEnableReplayAudio`), `hooks/useWorkspaceReplay.ts:293` (`upgradeLegacyWiring`); guarded by `replay.test.ts:20` "enables a loaded file only when its name matches the session", `:37` "restores wiring without acquiring or relabelling a mismatched file", `:76` "keeps file reactivity off when no buffer is loaded",
 `:86` "never treats a missing recorded file identity as a wildcard", `:96` "requires an existing live analyzer for microphone replay",
-`useWorkspaceReplay.legacyWiring.test.ts:12` "gives a legacy row the keys of the transform at its position".)_
+`useWorkspaceReplay.legacyWiring.test.ts:40` "gives a legacy row the keys of the transform at its position".)_
 
 ### REQ-RR-022 — Replay Undo carries only changed side state, and only live identities
 

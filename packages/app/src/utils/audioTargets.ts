@@ -3,6 +3,7 @@
 // the flame schema gives it. Never the open document.
 
 import { projectFlameValue } from '@chaos-master/core'
+import { carriedTo } from './audioRelativeRows'
 import type { AudioTargetValue, FlameTarget, RenderSettingKey, TransformPropertyKey, TransformTarget, } from './audioMapping'
 
 /**
@@ -289,10 +290,16 @@ export function applyAudioTargetValues(
   values: readonly AudioTargetValue[],
 ): void {
   if (values.length === 0) return
+  // All read before anything is written: two rows may name one setting.
+  const carried = values.map(({ target, value, own }) =>
+    own === undefined
+      ? value
+      : carriedTo(target, value, own, readTargetValue(flame, target) ?? own),
+  )
   const ctx: AudioMutationContext = {}
-  for (const { target, value } of values) {
-    dispatchAudioTargetMapping(flame, ctx, target, value)
-  }
+  values.forEach(({ target }, index) => {
+    dispatchAudioTargetMapping(flame, ctx, target, carried[index]!)
+  })
   if (ctx.rs) {
     if (ctx.camera) ctx.rs.camera = ctx.camera
     flame.renderSettings = ctx.rs

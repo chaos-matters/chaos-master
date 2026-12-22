@@ -923,7 +923,8 @@
 }
 
 .paramsRangeInput {
-  width: 48px;
+  /* Fits 0.01234, the longest a restated factor gets. */
+  width: 76px;
   font-size: 11px;
   padding: 3px 6px;
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -942,6 +943,11 @@
 .paramsRangeDash {
   color: var(--color-text-muted, #555);
   font-size: 10px;
+}
+
+.paramsRangeTimes {
+  color: var(--color-text, #d0d0d0);
+  font-size: 11px;
 }
 
 .paramsDeleteBtn {

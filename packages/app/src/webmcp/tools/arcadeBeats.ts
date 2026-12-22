@@ -306,7 +306,12 @@ export const arcadeSetAudioMapping: WebMcpTool = {
               minItems: 2,
               maxItems: 2,
               description:
-                'Output value range [min, max] for the target parameter',
+                'Output value range [min, max] for the target parameter. For exposure and zoom, set relative and give factors on the brightness or zoom the flame has: [1, 1.6] leaves it as authored in silence',
+            },
+            relative: {
+              type: 'boolean',
+              description:
+                'For exposure and zoom: true when range is factors on the value the flame has, not values to set',
             },
             attackMs: {
               type: 'number',

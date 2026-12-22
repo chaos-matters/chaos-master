@@ -15,6 +15,7 @@ const loaded: AudioMapping = {
       target: { kind: 'renderSetting', param: 'exposure' },
       sensitivity: 1,
       range: [0.8, 1.2],
+      relative: true,
     },
   ],
 }

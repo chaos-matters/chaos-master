@@ -245,3 +245,27 @@ describe('every writer keeps the authored value for a value that is not finite',
     expect(flame).toEqual(authoredFlame())
   })
 })
+
+describe('values worked out on another value of the flame', () => {
+  const exposure = { kind: 'renderSetting', param: 'exposure' } as const
+  const zoom = { kind: 'renderSetting', param: 'zoom' } as const
+
+  it('are carried to the one it has now, so an edit shows under a held overlay', () => {
+    const flame = { renderSettings: { exposure: -1, camera: { zoom: 4 } } }
+    applyAudioTargetValues(flame, [
+      { target: exposure, value: 0.5, own: 0 },
+      { target: zoom, value: 1.1, own: 1 },
+    ])
+    expect(flame.renderSettings.exposure).toBeCloseTo(-0.5, 12)
+    expect(flame.renderSettings.camera.zoom).toBeCloseTo(4.4, 12)
+  })
+
+  it('are carried once when two rows name one setting', () => {
+    const flame = { renderSettings: { exposure: -1 } }
+    applyAudioTargetValues(flame, [
+      { target: exposure, value: 0.2, own: 0 },
+      { target: exposure, value: 0.5, own: 0 },
+    ])
+    expect(flame.renderSettings.exposure).toBeCloseTo(-0.5, 12)
+  })
+})
