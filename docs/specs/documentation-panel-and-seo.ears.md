@@ -71,8 +71,8 @@ subsequent click retries the import instead of silently doing nothing.
 > (and `:76-98` (`showHelp`) for Help) — there is no `.catch` and no reset of
 > `instancePromise`, so the rejected promise is cached for the life of the page
 > and every later click resolves to the same rejection. The call sites discard
-> it: `packages/app/src/MainWorkspace.tsx:4393` is `void showDocumentation()`
-> and `:4396` is `void showHelp()`, neither wrapped. The button appears inert
+> it: `packages/app/src/MainWorkspace.tsx:4370` is `void showDocumentation()`
+> and `:4373` is `void showHelp()`, neither wrapped. The button appears inert
 > and only a full reload recovers. Tracked in
 > [docs/agent/BUGS.md](../agent/BUGS.md).
 
@@ -245,15 +245,15 @@ name, its raw type identifier as a copy button, its category (where one is
 assigned), its dimension, and its parameter count with correct singular/plural
 wording.
 
-_(`SelectedVariationPanel.tsx:56-88` (`detailHeader`); the parameter count comes from
-`paramDefaults` at `:35-36`.)_
+_(`SelectedVariationPanel.tsx:53-85` (`detailHeader`); the parameter count comes from
+`paramDefaults` at `:37-38`.)_
 
 ### REQ-DS-019 — Undocumented prose degrades to a notice, not a blank
 
 **If** the selected variation has no authored `summary`, **then** the summary
 card shall render an informational notice saying documentation is in progress.
 
-_(`SelectedVariationPanel.tsx:90-104` (`summaryCard`).)_
+_(`SelectedVariationPanel.tsx:87-101` (`summaryCard`).)_
 
 ### REQ-DS-020 — Undocumented maths points at the shader instead
 
@@ -261,7 +261,7 @@ _(`SelectedVariationPanel.tsx:90-104` (`summaryCard`).)_
 sub-tab shall render a notice card that names the omission and directs the
 reader to the Shader Code sub-tab, which always has a source.
 
-_(`SelectedVariationPanel.tsx:126-145` (`math`).)_
+_(`SelectedVariationPanel.tsx:123-142` (`math`).)_
 
 ### REQ-DS-021 — TeX is authored so exactly one backslash reaches MathJax
 
@@ -334,9 +334,9 @@ case for the inline-defined 3D registry — **then** it shall say so and display
 the resolved WGSL instead, and only **if** neither resolves shall it report the
 source unavailable.
 
-_(`SelectedVariationPanel.tsx:179-204` (`lang`) for the TS ladder and its loading state,
-`:205-212` (`lang`) for the WGSL view; sources come from `utils/variationSource.ts` via
-`SelectedVariationPanel.tsx:50-52` (`typeId`), where the accessor is annotated `(): string` on purpose to keep the
+_(`SelectedVariationPanel.tsx:176-201` (`lang`) for the TS ladder and its loading state,
+`:202-209` (`lang`) for the WGSL view; sources come from `utils/variationSource.ts` via
+`SelectedVariationPanel.tsx:47-49` (`typeId`), where the accessor is annotated `(): string` on purpose to keep the
 resource generic off the ~600-member variation union.)_
 
 ### REQ-DS-027 — Parameter metadata is derived from the real editor
@@ -388,8 +388,8 @@ offer the same set plus app version, git SHA, user agent, platform, language,
 screen, viewport, WebGPU support, CPU cores and device RAM as one copyable text
 block.
 
-_(`HelpModal.tsx:103-120` (`getGPUDeviceInformation`) for the query, `:125-174` for `gatherFullDeviceInfo`,
-`:569-638` (`gpuSection`) for the rendered grid. Unchanged in this range — included because it
+_(`HelpModal.tsx:104-121` (`getGPUDeviceInformation`) for the query, `:126-175` for `gatherFullDeviceInfo`,
+`:566-635` (`gpuSection`) for the rendered grid. Unchanged in this range — included because it
 is the help surface named in scope.)_
 
 ### REQ-DS-031 — An empty adapter description falls back to the WebGL renderer
@@ -398,7 +398,7 @@ is the help surface named in scope.)_
 rendered device row and the copied text shall fall back to the WebGL renderer
 string, and shall print "Not exposed by browser" only when that is empty too.
 
-_(`HelpModal.tsx:114-116` (`renderer`), `:158-161` (`deviceName`), `:594-600` (`deviceName`).)_
+_(`HelpModal.tsx:115-117` (`renderer`), `:159-162` (`deviceName`), `:591-597` (`deviceName`).)_
 
 ### REQ-DS-032 — Hardware re-detection is guarded and reported
 
@@ -407,7 +407,7 @@ shall be disabled and labelled "Detecting..."; **when** it settles, the app shal
 toast the detected tier, and **if** detection throws, **then** it shall toast the
 failure and restore the control.
 
-_(`HelpModal.tsx:201-214` (`detectTierAgain`) and `:459-465` (`pickerModeBtn`) — the `finally` block clears the flag on
+_(`HelpModal.tsx:202-215` (`detectTierAgain`) and `:456-462` (`pickerModeBtn`) — the `finally` block clears the flag on
 both paths.)_
 
 ### REQ-DS-033 — The panel collapses to one column on narrow viewports

@@ -1,6 +1,7 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, Show, } from 'solid-js'
 import { clearDuelResult, setDuelCard, setDuelShareUrl, } from '@/arcade/duelResult'
 import { Check, Cross, Download, Info, Share } from '@/icons'
+import { dialogIsOpen } from '@/lib/openDialog'
 import { downloadBlob } from '@/utils/blob'
 import { createCopyFeedback } from '@/utils/createCopyFeedback'
 import { addFlameDataToPng } from '@/utils/flameInPng'
@@ -75,7 +76,7 @@ export function DuelResultCard(props: {
   // nothing to lose: the takes are already in the library.
   createEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
-      if (ev.key !== 'Escape') return
+      if (ev.key !== 'Escape' || dialogIsOpen()) return
       if (openInfo()) {
         // The tooltip is the innermost thing open; it goes first.
         setOpenInfo(false)

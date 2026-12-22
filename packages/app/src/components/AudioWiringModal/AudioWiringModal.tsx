@@ -1,4 +1,5 @@
 import { createMemo, createSignal, onCleanup, onMount, Show } from 'solid-js'
+import { dialogIsOpen } from '@/lib/openDialog'
 import { createCopyFeedback } from '@/utils/createCopyFeedback'
 import { flameTargetKey, flameTargetPath } from '../../utils/audioAnalysis'
 import { adoptImportedWiring, retargetTransform, } from '../../utils/audioTargetIds'
@@ -571,11 +572,10 @@ export function AudioWiringModal(props: {
   function handleKeyDown(e: KeyboardEvent) {
     if (e.key === 'Escape') {
       e.stopPropagation()
-      handleEscapeKey()
+      if (!dialogIsOpen()) handleEscapeKey()
       return
     }
-    if (isEditableTarget(e.target)) return
-    if (handleHistoryShortcuts(e)) return
+    if (isEditableTarget(e.target) || handleHistoryShortcuts(e)) return
     handleDeleteShortcuts(e)
   }
 
