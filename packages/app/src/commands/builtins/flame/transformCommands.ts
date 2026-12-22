@@ -348,8 +348,10 @@ registerCommand({
     }
     const validated = withFinalTransform(ctx, affine)
     if (!validated) return
+    const { finalTransform } = validated
     ctx.setFlameDescriptor((draft) => {
-      draft.finalTransform = deepClone(validated.finalTransform)
+      if (finalTransform) draft.finalTransform = deepClone(finalTransform)
+      else delete draft.finalTransform
     }, 'Final Transform')
   },
 })

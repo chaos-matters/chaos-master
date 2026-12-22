@@ -303,6 +303,22 @@ describe('bounded flame entity commands', () => {
     ).toBe('swirlVar')
   })
 
+  it.each([null, undefined])(
+    'clears the final transform when given %s',
+    (affine) => {
+      const world = makeContext(deepClone(examples.initExample))
+      const setFinal = command('flame.setFinalTransform')
+      setFinal.execute(world.ctx, identity)
+      expect(world.flame().finalTransform).toEqual(identity)
+
+      expect(setFinal.rejectArgs?.(world.ctx, [affine])).toBeUndefined()
+      setFinal.execute(world.ctx, affine)
+
+      expect('finalTransform' in world.flame()).toBe(false)
+      expect(world.writes()).toBe(2)
+    },
+  )
+
   it('applies one final-affine coefficient and rejects malformed replay data', () => {
     const world = makeContext(deepClone(examples.initExample))
     command('flame.setFinalTransform').execute(world.ctx, identity)
