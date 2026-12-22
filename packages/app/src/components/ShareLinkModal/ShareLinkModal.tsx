@@ -79,10 +79,44 @@ function ShareLinkModal(props: ShareLinkModalProps) {
     if (await copy(text, how)) setOnClipboard(text)
   }
 
+  // One short link and one card per payload while the dialog is open: each
+  // short link is kept for 60 days, so toggling back reuses the answer. An
+  // answer for a payload that is no longer the current one is kept for that
+  // reuse and changes nothing on screen.
+  const shortLinks = new Map<string, Promise<string>>()
+  const cards = new Set<string>()
+  let currentRun = 0
+
+  function shortLinkFor(encoded: string) {
+    let request = shortLinks.get(encoded)
+    if (!request) {
+      request = shortenShareUrl(encoded).catch(() => '')
+      shortLinks.set(encoded, request)
+      // No link was made, so a later toggle may ask again.
+      void request.then((short) => {
+        if (!short) shortLinks.delete(encoded)
+      })
+    }
+    return request
+  }
+
+  // Upload the preview keyed by content hash, whether or not the shortener
+  // answers, so the ?flame= fallback link gets the same card.
+  function uploadCardFor(encoded: string) {
+    if (cards.has(encoded) || !props.captureOgImage) return
+    cards.add(encoded)
+    void props.captureOgImage().then((blob) => {
+      if (!blob) return
+      const { title, description } = deriveOgMeta(props.flameDescriptor)
+      void uploadOgPreview({ encoded, blob, title, description })
+    })
+  }
+
   createEffect(() => {
     const include = includeAnimation()
     const customVars = sharedCustomVariations()
     const audio = sharedAudioWiring()
+    const run = ++currentRun
     void (async () => {
       const { encoded, longUrl } = await encodeShareUrl({
         flame: props.flameDescriptor,
@@ -94,21 +128,17 @@ function ShareLinkModal(props: ShareLinkModalProps) {
         audio,
       })
 
+      if (run !== currentRun) return
       // Surface the full link immediately so there's always something to copy,
       // even while the shortener request is in flight or if it fails.
       setLongUrl(longUrl)
       setShortUrl('')
 
-      const short = await shortenShareUrl(encoded)
-      if (short) setShortUrl(short)
-
-      // Upload the preview keyed by content hash, regardless of whether the
-      // shortener succeeded — so the ?flame= fallback link gets the same card.
-      void props.captureOgImage?.().then((blob) => {
-        if (!blob) return
-        const { title, description } = deriveOgMeta(props.flameDescriptor)
-        void uploadOgPreview({ encoded, blob, title, description })
-      })
+      const short = shortLinkFor(encoded)
+      uploadCardFor(encoded)
+      const answer = await short
+      if (run !== currentRun) return
+      setShortUrl(answer)
 
       // Nobody tapped for this copy: a refusal selects the link, no prompt.
       await copyToClipboard(primaryUrl(), { select: linkBox, auto: true })
