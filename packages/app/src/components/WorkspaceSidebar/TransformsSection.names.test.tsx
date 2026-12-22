@@ -6,6 +6,7 @@ import { cleanup, render, screen } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { examples } from '@/flame/examples'
 import { deepClone } from '@/utils/clone'
+import { buildReadableIds } from '@/utils/readableIds'
 import { recordEntries } from '@/utils/record'
 import { TransformsSection } from './TransformsSection'
 import type { TransformsSectionProps } from './TransformsSection'
@@ -18,7 +19,7 @@ function mount() {
   const props: TransformsSectionProps = {
     flameDescriptor: flame,
     theme: () => 'dark',
-    readableIds: () => ({ transformLabel: {}, variationLabel: {} }) as never,
+    readableIds: () => buildReadableIds(flame.transforms),
     collapsedTransforms: () => new Set(),
     toggleTransformCollapsed: vi.fn(),
     anyTransformOpen: () => true,
@@ -77,5 +78,19 @@ describe('TransformsSection button names', () => {
           !screen.queryAllByRole('button', { name: /\S/ }).includes(button),
       )
     expect(unnamed.map((button) => button.outerHTML.slice(0, 120))).toEqual([])
+  })
+
+  it('names the eye buttons for what a press does', () => {
+    const { flame, variationCount } = mount()
+    const transforms = Object.keys(flame.transforms).length
+    expect(
+      screen.getAllByRole('button', { name: 'Hide transform' }),
+    ).toHaveLength(transforms)
+    expect(
+      screen.getAllByRole('button', { name: 'Hide variation' }),
+    ).toHaveLength(variationCount)
+    expect(
+      screen.queryAllByRole('button', { name: /^(Visible|Hidden)/ }),
+    ).toEqual([])
   })
 })
