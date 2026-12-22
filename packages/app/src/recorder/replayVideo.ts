@@ -4,7 +4,6 @@
 import '@/commands/builtins'
 import { vec2f } from 'typegpu/data'
 import { executeReplayCommand, preflightReplayCommand, } from '@/commands/registry'
-import { qualityPresets } from '@/components/Quality/QualityPresets'
 import { planGlide } from '@/flame/glide/plan'
 import { glideFrameQuality, resolveGlideQuality } from '@/flame/glide/quality'
 import { APART_FROM_LIVE_GLIDE } from '@/flame/glide/runtime'
@@ -19,6 +18,7 @@ import { closingHoldMs, stepGapMs } from './player'
 import { createPlayheadPacer } from './playWindowPace'
 import { planPlayWindows } from './playWindows'
 import { paletteRestoreColorsAfterReplayCommand } from './replayPaletteState'
+import { createReplayVideoView } from './replayVideoView'
 import { validateSession } from './schema'
 import type { ReplayGlideOptions } from './glide'
 import type { RecordedAction, RecordedSession, SessionViewSnapshot, TransformColorSnapshot, } from './schema'
@@ -663,6 +663,15 @@ export function createReplayVideoDriver(
     flame = deepClone(replacement ?? draft)
   }
 
+  // The view, and the editor's 3D camera rules a take does not record.
+  const worldView = createReplayVideoView({
+    view: () => view,
+    flame: () => flame,
+    setFlameDescriptor,
+    setRenderSetting: (path, value) =>
+      executeReplayCommand('flame.setRenderSetting', context, path, value),
+  })
+
   const context: CommandContext = {
     flameDescriptor: () => flame,
     setFlameDescriptor,
@@ -902,23 +911,7 @@ export function createReplayVideoDriver(
         if (sonification) sonification.enabled = enabled
       },
     },
-    view: {
-      setQualityPreset: (key) => {
-        if (key in qualityPresets) view.qualityPreset = key
-      },
-      setAdaptiveFilter: (enabled) => {
-        view.adaptiveFilter = enabled
-      },
-      setStochasticFilter: (enabled) => {
-        view.stochasticFilter = enabled
-      },
-      setFlyMode: (enabled) => {
-        view.flyMode = enabled
-      },
-      setShowTimeline: (shown) => {
-        view.showTimeline = shown
-      },
-    },
+    view: worldView.commands,
     camera: {
       center: () => {
         setFlameDescriptor((draft) => {
@@ -975,6 +968,7 @@ export function createReplayVideoDriver(
         : deepClone(session.initialSonification)
     paletteRestoreColors = deepClone(view.paletteRestoreColors ?? {})
     sidebarOpen = view.sidebarOpen
+    worldView.restart()
     lastApplied = -1
     glideSources.clear()
     glidePlans.clear()
@@ -1022,6 +1016,7 @@ export function createReplayVideoDriver(
       ) {
         throw new Error(`Step ${actionIndex + 1} could not be replayed`)
       }
+      worldView.followAutoExposure()
       paletteRestoreColors = deepClone(nextPaletteRestoreColors)
       glideSources.set(actionIndex, before)
       lastApplied = actionIndex
