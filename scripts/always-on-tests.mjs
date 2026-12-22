@@ -52,6 +52,11 @@ export const ALWAYS_ON = [
     genre: 'filesystem',
   },
   {
+    file: 'src/commands/builtins/refusals.test.ts',
+    why: 'walks src/commands/builtins for a console warning where a command should refuse through rejectArgs',
+    genre: 'filesystem',
+  },
+  {
     file: 'src/alwaysOnTestList.test.ts',
     why: 'the guard for this list: walks all of src/ looking for tests that belong on it',
     genre: 'filesystem',

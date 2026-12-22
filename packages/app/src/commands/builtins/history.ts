@@ -27,17 +27,16 @@ registerCommand({
     }
     return undefined
   },
+  rejectArgs: (_ctx, [flameData, timelineData]) => {
+    if (!tryValidateFlame(deepClone(flameData))) return 'not a valid flame'
+    return tryValidateTimelineSnapshot(timelineData)
+      ? undefined
+      : 'not a valid timeline'
+  },
   execute(ctx, flameData?: unknown, timelineData?: unknown) {
     const flame = tryValidateFlame(deepClone(flameData))
     const timeline = tryValidateTimelineSnapshot(timelineData)
-    if (!flame || !timeline) {
-      console.warn(
-        '[cmd] recorder.restoreWorkspaceSnapshot: rejected',
-        flameData,
-        timelineData,
-      )
-      return
-    }
+    if (!flame || !timeline) return
     ctx.setFlameDescriptor(() => flame, 'Restore Recorded Workspace State')
     ctx.timeline.edit?.load(timeline)
   },

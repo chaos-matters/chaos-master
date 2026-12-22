@@ -152,7 +152,13 @@ export const executeCommandTool: WebMcpTool = {
       // `beforeCommand` hands any paused replay back first. The replay path
       // (`executeReplayCommand`) skips all three, which is right for a
       // .steps.json file and wrong for an agent driving the editor.
-      executeCommand(commandId, ctx, ...args)
+      // Asked again against the state the replay handback leaves, which
+      // can differ from the one the preflight saw.
+      if (!executeCommand(commandId, ctx, ...args)) {
+        return {
+          error: `${preflightLabel(commandId)} refused; nothing changed.`,
+        }
+      }
     } catch (e) {
       return {
         error: `Command failed: ${e instanceof Error ? e.message : String(e)}`,
@@ -214,6 +220,11 @@ export const executeCommandTool: WebMcpTool = {
 
     return { success: true, commandId, ...reported, ...glideReport(outcome) }
   },
+}
+
+/** The name a refusal gives a command. */
+function preflightLabel(commandId: string): string {
+  return getCommand(commandId)?.label ?? commandId
 }
 
 /**
