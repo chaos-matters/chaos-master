@@ -4,6 +4,7 @@ import { GridIcon, MoreDots, Redo, Undo } from '@/icons'
 import { workspaceIsVisible } from '@/lib/activeTab'
 import { createBackLayer } from '@/lib/backStack'
 import { haptic } from '@/lib/haptics'
+import { personTakeRunning } from '@/recorder/personTake'
 import { MoreMenu } from '../Shell/MoreMenu'
 import { buildMoreMenu } from '../Shell/moreMenuItems'
 import ui from './TouchSurface.module.css'
@@ -159,15 +160,23 @@ export function TouchHUD(props: TouchHUDProps) {
             <Redo class={ui.hudButtonIcon} />
           </button>
 
+          {/* While a person's take records, More is where its Stop is, so
+              the button says a take is running (hooks/useWorkspaceTake.ts). */}
           <button
             type="button"
             class={ui.hudButton}
-            title="More"
-            aria-label="More"
+            classList={{
+              [ui.hudButtonRecording as string]: personTakeRunning(),
+            }}
+            title={personTakeRunning() ? 'More (recording)' : 'More'}
+            aria-label={personTakeRunning() ? 'More, recording' : 'More'}
             aria-expanded={moreMenuOpen()}
             onClick={() => setMoreMenuOpen((o) => !o)}
           >
             <MoreDots class={ui.hudButtonIcon} />
+            <Show when={personTakeRunning()}>
+              <span class={ui.recordingDot} aria-hidden="true" />
+            </Show>
           </button>
         </div>
 

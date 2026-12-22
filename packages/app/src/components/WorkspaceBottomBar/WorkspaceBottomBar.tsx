@@ -3,20 +3,16 @@ import ui from '@/App.module.css'
 import { agentDriving } from '@/arcade/pilot'
 import { OrientationGizmo } from '@/components/OrientationGizmo/OrientationGizmo'
 import { recorderVisible } from '@/components/SessionRecorder/recorderUi'
-import { SessionRecorderDock } from '@/components/SessionRecorder/SessionRecorderDock'
+import { WorkspaceRecorderDock } from '@/components/SessionRecorder/WorkspaceRecorderDock'
 import { TimelineSection } from '@/components/Timeline/TimelineSection'
 import { ViewControls } from '@/components/ViewControls/ViewControls'
 import { animationExportRunning } from '@/flame/renderStats'
-import { isSessionRecording, withRecordingSuppressed, } from '@/recorder/recorder'
+import { isSessionRecording } from '@/recorder/recorder'
 import { createDragHandler } from '@/utils/createDragHandler'
 import type { Accessor, Setter, Signal } from 'solid-js'
 import type { v2f } from 'typegpu/data'
+import type { WorkspaceRecorderBinding } from '@/components/SessionRecorder/WorkspaceRecorderDock'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
-import type { ReplayFocusPreparationHandler } from '@/recorder/focusPreparation'
-import type { SessionStartExtras } from '@/recorder/recorder'
-import type { ReplayTarget } from '@/recorder/replay'
-import type { ReplayVideoExportRequest } from '@/recorder/replayInterfaceVideo'
-import type { RecordedSession } from '@/recorder/schema'
 
 export interface WorkspaceBottomBarProps {
   isMobile: Accessor<boolean>
@@ -24,23 +20,11 @@ export interface WorkspaceBottomBarProps {
   effectiveFlame: Accessor<FlameDescriptor>
 
   // Recorder session docking
-  captureRecorderStartExtras?: () => SessionStartExtras
-  replayTarget: ReplayTarget
-  prepareReplayFocus?: ReplayFocusPreparationHandler
-  replaySession: Accessor<RecordedSession | undefined>
-  openReplaySession: (session: RecordedSession | undefined) => void
-  externalSessionLibraryRevision: Accessor<number>
-  exportReplayVideo?: (
-    request: ReplayVideoExportRequest,
-  ) => Promise<void> | void
+  recorder: WorkspaceRecorderBinding
   recorderReplayPresentation: Accessor<{
     playing: boolean
     timelineTargeted: boolean
   }>
-  setRecorderReplayPresentation: (state: {
-    playing: boolean
-    timelineTargeted: boolean
-  }) => void
 
   // Cameras
   effectiveZoom: Accessor<number>
@@ -136,30 +120,7 @@ export function WorkspaceBottomBar(props: WorkspaceBottomBarProps) {
       <Show
         when={(recorderVisible() || isSessionRecording()) && !agentDriving()}
       >
-        <SessionRecorderDock
-          flameDescriptor={props.flameDescriptor}
-          startExtras={props.captureRecorderStartExtras}
-          onRecordingStarted={() => {
-            // Freeze wall-clock playback only after the recorder
-            // accepts the snapshot. A rejected start must leave the
-            // viewer exactly as it was. This is recorder plumbing,
-            // not an authored transport step in the new take.
-            if (props.timeline.isPlaying()) {
-              withRecordingSuppressed(() => {
-                props.timeline.pause()
-              })
-            }
-          }}
-          target={props.replayTarget}
-          onPrepareAction={props.prepareReplayFocus}
-          session={props.replaySession()}
-          onSessionChange={props.openReplaySession}
-          libraryRevision={props.externalSessionLibraryRevision()}
-          onExportVideo={props.exportReplayVideo}
-          onReplayPresentationChange={props.setRecorderReplayPresentation}
-          busy={animationExportRunning() || props.timeline.isPlaying()}
-          replayBlocked={animationExportRunning()}
-        />
+        <WorkspaceRecorderDock binding={props.recorder} />
       </Show>
       <Show when={props.effectiveFlame().renderSettings.dimensions === 3}>
         <OrientationGizmo
