@@ -60,7 +60,9 @@ import StudioDemo from './StudioDemo.tsx'
   }
   #studio .hud .row {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
+    gap: 2px 12px;
   }
   #studio .corner {
     position: absolute;
@@ -105,8 +107,10 @@ import StudioDemo from './StudioDemo.tsx'
   }
   #studio .ph {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     font-size: 0.72rem;
     color: var(--neutral-500);
     letter-spacing: 0.12em;
@@ -142,6 +146,11 @@ import StudioDemo from './StudioDemo.tsx'
     width: 10px;
     height: 10px;
     display: block;
+  }
+  @media (pointer: coarse) {
+    #studio .ph-btn {
+      min-height: var(--tap);
+    }
   }
   /* animate button while a run is playing — accent + the icon becomes a stop */
   #studio .animate.running {
@@ -231,8 +240,10 @@ import StudioDemo from './StudioDemo.tsx'
   }
 
   @media (max-width: 860px) {
+    /* Not a plain 1fr, which grows to its widest content: the panel's heading
+       kept the column at 343px, and a 360px page scrolled sideways. */
     #studio .studio-stage {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>
