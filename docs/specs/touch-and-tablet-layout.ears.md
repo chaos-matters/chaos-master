@@ -276,8 +276,8 @@ wraps the whole panel in `<Show when={props.open}>`.)_
 **While** either touch layout is active, the canvas viewport shall suppress the
 mobile sidebar-toggle button, because the sidebar it opens is not mounted.
 
-_(`MainWorkspace.tsx:3701` passes `hideMobileSidebarToggle={isPhone() ||
-isTablet()}`; `CanvasViewport.tsx:271` (`hideMobileSidebarToggle`) gates the button on
+_(`MainWorkspace.tsx:3709` passes `hideMobileSidebarToggle={isPhone() ||
+isTablet()}`; `CanvasViewport.tsx:246` (`hideMobileSidebarToggle`) gates the button on
 `props.isMobile() && !props.hideMobileSidebarToggle`.)_
 
 ### REQ-TL-015 — The phone grid is one full-bleed viewport cell
@@ -661,7 +661,7 @@ part of the editor's layout and stay reachable.
 
 _(`WorkspaceSidebar.tsx:201` (`workspaceIsVisible`), `FloatingActions.tsx:207`
 (`workspaceIsVisible`), `SoftwareVersion.tsx:223` (`workspaceIsVisible`) and
-`CanvasViewport.tsx:234` (`workspaceIsVisible`), whose subtree holds the bottom
+`CanvasViewport.tsx:243` (`workspaceIsVisible`), whose subtree holds the bottom
 bar with the timeline. Guarded by `WorkspaceSidebar.covered.test.tsx:87` "is
 inert while a page covers the editor", `FloatingActions.test.tsx:204` "leaves
 the tab order while a page covers the editor" and `SoftwareVersion.test.tsx:257`
