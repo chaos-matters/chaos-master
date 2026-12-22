@@ -3,6 +3,7 @@ import { ALLOW_CAMERA_DURING_EXPORT } from '@/defaults'
 import { convertMilliToSeconds } from '@/utils/convertSeconds'
 import type { Accessor } from 'solid-js'
 import type { FrameBrightnessControl } from '@/comfort/frameBrightnessControl'
+import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 
 const { performance } = globalThis
 
@@ -106,6 +107,14 @@ export const [exportAccumulationFraction, setExportAccumulationFraction] =
  *  once per output frame. Undefined without music, and outside an export. */
 export const [exportFrameBrightness, setExportFrameBrightness] = createSignal<
   FrameBrightnessControl | undefined
+>(undefined)
+
+/** The frame a main-canvas export draws: the flame it started from, posed at
+ *  the frame or sub-frame it renders, with that frame's music. What draws the
+ *  workspace's canvas reads it, camera included; nothing else does, so the
+ *  open document never holds a frame. Undefined outside such an export. */
+export const [exportFrame, setExportFrame] = createSignal<
+  FlameDescriptor | undefined
 >(undefined)
 
 export const [animationExportCancel, setAnimationExportCancel] = createSignal<

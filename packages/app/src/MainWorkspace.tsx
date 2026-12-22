@@ -1816,9 +1816,7 @@ export function MainWorkspace(props: AppProps) {
       canvas,
       timeline,
       flameDescriptor,
-      // Silent writer: the export applies animated state once PER FRAME —
-      // recording it buried the user's real edits under hundreds of
-      // per-frame history entries (uncapped stack).
+      // Puts the camera back after a steered export, without a history step.
       history.setSilently,
       setOnExportImage,
     )

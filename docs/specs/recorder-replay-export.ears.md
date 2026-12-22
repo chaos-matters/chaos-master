@@ -571,7 +571,7 @@ file it did not produce.
 _(`utils/exportPreferences.ts:17-34` (`setEmbedStepsInExports`),
 `components/ExportPngDialog/ExportPngDialog.tsx:1030` (`sessionSnapshot`), `:1308` (`session`), `:1324` (`sessionSnapshot`),
 `components/ExportJobs/ExportJobHost.tsx:163-168` (`encodedSteps`),
-`utils/animationExport.ts:431-441` (`embedMetadata`); guarded by `exportPreferences.test.ts:22`
+`utils/animationExport.ts:389-397` (`embedMetadata`); guarded by `exportPreferences.test.ts:22`
 "keeps the initiation-time recording after the current session changes", and by
 `flameInPng.test.ts:134` "carries the flame and the session in separate chunks" / `flameInMp4.test.ts:94` "round-trips the flame and the session together" for the round-trip.)_
 
@@ -597,7 +597,7 @@ gating each sub-frame on a cumulative point budget of
 `round(((index + 1) / samples) × limit)` — capturing only once the final
 sub-frame's full budget is reached.
 
-_(`utils/animationExport.ts:214-306` (`motionBlurSamples`).)_
+_(`utils/animationExport.ts:209-287` (`motionBlurSamples`).)_
 
 ### REQ-RR-037 — Motion blur applies to the offscreen animation export too
 
@@ -620,33 +620,53 @@ happens and not _what_ it renders.
 > boundary: offscreen 17-21% softer, main canvas 34-36% softer, blur-off
 > unchanged.
 
-### REQ-RR-038 — The main-canvas export restores the workspace flame
+### REQ-RR-038 — The main-canvas export gives back what it took
 
 **When** a main-canvas animation export finishes, is cancelled, or fails, it shall
-restore the render settings, transforms and final transform it snapshotted before
-the first frame, leave the metadata as the user has it by then, and clear the
-export-running, progress, cancel, force-export, export-image and export-quality
-signals — on every one of those exit paths.
+stop drawing its frame on the canvas, put the playhead back on the whole frame the
+user was on, put the document's camera back where it was before the first frame
+**where** the user could steer it, and clear the export-running, progress, cancel,
+force-export, export-image and export-quality signals, on every one of those exit
+paths. Nothing else of the document is the export's to give back: it never wrote it,
+and edits made while it rendered stay.
 
-_(`utils/animationExport.ts:405-415` (`restoreFlameState`), `:454-464` (`giveBack`), `:466-469` (`cleanup`),
-`:471-474` (`fail`); guarded, for a failure, by `animationExport.test.ts:151` "puts everything back when a frame cannot be $step".)_
+_(`utils/exportedFlame.ts:64` (`putCameraBack`), `utils/animationExport.ts:410-423` (`giveBack`), `:425-428` (`cleanup`),
+`:430-433` (`fail`); guarded, for a failure, by `animationExport.test.ts:148` "puts everything back when a frame cannot be $step",
+and by `:378` "puts the camera back where it was before the export, where the user steered it".)_
 
-### REQ-RR-053 — Every main-canvas export frame starts from the flame as authored
+### REQ-RR-053 — A main-canvas export draws its frames over the document, never into it
 
 **When** a main-canvas animation export builds a frame or a motion-blur sub-frame,
-it shall start from the flame it snapshotted before the first frame, never from the
-document, which holds the frame before; it shall apply that frame's keyframes and
-audio, and write the render settings, the transforms and the final transform.
-**Where** the user may steer the camera during the render, the frame shall take the
-camera from the document, less the zoom the music gave the frame before. **When** it
-embeds a flame in the file, it shall embed the one it snapshotted, with the name and
-description the document has by then.
+it shall start from the flame it snapshotted before the first frame, apply that
+frame's keyframes and audio, and hand the result to the workspace's canvas as the
+frame it draws (`exportFrame`); it shall never write the document. The canvas and
+its camera shall draw that frame as it is: nothing shall apply the timeline to it
+again, whether or not a seek holds the playhead. Autosave, history, the recorder,
+the inspector and the share dialog shall keep reading the document, so Recents and
+the save of a closing tab never hold a frame, an edit made while the export renders
+stays in the document and one undo takes it back, and the video goes on showing the
+flame it started with, as a background export does. **Where** the user may steer the
+camera during the render, their moves shall go to the document's camera, and the
+frame being rendered shall take the camera from there at once: a pan reads the
+pointer back through the camera on the canvas. **When** it embeds a flame in the
+file, it shall embed the one it snapshotted, as a background export does.
 
-_(`utils/animationExport.ts:109` (`authoredForFrame`), `:251` (`applySubFrame`), `:435` (`createMetadataPayload`); guarded by
-`animationExport.test.ts:300` "scales the flame as authored on every frame, not the frame before",
-`:326` "keeps a camera move made while it renders, and only the move, where the user may steer: %s",
-`:368` "draws a row on the final transform, and leaves none behind" and
-`:396` "puts the flame as authored in the file, not its last frame".)_
+_(`utils/exportedFlame.ts:33` (`forFrame`), `:47` (`followCamera`), `utils/animationExport.ts:246` (`applySubFrame`), `:391` (`createMetadataPayload`),
+`flame/renderStats.ts:116` (`exportFrame`), `utils/renderedFlame.ts:71` (`rendered`), `:101` (`cameraShown`),
+`components/CanvasViewport/CanvasViewport.tsx:219` (`renderedZoom`), `flame/Flam3.tsx:568` (`enabled`); guarded by
+`animationExport.test.ts:311` "scales the flame as authored on every frame, not the frame before",
+`:335` "keeps a camera move made while it renders, and only the move, where the user may steer: %s",
+`:398` "draws a row on the final transform, and leaves none behind",
+`:426` "puts the flame the video shows in the file, as a background export does",
+`:445` "never writes a frame into the open document, keyframes and music alike",
+`:472` "keeps an edit made while it renders, and renders the flame it started with",
+`animationExport.document.test.ts:150` "stores the flame as authored, never a frame of the video",
+`:169` "stores the flame as authored when the tab closes mid-render",
+`:188` "undoes the edit made while it rendered, to the flame as authored",
+`:218` "moves the frame being rendered at once, and only its camera",
+`:256` "brings no frame back to the canvas after a cancel",
+`Flam3.exportFrame.test.tsx:186` "draws the frame a main-canvas export gives it, keyframe and music, as it is" and
+`CanvasViewport.wiring.test.tsx:169` "shows a main-canvas export's frame through that frame's camera, and gestures keep the document's".)_
 
 ### REQ-RR-054 — A background export leaves the workspace on the page
 
@@ -669,7 +689,7 @@ report their count — or, **if** no frame has been encoded yet, be treated as a
 cancel, the main-canvas path resolving an empty blob and the offscreen job
 dismissing itself, so no zero-frame file is offered.
 
-_(`utils/animationExport.ts:225-238` (`forceAnimationExportNow`), `:270-324` (`ExportInfo`),
+_(`utils/animationExport.ts:220-233` (`forceAnimationExportNow`), `:277-329` (`ExportInfo`),
 `components/ExportJobs/OffscreenAnimationRender.tsx:368-395` (`actionIndex`), `:426-434` (`encodeFrame`),
 `components/ExportJobs/ExportJobHost.tsx:193-218` (`handleExport`), `utils/exportJobs.ts:267-269` (`requestJobForceExport`),
 `:299-306` (`dismissJob`).)_
@@ -1035,7 +1055,7 @@ the load's own writes out of the take, so the take records the Pause (REQ-RR-040
 ahead of the load's timeline snapshot, and its replay shall stop the timeline
 there and run the rest of the take on the stopped playhead, as the viewer saw it.
 
-_(`MainWorkspace.tsx:2626-2627` (`withRecordingSuppressed`); guarded by `MainWorkspace.plainLoad.test.ts:17`
+_(`MainWorkspace.tsx:2624-2625` (`withRecordingSuppressed`); guarded by `MainWorkspace.plainLoad.test.ts:17`
 "stops playback through pause(), before the unrecorded block", `:23` "never stops it through the raw setter, which reports nothing", and
 `playWindowReplay.test.ts:793` "records the Pause, so the replay stops where the
 take did", `:818` "the raw setter it replaces left the replay playing (the bug)".)_
@@ -1059,7 +1079,7 @@ unguarded.
 | REQ-RR-032 | `OffscreenAnimationRender.audio.test.tsx` covers the start of an export with music only; the MediaRecorder refusal is not tested.                                             |
 | REQ-RR-036 | `utils/motionBlur.test.ts` re-derives the arithmetic inline and imports nothing from `animationExport.ts`; it stays green for any change to the export driver.                |
 | REQ-RR-037 | `utils/motionBlur.test.ts` pins the sub-frame rule; blur itself is verified by measurement only (#91).                                                                        |
-| REQ-RR-038 | The finish and the cancel are tested (`animationExport.test.ts`); a failed export and the signals it clears are not.                                                          |
+| REQ-RR-038 | The finish, the cancel, a failure and a steered camera are tested (`animationExport.test.ts`).                                                                                |
 | REQ-RR-039 | No test file for any of the four drivers it cites.                                                                                                                            |
 | REQ-RR-044 | The `pacedPlayback` guards in `Flam3.tsx` and the `useWorkspaceReplay.ts:481` (`loadInitial`) wiring are untested; tests use a stand-in render loop. Measured on a GPU.       |
 
@@ -1077,5 +1097,5 @@ thinly tested at best.** Measured with `wc -l` on 2026-09-23:
 `quickExport.test.tsx` and its 28-line `metadataCommit.ts` helper; the
 `components/ExportJobs/*.tsx` components (1199 lines) only for the
 start of a video with music. `utils/animationExport.ts` has: its frames, its cancel and its playhead
-(REQ-RR-053, REQ-RR-038). Both deviations this spec recorded lived in that band —
+(REQ-RR-053, REQ-RR-038), and what autosave and undo see while it renders. Both deviations this spec recorded lived in that band —
 REQ-RR-011's, fixed in #90, and REQ-RR-037's, resolved in #91 — and none is open.
