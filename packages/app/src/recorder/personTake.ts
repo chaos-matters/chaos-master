@@ -1,11 +1,12 @@
 // A person's take: the one start, stop and discard that the recorder dock, the touch layouts' More menu and leaving the editor all use.
 import { createSignal } from 'solid-js'
+import { settleGlideBeforeTake } from '@/flame/glide/runtime'
 import { downloadBlob } from '@/utils/blob'
 import { storeSession } from '@/utils/sessionsDB'
 import { cancelSessionRecording, isSessionRecording, runningTakeId, startSessionRecording, stopSessionRecording, } from './recorder'
 import { serializeSession, sessionFilename } from './schema'
 import { beginTakeDraft, closeTakeDraft, dropDraft } from './takeDraft'
-import type { SessionRecordingStartFailureReason, SessionStartExtras, } from './recorder'
+import type { SessionRecordingStartFailureReason, SessionRecordingStartResult, SessionStartExtras, } from './recorder'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 
 /**
@@ -68,6 +69,20 @@ export interface PersonTakeStart {
   showToast: ShowToast
 }
 
+/**
+ * Every take's start, a person's and an agent's: a glide in flight lands
+ * first, so the take starts from the flame the change arrives at, and only
+ * then are the flame and the side state read.
+ */
+export function startTakeRecording(
+  flame: FlameDescriptor,
+  extras: () => SessionStartExtras | undefined,
+  now?: number,
+): SessionRecordingStartResult {
+  settleGlideBeforeTake()
+  return startSessionRecording(flame, extras(), now)
+}
+
 /** Starts a person's take. True when it started; otherwise the toast says
  *  why not. */
 export function startPersonTake(options: PersonTakeStart): boolean {
@@ -82,9 +97,9 @@ export function startPersonTake(options: PersonTakeStart): boolean {
   // flame document twice is not free on large flames). Timeline, audio and
   // sonification state go in alongside it: their commands edit state that
   // does not live in the flame descriptor.
-  let extras: SessionStartExtras | undefined
+  let result: SessionRecordingStartResult
   try {
-    extras = options.extras?.()
+    result = startTakeRecording(options.flame, () => options.extras?.())
   } catch (error) {
     console.warn('[recorder] could not capture the workspace state', error)
     options.showToast(
@@ -93,7 +108,6 @@ export function startPersonTake(options: PersonTakeStart): boolean {
     )
     return false
   }
-  const result = startSessionRecording(options.flame, extras)
   if (!result.ok) {
     options.showToast(recordingStartFailureMessage(result.reason), 5000)
     return false

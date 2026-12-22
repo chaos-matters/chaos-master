@@ -5,8 +5,8 @@ import { agentDriving } from '@/arcade/pilot'
 import { useRequestModal } from '@/components/Modal/ModalContext'
 import { deckRecorderVisible, setDeckRecorderVisible, setRecorderCollapsed, setRecorderVisible, } from '@/components/SessionRecorder/recorderUi'
 import { Eye, EyeOff, Record, Stop } from '@/icons'
-import { personTakeRunning, provideTakeStop, startPersonTake, stopAndSavePersonTake, } from '@/recorder/personTake'
-import { cancelSessionRecording, isSessionRecording, recordedActionCount, startSessionRecording, stopSessionRecording, withRecordingSuppressed, } from '@/recorder/recorder'
+import { personTakeRunning, provideTakeStop, startPersonTake, startTakeRecording, stopAndSavePersonTake, } from '@/recorder/personTake'
+import { cancelSessionRecording, isSessionRecording, recordedActionCount, stopSessionRecording, withRecordingSuppressed, } from '@/recorder/recorder'
 import { adoptOrphanedDrafts } from '@/recorder/takeDraft'
 import { guardRunningTake } from '@/routing/pageLinks'
 import { deckFits } from '@/stores/workspaceLayoutStore'
@@ -160,9 +160,9 @@ export function useWorkspaceTake(params: UseWorkspaceTakeParams) {
   const agentRecorder: NonNullable<CommandContext['recorder']> = {
     isRecording: isSessionRecording,
     start: (now) => {
-      const result = startSessionRecording(
+      const result = startTakeRecording(
         params.flameDescriptor,
-        params.startExtras(),
+        params.startExtras,
         now,
       )
       if (result.ok) freezePlayback()
