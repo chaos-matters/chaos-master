@@ -223,15 +223,20 @@ describe('preset ranges stay inside the flame schema', () => {
     ),
   ]
 
-  /** A row in factors asks for a setting only once it is on a flame. */
-  const OWN_VALUES = [-2, 0.25, 2]
+  /**
+   * A row in factors asks for a setting only once it is on a flame: these
+   * are the values a flame may have it at, an exposure or a zoom.
+   */
+  const OWN_VALUES = { exposure: [-2, 0.25, 2], zoom: [0.5, 1, 4] }
 
   function expectInside(mappings: AudioMappingEntry[]) {
     for (const m of mappings) {
       if (m.target.kind !== 'renderSetting') continue
       const bound = BOUNDS[m.target.param]
       if (!bound) continue
-      for (const own of OWN_VALUES) {
+      const owns =
+        m.target.param === 'zoom' ? OWN_VALUES.zoom : OWN_VALUES.exposure
+      for (const own of owns) {
         const [lo, hi] = rangeOn(m, own)
         expect(lo).toBeGreaterThanOrEqual(bound[0])
         expect(hi).toBeLessThanOrEqual(bound[1])
@@ -253,10 +258,10 @@ describe('preset ranges stay inside the flame schema', () => {
 })
 
 // A zoom row shows on the canvas and in an export alike, and every change of
-// the zoom on show starts the canvas's accumulation over. No built-in or
-// randomized wiring drives zoom.
+// the zoom on show starts the canvas's accumulation over. Drift breathes the
+// zoom a little; nothing else built in or randomized drives it.
 describe('zoom targets', () => {
-  it('no preset drives zoom', () => {
+  it('only Drift drives zoom, a breath on the flame as authored that Standard lets through', () => {
     const rows = [
       ...RENDER_PRESET_IDS.flatMap((id) => buildPreset(id, [])),
       ...FLAME_PRESET_IDS.flatMap((id) => buildFlamePreset(id, transforms(4))),
@@ -266,7 +271,23 @@ describe('zoom targets', () => {
     ].filter(
       (m) => m.target.kind === 'renderSetting' && m.target.param === 'zoom',
     )
-    expect(rows).toEqual([])
+    expect(rows).toEqual(
+      RENDER_PRESETS.drift.filter(
+        (m) => flameTargetPath(m.target) === 'render.zoom',
+      ),
+    )
+    expect(rows).toMatchObject([
+      {
+        audioFeature: 'mid',
+        range: [1, 1.025],
+        relative: true,
+        attackMs: 260,
+        releaseMs: 420,
+      },
+    ])
+    // Standard lets zoom span 0.02 e-folds inside any 5 s: the whole row is
+    // about that, so the music it hears is rarely held at the cap.
+    expect(Math.log(1.025)).toBeLessThan(0.025)
   })
 })
 
@@ -333,7 +354,7 @@ describe('the default wiring', () => {
     })
   })
 
-  it('wires colour and the palette, and leaves brightness as authored', () => {
+  it('wires colour, the palette and loudness onto the brightness the flame has', () => {
     expect(
       RENDER_PRESETS.pulse.map((m) => [
         m.audioFeature,
@@ -343,7 +364,10 @@ describe('the default wiring', () => {
     ).toEqual([
       ['bass', 'render.vibrancy', [0.25, 2.4]],
       ['beat', 'render.palettePhase', [0, 0.12]],
+      ['rms', 'render.exposure', [1, 1.3]],
     ])
+    // In factors, so silence shows the flame's own brightness.
+    expect(RENDER_PRESETS.pulse[2]!.relative).toBe(true)
   })
 
   it('is the pulse preset, as a copy the caller may edit', () => {
