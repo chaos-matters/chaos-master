@@ -20,13 +20,13 @@ the seam Beats mode touches.
 - `packages/app/src/commands/builtins/audio.ts` — `audio.applySnapshot` and the disable-first wiring swap every Beats mapping goes through
 - `packages/app/src/commands/types.ts:207-226` — the `ctx.audio` facade contract, including `canEnable` as a workspace-supplied resource authorization
 - `packages/app/src/recorder/replay.ts:39-52` — `canEnableReplayAudio`, the only implementation of that authorization
-- `packages/app/src/MainWorkspace.tsx:3293-3310` (`audio`) — the live facade: signals, and `canEnable` wired to the decoded buffer, track name and live analyzer
-- `packages/app/src/MainWorkspace.tsx:3107-3114` (`adoptAudioBuffer`) — the one writer of the audio buffer and track name, which the audio panel and Beats mode (`loadBundledTrack`, `:3139-3140` (`fetchBundledTrackBuffer`)) both go through
+- `packages/app/src/MainWorkspace.tsx:3285-3302` (`audio`) — the live facade: signals, and `canEnable` wired to the decoded buffer, track name and live analyzer
+- `packages/app/src/MainWorkspace.tsx:3107-3114` (`adoptAudioBuffer`) — the one writer of the audio buffer and track name, which the audio panel and Beats mode (`loadBundledTrack`, `:3131-3132` (`fetchBundledTrackBuffer`)) both go through
 - `packages/app/src/components/AudioReactivePanel/AudioReactivePanel.tsx:402-435` (`handleFile`) — file decode and microphone acquisition, and their failure paths
 - `packages/app/src/utils/useAudioReactive.ts` — what "enabled" actually gates: modulation, not transport
 - `packages/app/src/arcade/topics.ts:305-314` (`BEATS_ALLOWED`), `:345-356` (`beatsPromptCard`) — `BEATS_ALLOWED`, `BEATS_STEP_BUDGET`, the prompt card
 - `packages/app/src/arcade/guard.ts`, `packages/app/src/arcade/pilot.ts`, `packages/app/src/arcade/pilotActions.ts` — allow-list enforcement, step budget, session teardown
-- `packages/app/src/components/Arcade/ArcadeModePanel.tsx:131` (`setSelectedTrack`), `:331-377` (`beats`) — the hub's track picker
+- `packages/app/src/components/Arcade/ArcadeModePanel.tsx:124` (`setSelectedTrack`), `:324-370` (`beats`) — the hub's track picker
 - `packages/app/public/audio/` and `packages/app/scripts/generate-tracks.mjs` — the shipped WAV assets and the script that generates them
 
 **Tests:**
@@ -80,7 +80,7 @@ entry, and feed the selected track's name into the copyable prompt card. The
 selection shall reach nothing else: no workspace signal, no command, no tool
 argument.
 
-_(`ArcadeModePanel.tsx:131` (`setSelectedTrack`), `:336-351` (`Bundled`); `beatsPromptCard` at `topics.ts:345-356`)_
+_(`ArcadeModePanel.tsx:124` (`setSelectedTrack`), `:329-344` (`Bundled`); `beatsPromptCard` at `topics.ts:345-356`)_
 
 ### REQ-AB-005 — Beats mode loads the track it advertises
 
@@ -251,7 +251,7 @@ track name; **if** it names `source: 'mic'`, only when a live analyzer already
 exists. Otherwise the wiring is applied with reactivity left off.
 
 _(`commands/builtins/audio.ts:75` (`mayEnable`); `recorder/replay.ts:39-52` (`canEnableReplayAudio`); live wiring at
-`MainWorkspace.tsx:3304-3309` (`canEnable`))_
+`MainWorkspace.tsx:3296-3301` (`canEnable`))_
 
 ### REQ-AB-020 — A mapping call that could not enable reactivity says so
 

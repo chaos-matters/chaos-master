@@ -449,7 +449,7 @@ _(`ArenaOverlay.tsx:610-644` (`finishSimulation`), log panel at
 load, and the workspace facade shall write a deep clone of that fighter's flame into the
 document under the label `Arena: <name>` and surface a confirmation toast.
 
-_(`ArenaOverlay.tsx:674-684` (`loadFighter`), `MainWorkspace.tsx:3181-3191` (`selectFighter`))_
+_(`ArenaOverlay.tsx:674-684` (`loadFighter`), `MainWorkspace.tsx:3173-3183` (`selectFighter`))_
 
 ### REQ-AA-036 — Champion-card export composes a 540×780 PNG from the winner's preview
 
@@ -543,7 +543,7 @@ rounds. **If** the flame editor has no active flame, or the HUD has not yet publ
 
 _(Entry from outside the overlay goes through the workspace's placeholder `startClash`,
 which opens the HUD and polls every 50 ms for the real implementation, giving up with
-`{ error: 'Arena clash startup timed out.' }` after 4 s — `MainWorkspace.tsx:3083-3107` (`initialStartClash`).)_
+`{ error: 'Arena clash startup timed out.' }` after 4 s — `MainWorkspace.tsx:3075-3099` (`initialStartClash`).)_
 
 ---
 

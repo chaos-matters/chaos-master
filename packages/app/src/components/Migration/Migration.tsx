@@ -17,6 +17,7 @@ import { Copy } from '@/icons'
 import { AutoCanvas } from '@/lib/AutoCanvas'
 import { Camera2D } from '@/lib/Camera2D'
 import { Root } from '@/lib/Root'
+import { createCopyFeedback } from '@/utils/createCopyFeedback'
 import { extractFlameFromPng } from '@/utils/flameInPng'
 import { persistentSignal } from '@/utils/persistentSignal'
 import { Button } from '../Button/Button'
@@ -178,23 +179,10 @@ async function importFromFile(): Promise<File | null> {
 // ── Copy-to-clipboard button with transient feedback ───────────────────────
 
 function CopyButton(props: { getText: () => string; label: string }) {
-  const [copied, setCopied] = createSignal(false)
-  let timer: ReturnType<typeof setTimeout> | undefined
-  onCleanup(() => {
-    clearTimeout(timer)
-  })
+  const { copied, copy } = createCopyFeedback(1600)
 
   const handleCopy = async () => {
-    const text = props.getText().trim()
-    if (!text) return
-    try {
-      await globalThis.navigator.clipboard.writeText(text)
-      setCopied(true)
-      clearTimeout(timer)
-      timer = setTimeout(() => setCopied(false), 1600)
-    } catch (err) {
-      console.warn(err)
-    }
+    await copy(props.getText().trim())
   }
 
   return (

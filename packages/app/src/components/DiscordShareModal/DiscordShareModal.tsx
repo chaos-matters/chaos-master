@@ -1,6 +1,7 @@
 import { createSignal, onCleanup, onMount, Show } from 'solid-js'
 import { Discord, Download, Share, TriangleAlert } from '@/icons'
 import { trackDiscordShare } from '@/lib/telemetry'
+import { createCopyFeedback } from '@/utils/createCopyFeedback'
 import { persistentSignal } from '@/utils/persistentSignal'
 import { loadTurnstile, TURNSTILE_SITE_KEY } from '@/utils/turnstile'
 import { Button } from '../Button/Button'
@@ -30,8 +31,8 @@ type DiscordShareModalProps = {
   showcaseUnavailableReason?: string
   /** Fallback: download the captured PNG (with embedded flame data). */
   onDownload: () => void
-  /** Fallback: copy a share link; resolves `true` when copied. */
-  onCopyLink: () => Promise<boolean>
+  /** Fallback: the share link to copy. */
+  getShareLink: () => Promise<string>
   /** Where the "Open Discord" fallback link points. */
   discordUrl: string
 }
@@ -49,7 +50,7 @@ export function DiscordShareModal(props: DiscordShareModalProps) {
   const [attempted, setAttempted] = createSignal(false)
   const [phase, setPhase] = createSignal<Phase>('form')
   const [token, setToken] = createSignal('')
-  const [copied, setCopied] = createSignal(false)
+  const { copied, copy } = createCopyFeedback()
   const [submitToShowcase, setSubmitToShowcase] = createSignal(false)
 
   const authorTrimmed = () => author().trim()
@@ -143,20 +144,11 @@ export function DiscordShareModal(props: DiscordShareModalProps) {
     }
   }
 
-  // Track the "Copied!" reset timer so it can't fire after the modal closes
-  // (a no-op write on a disposed scope) and so rapid re-copies don't stack.
-  let copiedResetTimer: ReturnType<typeof setTimeout> | undefined
-  onCleanup(() => {
-    clearTimeout(copiedResetTimer)
-  })
-
+  // The link may still be on its way from the shortener, and a browser can
+  // refuse a copy made after that wait: the prompt then hands the link over.
   async function copyLink() {
-    const ok = await props.onCopyLink()
-    if (ok) {
-      setCopied(true)
-      clearTimeout(copiedResetTimer)
-      copiedResetTimer = setTimeout(() => setCopied(false), 2000)
-    }
+    const link = await props.getShareLink().catch(() => '')
+    await copy(link, { prompt: 'Copy this link' })
   }
 
   // Manual share options (download the embedded PNG / copy a link / open
@@ -362,7 +354,7 @@ export function createDiscordShareModal() {
     showcaseEligible?: boolean
     showcaseUnavailableReason?: string
     onDownload: () => void
-    onCopyLink: () => Promise<boolean>
+    getShareLink: () => Promise<string>
     discordUrl: string
   }): Promise<DiscordShareResult | undefined> {
     const result = await requestModal<DiscordShareResult | typeof CANCEL>({
@@ -376,7 +368,7 @@ export function createDiscordShareModal() {
           showcaseEligible={opts.showcaseEligible ?? true}
           showcaseUnavailableReason={opts.showcaseUnavailableReason}
           onDownload={opts.onDownload}
-          onCopyLink={opts.onCopyLink}
+          getShareLink={opts.getShareLink}
           discordUrl={opts.discordUrl}
         />
       ),

@@ -4,6 +4,7 @@ import { Changelog, Discord, GitHub, Globe, Heart, Terminal, TriangleAlert, } fr
 import { IS_NATIVE } from '@/lib/platform'
 import { getWebgpuComponents } from '@/lib/WebgpuAdapter'
 import { toursOffered } from '@/tours/offered'
+import { createCopyFeedback } from '@/utils/createCopyFeedback'
 import { getWebglRenderer } from '@/utils/deviceInfo'
 import { formatBytes } from '@/utils/formatBytes'
 import { detectHardwareTier, hardwareTiers } from '@/utils/hardwareTier'
@@ -196,7 +197,7 @@ export function HelpModal(props: HelpModalProps) {
   const [gpuDeviceInfo] = createResource(getGPUDeviceInformation)
   const showChangelog = createShowChangelog()
   const [showConsole, setShowConsole] = createSignal(true)
-  const [copied, setCopied] = createSignal(false)
+  const { copied, copy } = createCopyFeedback(1500)
   const { showToast } = useToast()
   const [detectingTier, setDetectingTier] = createSignal(false)
 
@@ -217,11 +218,7 @@ export function HelpModal(props: HelpModalProps) {
 
   function copyDeviceInfo() {
     const text = gatherFullDeviceInfo(gpuDeviceInfo())
-    // eslint-disable-next-line no-restricted-globals
-    void navigator.clipboard.writeText(text).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-    })
+    void copy(text, { prompt: 'Copy this device info' })
   }
 
   return (
