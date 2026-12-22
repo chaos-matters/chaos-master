@@ -1,7 +1,8 @@
-import { createEffect, createMemo, createSignal, onCleanup, Show, } from 'solid-js'
+import { createEffect, createMemo, createSignal, Show } from 'solid-js'
 import { useToast } from '@/contexts/ToastContext'
 import { exportFlameXml } from '@/flame/flameXml'
 import { collectFlameCustomVariations } from '@/flame/variations/custom'
+import { createCopyFeedback } from '@/utils/createCopyFeedback'
 import { buildSharePayload } from '@/utils/jsonQueryParam'
 import { deriveOgMeta, encodeShareUrl, shortenShareUrl, uploadOgPreview, userAudioWiring, } from '@/utils/shareLink'
 import { Button } from '../Button/Button'
@@ -11,9 +12,8 @@ import { ModalTitleBar } from '../Modal/ModalTitleBar'
 import ui from './ShareLink.module.css'
 import type { AudioMapping } from '@/flame/schema/audioWiring'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
+import type { HandOver } from '@/utils/clipboard'
 import type { TimelineConfig, TimelineTrack } from '@/utils/timeline'
-
-const { navigator } = globalThis
 
 /**
  * Keep in sync with the Worker's `SHORTEN_TTL` (currently 60 days). Short `?s=`
@@ -64,26 +64,19 @@ function ShareLinkModal(props: ShareLinkModalProps) {
   // and the optional shortened `?s=` link (nicer to share, but expires).
   const [longUrl, setLongUrl] = createSignal('')
   const [shortUrl, setShortUrl] = createSignal('')
-  const [copied, setCopied] = createSignal(false)
+  const { copied, copy } = createCopyFeedback()
+  // The text this dialog last put on the clipboard: the note says the short
+  // link is copied only while it is.
+  const [onClipboard, setOnClipboard] = createSignal('')
+  let linkBox: HTMLTextAreaElement | undefined
 
   // Prefer the short link for display/auto-copy; fall back to the full link
   // when the shortener is unavailable.
   const primaryUrl = () => shortUrl() || longUrl()
   const hasShortLink = () => shortUrl() !== ''
 
-  // Track the "Copied!" reset timer so it can't fire after the modal closes
-  // (a no-op write on a disposed scope) and so rapid re-copies don't stack.
-  let copiedResetTimer: ReturnType<typeof setTimeout> | undefined
-  onCleanup(() => {
-    clearTimeout(copiedResetTimer)
-  })
-
-  async function copyToClipboard(text: string) {
-    if (!text) return
-    await navigator.clipboard.writeText(text)
-    setCopied(true)
-    clearTimeout(copiedResetTimer)
-    copiedResetTimer = setTimeout(() => setCopied(false), 2000)
+  async function copyToClipboard(text: string, how: HandOver) {
+    if (await copy(text, how)) setOnClipboard(text)
   }
 
   createEffect(() => {
@@ -117,7 +110,8 @@ function ShareLinkModal(props: ShareLinkModalProps) {
         void uploadOgPreview({ encoded, blob, title, description })
       })
 
-      await copyToClipboard(primaryUrl())
+      // Nobody tapped for this copy: a refusal selects the link, no prompt.
+      await copyToClipboard(primaryUrl(), { select: linkBox, auto: true })
     })()
   })
 
@@ -166,6 +160,7 @@ function ShareLinkModal(props: ShareLinkModalProps) {
           </label>
         </Show>
         <textarea
+          ref={linkBox}
           class={ui.textarea}
           value={primaryUrl()}
           readOnly
@@ -173,7 +168,7 @@ function ShareLinkModal(props: ShareLinkModalProps) {
           rows={primaryUrl().length > 100 ? 4 : 1}
           onClick={(e) => {
             e.currentTarget.select()
-            void copyToClipboard(primaryUrl())
+            void copyToClipboard(primaryUrl(), { select: e.currentTarget })
           }}
         />
         <p class={ui.note}>
@@ -186,9 +181,11 @@ function ShareLinkModal(props: ShareLinkModalProps) {
               </>
             }
           >
-            Short link copied. It expires after {SHORT_LINK_TTL_DAYS} days — for
-            a permanent link use <strong>Copy full link</strong> (it carries the
-            flame data inline).
+            {onClipboard() === shortUrl()
+              ? 'Short link copied. It expires'
+              : 'This short link expires'}{' '}
+            after {SHORT_LINK_TTL_DAYS} days. For a permanent link use{' '}
+            <strong>Copy full link</strong> (it carries the flame data inline).
           </Show>
         </p>
         <Show when={copied()}>
@@ -204,7 +201,11 @@ function ShareLinkModal(props: ShareLinkModalProps) {
           Close
         </Button>
         <Show when={hasShortLink()}>
-          <Button onClick={() => void copyToClipboard(longUrl())}>
+          <Button
+            onClick={() =>
+              void copyToClipboard(longUrl(), { prompt: 'Copy this link' })
+            }
+          >
             Copy full link
           </Button>
         </Show>
@@ -222,6 +223,7 @@ function ShareLinkModal(props: ShareLinkModalProps) {
             const bare = Object.keys(payload).length === 1
             await copyToClipboard(
               JSON.stringify(bare ? payload.flame : payload),
+              { prompt: 'Copy this JSON' },
             )
           }}
         >
@@ -240,6 +242,7 @@ function ShareLinkModal(props: ShareLinkModalProps) {
                   props.flameDescriptor,
                   props.flameDescriptor.metadata?.name,
                 ),
+                { prompt: 'Copy this flam3 XML' },
               )
               // Custom variations can't be represented in .flame — let the user
               // know they were left out of the export.
