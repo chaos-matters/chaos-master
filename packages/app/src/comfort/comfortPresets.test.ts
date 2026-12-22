@@ -1,12 +1,12 @@
 // Pins the comfort presets: the standard caps as numbers, and that every cap
-// but the window lengths grows from calm to standard to intense.
+// but the window lengths grows from subtle to standard to intense.
 import { describe, expect, it } from 'vitest'
 import { COMFORT_CAPS, COMFORT_PRESETS } from './comfortPresets'
 import type { ComfortCaps } from './comfortPresets'
 
 describe('comfort presets', () => {
-  it('orders the presets calm, standard, intense', () => {
-    expect(COMFORT_PRESETS).toEqual(['calm', 'standard', 'intense'])
+  it('orders the presets subtle, standard, intense', () => {
+    expect(COMFORT_PRESETS).toEqual(['subtle', 'standard', 'intense'])
   })
 
   it('pins the standard caps', () => {
@@ -27,11 +27,11 @@ describe('comfort presets', () => {
     expect(caps.variationWeightRate).toBe(0.35)
   })
 
-  it('grows every cap from calm to standard to intense', () => {
+  it('grows every cap from subtle to standard to intense', () => {
     const keys = Object.keys(COMFORT_CAPS.standard) as (keyof ComfortCaps)[]
     const growing = keys.filter(
       (key) =>
-        COMFORT_CAPS.calm[key] < COMFORT_CAPS.standard[key] &&
+        COMFORT_CAPS.subtle[key] < COMFORT_CAPS.standard[key] &&
         COMFORT_CAPS.standard[key] < COMFORT_CAPS.intense[key],
     )
     // The window lengths are the shared constants: brightness is measured

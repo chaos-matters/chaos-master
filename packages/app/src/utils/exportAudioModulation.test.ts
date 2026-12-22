@@ -122,9 +122,9 @@ describe('createExportAudioModulation', () => {
   })
 
   it('replays from the start when asked for an earlier frame', () => {
-    const exported = createExportAudioModulation(source, mappings, 30, 'calm')
+    const exported = createExportAudioModulation(source, mappings, 30, 'subtle')
     exported.valuesAt(20, authored)
-    const fresh = createExportAudioModulation(source, mappings, 30, 'calm')
+    const fresh = createExportAudioModulation(source, mappings, 30, 'subtle')
     expect(exported.valuesAt(5, authored)).toEqual(fresh.valuesAt(5, authored))
   })
 

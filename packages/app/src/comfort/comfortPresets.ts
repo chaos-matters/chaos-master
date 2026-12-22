@@ -3,18 +3,19 @@
 // Numbers follow the eye-comfort research (rules 2, 11, 15 and 19); they cap
 // parameters, not measured luminance.
 
-export const COMFORT_PRESETS = ['calm', 'standard', 'intense'] as const
+export const COMFORT_PRESETS = ['subtle', 'standard', 'intense'] as const
 
 export type ComfortPreset = (typeof COMFORT_PRESETS)[number]
 
 export const COMFORT_PRESET_LABELS: Record<ComfortPreset, string> = {
-  calm: 'Calm',
+  subtle: 'Subtle',
   standard: 'Standard',
   intense: 'Intense',
 }
 
 export const COMFORT_PRESET_DESCRIPTIONS: Record<ComfortPreset, string> = {
-  calm: 'Slow, gentle motion. The default when your system asks for reduced motion.',
+  subtle:
+    'Small, slow changes. The default when your system asks for reduced motion.',
   standard:
     'Lively motion, with brightness swings held to a comfortable range.',
   intense: 'Fast motion for performance. Brightness still never flashes.',
@@ -27,7 +28,7 @@ export type ComfortCaps = {
   /**
    * Largest peak-to-peak swing of ln zoom inside any zoom window. Breathing
    * at 0.1-0.5 Hz may span 0.01 / 0.02 / 0.05 e-folds and a beat pulse
-   * 0 / 0.03 / 0.06; each preset takes the stricter of its two, so Calm
+   * 0 / 0.03 / 0.06; each preset takes the stricter of its two, so Subtle
    * holds zoom still (0), Standard allows 0.02 and Intense 0.05.
    */
   zoomWindowRange: number
@@ -88,7 +89,7 @@ function caps(
 }
 
 export const COMFORT_CAPS: Record<ComfortPreset, ComfortCaps> = {
-  calm: caps(15, 3, 0.15, 0, 0.1, 0.3, 12),
+  subtle: caps(15, 3, 0.15, 0, 0.1, 0.3, 12),
   standard: caps(45, 10, 0.35, 0.02, 0.18, 0.6, 4),
   intense: caps(120, 25, 0.7, 0.05, 0.35, 1.5, 1.5),
 }

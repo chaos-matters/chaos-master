@@ -1,5 +1,5 @@
 // The comfort preset in use, remembered across sessions. Before the viewer
-// chooses one it follows the system: calm when the system asks for reduced
+// chooses one it follows the system: subtle when the system asks for reduced
 // motion, standard otherwise.
 import { createSignal } from 'solid-js'
 import { safeGetItem, safeSetItem } from '@/utils/storage'
@@ -23,7 +23,7 @@ function initialComfortPreset(): ComfortPreset {
   const stored = safeGetItem(COMFORT_PRESET_STORAGE_KEY)
   if (isComfortPreset(stored)) return stored
   const reduce = globalThis.matchMedia?.(REDUCED_MOTION_QUERY).matches
-  return reduce ? 'calm' : 'standard'
+  return reduce ? 'subtle' : 'standard'
 }
 
 // Created on first read, not at import, so importing this module touches

@@ -308,10 +308,10 @@ describe('the comfort preset', () => {
     await Promise.resolve()
 
     vi.advanceTimersByTime(34)
-    setComfortPreset('calm')
+    setComfortPreset('subtle')
     vi.advanceTimersByTime(34)
     // One standard step down from 2 (0.6 a second over the first tick's
-    // 1/30 s), then one calm step (0.3 a second) over the 33 ms the fake
+    // 1/30 s), then one subtle step (0.3 a second) over the 33 ms the fake
     // interval took.
     expect(published).toHaveLength(2)
     expect(published[1]![0]!.value).toBeCloseTo(

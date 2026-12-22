@@ -32,7 +32,7 @@ describe('ComfortPresetControl', () => {
     const radios = screen.getAllByRole('radio')
     expect(group).toBeDefined()
     expect(radios.map((radio) => radio.textContent)).toEqual([
-      'Calm',
+      'Subtle',
       'Standard',
       'Intense',
     ])
@@ -42,12 +42,12 @@ describe('ComfortPresetControl', () => {
       'false',
     ])
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Calm' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Subtle' }))
     expect(radios.map((radio) => radio.getAttribute('aria-checked'))).toEqual([
       'true',
       'false',
       'false',
     ])
-    expect(storage.get(COMFORT_PRESET_STORAGE_KEY)).toBe('calm')
+    expect(storage.get(COMFORT_PRESET_STORAGE_KEY)).toBe('subtle')
   })
 })
