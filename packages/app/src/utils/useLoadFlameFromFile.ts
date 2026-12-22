@@ -18,6 +18,9 @@ export type FlameLoadResult = {
   animation?: { tracks: TimelineTrack[]; config?: TimelineConfig }
   /** The audio wiring a flame's JSON carries (a share payload's Copy JSON). */
   audio?: AudioMapping
+  /** The file held an animation that failed the timeline schema: the flame
+   *  loads without it, and the caller says so. */
+  animationDamaged?: true
   /** The session that produced this flame, when the PNG carries one — the
    *  caller can then offer to replay how it was made (M5). */
   session?: RecordedSession
@@ -42,13 +45,14 @@ function readFlameJson(text: string): FlameLoadResult | undefined {
   }
   const parsed = parseFlameEnvelope(raw)
   if (!parsed) return undefined
-  const { flame, tracks, config, audio } = parsed
+  const { flame, tracks, config, audio, animationDamaged } = parsed
   return {
     flame,
     ...(tracks || config
       ? { animation: { tracks: tracks ?? [], config } }
       : {}),
     ...(audio ? { audio } : {}),
+    ...(animationDamaged ? { animationDamaged } : {}),
   }
 }
 

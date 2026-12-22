@@ -9,8 +9,7 @@ import { asciiBytes, readAsciiBytes, writeUint32BE } from './binaryReader'
 import { calculateCRC32 } from './crc32'
 import { coerceFlamePayload, compressJsonQueryParam, concatBuffers, decompressJsonValue, MAX_COMPRESSED_JSON_BYTES, } from './jsonQueryParam'
 import type { ExplorerLocation } from '@chaos-master/core'
-import type { SharePayload } from './jsonQueryParam'
-import type { FlameDescriptor } from '@/flame/schema/flameSchema'
+import type { ReadFlamePayload } from './jsonQueryParam'
 
 const PNG_HEADER_SIZE_IN_BYTES = 8
 const CHUNK_KEY_STRING = 'FlameJson'
@@ -208,7 +207,7 @@ async function findZtxtPayload(
 
 export async function extractFlameFromPng(
   imageData: Uint8Array,
-): Promise<{ flame: FlameDescriptor; animation?: SharePayload['animation'] }> {
+): Promise<ReadFlamePayload> {
   const payload = await findZtxtPayload(imageData, CHUNK_KEY_STRING)
   if (payload === undefined) {
     throw new Error('Cannot find flame data. ')
