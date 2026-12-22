@@ -1,4 +1,5 @@
 import { createEffect, createSignal, Show } from 'solid-js'
+import { pageOverEditor } from '@/arcade/editorCover'
 import { Bookmark, CameraIcon, Discord, Eye, FolderOpen, Home, Pause, Plus, Share, Shuffle, Zap, } from '@/icons'
 import { setActiveTab } from '@/lib/activeTab'
 import { isSessionRecording } from '@/recorder/recorder'
@@ -199,9 +200,12 @@ export function FloatingActions(props: Props) {
   }
 
   return (
+    // Behind a page (arcade/editorCover.ts) the widget is inert: out of the
+    // tab order and off the screen reader until the page goes.
     <div
       ref={widgetRef}
       class={ui.widget}
+      inert={pageOverEditor()}
       data-replay-region="dim"
       classList={{
         [ui.isDragging as string]: dragging(),

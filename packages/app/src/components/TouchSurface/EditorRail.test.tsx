@@ -1,10 +1,12 @@
 import '@/commands/builtins'
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { closeDuelView, setDuelSidebarOpen } from '@/arcade/duel'
 import { setActiveTab } from '@/lib/activeTab'
 import { backDepth, popBack } from '@/lib/backStack'
 import { setGlassPanels } from '@/lib/glass'
 import { haptic } from '@/lib/haptics'
+import { openDuel } from '@/test/openDuel'
 import { createMockCommandContext } from '@/webmcp/testUtils'
 import { PEEK_HEIGHT, setRailDetent, SHEET_TRANSITION_MS } from './detents'
 import { EditorRail } from './EditorRail'
@@ -61,7 +63,10 @@ describe('EditorRail', () => {
     selectionStart.mockClear()
     selectionEnd.mockClear()
   })
-  afterEach(cleanup)
+  afterEach(() => {
+    cleanup()
+    closeDuelView()
+  })
 
   it('builds the leading slot once', () => {
     // Written as a JSX attribute, `leading` compiles to a getter, so reading
@@ -479,6 +484,13 @@ describe('EditorRail', () => {
     expect(screen.getAllByRole('tab')).toHaveLength(4)
 
     setActiveTab('workspace')
+    expect(dock.hasAttribute('inert')).toBe(false)
+
+    // A duel's stage covers it the same way. This layout has no sidebar to
+    // raise, so a stage that steps aside for one shows these controls.
+    openDuel()
+    expect(dock.hasAttribute('inert')).toBe(true)
+    setDuelSidebarOpen(true)
     expect(dock.hasAttribute('inert')).toBe(false)
   })
 

@@ -1,8 +1,10 @@
 import { cleanup, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { closeDuelView, setDuelSidebarOpen } from '@/arcade/duel'
 import { activeTab, setActiveTab } from '@/lib/activeTab'
 import { backDepth, popBack } from '@/lib/backStack'
 import { haptic } from '@/lib/haptics'
+import { openDuel } from '@/test/openDuel'
 import { NavRail } from './NavRail'
 import { ShellBar } from './ShellBar'
 import type { MoreMenuHandlers } from './moreMenuItems'
@@ -51,6 +53,7 @@ describe('NavRail', () => {
   })
   afterEach(() => {
     cleanup()
+    closeDuelView()
     setActiveTab('workspace')
   })
 
@@ -76,6 +79,22 @@ describe('NavRail', () => {
     expect(settings.getAttribute('aria-current')).toBeNull()
     settings.click()
     expect(onOpenSettings).toHaveBeenCalledTimes(1)
+  })
+
+  it('stays live beside Home and the hub, and leaves the tab order under a duel', () => {
+    mount()
+    const rail = screen.getByRole('navigation', { name: 'Destinations' })
+    for (const tab of ['home', 'arcade'] as const) {
+      setActiveTab(tab)
+      expect(rail.hasAttribute('inert')).toBe(false)
+    }
+    // The duel's stage is the one page that takes the rail's column too.
+    setActiveTab('workspace')
+    openDuel()
+    expect(rail.hasAttribute('inert')).toBe(true)
+    // Stepped aside, the stage leaves the rail's edge of the screen free.
+    setDuelSidebarOpen(true)
+    expect(rail.hasAttribute('inert')).toBe(false)
   })
 
   it('mounts its menu layer only while the menu is open', () => {
