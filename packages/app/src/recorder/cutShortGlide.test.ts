@@ -275,3 +275,50 @@ describe('outside a person take', () => {
     expect(session?.unnamedWriteCount).toBe(0)
   })
 })
+
+describe('a kept flame the take has no room for', () => {
+  /** A flame whose description alone fills more than half a take, so a
+   *  second copy of it in one step is over the session's size limit. */
+  function heavyFlame(): FlameDescriptor {
+    const flame = deepClone(examples.example1)
+    flame.metadata = {
+      name: 'Heavy',
+      author: '',
+      description: 'x'.repeat(4_300_000),
+    }
+    return flame
+  }
+
+  it('drops the step and keeps every later step where it belongs', async () => {
+    const world = workspace(heavyFlame())
+    startSessionRecording(world.flame)
+    const first = world.agent('flame.setRenderSetting', ['gamma', 6])
+    world.advance(1000)
+    // The person's own command runs while the glide's step is dropped.
+    executeCommand('flame.randomize', world.ctx)
+    await first
+    const second = world.agent('flame.setRenderSetting', ['contrast', 2])
+    world.advance(1000)
+    world.drag('vibrancy', 0.85)
+    await second
+    const session = stopTake()
+
+    expect(
+      session.actions.map((a) => [
+        a.id,
+        snapshotOriginForCommand(a.id, a.args)?.kind,
+        a.label,
+      ]),
+    ).toEqual([
+      ['flame.load', 'flame.randomize', 'Randomize Flame'],
+      ['flame.load', undefined, 'Set contrast to 2'],
+      ['flame.setRenderSetting', undefined, 'Set vibrancy to 0.85'],
+    ])
+    expect(session.uncapturedSteps?.map((u) => u.reason)).toEqual([
+      'Recording reached the session file-size limit',
+    ])
+    expect(replaySessionHeadless(session)?.renderSettings).toEqual(
+      live(world).renderSettings,
+    )
+  })
+})

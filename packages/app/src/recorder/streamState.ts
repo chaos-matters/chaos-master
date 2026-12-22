@@ -172,6 +172,12 @@ export function candidateCompactSessionChars(
   )
 }
 
+/**
+ * Take a step out of the take. Every index past it moves down one: the
+ * running command's own step follows (or is gone, when it was this one), and
+ * the anchors a drag folds into are dropped, so nothing written later lands
+ * on the step beside the one it belongs to.
+ */
 export function removeAction(
   s: StreamState,
   rec: ActiveRecording,
@@ -181,5 +187,10 @@ export function removeAction(
   rec.actionEntrySeqs.splice(index, 1)
   const [removedChars = 0] = rec.actionJsonChars.splice(index, 1)
   rec.actionJsonCharsTotal -= removedChars
+  const pending = s.pendingActionIndex
+  if (pending !== undefined && pending >= index) {
+    s.pendingActionIndex = pending === index ? undefined : pending - 1
+  }
+  s.coalesceAnchors = new Map()
   s.setActionCount(rec.actions.length)
 }
