@@ -6,7 +6,7 @@ import { createRoot, createSignal } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useAudioReactive } from './useAudioReactive'
 import type { AudioAnalyzer } from './audioAnalysis'
-import type { AudioMapping } from '@/components/AudioReactivePanel/AudioReactivePanel'
+import type { AudioMapping } from './audioMappingTypes'
 
 vi.mock('@/utils/storage', () => ({
   safeGetItem: () => null,

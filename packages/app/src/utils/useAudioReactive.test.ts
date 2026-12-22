@@ -5,7 +5,7 @@ import { COMFORT_CAPS, COMFORT_PRESETS } from '@/comfort/comfortPresets'
 import { useAudioReactive } from './useAudioReactive'
 import type { Accessor } from 'solid-js'
 import type { AudioAnalyzer, AudioTargetValue, LiveAudioAnalyzer, } from './audioAnalysis'
-import type { AudioMapping } from '@/components/AudioReactivePanel/AudioReactivePanel'
+import type { AudioMapping } from './audioMappingTypes'
 
 // localStorage is not usable in this runtime; the comfort preference lives in
 // an in-memory map.
