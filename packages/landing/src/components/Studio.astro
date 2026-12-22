@@ -147,6 +147,11 @@ import StudioDemo from './StudioDemo.tsx'
     height: 10px;
     display: block;
   }
+  @media (pointer: coarse) {
+    #studio .ph-btn {
+      min-height: var(--tap);
+    }
+  }
   /* animate button while a run is playing — accent + the icon becomes a stop */
   #studio .animate.running {
     color: var(--ember);

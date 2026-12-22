@@ -42,6 +42,8 @@
 
   /* The fixed header's height: a page without a hero starts below it. */
   --nav-h: 68px;
+  /* What a finger needs. Only coarse pointers get it, a mouse keeps its sizes. */
+  --tap: 44px;
 
   --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
@@ -841,5 +843,36 @@ h2 {
   .to-top.visible {
     transition: opacity 0.2s ease;
     transform: none;
+  }
+}
+
+/* ---- touch ----
+   What a finger gets to hit, for the controls styled in this file. The header,
+   the footer and the sections with styles of their own do the same there. */
+@media (pointer: coarse) {
+  .legal__back {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    margin-bottom: 1.5rem;
+  }
+  .open-in-app,
+  .ev-close {
+    width: var(--tap);
+    height: var(--tap);
+  }
+  .explore-btn,
+  .ev-play {
+    min-height: var(--tap);
+  }
+  .ev-play {
+    min-width: var(--tap);
+    justify-content: center;
+  }
+  /* The cross takes the chip's own padding, so the chip keeps its size. */
+  .preview-notice-x {
+    width: var(--tap);
+    height: var(--tap);
+    margin: -9px -10px -9px -4px;
   }
 }
