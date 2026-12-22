@@ -3,7 +3,7 @@ import { symmetryLayout, symmetryPreAffines, symmetryTransform, symmetryWeight, 
 import { generateTransformId, generateVariationId, } from '@/flame/transformFunction'
 import { registerCommand } from '../../registry'
 import { num } from '../describeArgs'
-import { graphCounts, isSymmetryControlOrigin, symmetryArgsError, symmetryTransformCount, } from './helpers'
+import { graphCounts, isSymmetryControlOrigin, symmetryArgsError, symmetryTransformCount, TOO_LARGE_REFUSAL, } from './helpers'
 import type { CommandContext } from '../../types'
 import type { TransformId, VariationId } from '@/flame/schema/flameSchema'
 import type { SymmetryType } from '@/flame/symmetryDetection'
@@ -33,7 +33,7 @@ function symmetryRefusal(
     Math.max(retained.largestVariationCount, count > 0 ? 1 : 0),
   )
     ? undefined
-    : 'the symmetry would take the flame past the renderer limits'
+    : TOO_LARGE_REFUSAL
 }
 
 registerCommand({

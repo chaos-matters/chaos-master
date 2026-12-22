@@ -1,11 +1,11 @@
 // A take that wants an audio file the viewer has not loaded says which one,
-// once, at the step that wanted it: the wiring replays, reactivity stays off,
-// and the viewer learns what to load to hear it.
+// once, as the replay reaches the step that wanted it, and its row keeps the
+// file's name: the wiring replays, and reactivity stays off.
 import '@/commands/builtins'
-import { render, screen } from '@solidjs/testing-library'
+import { render } from '@solidjs/testing-library'
 import { createRoot } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AudioNeededStep, audioNeededText, useAudioNeededToast, } from '@/components/SessionRecorder/ReplaySkips'
+import { AudioNeededStep, useAudioNeededToast, } from '@/components/SessionRecorder/ReplaySkips'
 import { examples } from '@/flame/examples'
 import { deepClone } from '@/utils/clone'
 import { createSessionPlayer } from './player'
@@ -123,7 +123,7 @@ describe('a replay of a take that used an audio file', () => {
     })
   })
 
-  it('says so once on screen, and under its step', () => {
+  it('says so once on screen, and marks its step', () => {
     // Outside the root that made it: effects run once a root has returned.
     const { player, dispose } = createRoot((dispose) => ({
       player: createSessionPlayer(audioTake, target()),
@@ -142,12 +142,15 @@ describe('a replay of a take that used an audio file', () => {
     vi.advanceTimersByTime(20_000)
     player.seek(3)
 
-    const text =
-      'This take used audit-beat.wav. Load it to hear the reactivity.'
-    expect(audioNeededText('audit-beat.wav')).toBe(text)
     expect(showToast).toHaveBeenCalledOnce()
-    expect(showToast).toHaveBeenCalledWith(text, expect.any(Number))
-    expect(screen.getAllByText(text)).toHaveLength(1)
+    expect(showToast).toHaveBeenCalledWith(
+      'This take used audit-beat.wav. Load that file and replay to see the flame react.',
+      expect.any(Number),
+    )
+    const marks = document.querySelectorAll('[data-replay-audio-needed]')
+    expect([...marks].map((mark) => mark.textContent)).toEqual([
+      'Not loaded audit-beat.wav',
+    ])
     dispose()
   })
 })

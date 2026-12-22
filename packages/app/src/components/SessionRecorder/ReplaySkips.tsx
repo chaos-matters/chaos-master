@@ -3,8 +3,8 @@
  * command refused (`rejectArgs`) is marked "Skipped" in the list with the
  * reason, the replay plays on past it, and the end says how many it skipped. A
  * replay that applied every step ends as it always has, with "Replay
- * complete". A take that wanted an audio file the viewer has not loaded names
- * it once, at the step that wanted it.
+ * complete". A take that wanted an audio file the viewer has not loaded says so
+ * once, and the row of the step that wanted it names the file.
  */
 import { createEffect, Show, untrack } from 'solid-js'
 import { useOptionalToast } from '@/contexts/ToastContext'
@@ -44,12 +44,7 @@ export function SkippedStep(props: { reason: string | undefined }) {
   )
 }
 
-/** What a replay says when its take wanted audio file `name`. */
-export function audioNeededText(name: string): string {
-  return `This take used ${name}. Load it to hear the reactivity.`
-}
-
-/** The line under the step that wanted an audio file the viewer lacks. */
+/** The file name under the step that wanted an audio file the viewer lacks. */
 export function AudioNeededStep(props: {
   player: Pick<SessionPlayer, 'audioNeeded'>
   index: number
@@ -59,7 +54,7 @@ export function AudioNeededStep(props: {
     <Show when={needed()?.index === props.index ? needed() : undefined}>
       {(audio) => (
         <p class={styles.skipped} data-replay-audio-needed>
-          {audioNeededText(audio().name)}
+          <span class={styles.tag}>Not loaded</span> {audio().name}
         </p>
       )}
     </Show>
@@ -77,7 +72,10 @@ export function useAudioNeededToast(
   createEffect(() => {
     const audio = player.audioNeeded()
     if (!audio || untrack(recordingVideo)) return
-    toast?.showToast(audioNeededText(audio.name), 6000)
+    toast?.showToast(
+      `This take used ${audio.name}. Load that file and replay to see the flame react.`,
+      6000,
+    )
   })
 }
 
