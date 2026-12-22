@@ -33,6 +33,13 @@
 // 4. No lazy target may be statically reachable from a module that imports
 //    it lazily. When that module loads, the target already has.
 //
+// 5. The entry on its own (index.tsx without App.tsx) loads nothing of the
+//    recorder, the renderer or the UI. It runs on every route, the explorer,
+//    the Benchmark Lab and Clash included, and asks for the route's code only
+//    once it has run, so whatever it imports holds all of them up. The
+//    recorder got in through the leave-site prompt once and, with its
+//    schemas, tripled that first download.
+//
 // The scan reads the tree through the filesystem, so it is on the always-on
 // list (scripts/always-on-tests.mjs).
 import { readdirSync, readFileSync, statSync } from 'node:fs'
@@ -269,6 +276,15 @@ describe('lazy-loading boundaries', () => {
     // there too, or move what the eager code needs into a small module of its
     // own that the lazy one imports.
     expect(defeatedBoundaries(graph, ROOTS, allowed)).toEqual([])
+  })
+
+  it('keeps the recorder, the renderer and the UI out of the entry', () => {
+    const entry = eagerReach(graph, ['index.tsx'])
+    expect(entry.has('arcade/leaveSitePrompt.ts')).toBe(true)
+    const heavy = [...entry.keys()].filter((module) =>
+      /^(recorder|flame|components)\//.test(module),
+    )
+    expect(heavy.map((module) => chainTo(module, entry))).toEqual([])
   })
 })
 
