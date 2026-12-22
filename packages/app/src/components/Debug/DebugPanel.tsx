@@ -53,10 +53,10 @@ export function DebugPanel() {
           <div class={ui.debugInfo}>
             <p>
               {bigNumberFormatter.format(accumulatedPointCount())} /{' '}
-              {bigNumberFormatter.format(qualityPointCountLimit()())} Iters
+              {bigNumberFormatter.format(qualityPointCountLimit()())} points
             </p>
             <p>
-              {formatIterationSpeed(iterationSpeedPointPerSec())} Iters / sec
+              {formatIterationSpeed(iterationSpeedPointPerSec())} points / sec
             </p>
             <p>{formatMs(renderTimings().ifsMs)} ms IFS</p>
             <p>{formatMs(renderTimings().adaptiveFilterMs)} ms Blur</p>
