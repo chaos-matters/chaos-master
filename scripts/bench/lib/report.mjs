@@ -3,6 +3,7 @@
 // Markdown summary.
 import { PACING_NOTES } from './metrics.mjs'
 import { median, minimumPValue, permutationTest, relativeDelta, sameBuildNoise, summarize, verdict, } from './stats.mjs'
+import { errorsOf } from './suites/index.mjs'
 import { formatDelta, formatP, formatSpread, formatTable, formatValue, markdownTable, } from './table.mjs'
 
 /** A run this far (relative) from the median frame rate is at another rate. */
@@ -46,17 +47,6 @@ export function splitByRate(runs, rateOf, tolerance = RATE_TOLERANCE) {
 /** The name a noise floor is stored under: browser mode and rounded rate. */
 export function noiseKey(mode, hz) {
   return Number.isFinite(hz) && hz > 0 ? `${mode}-${Math.round(hz)}` : undefined
-}
-
-/**
- * Whether a noise floor stored before floors were keyed by rate (in a file
- * named after the mode alone) applies at this rate. Such a file records its
- * runs' median rate in meta.rafHz; headless Chrome runs at 60 Hz.
- */
-export function legacyNoiseApplies(meta, mode, hz) {
-  const stored = meta?.rafHz ?? (mode === 'headless' ? 60 : undefined)
-  const key = noiseKey(mode, hz)
-  return key !== undefined && key === noiseKey(mode, stored)
 }
 
 /**
@@ -243,6 +233,38 @@ export function chunkChanges(bundleA, bundleB, limit = 25) {
   }
   changes.sort((x, y) => Math.abs(y.delta) - Math.abs(x.delta))
   return changes.slice(0, limit)
+}
+
+/** Errors listed before the rest is left to report.json. */
+const MAX_ERROR_NOTES = 10
+
+/**
+ * A note per error the measured pages raised, with how many of the side's runs
+ * had it. The runs still count, but a side that fails can look fast.
+ */
+export function errorNotes(runs) {
+  const seen = new Map()
+  for (const run of runs) {
+    const inRun = new Set(
+      errorsOf(run).map(({ suite, text }) => `${suite}: ${text}`),
+    )
+    for (const error of inRun) {
+      const key = `${run.side} ${error}`
+      const entry = seen.get(key) ?? { side: run.side, error, runs: 0 }
+      entry.runs += 1
+      seen.set(key, entry)
+    }
+  }
+  const notes = [...seen.values()].map(({ side, error, runs: withError }) => {
+    const ofSide = runs.filter((run) => run.side === side).length
+    return `Error on side ${side.toUpperCase()} in ${withError} of ${ofSide} runs, ${error}`
+  })
+  const rest = notes.length - MAX_ERROR_NOTES
+  if (rest <= 0) return notes
+  return [
+    ...notes.slice(0, MAX_ERROR_NOTES),
+    `${rest} more error${rest === 1 ? ' is' : 's are'} in report.json.`,
+  ]
 }
 
 /** The frame rate of every run, per side, and the runs at another rate. */

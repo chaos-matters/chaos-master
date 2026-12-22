@@ -35,6 +35,19 @@ export const BROWSER_SUITES = [
   },
 ]
 
+/** What failed in one run's pages, as { suite, text }: uncaught exceptions and WebGPU errors. */
+export function errorsOf(run) {
+  return BROWSER_SUITES.flatMap(({ name }) => {
+    // The gpu suite has one page per canvas size.
+    const pages = name === 'gpu' ? Object.values(run.gpu ?? {}) : [run[name]]
+    return pages.flatMap((page) =>
+      [...(page?.pageErrors ?? []), ...(page?.bench?.errors ?? [])].map(
+        (text) => ({ suite: name, text }),
+      ),
+    )
+  })
+}
+
 /** Every metric the given runs can yield, in report order. */
 export function metricsFor(runs) {
   return BROWSER_SUITES.flatMap((suite) => suite.metrics(runs))

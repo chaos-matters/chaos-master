@@ -16,14 +16,14 @@ function roundUp(k, n) {
 }
 
 /** Splits `text` on top-level commas (not inside <...> or (...)). */
-export function splitTopLevel(text, separator = ',') {
+export function splitTopLevel(text) {
   const parts = []
   let depth = 0
   let current = ''
   for (const character of text) {
     if (character === '<' || character === '(' || character === '[') depth += 1
     if (character === '>' || character === ')' || character === ']') depth -= 1
-    if (character === separator && depth === 0) {
+    if (character === ',' && depth === 0) {
       parts.push(current)
       current = ''
     } else {
@@ -110,14 +110,13 @@ function genericArguments(type, name) {
 }
 
 /**
- * Size and alignment of a WGSL type, by the WGSL memory layout rules.
- * `space` 'uniform' applies the uniform address space's extra alignment
- * for arrays and nested structs. Throws on a type it cannot resolve.
+ * Size and alignment of a WGSL type, by the WGSL memory layout rules. Throws
+ * on a type it cannot resolve.
  */
-export function layoutOf(type, context, space = 'storage') {
+export function layoutOf(type, context) {
   const { structs = {}, aliases = {} } = context
   const t = type.replace(/\s+/g, '')
-  if (aliases[t]) return layoutOf(aliases[t], context, space)
+  if (aliases[t]) return layoutOf(aliases[t], context)
   if (t in SCALARS) return { size: SCALARS[t], align: SCALARS[t] }
 
   let vector = VECTOR_SHORTHAND.exec(t)
@@ -154,7 +153,7 @@ export function layoutOf(type, context, space = 'storage') {
     }
   }
   if (matrix) {
-    const column = layoutOf(`vec${rows}<${scalar}>`, context, space)
+    const column = layoutOf(`vec${rows}<${scalar}>`, context)
     return {
       size: columns * roundUp(column.align, column.size),
       align: column.align,
@@ -162,13 +161,12 @@ export function layoutOf(type, context, space = 'storage') {
   }
 
   const atomic = genericArguments(t, 'atomic')
-  if (atomic) return layoutOf(atomic[0], context, space)
+  if (atomic) return layoutOf(atomic[0], context)
 
   const array = genericArguments(t, 'array')
   if (array) {
-    const element = layoutOf(array[0], context, space)
-    const align =
-      space === 'uniform' ? roundUp(16, element.align) : element.align
+    const element = layoutOf(array[0], context)
+    const { align } = element
     const stride = roundUp(element.align, element.size)
     if (array.length < 2)
       return { size: undefined, align, stride, runtimeSized: true }
@@ -181,17 +179,17 @@ export function layoutOf(type, context, space = 'storage') {
   }
 
   const struct = structs[t]
-  if (struct) return structLayout(struct, context, space)
+  if (struct) return structLayout(struct, context)
   throw new Error(`unknown WGSL type "${type}"`)
 }
 
 /** Member offsets, alignment and size of a struct. */
-export function structLayout(struct, context, space = 'storage') {
+export function structLayout(struct, context) {
   let offset = 0
   let align = 1
   const members = []
   for (const member of struct.members) {
-    const layout = layoutOf(member.type, context, space)
+    const layout = layoutOf(member.type, context)
     const memberAlign = member.align ?? layout.align
     const memberSize = member.size ?? layout.size
     offset = roundUp(memberAlign, offset)
@@ -205,8 +203,7 @@ export function structLayout(struct, context, space = 'storage') {
     if (memberSize !== undefined) offset += memberSize
     align = Math.max(align, memberAlign)
   }
-  const structAlign = space === 'uniform' ? roundUp(16, align) : align
-  return { size: roundUp(align, offset), align: structAlign, members }
+  return { size: roundUp(align, offset), align, members }
 }
 
 /** The struct name a member type refers to, through arrays and aliases. */
@@ -233,7 +230,7 @@ export function uniformLayoutViolations(code) {
     if (array) {
       let element
       try {
-        element = layoutOf(array[0], context, 'storage')
+        element = layoutOf(array[0], context)
       } catch {
         return
       }
@@ -254,18 +251,14 @@ export function uniformLayoutViolations(code) {
     visited.add(name)
     let layout
     try {
-      layout = structLayout(context.structs[name], context, 'storage')
+      layout = structLayout(context.structs[name], context)
     } catch {
       return
     }
     layout.members.forEach((member, index) => {
       const nested = referencedStruct(member.type, context)
       if (nested && context.structs[member.type.replace(/\s+/g, '')]) {
-        const nestedLayout = structLayout(
-          context.structs[nested],
-          context,
-          'storage',
-        )
+        const nestedLayout = structLayout(context.structs[nested], context)
         const required = roundUp(16, nestedLayout.align)
         if (member.offset % required !== 0) {
           violations.push(
@@ -322,11 +315,6 @@ export function entryPoints(code) {
   ].map((match) => `${match[1]}:${match[2]}`)
 }
 
-/**
- * A key that stays the same across builds for "the same shader": its
- * pipeline or module label when it has one, else its entry points with the
- * names of the structs bound to it.
- */
 // Flame, transform and variation ids are UUIDs, and the app writes them into
 // shader identifiers and pipeline labels ("IFS-PIP-55d4c43f_14b8_..."). Some
 // are made fresh every session, so the same shader would look different on
@@ -352,6 +340,11 @@ export function normalizeLabel(label) {
   return label.replace(UUID, '#').replace(/[0-9a-f]{8}[_0-9a-f]*/gi, '#')
 }
 
+/**
+ * A key that stays the same across builds for "the same shader": its
+ * pipeline or module label when it has one, else its entry points with the
+ * names of the structs bound to it.
+ */
 export function moduleKey(module) {
   if (module.label) return `label:${normalizeLabel(module.label)}`
   const bound = parseBindings(module.code)
