@@ -496,7 +496,7 @@ the Home hand-off reset, and a camera edit the held frame would hide: any
 (`camera.x`, `camera.y` or `camera.zoom`) has keyframes. A 2D pan or zoom on an
 untracked camera keeps the frame held, its `camera.rotation` included.
 
-_(`commands/builtins/renderSettings.ts:98-111` (`tracksDriveAny`), `:142-148` (`camera3D`), `:170-176` (`camera`), `:235-240` (`setPreviewHeld`);
+_(`commands/builtins/renderSettings.ts:140-153` (`tracksDriveAny`), `:180-186` (`camera3D`), `:208-214` (`camera`), `:260-265` (`setPreviewHeld`);
 `utils/timeline.ts:1438-1506` (`advanceFrame`), `:1711-1712` (`clearAllTracks`), `:1756-1757` (`loadTracks`);
 `useSeekScrubber.ts:11-17` (`finishSeek`), `:33-36` (`finishSeek`), `:68-70` (`onCleanup`); `MainWorkspace.tsx:2332-2338` (`pause`).)_
 
@@ -1065,7 +1065,7 @@ its keys shall be dropped and it shall be placed by position.
 
 _(`audioTargets.ts:66-81` (`targetTransform`), `:87-105` (`targetVariation`), `audioMapping.ts:118-120` (`flameTargetKey`),
 `audioTargetIds.ts:77-89` (`reconcileTransformTargets`), `:97-114` (`retargetTransform`), `:130-145` (`adoptImportedWiring`), `audioWiringUpgrade.ts:38-52` (`upgradeLegacyWiring`),
-`commands/builtins/audio.ts:81` (`upgradeLegacyWiring`), `:161` (`upgradeLegacyWiring`), `hooks/useWorkspaceReplay.ts:293` (`upgradeLegacyWiring`); guarded by
+`commands/builtins/audio.ts:81` (`upgradeLegacyWiring`), `:159` (`upgradeLegacyWiring`), `hooks/useWorkspaceReplay.ts:293` (`upgradeLegacyWiring`); guarded by
 `audioTargets.test.ts:128` "drives two variations of one type separately", `:138` "follows its transform when the flame is reordered",
 `:152` "goes inert when its transform or variation is gone", `audioTargetIds.test.ts:130` "takes wiring from another flame by position",
 `AudioReactivePanel.rows.test.tsx:87` "says so when the transform a row drives was deleted",

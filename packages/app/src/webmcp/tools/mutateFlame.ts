@@ -126,7 +126,13 @@ export const mutateFlame: WebMcpTool = {
     const config = createMutationConfig(dims)
 
     try {
-      executeCommand('flame.mutate', ctx, seed, config, options)
+      // False when the command refused: this seed would take the flame past
+      // the renderer limits, and the flame is as it was.
+      if (!executeCommand('flame.mutate', ctx, seed, config, options)) {
+        return {
+          error: `Seed ${seed} would mutate the flame past the renderer limits; nothing changed.`,
+        }
+      }
       return { success: true, seed }
     } catch (error) {
       return {

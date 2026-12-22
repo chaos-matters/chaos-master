@@ -160,7 +160,13 @@ export const randomizeFlame: WebMcpTool = {
     const seed = resolveSeed(rawInput?.seed)
 
     try {
-      executeCommand('flame.randomize', ctx, seed, config)
+      // False when the command refused: what this seed makes would exceed
+      // the renderer limits, and the flame is as it was.
+      if (!executeCommand('flame.randomize', ctx, seed, config)) {
+        return {
+          error: `Seed ${seed} makes a flame past the renderer limits; nothing changed.`,
+        }
+      }
       return { success: true, seed }
     } catch (error) {
       return {

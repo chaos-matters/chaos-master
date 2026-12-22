@@ -6,6 +6,7 @@ import { registerCommand } from '../../registry'
 import { num, str } from '../describeArgs'
 import { heldFirstArg, heldSetting, projectRenderSetting, } from '../settingDomain'
 import { isPlainRecord, tryValidatePalette } from './helpers'
+import type { CommandContext } from '../../types'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 
 registerCommand({
@@ -50,6 +51,20 @@ function mergeRenderSettingsPatch(
   return merged
 }
 
+/** The flame with `settings` merged into its render settings, or undefined
+ *  when the result does not validate. */
+function patchedFlame(
+  ctx: CommandContext,
+  settings: object,
+): FlameDescriptor | undefined {
+  const candidate = deepClone(ctx.flameDescriptor())
+  candidate.renderSettings = mergeRenderSettingsPatch(
+    candidate.renderSettings ?? {},
+    deepClone(settings) as Record<string, unknown>,
+  ) as unknown as FlameDescriptor['renderSettings']
+  return tryValidateFlame(candidate)
+}
+
 registerCommand({
   id: 'flame.updateRenderSettings',
   label: 'Update Render Settings',
@@ -58,28 +73,21 @@ registerCommand({
     isPlainRecord(settings)
       ? `${typeof origin === 'string' ? origin : 'legacy'}:${Object.keys(settings).sort().join(',')}`
       : undefined,
+  rejectArgs: (ctx, [settings]) =>
+    settings === null ||
+    typeof settings !== 'object' ||
+    patchedFlame(ctx, settings)
+      ? undefined
+      : 'the settings do not fit the flame',
   execute(ctx, settings?: unknown) {
     if (settings === null || typeof settings !== 'object') {
       throw new Error('[cmd] flame.updateRenderSettings: not an object')
     }
     const patch = deepClone(settings) as Record<string, unknown>
-    const candidate = deepClone(ctx.flameDescriptor())
-    const currentSettings = (candidate.renderSettings ?? {}) as Record<
-      string,
-      unknown
-    >
-    candidate.renderSettings = mergeRenderSettingsPatch(
-      currentSettings,
-      patch,
-    ) as unknown as FlameDescriptor['renderSettings']
-    const validated = tryValidateFlame(candidate)
-    if (!validated) {
-      console.warn(
-        '[cmd] flame.updateRenderSettings: invalid render settings',
-        settings,
-      )
-      return
-    }
+    const currentSettings = (ctx.flameDescriptor().renderSettings ??
+      {}) as Record<string, unknown>
+    const validated = patchedFlame(ctx, settings)
+    if (!validated) return
     if (
       patch.camera ||
       patch.camera3D ||
@@ -217,12 +225,11 @@ registerCommand({
       ? undefined
       : 'apply palette expects one bounded palette'
   },
+  rejectArgs: (_ctx, [palette]) =>
+    tryValidatePalette(palette) ? undefined : 'not a palette',
   execute(ctx, palette?: unknown) {
     const next = tryValidatePalette(palette)
-    if (!next) {
-      console.warn('[cmd] flame.applyPalette: not a palette', palette)
-      return
-    }
+    if (!next) return
     ctx.setFlameDescriptor((draft) => {
       applyColorMapToFlame(draft, {
         id: next.id,
@@ -254,12 +261,13 @@ registerCommand({
       ? undefined
       : 'remove palette expects one bounded transform-colour snapshot'
   },
+  rejectArgs: (_ctx, [restoreColors]) =>
+    tryValidateTransformColorSnapshot(restoreColors)
+      ? undefined
+      : 'the colours to restore are invalid',
   execute(ctx, restoreColors?: unknown) {
     const saved = tryValidateTransformColorSnapshot(restoreColors)
-    if (!saved) {
-      console.warn('[cmd] flame.removePalette: invalid restore colours')
-      return
-    }
+    if (!saved) return
     ctx.setFlameDescriptor((draft) => {
       for (const [tid, transform] of Object.entries(draft.transforms)) {
         const color = saved[tid]

@@ -4,11 +4,37 @@ import { generateTransformId, generateVariationId, } from '@/flame/transformFunc
 import { registerCommand } from '../../registry'
 import { num } from '../describeArgs'
 import { graphCounts, isSymmetryControlOrigin, symmetryArgsError, symmetryTransformCount, } from './helpers'
+import type { CommandContext } from '../../types'
 import type { TransformId, VariationId } from '@/flame/schema/flameSchema'
 import type { SymmetryType } from '@/flame/symmetryDetection'
 
 const symmetryType = (type: unknown): SymmetryType =>
   type === 'dihedral' ? 'dihedral' : 'rotational'
+
+/** Why `flame.applySymmetry` refuses: arguments a replay would refuse, or
+ *  a set of transforms that would take the flame past the renderer's graph
+ *  limits once the old set is gone. */
+function symmetryRefusal(
+  ctx: CommandContext,
+  n: unknown,
+  type: unknown,
+  ids: unknown,
+): string | undefined {
+  const argsError = symmetryArgsError([n, type, ids])
+  if (argsError) return argsError
+  const count = symmetryTransformCount(n, type)
+  const retained = graphCounts(
+    ctx.flameDescriptor(),
+    (transformId) => !transformId.startsWith('_sym__'),
+  )
+  return isFlameGraphWithinLimits(
+    retained.transformCount + count,
+    retained.totalVariationCount + count,
+    Math.max(retained.largestVariationCount, count > 0 ? 1 : 0),
+  )
+    ? undefined
+    : 'the symmetry would take the flame past the renderer limits'
+}
 
 registerCommand({
   id: 'flame.applySymmetry',
@@ -44,29 +70,10 @@ registerCommand({
       ? [...normalized, origin]
       : normalized
   },
+  rejectArgs: (ctx, [n, type, ids]) => symmetryRefusal(ctx, n, type, ids),
   execute(ctx, n?: unknown, type?: unknown, ids?: unknown) {
-    const args = [n, type, ids] as const
-    const argsError = symmetryArgsError(args)
-    if (argsError) {
-      console.warn(`[cmd] flame.applySymmetry: ${argsError}`)
-      return
-    }
-    const count = symmetryTransformCount(n, type)
+    if (symmetryRefusal(ctx, n, type, ids) !== undefined) return
     const pairs = ids as [string, string][]
-    const retainedCounts = graphCounts(
-      ctx.flameDescriptor(),
-      (transformId) => !transformId.startsWith('_sym__'),
-    )
-    if (
-      !isFlameGraphWithinLimits(
-        retainedCounts.transformCount + count,
-        retainedCounts.totalVariationCount + count,
-        Math.max(retainedCounts.largestVariationCount, count > 0 ? 1 : 0),
-      )
-    ) {
-      console.warn('[cmd] flame.applySymmetry: renderer graph limit exceeded')
-      return
-    }
     ctx.setFlameDescriptor((draft) => {
       for (const tid of Object.keys(draft.transforms) as TransformId[]) {
         if (tid.startsWith('_sym__')) delete draft.transforms[tid]
