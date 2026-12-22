@@ -9,6 +9,7 @@ import { useKeyframeTarget } from '@/contexts/KeyframeTargetContext'
 import { useToast } from '@/contexts/ToastContext'
 import { detectSymmetryFolds, detectSymmetryType, } from '@/flame/symmetryDetection'
 import { setActiveTab, workspaceIsVisible } from '@/lib/activeTab'
+import { restoreLoadedAudioWiring } from '@/lib/audioWiringLoad'
 import { createBackLayer } from '@/lib/backStack'
 import { SHOWCASE_CONSENT_VERSION } from '@/lib/communityShowcase'
 import { replaceOpenDocument } from '@/lib/documentLoad'
@@ -105,6 +106,7 @@ import { createRecorderAwareTimeline, runTimelineSnapshotMutation, } from './rec
 import { openBenchmarkLab, openExplorer } from './routing/pageLinks'
 import { createAnimationExport, holdPlayheadOnExportFrame, } from './utils/animationExport'
 import { applyAudioTargetValues, createAudioAnalyzer, decodeAudioBytes, } from './utils/audioAnalysis'
+import { defaultAudioMapping } from './utils/audioWiringPresets'
 import { downloadBlob } from './utils/blob'
 import { captureFinalFrame } from './utils/captureFinalFrame'
 import { deepClone } from './utils/clone'
@@ -116,6 +118,7 @@ import { resolveExportFrameRange } from './utils/exportRequests'
 import { addFlameDataToPng } from './utils/flameInPng'
 import { hardwareTierToPreset } from './utils/hardwareTier'
 import { compressJsonQueryParam } from './utils/jsonQueryParam'
+import { ownLiveAnalyzer } from './utils/micSession'
 import { addRandomizerHistoryEntry, clearRandomizerHistory, loadRandomizerHistoryEntries, MAX_RANDOMIZER_HISTORY_LIMIT, } from './utils/randomizerHistoryDB'
 import { buildReadableIds } from './utils/readableIds'
 import { getOldestRecentFlame } from './utils/recentFlames'
@@ -123,6 +126,7 @@ import { storeImportedSession, storeSession } from './utils/sessionsDB'
 import { createShareLink, deriveOgMeta, uploadOgPreview, } from './utils/shareLink'
 import { sum } from './utils/sum'
 import { applyTimelineToFlameAtFrame, createTimelineState, defaultConfig as defaultTimelineConfig, } from './utils/timeline'
+import { createTrackLoads } from './utils/trackLoads'
 import { sortedTransformEntries } from './utils/transformOrder'
 import { createUndoRouter } from './utils/undoRouting'
 import { useAppDragAndDrop } from './utils/useAppDragAndDrop'
@@ -144,12 +148,13 @@ import type { SnapshotOrigin } from './recorder/snapshotOrigin'
 import type { SonificationSnapshot } from './recorder/sonificationState'
 import type { LeavingFor } from './routing/pageLinks'
 import type { AnimationExportConfig } from './utils/animationExport'
-import type { AudioAnalyzer, AudioTargetValue, LiveAudioAnalyzer, } from './utils/audioAnalysis'
+import type { AudioAnalyzer, AudioTargetValue } from './utils/audioAnalysis'
 import type { HardwareTier } from './utils/hardwareTier'
 import type { SharePayload } from './utils/jsonQueryParam'
 import type { RandomizerHistoryEntry } from './utils/randomizerHistoryDB'
 import type { SonificationConfig } from './utils/sonification'
 import type { EasingCurve, KeyframeInterpolation, TimelineConfig, TimelineTrack, } from './utils/timeline'
+import type { TrackLoad } from './utils/trackLoads'
 import type { BundledTrack } from '@/arcade/bundledTracks'
 import type { CommandContext } from '@/commands/types'
 import type { CommunityShowcaseRequest } from '@/lib/communityShowcase'
@@ -185,6 +190,8 @@ export type AppProps = {
    * defaults.
    */
   welcomeConfig?: () => TimelineConfig | undefined
+  /** The audio wiring a seeded Recents flame was kept with. */
+  welcomeAudio?: () => AudioMapping | undefined
   /**
    * One-shot request from a Home "Explore" card: open the tool this flame was
    * curated to demonstrate, not just the flame. The value is the row's
@@ -770,6 +777,7 @@ export function MainWorkspace(props: AppProps) {
         // Load animation tracks if the welcome selection includes them
         const tracks = props.welcomeTracks?.()
         const config = props.welcomeConfig?.()
+        const audio = props.welcomeAudio?.()
         if (IS_DEV) {
           console.info('[welcome] flame selected, tracks:', {
             hasTracks: !!tracks,
@@ -794,6 +802,7 @@ export function MainWorkspace(props: AppProps) {
           timeline.setConfig({ ...timeline.config(), ...config })
         }
         props.resetFlameFromWelcome?.()
+        restoreLoadedAudioWiring(cmdContext, audio)
         // Every hand-off is a fresh starting point for dirty tracking: the
         // flame that arrives here came from somewhere the user can reach it
         // again - the welcome grid, a Home card, the Library - so nothing is
@@ -901,23 +910,9 @@ export function MainWorkspace(props: AppProps) {
     undefined,
   )
   const [audioEnabled, setAudioEnabled] = createSignal(false)
-  const [audioMapping, setAudioMapping] = createSignal<AudioMapping>({
-    preset: 'pulse',
-    mappings: [
-      {
-        audioFeature: 'bass',
-        target: { kind: 'renderSetting', param: 'vibrancy' },
-        sensitivity: 1,
-        range: [0.3, 1.5],
-      },
-      {
-        audioFeature: 'beat',
-        target: { kind: 'renderSetting', param: 'palettePhase' },
-        sensitivity: 1,
-        range: [0, 3.14],
-      },
-    ],
-  })
+  const [audioMapping, setAudioMapping] = createSignal<AudioMapping>(
+    defaultAudioMapping(),
+  )
   /**
    * The frame of modulation the renderer is layering on right now, or
    * `undefined` when nothing is modulating.
@@ -938,9 +933,6 @@ export function MainWorkspace(props: AppProps) {
   // Named, not carried: a recorded session can say which track it was wired
   // against, but an AudioBuffer can never ride in a `.steps.json`.
   const [audioTrackName, setAudioTrackName] = createSignal<string>()
-  const [liveAnalyzer, setLiveAnalyzer] = createSignal<
-    LiveAudioAnalyzer | undefined
-  >(undefined)
   const [playbackPaused, setPlaybackPaused] = createSignal(false)
   const [seekTarget, setSeekTarget] = createSignal<number | null>(null)
   const [playbackTime, setPlaybackTime] = createSignal(0)
@@ -1020,7 +1012,7 @@ export function MainWorkspace(props: AppProps) {
   const [showSonificationPanel, setShowSonificationPanel] = createSignal(false)
   const [sonificationEnabled, setSonificationEnabled] = createSignal(false)
   const audioPanelVisible = () =>
-    showAudioPanel() && showSidebar() && (!isMobile() || !sidebarHidden())
+    showAudioPanel() && layoutStore.sidebarPanelShown() && !sidebarDiffView()
   const sonificationPanelVisible = () =>
     showSonificationPanel() &&
     showSidebar() &&
@@ -1031,8 +1023,9 @@ export function MainWorkspace(props: AppProps) {
    *
    * Keyed off each panel's visibility rather than bolted onto its `onClose`,
    * because a panel also disappears when the sidebar closes, when the other
-   * panel takes its place, and on the gallery hand-off reset. Audio still
-   * playing after any of those is a sound with no visible source and no
+   * panel takes its place, and on the gallery hand-off reset; the audio panel
+   * also under the diff view and in the touch layouts, which have none. Audio
+   * still playing after any of those is a sound with no visible source and no
    * obvious stop button — the user is left hunting for which pane is making
    * noise. Sonification matters more here, not less: it generates audio
    * continuously from the flame, so every edit keeps feeding it.
@@ -1040,10 +1033,9 @@ export function MainWorkspace(props: AppProps) {
    * The file transport is only PAUSED — buffer, analysis and position all
    * survive, so reopening resumes instead of reloading.
    */
+  const audible = () => audioPanelVisible() || keepAudioPlayingWhenClosed()
   createEffect(() => {
-    if (audioPanelVisible() || keepAudioPlayingWhenClosed()) {
-      return
-    }
+    if (audible()) return
     if (!untrack(playbackPaused)) {
       setPlaybackPaused(true)
     }
@@ -1060,6 +1052,8 @@ export function MainWorkspace(props: AppProps) {
       setSonificationEnabled(false)
     }
   })
+  // The microphone follows the same rule; leaving it drops the analyzer.
+  const [liveAnalyzer, setLiveAnalyzer] = ownLiveAnalyzer(audioSource, audible)
   const [sonificationConfig, setSonificationConfig] =
     createSignal<SonificationConfig>({
       model: 'orchestral',
@@ -1689,6 +1683,7 @@ export function MainWorkspace(props: AppProps) {
     setPlaybackTime,
     fileAnalyzer,
     replaySuspendsAudioModulation,
+    effectiveFlame,
   )
   useWorkspaceGlassBusy({ timeline, history, exportStore, audioModulating })
 
@@ -1782,6 +1777,7 @@ export function MainWorkspace(props: AppProps) {
     () => timeline.config(),
     captureOgImageBlob,
     blendPick.end,
+    () => audioMapping(),
   )
 
   const { showDiscordShareModal } = createLazyDiscordShareModal()
@@ -1901,7 +1897,7 @@ export function MainWorkspace(props: AppProps) {
       () => blendFlame(),
       () => resolvedBlendWeight(),
       () => audioBuffer(),
-      () => audioMapping().mappings,
+      () => audioMapping(),
       blendPick.end,
     )
 
@@ -2732,6 +2728,7 @@ export function MainWorkspace(props: AppProps) {
     }
     // Clear the signal so re-selecting the same animation triggers again
     clearLoadedAnimation()
+    restoreLoadedAudioWiring(cmdContext, anim.audio)
     // A load is a fresh starting point, not an edit — reset dirty tracking.
     markLoadedBaseline()
   })
@@ -2786,6 +2783,8 @@ export function MainWorkspace(props: AppProps) {
     // The timeline is part of the document: a change to the frame rate or
     // the end frame alone is unsaved work like any other.
     getConfig: () => timeline.config(),
+    // So is the wiring: Recents keeps it with the flame.
+    getAudioMapping: () => audioMapping(),
     agentDriving,
     showToast,
     confirmOverwriteOldest,
@@ -2956,6 +2955,7 @@ export function MainWorkspace(props: AppProps) {
         timeline.goToFrame(0)
         timeline.play()
       }
+      restoreLoadedAudioWiring(cmdContext, data.audio)
       // A shared link is a fresh starting point for dirty tracking.
       markLoadedBaseline()
     } catch (err) {
@@ -3122,6 +3122,14 @@ export function MainWorkspace(props: AppProps) {
     })
   }
 
+  // A load that lands after a newer one began, or after Clear, is dropped,
+  // and an analysis lands only on the track it was started for.
+  const trackLoads = createTrackLoads({
+    analyze: (buffer, onProgress, signal) =>
+      createAudioAnalyzer(buffer, 30, onProgress, signal),
+    setAnalyzer: (analyzer) => setFileAnalyzer(analyzer),
+    setProgress: (progress) => setAnalysisProgress(progress),
+  })
   // Command context: bridges registered commands to app signals
   /**
    * Adopt a decoded track as the file audio source, or clear it with
@@ -3132,32 +3140,17 @@ export function MainWorkspace(props: AppProps) {
   const adoptAudioBuffer = (
     buf: AudioBuffer | undefined,
     fileName: string | undefined,
+    load: TrackLoad = trackLoads.begin(),
   ) => {
+    if (!load.current()) return
     history.takeOverOwnedPreview()
     setAudioBuffer(buf)
     setAudioTrackName(fileName)
     setFileAnalyzer(undefined)
     setAnalysisProgress(null)
+    trackLoads.adopt(load, buf)
     if (!buf) {
       setAudioEnabled(false)
-    } else {
-      setAnalysisProgress(0)
-      setTimeout(async () => {
-        let lastPercent = -1
-        const analyzer = await createAudioAnalyzer(
-          buf,
-          30,
-          (current, total) => {
-            if (total <= 0) return
-            const percent = Math.floor((current / total) * 100)
-            if (percent === lastPercent) return
-            lastPercent = percent
-            setAnalysisProgress(percent / 100)
-          },
-        )
-        setFileAnalyzer(analyzer)
-        setAnalysisProgress(null)
-      }, 30)
     }
     setPlaybackPaused(false)
     setPlaybackTime(0)
@@ -3166,8 +3159,9 @@ export function MainWorkspace(props: AppProps) {
   }
 
   const loadBundledTrack = async (track: BundledTrack) => {
+    const load = trackLoads.begin()
     const bytes = await fetchBundledTrackBuffer(track)
-    adoptAudioBuffer(await decodeAudioBytes(bytes), track.name)
+    adoptAudioBuffer(await decodeAudioBytes(bytes), track.name, load)
   }
 
   const cmdContext: CommandContext = {
@@ -3439,6 +3433,7 @@ export function MainWorkspace(props: AppProps) {
           condenseHidden: false,
           tracks,
           config,
+          audio: deepClone(audioMapping()),
           session: snapshotExportSession(sessionForExport()),
         })
       },
@@ -4069,6 +4064,7 @@ export function MainWorkspace(props: AppProps) {
               breakRecordingCoalescing={breakRecordingCoalescing}
               audioBuffer={audioBuffer}
               onAudioChange={adoptAudioBuffer}
+              beginAudioLoad={trackLoads.begin}
               analysisProgress={analysisProgress}
               setPlaybackPaused={setPlaybackPaused}
               setSeekTarget={setSeekTarget}

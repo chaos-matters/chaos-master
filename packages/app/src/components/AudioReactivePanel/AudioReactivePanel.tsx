@@ -1,14 +1,20 @@
 import { createEffect, createMemo, createSignal, For, Index, lazy, onCleanup, Show, Suspense, } from 'solid-js'
 import { Portal } from 'solid-js/web'
 import { Cross, MusicNote } from '@/icons'
-import { createLiveAnalyzer, decodeAudioFile, getAudioFeatureNormalized, } from '@/utils/audioAnalysis'
+import { decodeAudioFile, getAudioFeatureNormalized, } from '@/utils/audioAnalysis'
+import { envelopeLabel } from '@/utils/audioEnvelope'
+import { reconcileTransformTargets, retargetTransform, } from '@/utils/audioTargetIds'
 import { buildFlamePreset, buildPreset, FLAME_PRESET_IDS, PRESET_DESCRIPTIONS, PRESET_LABELS, randomizeMappings, RENDER_PRESET_IDS, RENDER_PRESETS, } from '@/utils/audioWiringPresets'
+import { useMicSource } from '@/utils/micSession'
 import ui from './AudioReactivePanel.module.css'
 import { computeBeatFrames, drawWaveform } from './audioWaveform'
+import { ComfortPresetControl } from './ComfortPresetControl'
 import { createMappingGestureBoundary } from './mappingGesture'
+import { VariationWeightPills } from './VariationWeightPills'
 import type { Accessor } from 'solid-js'
 import type { AffineKey, AudioAnalyzer, AudioFeature, FlameTarget, LiveAudioAnalyzer, RenderSettingKey, TransformInfo, TransformPropertyKey, } from '@/utils/audioAnalysis'
 import type { WiringPresetId } from '@/utils/audioWiringPresets'
+import type { AdoptTrack, TrackLoad } from '@/utils/trackLoads'
 
 // The wiring modal and its node graph are ~90 KB of source that only matter
 // once the user opens it, so they load on demand instead of with the panel.
@@ -51,11 +57,14 @@ export type AudioPreset = WiringPresetId | 'custom'
 type AudioReactivePanelProps = {
   onClose: () => void
   audioBuffer: Accessor<AudioBuffer | undefined>
-  /** `fileName` rides along so a recorded session can NAME the track it was
-   *  wired against — the buffer itself can never be part of a session. */
-  onAudioChange: (buffer: AudioBuffer | undefined, fileName?: string) => void
+  onAudioChange: AdoptTrack
+  /** Starts a track load before its decode, so a decode that finishes after
+   *  a newer load began is dropped. */
+  beginAudioLoad?: () => TrackLoad
   audioMapping: Accessor<AudioMapping>
-  onMappingChange: (mapping: AudioMapping) => void
+  /** Returns false when the workspace refused the mapping and nothing
+   *  changed; anything else means it was taken. */
+  onMappingChange: (mapping: AudioMapping) => unknown
   /** End/start the recorder's coalescing window around a continuous wiring
    *  slider. Audio wiring has no flame-history preview to provide this
    *  boundary automatically. */
@@ -227,50 +236,6 @@ export function defaultTarget(
 const SUPPORTED_AUDIO =
   '.mp3,.wav,.ogg,.flac,audio/mpeg,audio/wav,audio/ogg,audio/flac'
 
-// --- Variation weight pill picker ---
-
-function VariationWeightPills(props: {
-  mapping: ParamMapping
-  transforms: TransformInfo[]
-  onSelect: (variationType: string) => void
-}) {
-  const txIdx =
-    props.mapping.target.kind === 'variationWeight'
-      ? props.mapping.target.transformIdx
-      : 0
-  const info = props.transforms.find((t) => t.index === txIdx)
-  const vars = info?.variations ?? []
-
-  return (
-    <div class={ui.variationPillsRow}>
-      {vars.length === 0 ? (
-        <span class={ui.noVariations}>No variations</span>
-      ) : (
-        <For each={vars}>
-          {(v) => (
-            <button
-              type="button"
-              class={ui.variationPill}
-              classList={{
-                [ui.variationPillActive as string]:
-                  props.mapping.target.kind === 'variationWeight' &&
-                  props.mapping.target.variationType === v.type,
-              }}
-              title={v.type}
-              aria-label={v.type}
-              onClick={() => {
-                props.onSelect(v.type)
-              }}
-            >
-              {v.type}
-            </button>
-          )}
-        </For>
-      )}
-    </div>
-  )
-}
-
 // --- Component ---
 
 export function AudioReactivePanel(props: AudioReactivePanelProps) {
@@ -280,6 +245,11 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
   const [dragOver, setDragOver] = createSignal(false)
   const [loading, setLoading] = createSignal(false)
   const [error, setError] = createSignal<string | null>(null)
+  // The rows and the editor work on targets that name their transform by key
+  // (wiring saved before keys existed gets them here), so an edit writes keys.
+  const mappings = createMemo(() =>
+    reconcileTransformTargets(props.audioMapping().mappings, props.transforms),
+  )
 
   /**
    * What the panel is actually doing right now.
@@ -317,8 +287,6 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
       : beatProgress()
   const [beatProgress, setBeatProgress] = createSignal(0)
   const [audioFileName, setAudioFileName] = createSignal<string | null>(null)
-  const [micError, setMicError] = createSignal<string | null>(null)
-  const [micConnecting, setMicConnecting] = createSignal(false)
   const [showWiringModal, setShowWiringModal] = createSignal(false)
   const [liveFeatureLevels, setLiveFeatureLevels] = createSignal<
     Record<string, number>
@@ -376,14 +344,21 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
     if (!buffer || !analyzer || !canvas) return
 
     setBeatProgress(0)
+    // A scan overtaken by a newer track, analyzer or canvas draws nothing.
+    let stale = false
+    onCleanup(() => {
+      stale = true
+    })
     // Yield so UI paints the progress state before scanning beat frames
     setTimeout(async () => {
+      if (stale) return
       const { beatFrames, totalFrames } = await computeBeatFrames(
         analyzer,
         (current, total) => {
-          setBeatProgress(Math.round((current / total) * 100))
+          if (!stale) setBeatProgress(Math.round((current / total) * 100))
         },
       )
+      if (stale) return
       drawWaveform(canvas, buffer, beatFrames, totalFrames, 0)
       setBeatProgress(0)
     }, 30)
@@ -444,20 +419,28 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
     })
   })
 
+  // The newest file picked here: an older decode finishing late leaves the
+  // loading state to it.
+  let newestFile: File | undefined
+
   function handleFile(file: File) {
     if (!file) return
+    newestFile = file
+    const load = props.beginAudioLoad?.()
     setError(null)
     setLoading(true)
-    setAudioFileName(file.name)
     decodeAudioFile(file)
       .then((buffer) => {
-        props.onAudioChange(buffer, file.name)
+        if (file !== newestFile) return
         setLoading(false)
+        if (load && !load.current()) return
+        setAudioFileName(file.name)
+        props.onAudioChange(buffer, file.name, load)
       })
       .catch((e: unknown) => {
+        if (file !== newestFile) return
         setError(e instanceof Error ? e.message : 'Failed to decode audio')
         setLoading(false)
-        setAudioFileName(null)
       })
   }
 
@@ -475,42 +458,18 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
     input.value = ''
   }
 
-  function enableMic() {
-    setMicError(null)
-    setMicConnecting(true)
-    createLiveAnalyzer(30)
-      .then((analyzer) => {
-        setMicConnecting(false)
-        props.onLiveAnalyzerChange(analyzer)
-        props.onSourceChange('mic')
-      })
-      .catch((e: unknown) => {
-        setMicConnecting(false)
-        setMicError(
-          e instanceof DOMException && e.name === 'NotAllowedError'
-            ? 'Microphone access denied. Check browser permissions.'
-            : e instanceof Error
-              ? e.message
-              : 'Failed to access microphone',
-        )
-      })
-  }
+  // One request at a time; File and the close button stop the microphone, and
+  // a request still in flight with it. A hidden panel is the workspace's rule.
+  const mic = useMicSource(props)
+  const micConnecting = mic.connecting
 
   function disableMic() {
-    const a = props.liveAnalyzer()
-    if (a) {
-      a.dispose()
-      props.onLiveAnalyzerChange(undefined)
-    }
+    mic.release()
     props.onSourceChange('file')
   }
 
   function closePanel() {
-    const a = props.liveAnalyzer()
-    if (a) {
-      a.dispose()
-      props.onLiveAnalyzerChange(undefined)
-    }
+    mic.release()
     props.onClose()
   }
 
@@ -566,7 +525,7 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
 
   function updateMapping(index: number, updates: Partial<ParamMapping>) {
     const current = props.audioMapping()
-    const next = current.mappings.map((m, i) =>
+    const next = mappings().map((m, i) =>
       i === index ? { ...m, ...updates } : m,
     )
     // Switch to custom when user modifies a preset
@@ -575,17 +534,15 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
   }
 
   function removeMapping(index: number) {
-    const current = props.audioMapping()
-    const next = current.mappings.filter((_, i) => i !== index)
+    const next = mappings().filter((_, i) => i !== index)
     props.onMappingChange({ preset: 'custom', mappings: next })
   }
 
   function addMapping() {
-    const current = props.audioMapping()
     props.onMappingChange({
       preset: 'custom',
       mappings: [
-        ...current.mappings,
+        ...mappings(),
         {
           audioFeature: 'bass',
           target: { kind: 'renderSetting', param: 'vibrancy' },
@@ -629,7 +586,7 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
               (props.audioSource() === 'mic' ? ` ${ui.sourceBtnActive}` : '')
             }
             onClick={() => {
-              if (props.audioSource() !== 'mic') enableMic()
+              if (!props.liveAnalyzer()) mic.enable()
             }}
             aria-label="Switch to microphone audio source"
           >
@@ -653,9 +610,19 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
         <Show when={props.audioSource() === 'mic'}>
           <div class={ui.micSection}>
             <Show
-              when={!micConnecting() && !micError() && props.liveAnalyzer()}
+              when={!micConnecting() && !mic.error() && props.liveAnalyzer()}
               fallback={
-                <Show when={micConnecting()}>
+                <Show
+                  when={micConnecting()}
+                  fallback={
+                    // Left by closing the panel: the Mic button opens it again.
+                    <Show when={!mic.error()}>
+                      <div class={ui.micStatus}>
+                        Microphone off. Press Mic to listen again.
+                      </div>
+                    </Show>
+                  }
+                >
                   <div class={ui.micStatus}>
                     <span class={`${ui.micDot} ${ui.micDotPulse}`} />
                     Requesting microphone access...
@@ -668,10 +635,11 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
                 Live — fractal reacts to ambient sound
               </div>
             </Show>
-            <Show when={micError()}>
-              <div class={ui.micError}>{micError()}</div>
-            </Show>
           </div>
+        </Show>
+        {/* A refused request leaves the source on File: show why either way. */}
+        <Show when={mic.error()}>
+          <div class={ui.micError}>{mic.error()}</div>
         </Show>
 
         {/* File mode: drop zone or waveform */}
@@ -828,6 +796,8 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
           </Show>
         </Show>
 
+        <ComfortPresetControl />
+
         {/* Presets — render-only first, then the ones built from THIS flame.
             Split because they answer different questions: the first three work
             anywhere, the second three reach into the loaded flame's transforms
@@ -922,13 +892,26 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
             </button>
           </div>
           <div class={ui.mappingsList} role="list">
-            <Index each={props.audioMapping().mappings}>
+            <Index each={mappings()}>
               {(mapping, index) => {
                 // Narrow-friendly reads: TS re-widens the target union on every
                 // mapping() call, so each helper narrows one snapshot.
                 const transformIdxOf = () => {
                   const t = mapping().target
                   return 'transformIdx' in t ? t.transformIdx : 0
+                }
+                /** The row names a transform this flame no longer has. */
+                const transformDeleted = () => {
+                  const t = mapping().target
+                  return (
+                    'transformIdx' in t &&
+                    t.transformId !== undefined &&
+                    !props.transforms.some((info) => info.id === t.transformId)
+                  )
+                }
+                const onTransform = (target: FlameTarget, idx: number) => {
+                  const info = props.transforms.find((t) => t.index === idx)
+                  return info ? retargetTransform(target, info) : target
                 }
                 const matrixOf = () => {
                   const t = mapping().target
@@ -973,7 +956,10 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
                         onChange={(e) => {
                           const cat = e.currentTarget.value as TargetCategory
                           updateMapping(index, {
-                            target: defaultTarget(cat, transformIdxOf()),
+                            target: onTransform(
+                              defaultTarget(cat, transformIdxOf()),
+                              transformIdxOf(),
+                            ),
                           })
                         }}
                       >
@@ -991,17 +977,19 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
                           <select
                             class={ui.mappingSelect}
                             aria-label="Transform"
-                            value={transformIdxOf()}
+                            value={transformDeleted() ? '' : transformIdxOf()}
                             onChange={(e) => {
                               const ti = parseInt(e.currentTarget.value)
                               updateMapping(index, {
-                                target: {
-                                  ...mapping().target,
-                                  transformIdx: ti,
-                                } as FlameTarget,
+                                target: onTransform(mapping().target, ti),
                               })
                             }}
                           >
+                            <Show when={transformDeleted()}>
+                              <option value="" disabled>
+                                Deleted transform
+                              </option>
+                            </Show>
                             <For each={props.transforms}>
                               {(t) => (
                                 <option value={t.index}>{t.label}</option>
@@ -1045,13 +1033,14 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
                     <div class={ui.mappingBottomRow}>
                       {mapping().target.kind === 'variationWeight' ? (
                         <VariationWeightPills
-                          mapping={mapping()}
+                          target={mapping().target}
                           transforms={props.transforms}
-                          onSelect={(variationType) => {
+                          onSelect={(variation) => {
                             updateMapping(index, {
                               target: {
                                 ...mapping().target,
-                                variationType,
+                                variationType: variation.type,
+                                variationId: variation.id,
                               } as FlameTarget,
                             })
                           }}
@@ -1158,6 +1147,9 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
                         aria-label="Sensitivity"
                       />
                     </div>
+                    <div class={ui.envelopeLabel}>
+                      {envelopeLabel(mapping())}
+                    </div>
                   </div>
                 )
               }}
@@ -1250,17 +1242,14 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
         <Portal>
           <Suspense>
             <AudioWiringModal
-              mappings={props.audioMapping().mappings}
+              mappings={mappings()}
               transforms={props.transforms}
               presets={wiringPresets()}
               featureLevels={liveFeatureLevels()}
               liveAnalyzer={props.liveAnalyzer()}
-              onMappingsChange={(mappings) => {
-                props.onMappingChange({
-                  preset: 'custom',
-                  mappings,
-                })
-              }}
+              onMappingsChange={(mappings) =>
+                props.onMappingChange({ preset: 'custom', mappings })
+              }
               onMappingGestureBoundary={props.onMappingGestureBoundary}
               onClose={() => setShowWiringModal(false)}
             />

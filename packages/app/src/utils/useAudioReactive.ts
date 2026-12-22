@@ -1,7 +1,9 @@
 import { createEffect, createSignal, onCleanup } from 'solid-js'
-import { resolveAudioMappingValues } from './audioAnalysis'
+import { MAX_STEP_SECONDS } from '@/comfort/comfortGovernor'
+import { comfortPreset } from '@/comfort/comfortPreference'
+import { analyzerFrameRate, createAudioModulator } from './audioModulator'
 import type { Accessor } from 'solid-js'
-import type { AudioAnalyzer, AudioTargetValue, LiveAudioAnalyzer, MappingSmoothingState, } from './audioAnalysis'
+import type { AudioAnalyzer, AudioTargetValue, LiveAudioAnalyzer, } from './audioAnalysis'
 import type { AudioMapping } from '@/components/AudioReactivePanel/AudioReactivePanel'
 
 /**
@@ -15,6 +17,9 @@ import type { AudioMapping } from '@/components/AudioReactivePanel/AudioReactive
  * stays the user's.
  */
 type PublishAudioModulation = (values: AudioTargetValue[] | undefined) => void
+
+/** The rate the workspace builds its file analyzer for. */
+const FILE_ANALYZER_FPS = 30
 
 /**
  * Audio-reactive effect hook: plays audio through AudioContext and publishes
@@ -36,6 +41,11 @@ type PublishAudioModulation = (values: AudioTargetValue[] | undefined) => void
  * Returns whether modulation is running: the overlay is up and moving, so
  * the canvas presents every frame. A paused track leaves its last values up,
  * still, and that is not running.
+ *
+ * Comfort:
+ * - `baselineFlame`: the flame as authored, before the overlay. Every value
+ *   passes the comfort governor, and a target's first frame eases in from
+ *   its value here rather than cutting to the mapped value.
  */
 export function useAudioReactive(
   audioEnabled: Accessor<boolean>,
@@ -49,9 +59,12 @@ export function useAudioReactive(
   onPlaybackTime: (seconds: number) => void,
   fileAnalyzer: Accessor<AudioAnalyzer | undefined>,
   modulationSuspended: Accessor<boolean> = () => false,
+  baselineFlame: Accessor<object | undefined> = () => undefined,
 ): Accessor<boolean> {
   // --- Closure-scope mutable state (persists across effect re-runs) ---
   let audioCtx: AudioContext | undefined
+  /** The context's last suspend() or resume(): see closeContext. */
+  let transition: Promise<void> | undefined
   let sourceNode: AudioBufferSourceNode | undefined
   let analyzer: AudioAnalyzer | undefined
   let interval: ReturnType<typeof setInterval> | undefined
@@ -59,8 +72,10 @@ export function useAudioReactive(
   let seekBaseOffset = 0
   let lastSeekTarget: number | null = null
   let paused = false
-  const smoothingState: MappingSmoothingState = new Map()
+  const modulator = createAudioModulator(comfortPreset())
   let lastTickTime: number | undefined
+  /** The analyzer frame file mode stepped last, counted along the playback clock. */
+  let lastAudioFrame: number | undefined
   /** Is an overlay up right now? See publishModulation / dropModulation. */
   let modulationPublished = false
   /** The mic has no transport, so a paused file track cannot hold it still. */
@@ -78,10 +93,9 @@ export function useAudioReactive(
    * Publish this frame's values, unless nothing moved and an overlay is
    * already up to hold the previous ones.
    *
-   * The `!modulationPublished` half is not belt-and-braces: the smoothing
-   * state survives a drop, so the first tick after modulation comes back can
-   * settle within the dirty threshold and report no change — and the overlay
-   * would stay down while modulation is plainly on.
+   * With no overlay up, publish regardless: a first frame that happens to
+   * settle within the dirty threshold must still raise the overlay while
+   * modulation is plainly on.
    */
   function publishModulation(values: AudioTargetValue[], changed: boolean) {
     if (!changed && modulationPublished) return
@@ -92,16 +106,38 @@ export function useAudioReactive(
 
   /**
    * Take the overlay down, once. Edge-triggered because the reasons to be
-   * down — modulation off, no mappings wired, replay owning the document —
-   * are all conditions that hold for thousands of ticks, and republishing
-   * `undefined` on each of them would rebuild the derived flame every frame
-   * for nothing.
+   * down — modulation off, nothing left governed, replay owning the
+   * document — are all conditions that hold for thousands of ticks, and
+   * republishing `undefined` on each of them would rebuild the derived flame
+   * every frame for nothing.
+   *
+   * The modulator starts over with it: the screen now shows the authored
+   * flame, so the next overlay has to ease in from that, not resume from
+   * values nobody can see any more.
    */
   function dropModulation() {
     if (!modulationPublished) return
     modulationPublished = false
     onModulation(undefined)
     syncModulating()
+    modulator.reset()
+  }
+
+  /**
+   * Publish a stepped frame, or take the overlay down once the modulator
+   * governs nothing. With every mapping unwired while audio runs, the
+   * targets they drove are still on screen: the modulator governs them home,
+   * then keeps each one's comfort window for one window more, off the
+   * overlay. The overlay stays up, empty, until that is done. Taken down and
+   * reset on arrival, a row brought straight back started a fresh window and
+   * could swing a full range on top of the release.
+   */
+  function settleModulation(values: AudioTargetValue[], changed: boolean) {
+    if (modulator.idle()) {
+      dropModulation()
+      return
+    }
+    publishModulation(values, changed)
   }
 
   function stopSource() {
@@ -134,23 +170,32 @@ export function useAudioReactive(
       interval = undefined
     }
     stopSource()
-    void audioCtx?.close()
-    audioCtx = undefined
+    closeContext()
     analyzer = undefined
-    smoothingState.clear()
+    modulator.reset()
     lastTickTime = undefined
+    lastAudioFrame = undefined
     dropModulation()
   }
+
+  // A preset chosen mid-track applies from the next frame, from where every
+  // target is now.
+  createEffect(() => {
+    modulator.setPreset(comfortPreset())
+  })
 
   // ---- main setup/teardown effect ----
 
   createEffect(() => {
-    const enabled = audioEnabled()
     const source = audioSource()
-    const buffer = audioBuffer()
-    const mic = liveAnalyzer()
 
     if (source === 'file') {
+      // Only the track and the source rebuild the transport. The modulation
+      // switch and the analysis are read on every tick instead: rebuilt on
+      // them, the context closed while the resume() it had just started was
+      // pending (Beats turns audio on 30 ms after loading its track), and the
+      // track restarted from the top when the analysis finished.
+      const buffer = audioBuffer()
       if (!buffer) {
         fullCleanup()
         return
@@ -170,7 +215,6 @@ export function useAudioReactive(
        * buffer and a context, so it no longer waits on the analysis pass that
        * an 18-minute file spends a minute on.
        */
-      analyzer = fileAnalyzer()
 
       // Create AudioContext
       try {
@@ -183,7 +227,7 @@ export function useAudioReactive(
         const offset = seekBaseOffset
         createSource(buffer, offset)
         if (paused) {
-          void audioCtx.suspend()
+          setRunning(audioCtx, false)
         }
       }
 
@@ -199,7 +243,7 @@ export function useAudioReactive(
           lastSeekTarget = st
           createSource(buffer, st)
           if (paused) {
-            void audioCtx.suspend()
+            setRunning(audioCtx, false)
           }
         }
 
@@ -221,41 +265,49 @@ export function useAudioReactive(
         // modulation: it needs the toggle AND the finished analysis, and its
         // absence must not stop the clock above from advancing.
         if (modulationSuspended()) {
-          lastTickTime = undefined
+          lastAudioFrame = undefined
           dropModulation()
           return
         }
-        if (!enabled || !analyzer) {
+        analyzer = fileAnalyzer()
+        if (!audioEnabled() || !analyzer) {
+          lastAudioFrame = undefined
           dropModulation()
           return
         }
 
-        const frame = Math.floor(currentTime * 30)
-        const wrapped =
-          analyzer.totalFrames > 0
-            ? ((frame % analyzer.totalFrames) + analyzer.totalFrames) %
-              analyzer.totalFrames
-            : frame
-
-        if (mappings.length > 0) {
-          const now = globalThis.performance.now()
-          const dt =
-            lastTickTime !== undefined ? (now - lastTickTime) / 1000 : 1 / 30
-          lastTickTime = now
-          const frameData = analyzer.getFrameData(
-            wrapped % analyzer.totalFrames,
-          )
-          const { values, changed } = resolveAudioMappingValues(
-            frameData,
+        // Every analyzer frame the clock passed since the last tick, each one
+        // analyzer frame long, as the export steps them: a late tick must not
+        // skip the beat on a frame in between. After a stall only the last
+        // MAX_STEP_SECONDS of frames are stepped, the one capped step a stall
+        // is allowed, and a jump back (a seek) steps the new frame alone.
+        const analyzerFps = analyzerFrameRate(
+          analyzer.sampleRate,
+          FILE_ANALYZER_FPS,
+        )
+        const frame = Math.floor(currentTime * analyzerFps)
+        if (frame === lastAudioFrame) return
+        const catchUp = Math.max(1, Math.round(MAX_STEP_SECONDS * analyzerFps))
+        const first =
+          lastAudioFrame === undefined || frame < lastAudioFrame
+            ? frame
+            : Math.max(lastAudioFrame + 1, frame - catchUp + 1)
+        lastAudioFrame = frame
+        const total = analyzer.totalFrames
+        let values: AudioTargetValue[] = []
+        let changed = false
+        for (let step = first; step <= frame; step++) {
+          const index = total > 0 ? ((step % total) + total) % total : step
+          const stepped = modulator.step(
+            analyzer.getFrameData(index),
             mappings,
-            smoothingState,
-            dt,
+            1 / analyzerFps,
+            baselineFlame(),
           )
-          publishModulation(values, changed)
-        } else {
-          // Every mapping was unwired while the track kept playing.
-          dropModulation()
+          values = stepped.values
+          changed ||= stepped.changed
         }
+        settleModulation(values, changed)
       }, tickMs)
 
       onCleanup(() => {
@@ -275,7 +327,8 @@ export function useAudioReactive(
     // has a transport worth keeping alive with modulation off, a live mic has
     // nothing to audition — holding the capture open would be all cost and a
     // privacy surprise.
-    if (source === 'mic' && mic && enabled) {
+    const mic = liveAnalyzer()
+    if (source === 'mic' && mic && audioEnabled()) {
       const tickMs = 1000 / 30
       micRunning = true
       interval = setInterval(() => {
@@ -285,22 +338,18 @@ export function useAudioReactive(
           return
         }
         const mappings = audioMapping().mappings
-        if (mappings.length === 0) {
-          dropModulation()
-          return
-        }
         const now = globalThis.performance.now()
         const dt =
           lastTickTime !== undefined ? (now - lastTickTime) / 1000 : 1 / 30
         lastTickTime = now
         const frameData = mic.getFrameData()
-        const { values, changed } = resolveAudioMappingValues(
+        const { values, changed } = modulator.step(
           frameData,
           mappings,
-          smoothingState,
           dt,
+          baselineFlame(),
         )
-        publishModulation(values, changed)
+        settleModulation(values, changed)
       }, tickMs)
 
       onCleanup(() => {
@@ -322,7 +371,7 @@ export function useAudioReactive(
     if (!audioCtx) return
 
     if (shouldPause) {
-      void audioCtx.suspend()
+      setRunning(audioCtx, false)
     } else {
       /*
        * Resume and touch NOTHING else.
@@ -342,9 +391,29 @@ export function useAudioReactive(
        * is suspended with it, so the mapping from context time to playback
        * position survives a pause untouched.
        */
-      void audioCtx.resume()
+      setRunning(audioCtx, true)
     }
   })
+
+  /** Suspends or resumes the context, after the transition before it. */
+  function setRunning(ctx: AudioContext, run: boolean) {
+    const step = () => (run ? ctx.resume() : ctx.suspend())
+    transition = transition ? transition.then(step) : step()
+  }
+
+  /**
+   * Closes the context once its last suspend() or resume() has settled. A
+   * context closed under a pending resume() rejects that promise with
+   * "AudioContext is closed.", and nothing is left to hear it.
+   */
+  function closeContext() {
+    const closing = audioCtx
+    const settling = transition
+    audioCtx = undefined
+    transition = undefined
+    if (!closing) return
+    void (settling ? settling.finally(() => closing.close()) : closing.close())
+  }
 
   return modulating
 }

@@ -4,6 +4,7 @@ import { loadRecentFlame, newRecentFlameId, upsertRecentFlame, } from '@/utils/r
 import { safeGetItem, safeRemoveItem, safeSetItem } from '@/utils/storage'
 import { onDocumentReplaced } from './documentLoad'
 import { onAppPause } from './lifecycle'
+import type { AudioMapping } from '@/flame/schema/audioWiring'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 import type { PauseSaveReport } from '@/hooks/useWorkspaceAutosave'
 import type { TimelineConfig, TimelineTrack } from '@/utils/timeline'
@@ -205,6 +206,7 @@ export interface ReopenedFlame {
   readonly flame: FlameDescriptor
   readonly tracks?: TimelineTrack[]
   readonly config?: TimelineConfig
+  readonly audio?: AudioMapping
 }
 
 /**
@@ -241,6 +243,7 @@ export function reopenTarget(native: boolean): ReopenedFlame | undefined {
     flame,
     ...(entry.tracks ? { tracks: deepClone(entry.tracks) } : {}),
     ...(entry.config ? { config: deepClone(entry.config) } : {}),
+    ...(entry.audio ? { audio: deepClone(entry.audio) } : {}),
   }
 }
 
@@ -317,12 +320,10 @@ export function migrateLegacyDraft(): void {
   // half-formed.
   const draft = parseFlameEnvelope(stored)
   if (draft === undefined) return
-  const outcome = upsertRecentFlame(
-    newRecentFlameId(),
-    draft.flame,
-    undefined,
-    draft.tracks,
-    draft.config,
-  )
+  const outcome = upsertRecentFlame(newRecentFlameId(), draft.flame, {
+    tracks: draft.tracks,
+    config: draft.config,
+    audio: draft.audio,
+  })
   if (outcome === 'saved') safeRemoveItem(LEGACY_DRAFT_KEY)
 }

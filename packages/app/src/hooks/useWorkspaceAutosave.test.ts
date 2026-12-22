@@ -14,6 +14,7 @@ import { useWorkspaceAutosave } from './useWorkspaceAutosave'
 import { BREED_PREVIEW_DELAY_MS, useWorkspaceBlendPick, } from './useWorkspaceBlendPick'
 import type { BlendIntent } from './useWorkspaceBlendPick'
 import type { OverwriteOccasion } from '@/components/LoadFlameModal/ConfirmOverwriteRecentModal'
+import type { AudioMapping } from '@/flame/schema/audioWiring'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 import type { LeavingFor } from '@/routing/pageLinks'
 
@@ -78,6 +79,7 @@ const workspace = (
     muted?: () => boolean
     confirmOverwriteOldest?: (occasion?: OverwriteOccasion) => Promise<boolean>
     confirmDiscardUnsaved?: (page?: LeavingFor) => Promise<boolean>
+    wiring?: () => AudioMapping
   } = {},
 ) => {
   const toasts: string[] = []
@@ -90,6 +92,7 @@ const workspace = (
     flameDescriptor: open,
     getTracks: () => [],
     getConfig: () => undefined,
+    getAudioMapping: options.wiring,
     agentDriving: () => false,
     showToast: (message) => {
       if (options.muted?.()) return -1
@@ -976,5 +979,45 @@ describe('leaving for a page of its own when the shelf is full', () => {
     await settle()
     expect(question.occasions).toEqual([])
     expect(assign).toHaveBeenCalledOnce()
+  })
+})
+
+describe('the audio wiring the open flame is kept with', () => {
+  const wired: AudioMapping = {
+    preset: 'custom',
+    mappings: [
+      {
+        audioFeature: 'beat',
+        target: { kind: 'renderSetting', param: 'palettePhase' },
+        sensitivity: 1,
+        range: [0, 0.12],
+      },
+    ],
+  }
+
+  it('is unsaved work on its own, and the write stores it', () => {
+    createRoot((dispose) => {
+      const [wiring, setWiring] = createSignal<AudioMapping>({
+        preset: 'pulse',
+        mappings: [],
+      })
+      const { autosave } = workspace({ wiring })
+      autosave.markLoadedBaseline()
+      expect(autosave.isFlameDirty()).toBe(false)
+
+      setWiring(wired)
+      expect(autosave.isFlameDirty()).toBe(true)
+      expect(autosave.flushDirtyToRecents()).toBe('saved')
+      expect(loadRecentFlames()[0]!.audio).toEqual(wired)
+      expect(autosave.isFlameDirty()).toBe(false)
+      dispose()
+    })
+  })
+
+  it('goes into Save for Later', async () => {
+    const { autosave } = workspace({ wiring: () => wired })
+    autosave.markLoadedBaseline()
+    await autosave.saveForLater()
+    expect(loadRecentFlames()[0]!.audio).toEqual(wired)
   })
 })
