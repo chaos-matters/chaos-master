@@ -16,6 +16,12 @@ export type RequestModalFn = <T = void>(config: ModalConfig<T>) => Promise<T>
 
 export const ModalContext = createContext<RequestModalFn>()
 
+/**
+ * Says whether the dialog it is read in is the one on top. Several can be
+ * open, one over another, and only the top one may answer a key.
+ */
+export const TopDialogContext = createContext<() => boolean>(() => true)
+
 export function useRequestModal() {
   return useContextSafe(ModalContext, 'useRequestModal', 'Modal')
 }
