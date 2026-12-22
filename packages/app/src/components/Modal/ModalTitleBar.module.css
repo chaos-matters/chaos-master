@@ -29,12 +29,25 @@
   width: 30px;
   height: 30px;
 
-  /* Invisible hit-area extension: 30px visual, 44px effective touch target
-     (WCAG 2.5.5). Nothing interactive sits within 7px of this corner button. */
+  /* Invisible hit-area extension around the 30px button. The inset counts
+     from inside the 1px border, so it reaches 42px. Nothing interactive sits
+     within 7px of this corner button. */
   &::after {
     content: '';
     position: absolute;
     inset: -7px;
+  }
+
+  /* A finger gets the full token, centred on the button. */
+  @media (pointer: coarse) {
+    &::after {
+      inset: auto;
+      top: 50%;
+      left: 50%;
+      width: var(--la-tap);
+      height: var(--la-tap);
+      transform: translate(-50%, -50%);
+    }
   }
   border-radius: 8px;
   border: 1px solid var(--neutral-300);
