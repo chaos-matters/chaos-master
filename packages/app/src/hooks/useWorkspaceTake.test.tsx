@@ -17,6 +17,7 @@ import { DeckRecorder } from '@/components/SessionRecorder/WorkspaceRecorderDock
 import { buildMoreMenu } from '@/components/Shell/moreMenuItems'
 import { ToastProvider } from '@/contexts/ToastContext'
 import { examples } from '@/flame/examples'
+import { setGlideRuntime } from '@/flame/glide/runtime'
 import { setActiveTab } from '@/lib/activeTab'
 import { personTakeRunning } from '@/recorder/personTake'
 import { cancelSessionRecording, isSessionRecording, startSessionRecording, } from '@/recorder/recorder'
@@ -27,6 +28,7 @@ import { deepClone } from '@/utils/clone'
 import { useWorkspaceTake } from './useWorkspaceTake'
 import type { RequestModalFn } from '@/components/Modal/ModalContext'
 import type { WorkspaceRecorderBinding } from '@/components/SessionRecorder/WorkspaceRecorderDock'
+import type { GlideRuntime } from '@/flame/glide/runtime'
 
 const { storeSessionMock } = vi.hoisted(() => ({
   storeSessionMock: vi.fn().mockResolvedValue([]),
@@ -334,5 +336,23 @@ describe('Stop over Home and the Arcade', () => {
     expect(screen.queryByRole('button', { name: 'Stop and save' })).toBeNull()
     setActiveTab('arcade')
     expect(screen.getByRole('button', { name: 'Stop and save' })).toBeTruthy()
+  })
+})
+
+describe("an agent's take", () => {
+  it('lands a glide in flight before it reads its first flame', () => {
+    const { take } = mountTake()
+    const order: string[] = []
+    setGlideRuntime({
+      finish: () =>
+        order.push(`glide landed, recording ${isSessionRecording()}`),
+    } as unknown as GlideRuntime)
+    onTestFinished(() => {
+      setGlideRuntime(undefined)
+    })
+
+    expect(take().agentRecorder.start()).toEqual({ ok: true })
+    expect(order).toEqual(['glide landed, recording false'])
+    expect(isSessionRecording()).toBe(true)
   })
 })

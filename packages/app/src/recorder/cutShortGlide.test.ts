@@ -6,9 +6,10 @@
 // before this was fixed, gamma 6 in the replay against 2.437 in the document.
 // The world below is the workspace's flame document with MainWorkspace's own
 // wiring: its history hooks, its glide runtime and its `amendDocumentEntry`.
+import 'fake-indexeddb/auto'
 import '@/commands/builtins'
 import { createStore } from 'solid-js/store'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { executeCommand } from '@/commands/registry'
 import { examples } from '@/flame/examples'
 import { createGlideRuntime, setGlideRuntime, settleGlideBeforeTimeTravel, yieldGlideToDocumentWrite, } from '@/flame/glide/runtime'
@@ -19,6 +20,7 @@ import { clearWebMcpContext, setWebMcpContext } from '@/webmcp/contextBridge'
 import { createMockCommandContext } from '@/webmcp/testUtils'
 import { executeCommandTool } from '@/webmcp/tools/executeCommand'
 import { glideEntryHooks } from './cutShortGlide'
+import { discardPersonTake, startPersonTake } from './personTake'
 import { cancelSessionRecording, lastFinishedSession, notePreviewStarted, recorderStream, reportDocumentWrite, startSessionRecording, stopSessionRecording, } from './recorder'
 import { snapshotOriginForCommand } from './snapshotOrigin'
 import { replaySessionHeadless } from './synthesize/replaySandbox'
@@ -113,6 +115,7 @@ function stopTake(): RecordedSession {
 const live = (world: ReturnType<typeof workspace>) => deepClone(world.flame)
 
 afterEach(() => {
+  discardPersonTake()
   cancelSessionRecording()
   recorderStream('rival').cancel()
   clearWebMcpContext()
@@ -320,5 +323,25 @@ describe('a kept flame the take has no room for', () => {
     expect(replaySessionHeadless(session)?.renderSettings).toEqual(
       live(world).renderSettings,
     )
+  })
+})
+
+describe('Record pressed while an agent change glides in', () => {
+  it('starts the take from the flame the glide lands on', async () => {
+    const world = workspace()
+    const call = world.agent('flame.setRenderSetting', ['gamma', 6])
+    world.advance(1000)
+    expect(world.runtime.isGliding()).toBe(true)
+
+    expect(startPersonTake({ flame: world.flame, showToast: vi.fn() })).toBe(
+      true,
+    )
+    world.advance(4000)
+    await call
+    const session = stopTake()
+
+    expect(world.flame.renderSettings.gamma).toBe(6)
+    expect(session.initial.renderSettings.gamma).toBe(6)
+    expect(replaySessionHeadless(session)).toEqual(live(world))
   })
 })

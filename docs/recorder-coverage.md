@@ -90,7 +90,8 @@ internal choice that produced it:
   flame the document kept, under the agent's caption. The step is rewritten at
   the moment the undo entry is amended to that frame, so undo and replay agree.
   A glide that lands (its deadline, the next agent command, an undo) keeps its
-  step.
+  step. Record pressed while a glide runs lands it first, so the take starts
+  from the flame the change arrives at.
 - **Breed, Evolve, Population Simulator and Ancestry** carry the chosen child
   in `flame.load` and focus the genetics entry point. Browsing generations,
   changing genetics settings and comparing candidates inside those tools are
