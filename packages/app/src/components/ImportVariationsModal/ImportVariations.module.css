@@ -49,8 +49,11 @@
   padding: 0.28rem 0.6rem;
   border: 1px solid var(--border-color, #444);
   border-radius: 999px;
-  background: var(--bg-input, #1a1a1a);
-  color: var(--text-color, #eee);
+  /* The text box colours of the copy dialog, in both themes. Through a
+     variable, so .pillOn's own background still wins in the dark theme. */
+  --pill-bg: var(--neutral-100);
+  background: var(--pill-bg);
+  color: var(--neutral-950);
   font-size: 0.82rem;
   cursor: pointer;
   -webkit-user-select: none;
@@ -58,6 +61,11 @@
   transition:
     border-color 0.15s ease,
     background 0.15s ease;
+
+  [data-theme='dark'] & {
+    --pill-bg: var(--neutral-900);
+    color: var(--neutral-300);
+  }
 }
 
 .pill:hover {
