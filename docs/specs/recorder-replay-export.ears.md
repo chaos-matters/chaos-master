@@ -1076,22 +1076,23 @@ and committed at once when the page is hidden or hides. **When** the take is
 stopped, the draft shall go in the transaction that saves the take; **when**
 it is discarded, the draft shall go. **When** the editor starts, every draft no
 tab is recording into shall become a saved take, trimmed to its longest valid
-prefix, with a toast that says so. A tab shall hold a Web Lock named after its
+prefix and dated when its last step was kept, with a toast that says so. A tab shall hold a Web Lock named after its
 draft while the take runs, and another tab shall adopt that draft only once the
 lock is free; without Web Locks, only a draft untouched for ten minutes. An
 agent's take keeps no draft.
 
 _(`takeDraft.ts:40` (`MIN_INTERVAL_MS`), `:104` (`writeIfChanged`), `:175`
 (`beginTakeDraft`), `:252` (`savableDraftSession`), `:282`
-(`adoptOrphanedDrafts`); `sessionsDB.ts:115` (`storeSession`), `:146`
+(`adoptOrphanedDrafts`); `sessionsDB.ts:119` (`storeSession`), `:150`
 (`putTakeDraftNow`). Guarded by `takeDraft.test.ts:104` "is written while a
 person records and holds its lock", `:113` "is committed at once when the page
 goes, even with a timed write of it in flight", `:128` "is dropped in the save when the take
 is stopped", `:142` "is dropped when the take is discarded", `:153` "is not kept
 for a take that does not start from Record", `:161` "saves a draft nobody
-records into, and says so", `:173` "leaves a take another tab is recording
-alone, and saves it once that tab dies", `:211` "without Web Locks, waits until
-a draft has been left untouched" and `:223` "is the longest prefix of its steps
+records into, and says so", `:173` "lists a recovered take under the time it
+was recorded, not the time it was found", `:185` "leaves a take another tab is
+recording alone, and saves it once that tab dies", `:223` "without Web Locks,
+waits until a draft has been left untouched" and `:235` "is the longest prefix of its steps
 that stores as a valid take". Measured in headless Chrome: a write left to
 auto-commit in `pagehide` landed on 0 of 12 navigations, committed on 12 of
 12, and a renderer crash keeps only writes made before it.)_
