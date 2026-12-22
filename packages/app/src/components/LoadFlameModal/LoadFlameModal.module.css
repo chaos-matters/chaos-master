@@ -197,6 +197,24 @@
   }
 }
 
+/* The chips keep their look under a finger; what a tap hits is the token,
+   centred on each. The narrowest, All, is 42px wide, with 6px to the next. */
+@media (pointer: coarse) {
+  .filter-pill {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, var(--la-tap));
+      height: var(--la-tap);
+      transform: translate(-50%, -50%);
+    }
+  }
+}
+
 .filter-pill-active {
   border-color: var(--accent-color, #6366f1);
   color: var(--accent-color, #6366f1) !important;
@@ -669,6 +687,12 @@
   font-size: 0.85rem;
 }
 
+@media (pointer: coarse) {
+  .gallerySearchInput {
+    min-height: var(--la-tap);
+  }
+}
+
 [data-theme='dark'] .gallerySearchInput {
   border-color: var(--neutral-700, #444);
   background: rgba(0, 0, 0, 0.25);
@@ -683,6 +707,26 @@
   flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 12px;
+}
+
+/* Under a finger the tags are one row that scrolls sideways. Wrapped at the
+   token's pitch, their seven rows on a 390px phone pushed the first flames
+   off the screen. The block padding keeps the chips' hit areas inside the
+   row, which clips them; pan-y lets a vertical swipe on it scroll the list. */
+@media (pointer: coarse) {
+  .galleryTagRow {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pan-y;
+    scrollbar-width: none;
+    padding-block: 11px;
+
+    & .filter-pill {
+      flex: none;
+    }
+  }
 }
 
 .galleryTagClear {
