@@ -78,12 +78,52 @@ describe('readAnimation', () => {
     })
   })
 
-  it('leaves out the tracks with a config that does not fit', () => {
+  it('leaves out the tracks with a config that is not one', () => {
     expect(
-      readAnimation({ tracks: GOOD_TRACKS, config: { ...CONFIG, fps: 0 } }),
+      readAnimation({
+        tracks: GOOD_TRACKS,
+        config: { ...CONFIG, loop: 'yes' },
+      }),
     ).toEqual({ damaged: true })
+    expect(readAnimation({ tracks: GOOD_TRACKS, config: 'fast' })).toEqual({
+      damaged: true,
+    })
     expect(readAnimation('tracks')).toEqual({ damaged: true })
     expect(readAnimation({ tracks: 'none' })).toEqual({ damaged: true })
+  })
+
+  // Builds up to 0.9.11 stored whatever the Frames, FPS and Speed boxes held.
+  it('brings settings an older build wrote into range', () => {
+    expect(
+      readAnimation({
+        tracks: GOOD_TRACKS,
+        config: { ...CONFIG, fps: 0, timeScale: 25, endFrame: 3000 },
+      }),
+    ).toEqual({
+      animation: {
+        tracks: GOOD_TRACKS,
+        config: { ...CONFIG, fps: 1, timeScale: 10, endFrame: 2000 },
+      },
+      damaged: false,
+    })
+  })
+
+  it('leaves out keyframes past the last frame a timeline can hold', () => {
+    const long = [
+      {
+        parameterPath: 'renderSettings.exposure',
+        keyframes: [
+          { frame: 0, value: 1 },
+          { frame: 1800, value: 2 },
+          { frame: 2400, value: 3 },
+        ],
+      },
+    ]
+    const { animation, damaged } = readAnimation({ tracks: long })
+    expect(damaged).toBe(false)
+    expect(animation?.tracks[0]?.keyframes.map((kf) => kf.frame)).toEqual([
+      0, 1800,
+    ])
   })
 
   it('still puts keyframes between frames back on whole ones', () => {
@@ -125,6 +165,20 @@ describe('a share link with a damaged animation', () => {
     )
     expect(decoded.animation).toEqual({ tracks: GOOD_TRACKS, config: CONFIG })
     expect(decoded.animationDamaged).toBeUndefined()
+  })
+})
+
+describe('a share link from a build with no limit on the timeline', () => {
+  it('opens with its animation', async () => {
+    const decoded = await decodeSharePayload(
+      await encodeSharePayload(flame(), {
+        tracks: GOOD_TRACKS,
+        config: { ...CONFIG, endFrame: 3000 },
+      }),
+    )
+    expect(decoded.animationDamaged).toBeUndefined()
+    expect(decoded.animation?.tracks).toEqual(GOOD_TRACKS)
+    expect(decoded.animation?.config?.endFrame).toBe(2000)
   })
 })
 

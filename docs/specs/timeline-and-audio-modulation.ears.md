@@ -1071,6 +1071,30 @@ _(`useLoadFlameFromFile.ts:34-51` (`readFlameJson`), `:98` (`readFlameJson`), `:
 `useAppDragAndDrop.test.ts:46` "hands the dropped flame its audio wiring" and
 `flameImport.test.ts:213` "drops audio wiring that does not fit, and keeps the flame".)_
 
+### An animation that travels with a flame
+
+### REQ-TA-047 — A damaged animation is left out, and the load says so
+
+**When** a flame comes in from a share link, a dropped or picked file (JSON, PNG,
+MP4) or a backup, the numbers in its timeline settings shall be brought into
+range, and a keyframe past the last frame a timeline can hold shall be left out:
+builds up to 0.9.11 set no limit on either, and their links still open. **If** the
+animation then does not fit the timeline schema (a track with no keyframes,
+settings of the wrong type), **then** it shall be left out whole and the flame
+shall open. A link, a drop and the file picker shall say so once: "The flame
+opened without its animation: the animation data is damaged." A link whose flame
+opened shall not say that it reverted to the default flame.
+
+_(`utils/animationPayload.ts:31` (`readAnimation`), `:76` (`onTimelineFrames`), `:115` (`readConfig`),
+`utils/timeline.ts:347` (`clampTimelineConfig`), `MainWorkspace.tsx:2945` (`ANIMATION_DAMAGED_MESSAGE`),
+`useAppDragAndDrop.ts:111` (`animationDamaged`), `LoadFlameModal.tsx:791` (`animationDamaged`). Guarded by
+`animationPayload.test.ts:75` "leaves out an animation with a track that has no keyframes",
+`:96` "brings settings an older build wrote into range",
+`:111` "leaves out keyframes past the last frame a timeline can hold",
+`:148` "opens the flame without it and says the animation was damaged",
+`:172` "opens with its animation" and
+`:197` "replaces the open flame, clears the old tracks and says so once".)_
+
 ---
 
 ## Coverage gaps
