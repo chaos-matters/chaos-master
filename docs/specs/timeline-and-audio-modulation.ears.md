@@ -1077,20 +1077,24 @@ _(`useLoadFlameFromFile.ts:31-48` (`readFlameJson`), `:94` (`readFlameJson`), `:
 canvas shall draw no frame, however often music, an edit or anything else asks
 it to; **when** the page goes, its first frame shall show the flame as it is
 then, the changes made meanwhile included, and its frames shall go on at the
-workspace's rate. An open dialog parks the canvas as well but leaves it on show
-through its backdrop: there each change shall still draw once, so a change made
-from the dialog reaches the canvas behind it. An export that renders on this
-canvas shall run to the end whichever page covers it.
+workspace's rate. A duel that has stepped aside for the sidebar does not cover
+the canvas: the sidebar's randomizer keeps a picture of it for every flame in
+its history, and each shall show its own flame. An open dialog parks the canvas
+as well but leaves it on show through its backdrop: there each change shall
+still draw once, so a change made from the dialog reaches the canvas behind it.
+An export that renders on this canvas shall run to the end whichever page covers
+it.
 
 _(`createInteractiveRenderDriver.ts:52` (`covered`), `:113-120` (`wasCovered`),
-`CanvasViewport.tsx:202` (`covered`), `Flam3.tsx:1294` (`covered`). Guarded by
-`createInteractiveRenderDriver.covered.test.ts:96` "draws nothing while covered,
-however often a change asks it to", `:107` "draws the flame as it is then on the
-first frame after the page goes", `:125` "draws once when the page goes while a
-dialog keeps the canvas parked", `:136` "still draws a change behind a dialog
-once, and then waits", `:146` "draws nothing for a canvas built while covered,
-until the page goes" and `CanvasViewport.wiring.test.tsx:230` "draws nothing
-under Home or the Arcade, and an image export still draws".)_
+`CanvasViewport.tsx:203` (`behindPage`), `Flam3.tsx:1294` (`covered`). Guarded
+by `createInteractiveRenderDriver.covered.test.ts:96` "draws nothing while
+covered, however often a change asks it to", `:107` "draws the flame as it is
+then on the first frame after the page goes", `:125` "draws once when the page
+goes while a dialog keeps the canvas parked", `:136` "still draws a change
+behind a dialog once, and then waits", `:146` "draws nothing for a canvas built
+while covered, until the page goes", `CanvasViewport.wiring.test.tsx:230` "draws
+nothing under Home or the Arcade, and an image export still draws" and `:249`
+"draws nothing under a duel, until the sidebar is raised over it".)_
 
 ---
 

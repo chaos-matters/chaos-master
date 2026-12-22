@@ -266,7 +266,7 @@ actions, and the desktop version pill — and shall mount no TouchSurface
 component except the `AdvancedToolsDrawer`, which is always mounted but renders
 nothing while closed.
 
-_(`MainWorkspace.tsx:3751` (`isPhone`), `:3990` (`isPhone`), `:4278` (`showArena`); `SoftwareVersion.tsx:219` (`hideTrigger`)
+_(`MainWorkspace.tsx:3751` (`isPhone`), `:3990` (`isPhone`), `:4278` (`showArena`); `SoftwareVersion.tsx:220` (`hideTrigger`)
 renders only the desktop trigger, and `MainWorkspace.tsx:4398` (`hideVersionTrigger`) hides it
 under `isTouchLayout()`; `AdvancedToolsDrawer.tsx:128` (`open`)
 wraps the whole panel in `<Show when={props.open}>`.)_
@@ -277,7 +277,7 @@ wraps the whole panel in `<Show when={props.open}>`.)_
 mobile sidebar-toggle button, because the sidebar it opens is not mounted.
 
 _(`MainWorkspace.tsx:3709` passes `hideMobileSidebarToggle={isPhone() ||
-isTablet()}`; `CanvasViewport.tsx:246` (`hideMobileSidebarToggle`) gates the button on
+isTablet()}`; `CanvasViewport.tsx:245` (`hideMobileSidebarToggle`) gates the button on
 `props.isMobile() && !props.hideMobileSidebarToggle`.)_
 
 ### REQ-TL-015 — The phone grid is one full-bleed viewport cell
@@ -344,7 +344,7 @@ only grid classes and sibling chrome — never the `AutoCanvas` element, its
 device, or its accumulated render.
 
 _(`MainWorkspace.tsx:3701-3828` (`CanvasViewport`) mounts one `CanvasViewport` outside every
-layout gate; `CanvasViewport.tsx:265-394` (`AutoCanvas`) mounts one `AutoCanvas`. The layout
+layout gate; `CanvasViewport.tsx:264-393` (`AutoCanvas`) mounts one `AutoCanvas`. The layout
 reads beside it, `MainWorkspace.tsx:3697` (`railLayout`) and `:3704`
 (`hideMobileSidebarToggle`), only feed a class string and a boolean prop.)_
 
@@ -448,7 +448,7 @@ The shared touch control surface shall keep its own active tab, initialised from
 defined value it shall adopt that tab. **Where** a `tab` accessor is passed (the
 editor rail passes one), that accessor owns the tab instead.
 
-_(`TouchControlSurface.tsx:70-77` (`TouchTab`), `:79-82` (`controlled`); guarded by `TouchSurface.test.tsx:265-295` "renders transform pills, tabs, and switches views"
+_(`TouchControlSurface.tsx:70-77` (`TouchTab`), `:79-82` (`controlled`); guarded by `TouchSurface.test.tsx:276-306` "renders transform pills, tabs, and switches views"
 for the tab switch, though not for the `initialTab` effect.)_
 
 ### REQ-TL-026 — Variation previews render only near the viewport
@@ -485,7 +485,7 @@ _(`TouchControlSurface.tsx:155-200` (`transformNav`); the delete button is wrapp
 `flame.setVariationWeight` with the transform id, variation id and the numeric
 value, over the range −1 … 2 in steps of 0.02.
 
-_(`TouchControlSurface.tsx:260-276` (`input`); guarded by `TouchSurface.test.tsx:297-315` "dispatches flame.setVariationWeight when variation slider changes",
+_(`TouchControlSurface.tsx:260-276` (`input`); guarded by `TouchSurface.test.tsx:308-326` "dispatches flame.setVariationWeight when variation slider changes",
 which asserts the resulting descriptor value.)_
 
 ### REQ-TL-030 — Shape edits all route through one affine command
@@ -566,7 +566,7 @@ drawer is open and removed as soon as it closes or the component is disposed.
 
 _(`AdvancedToolsDrawer.tsx:21-32` (`createEffect`) — the effect returns early on `!props.open`,
 so `onCleanup` runs the removal on the transition to closed. Guarded by
-`TouchSurface.test.tsx:243-255` "closes on Escape key press when open".)_
+`TouchSurface.test.tsx:254-266` "closes on Escape key press when open".)_
 
 ### REQ-TL-038 — Desktop-only tools switch the layout before they open
 
@@ -584,7 +584,7 @@ the requested tool — because none of those panels have a touch layout.
 > describes a path a user cannot take today. Tracked in `docs/agent/BUGS.md`.
 
 _(`MainWorkspace.tsx:3938-3973` (`onBreed`); the "Switch to Desktop Layout" card itself at
-`:3929-3935` (`onSwitchToDesktop`). `TouchSurface.test.tsx:205-241` "renders cards and dispatches actions when open" asserts only that the callbacks
+`:3929-3935` (`onSwitchToDesktop`). `TouchSurface.test.tsx:216-252` "renders cards and dispatches actions when open" asserts only that the callbacks
 fire — the preference write and toast live in `MainWorkspace`, which has no test.)_
 
 ### REQ-TL-039 — The app menu switches layouts in both directions
@@ -594,11 +594,11 @@ preference to the current layout — "Switch to Touch Studio" writing `'touch'`
 from the desktop pill, "Switch to Desktop Layout" writing `'desktop'` from the
 touch layout's tools drawer — and shall close the menu in the same click.
 
-_(`SoftwareVersion.tsx:64-80` (`renderMenuItems`); the writer prefers the injected
-`setTouchLayoutPreference` prop and falls back to the module setter at `:43-49` (`setTouchPref`).
+_(`SoftwareVersion.tsx:65-81` (`renderMenuItems`); the writer prefers the injected
+`setTouchLayoutPreference` prop and falls back to the module setter at `:44-50` (`setTouchPref`).
 The touch direction is `AdvancedToolsDrawer.tsx:50-62` (`onSwitchToDesktop`), wired to
 `setTouchLayoutPreference('desktop')` at `MainWorkspace.tsx:3958-3959` (`onSwitchToDesktop`).
-Guarded by `SoftwareVersion.test.tsx:52-56` (`fireEvent`) and `TouchSurface.test.tsx:236-237`
+Guarded by `SoftwareVersion.test.tsx:54-58` (`fireEvent`) and `TouchSurface.test.tsx:247-248`
 (`onSwitchToDesktop`). SoftwareVersion's touch hamburger, which this requirement named until
 2026-09-25, was removed then: every touch layout hid it through `hideTrigger`, so it never
 rendered.)_
@@ -613,11 +613,11 @@ Record and Stop shall be the same start and stop the dock uses
 (`recorder/personTake.ts`). **While** an agent's take runs, More shall offer
 neither.
 
-_(`useWorkspaceTake.tsx:115` (`recorderItem`), `moreMenuItems.ts:102`
+_(`useWorkspaceTake.tsx:116` (`recorderItem`), `moreMenuItems.ts:114`
 (`recorderItem`), `TouchHUD.tsx:169` (`personTakeRunning`). Guarded by
 `useWorkspaceTake.test.tsx:119` "offers Record, then Stop and save while the take
 runs", `:138` "offers nothing while an agent takes the recorder",
-`moreMenuItems.test.ts:109` "puts the recorder row right after Save for later,
+`moreMenuItems.test.ts:123` "puts the recorder row right after Save for later,
 and nothing when it has none" and `TouchHUD.test.tsx:59` "marks More while a
 take a person started records, since its Stop is there".)_
 
@@ -634,9 +634,9 @@ the navigation rail.
 
 _(`WorkspaceRecorderDock.tsx:79` (`DeckRecorder`), `recorderUi.ts:51`
 (`deck-visible`). Guarded by `useWorkspaceTake.test.tsx:169` "shows and hides
-the recorder on its own preference", `:274` "is hidden until shown, and up
-while a take runs whatever the choice", `:288` "hides to its own preference,
-not the desktop one" and `:297` "stays down while an agent records".)_
+the recorder on its own preference", `:291` "is hidden until shown, and up
+while a take runs whatever the choice", `:305` "hides to its own preference,
+not the desktop one" and `:314` "stays down while an agent records".)_
 
 ### REQ-TL-042 — A take behind Home or the Arcade keeps a Stop on screen
 
@@ -645,42 +645,65 @@ the editor, in any layout, a Recording chip with Stop and save shall show over
 it, saving the take as the editor does; on the editor itself it shall not show.
 
 _(`TakeRunningChip.tsx:18` (`personTakeRunning`), mounted at `App.tsx:439`
-(`TakeRunningChip`). Guarded by `useWorkspaceTake.test.tsx:314` "shows only
-while a person records behind them, and stops the take" and `:329` "stays off
+(`TakeRunningChip`). Guarded by `useWorkspaceTake.test.tsx:331` "shows only
+while a person records behind them, and stops the take" and `:346` "stays off
 the editor itself".)_
 
-### REQ-TL-043 — The editor behind Home or the Arcade takes no focus
+### REQ-TL-043 — The editor behind Home, the Arcade or a duel takes no focus
 
-**While** Home or the Arcade hub covers the editor, in any layout, no control
-of the editor underneath shall be reachable with Tab or announced by a screen
-reader; when the editor is shown again, every control shall be where it was,
-with its state. On the desktop that is the sidebar, the floating actions, the
-version pill and the canvas with the timeline and the recorder dock beside it.
-The recorder's Stop over either page (REQ-TL-042), toasts and dialogs are not
-part of the editor's layout and stay reachable.
+**While** Home, the Arcade hub or a duel's stage covers the editor, in any
+layout, no control of the editor underneath shall be reachable with Tab or
+announced by a screen reader; when the editor is shown again, every control
+shall be where it was, with its state. On the desktop that is the sidebar, the
+floating actions, the version pill, the stats panel and the canvas with the
+timeline and the recorder dock beside it. The navigation rail stays beside Home
+and the hub (REQ-TL-044) and counts as covered under a duel only. **When** a
+duel's stage steps aside for the sidebar, the editor behind it shall be in use
+again: the raised sidebar on the desktop, the touch controls where there is no
+sidebar. The recorder's Stop over a page (REQ-TL-042), toasts and dialogs are
+not part of the editor's layout and stay reachable.
 
-_(`WorkspaceSidebar.tsx:201` (`workspaceIsVisible`), `FloatingActions.tsx:207`
-(`workspaceIsVisible`), `SoftwareVersion.tsx:223` (`workspaceIsVisible`) and
-`CanvasViewport.tsx:243` (`workspaceIsVisible`), whose subtree holds the bottom
-bar with the timeline. Guarded by `WorkspaceSidebar.covered.test.tsx:87` "is
-inert while a page covers the editor", `FloatingActions.test.tsx:204` "leaves
-the tab order while a page covers the editor" and `SoftwareVersion.test.tsx:257`
-"takes the pill out of the tab order while a page covers it"; the touch layouts
-by `TouchSurface.test.tsx:198` (`inert`).)_
+_(`editorCover.ts:21` (`pageOverEditor`) on `WorkspaceSidebar.tsx:202`
+(`pageOverEditor`), `FloatingActions.tsx:208` (`pageOverEditor`),
+`SoftwareVersion.tsx:224` (`pageOverEditor`), `DebugPanel.tsx:32`
+(`pageOverEditor`), `CanvasViewport.tsx:242` (`pageOverEditor`), whose subtree
+holds the bottom bar with the timeline, `EditorRail.tsx:297` (`pageOverEditor`),
+`TouchHUD.tsx:86` (`pageOverEditor`) and `TabletInspectorDeck.tsx:149`
+(`pageOverEditor`), and `editorCover.ts:12` (`duelFillsScreen`) on
+`NavRail.tsx:53` (`duelFillsScreen`). Guarded by `editorCover.test.ts:49` "is a
+duel too, until its stage steps aside for the sidebar",
+`WorkspaceSidebar.covered.test.tsx:91` "is inert while a page covers the
+editor", `FloatingActions.test.tsx:207` "leaves the tab order while a page
+covers the editor", `SoftwareVersion.test.tsx:279` "takes the pill out of the
+tab order while a page covers it" and `:269` "takes the stats panel out of the
+tab order with it", `NavRail.test.tsx:108` "stays live beside Home and the hub,
+and leaves the tab order under a duel" and, for the touch layouts,
+`EditorRail.test.tsx:471` "leaves the tab order while a destination covers
+it".)_
 
 ### REQ-TL-044 — On the deck layout, the Arcade hub leaves the navigation rail on screen
 
 **Where** the editor uses the deck layout, the Arcade hub shall start where the
 navigation rail ends, as Home does, so Create, Library, More and Settings stay
 on screen and take a tap while the hub is up, and the hub's pinned back button
-shall sit beside the rail, not over it. On every other layout the hub shall
-cover the whole screen, as before.
+shall sit beside the rail, not over it. The rail's More list shall open over the
+hub, and what the list opens in the editor, the advanced tools and the recorder,
+shall take the viewer there, from Home as well. The rail shall mark neither
+destination as the current one, since the hub is neither. On every other layout
+the hub shall cover the whole screen, as before.
 
 _(`ArcadeHub.tsx:98` (`deckFits`), `ArcadeHub.module.css:36,40` (`.deck`) beside
-`HomeTab.module.css:155` (`.deck`). Guarded by `ArcadeHub.deck.test.tsx:25`
-"leaves the rail uncovered on the deck layout only",
-`ArcadeHub.module.test.ts:15` "starts after the navigation rail, as Home
-does" and `:23` "moves its pinned back button off the rail too".)_
+`HomeTab.module.css:155` (`.deck`), `ArcadeHub.module.css:7` (`z-index`) under
+`NavRail.module.css:76` (`z-index`), `destinations.ts:36` (`shellDestination`),
+`moreMenuItems.ts:78` (`onOpenDrawer`) and `useWorkspaceTake.tsx:143`
+(`setActiveTab`). Guarded by `ArcadeHub.deck.test.tsx:25` "leaves the rail
+uncovered on the deck layout only", `ArcadeHub.module.test.ts:15` "starts after
+the navigation rail, as Home does", `:23` "stays under the rail's More list, as
+Home does", `:37` "moves its pinned back button off the rail too",
+`NavRail.test.tsx:85` "marks no destination in the Arcade, and Create leads out
+of it", `moreMenuItems.test.ts:59` "opens the advanced tools in the editor,
+whichever page is in front" and `useWorkspaceTake.test.tsx:181` "shows the
+recorder in the editor, whichever page is in front".)_
 
 ### REQ-TL-045 — Home's way back to the editor sits above the floating shell bar
 
