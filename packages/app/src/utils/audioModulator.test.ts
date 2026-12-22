@@ -479,8 +479,10 @@ describe('createAudioModulator', () => {
 
   it('switches Bloom to Drift and back inside 300 ms without a flash', () => {
     // Standard, the schema's default exposure 0.25, every feature steady at
-    // 0.8: Bloom holds exposure at 1.64. Drift wires no exposure, so for
-    // 300 ms exposure heads home, and Bloom turns it round from there.
+    // 0.8: Bloom, 0.6 to 1.9 times the flame's brightness, holds it at 1.51
+    // times. Drift wires no exposure, so for 300 ms exposure heads home, and
+    // Bloom turns it round from there.
+    const bloomed = 0.25 + Math.log(0.6) + 0.8 * Math.log(1.9 / 0.6)
     const steady: FrameData & { isBeat: boolean } = {
       bands: [0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8],
       rms: 0.8,
@@ -509,7 +511,115 @@ describe('createAudioModulator', () => {
       const { values } = modulator.step(steady, wiring, 1 / 30, flame)
       series.push(shown(values, 'exposure', 0.25))
     }
-    expect(series[300]).toBeCloseTo(1.64, 12)
+    expect(series[300]).toBeCloseTo(bloomed, 12)
     expect(worstSwing(series, 15)).toBeCloseTo(0.18, 9)
+  })
+})
+
+describe('exposure and zoom rows on the flame they play on', () => {
+  const brighten: AudioMappingEntry = {
+    ...rmsToExposure,
+    range: [1, 2],
+    relative: true,
+  }
+  const breathe: AudioMappingEntry = {
+    audioFeature: 'rms',
+    target: { kind: 'renderSetting', param: 'zoom' },
+    sensitivity: 1,
+    range: [1, 1.5],
+    relative: true,
+  }
+  const quiet = { ...loud, rms: 0 }
+  const lit = (exposure: number) => ({ renderSettings: { exposure } })
+  const at = (zoom: number) => ({ renderSettings: { camera: { zoom } } })
+
+  it.each([-4.6, 0.25, 3])(
+    'light a flame authored at %d by the same factor',
+    (own) => {
+      const modulator = createAudioModulator('intense')
+      let value = Number.NaN
+      for (let frame = 0; frame < 300; frame++) {
+        value = shown(
+          modulator.step(loud, [brighten], 1 / 30, lit(own)).values,
+          'exposure',
+          own,
+        )
+      }
+      expect(value - own).toBeCloseTo(Math.LN2, 2)
+    },
+  )
+
+  it('follow an edit of the exposure they scale in the same frame', () => {
+    const modulator = createAudioModulator('standard')
+    let before = Number.NaN
+    for (let frame = 0; frame < 300; frame++) {
+      before = shown(
+        modulator.step(loud, [brighten], 1 / 30, lit(0)).values,
+        'exposure',
+        0,
+      )
+    }
+    const { values, changed } = modulator.step(
+      loud,
+      [brighten],
+      1 / 30,
+      lit(-3),
+    )
+    expect(changed).toBe(true)
+    expect(shown(values, 'exposure', 0) - before).toBeCloseTo(-3, 3)
+  })
+
+  it.each(COMFORT_PRESETS)(
+    'breathe on a timeline zoom on %s without holding it back',
+    (preset) => {
+      // Sixteen times closer in four seconds, five times past the fastest
+      // zoom audio is allowed.
+      const modulator = createAudioModulator(preset)
+      const breath: number[] = []
+      for (let frame = 0; frame < 120; frame++) {
+        const own = 16 ** (frame / 119)
+        const music = Math.floor(frame / 15) % 2 === 0 ? loud : quiet
+        const zoom = shown(
+          modulator.step(music, [breathe], 1 / 30, at(own)).values,
+          'zoom',
+          own,
+        )
+        breath.push(Math.log(zoom / own))
+      }
+      expect(worstSwing(breath, breath.length)).toBeLessThanOrEqual(
+        COMFORT_CAPS[preset].zoomWindowRange + 1e-9,
+      )
+    },
+  )
+
+  it('leave for a flame that is moving without chasing it', () => {
+    const modulator = createAudioModulator('standard')
+    for (let frame = 0; frame < 60; frame++) {
+      modulator.step(loud, [brighten], 1 / 30, lit(0))
+    }
+    // The row goes while a timeline darkens the flame faster than audio may.
+    let frames = 0
+    for (let own = 0; !modulator.idle() && frames < 300; frames++) {
+      own -= 0.05
+      modulator.step(loud, [], 1 / 30, lit(own))
+    }
+    expect(frames).toBeLessThan(90)
+  })
+
+  it('turn back the frame the music does when a flame is as bright as it can be', () => {
+    const modulator = createAudioModulator('intense')
+    for (let frame = 0; frame < 300; frame++) {
+      modulator.step(loud, [brighten], 1 / 30, lit(7.9))
+    }
+    // Asked for 8.59, shown the schema's 8: a swing the caps allow starts
+    // from there.
+    const { values } = modulator.step(quiet, [brighten], 1 / 30, lit(7.9))
+    expect(shown(values, 'exposure', 7.9)).toBeLessThan(8)
+  })
+
+  it('say which value of the flame they were worked out on', () => {
+    const modulator = createAudioModulator('standard')
+    const step = modulator.step(loud, [brighten], 1 / 30, lit(-2))
+    expect(step.values.map(({ own }) => own)).toEqual([-2])
   })
 })

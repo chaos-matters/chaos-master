@@ -33,10 +33,22 @@ const transforms: TransformInfo[] = [
   },
 ]
 
+type Row = AudioMapping['mappings'][number]
+
 function renderPanel(target: FlameTarget): () => FlameTarget {
+  const row = renderRow({
+    audioFeature: 'bass',
+    target,
+    sensitivity: 1,
+    range: [0, 1],
+  })
+  return () => row().target
+}
+
+function renderRow(row: Row): () => Row {
   const [mapping, setMapping] = createSignal<AudioMapping>({
     preset: 'custom',
-    mappings: [{ audioFeature: 'bass', target, sensitivity: 1, range: [0, 1] }],
+    mappings: [row],
   })
   const none = () => undefined
   const ignore = () => undefined
@@ -64,7 +76,7 @@ function renderPanel(target: FlameTarget): () => FlameTarget {
       transforms={transforms}
     />
   ))
-  return () => mapping().mappings[0]!.target
+  return () => mapping().mappings[0]!
 }
 
 describe('AudioReactivePanel mapping rows', () => {
@@ -82,6 +94,24 @@ describe('AudioReactivePanel mapping rows', () => {
     const select = screen.getByLabelText<HTMLSelectElement>('Transform')
     expect(select.value).toBe('')
     expect(select.selectedOptions[0]?.textContent).toBe('Deleted transform')
+  })
+
+  it('scales the flame once a row is moved onto exposure, and not after it leaves', () => {
+    const row = renderRow({
+      audioFeature: 'bass',
+      target: { kind: 'renderSetting', param: 'vibrancy' },
+      sensitivity: 1,
+      range: [0, 1],
+    })
+    const moveTo = (param: string) =>
+      fireEvent.change(screen.getByLabelText('Target parameter'), {
+        target: { value: param },
+      })
+    moveTo('exposure')
+    expect(row()).toMatchObject({ range: [1, 2], relative: true })
+    moveTo('vibrancy')
+    expect(row()).toMatchObject({ range: [0.5, 1.5] })
+    expect(row().relative).toBeUndefined()
   })
 
   it('names the transform a row is moved to', () => {

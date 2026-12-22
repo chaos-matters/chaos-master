@@ -3,6 +3,7 @@
 // paths each own one, so a preview and an export of the same frames agree.
 import { createComfortGovernor, MAX_STEP_SECONDS, } from '@/comfort/comfortGovernor'
 import { dirtyThreshold, flameTargetKey, resolveAudioMappingValues, } from './audioMapping'
+import { isRelativeRow, rangeOn } from './audioRelativeRows'
 import { readTargetValue } from './audioTargets'
 import type { AudioMappingEntry, AudioTargetValue, FlameTarget, FrameData, MappingSmoothingState, } from './audioMapping'
 import type { ComfortPreset } from '@/comfort/comfortPresets'
@@ -11,7 +12,9 @@ export type AudioModulator = {
   /**
    * Settles `mappings` for one frame, `dt` seconds after the previous one.
    * `baseline` is the flame as authored: a target's first step eases in from
-   * its value there instead of cutting to the mapped value.
+   * its value there instead of cutting to the mapped value. A row that scales
+   * the flame is worked out on its value there, and a baseline that moves
+   * carries it along: only what the audio adds is governed.
    *
    * A target whose mapping leaves `mappings` stays in the values, governed
    * back to its value in `baseline`, until it is within its mapping's dirty
@@ -56,11 +59,16 @@ export function analyzerFrameRate(
 }
 
 /**
- * A target the previous step governed, and the dirty threshold of the
- * mapping that won it. `rested` is set once a departing target is home and
- * off the overlay: the seconds since.
+ * A target the previous step governed, the dirty threshold of the mapping
+ * that won it, and whether that mapping scales the flame. `rested` is set once
+ * a departing target is home and off the overlay: the seconds since.
  */
-type Governed = { target: FlameTarget; threshold: number; rested?: number }
+type Governed = {
+  target: FlameTarget
+  threshold: number
+  relative: boolean
+  rested?: number
+}
 
 /** How far apart two values of `target` are on screen: palettePhase wraps at 1. */
 function apart(target: FlameTarget, a: number, b: number): number {
@@ -96,12 +104,13 @@ export function createAudioModulator(preset: ComfortPreset): AudioModulator {
     home: number | undefined,
     h: number,
   ): Release {
-    const { target, threshold, rested } = departing
+    const { target, threshold, relative, rested } = departing
     if (home === undefined) {
       // Nowhere left to go: gone at once, from the overlay too.
       forget(key)
       return { changed: rested === undefined }
     }
+    const own = relative ? home : undefined
     if (rested !== undefined) {
       // Home and off the overlay, the target shows the flame's own value,
       // which a timeline or an edit can still move. The governor records
@@ -110,15 +119,15 @@ export function createAudioModulator(preset: ComfortPreset): AudioModulator {
       // until nothing it showed on the way is left in its window.
       // Forgotten on arrival, one that came back inside the window started
       // a fresh one, and could swing a full range on top of the release.
-      governor.track(target, key, home, h)
+      governor.track(target, key, home, h, own)
       const now = rested + h
       if (now < (governor.window(target)?.seconds ?? 0)) {
-        return { kept: { target, threshold, rested: now }, changed: false }
+        return { kept: { ...departing, rested: now }, changed: false }
       }
       governor.forget(key)
       return { changed: false }
     }
-    const value = governor.step(target, key, home, h)
+    const value = governor.step(target, key, home, h, undefined, own)
     // A home the target cannot show, a probability authored under the
     // writer's floor or a value past the schema, is reached at the bound.
     if (apart(target, value, governor.reachable(target, home)) < threshold) {
@@ -126,7 +135,7 @@ export function createAudioModulator(preset: ComfortPreset): AudioModulator {
       // on, and a return starts a fresh envelope.
       smoothing.delete(key)
       if (governor.window(target)) {
-        return { kept: { target, threshold, rested: 0 }, changed: true }
+        return { kept: { ...departing, rested: 0 }, changed: true }
       }
       governor.forget(key)
       return { changed: true }
@@ -157,33 +166,61 @@ export function createAudioModulator(preset: ComfortPreset): AudioModulator {
       )
       const authored = (target: FlameTarget) =>
         baseline === undefined ? undefined : readTargetValue(baseline, target)
-      const resolved = resolveAudioMappingValues(
-        frame,
-        mappings,
-        smoothing,
-        h,
-        (target, key, value) =>
-          governor.step(target, key, value, h, () => authored(target)),
-      )
-      let changed = resolved.changed
-      const values = resolved.values.filter(({ value }) =>
-        Number.isFinite(value),
+      const rows = mappings.map((mapping) =>
+        isRelativeRow(mapping)
+          ? { ...mapping, range: rangeOn(mapping, authored(mapping.target)) }
+          : mapping,
       )
 
       // The last mapping naming a target wins it, as in the values.
       const next = new Map<string, Governed>()
-      for (const mapping of mappings) {
-        next.set(flameTargetKey(mapping.target), {
-          target: mapping.target,
-          threshold: dirtyThreshold(mapping),
+      for (const row of rows) {
+        next.set(flameTargetKey(row.target), {
+          target: row.target,
+          threshold: dirtyThreshold(row),
+          relative: isRelativeRow(row),
         })
       }
+      /** The flame's value, for a target whose row scales it. */
+      const ownOf = (target: FlameTarget, key: string) =>
+        next.get(key)?.relative === true ? authored(target) : undefined
+
+      const resolved = resolveAudioMappingValues(
+        frame,
+        rows,
+        smoothing,
+        h,
+        (target, key, value) =>
+          governor.step(
+            target,
+            key,
+            value,
+            h,
+            () => authored(target),
+            ownOf(target, key),
+          ),
+      )
+      let changed = resolved.changed
+      const values = resolved.values
+        .filter(({ value }) => Number.isFinite(value))
+        .map((entry) => {
+          const own = ownOf(entry.target, flameTargetKey(entry.target))
+          return own === undefined ? entry : { ...entry, own }
+        })
+
       for (const [key, departing] of governed) {
         if (next.has(key)) continue
         const { target } = departing
-        const step = release(key, departing, authored(target), h)
+        const home = authored(target)
+        const step = release(key, departing, home, h)
         if (step.changed) changed = true
-        if (step.shown !== undefined) values.push({ target, value: step.shown })
+        if (step.shown !== undefined) {
+          values.push(
+            departing.relative
+              ? { target, value: step.shown, own: home }
+              : { target, value: step.shown },
+          )
+        }
         if (step.kept) next.set(key, step.kept)
       }
       governed = next

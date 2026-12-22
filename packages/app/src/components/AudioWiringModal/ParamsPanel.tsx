@@ -1,6 +1,7 @@
-import { onCleanup, Show } from 'solid-js'
+import { For, onCleanup, Show } from 'solid-js'
 import { flameTargetPath } from '../../utils/audioAnalysis'
 import { ATTACK_MAX_MS, effectiveEnvelope, RELEASE_MAX_MS, } from '../../utils/audioEnvelope'
+import { isRelativeRow, LEAST_FACTOR } from '../../utils/audioRelativeRows'
 import { createMappingGestureBoundary } from '../AudioReactivePanel/mappingGesture'
 import styles from './AudioWiringModal.module.css'
 import type { AudioFeature, AudioMappingEntry } from '../../utils/audioAnalysis'
@@ -74,6 +75,28 @@ export function ParamsPanel(props: {
           // The times the envelope runs at, never a stand-in: a row that
           // sets only its release rises at that release too.
           const envelope = () => effectiveEnvelope(entry())
+          /** What the range is times of, for a row that scales the flame. */
+          const scaled = () => {
+            const { target } = entry()
+            if (!isRelativeRow(entry()) || target.kind !== 'renderSetting') {
+              return undefined
+            }
+            return target.param === 'zoom' ? 'zoom' : 'brightness'
+          }
+
+          function setRangeEnd(end: 0 | 1, input: HTMLInputElement) {
+            const range: [number, number] = [...entry().range]
+            const typed = parseFloat(input.value)
+            if (Number.isNaN(typed)) {
+              input.value = String(range[end])
+              return
+            }
+            range[end] = scaled() ? Math.max(LEAST_FACTOR, typed) : typed
+            input.value = String(range[end])
+            props.onMappingGestureBoundary?.()
+            props.onUpdate({ range })
+            props.onMappingGestureBoundary?.()
+          }
 
           return (
             <>
@@ -109,40 +132,35 @@ export function ParamsPanel(props: {
                 {/* Range */}
                 <div class={styles.paramsField}>
                   <span class={styles.paramsLabel}>Range</span>
-                  <div class={styles.paramsRangeInputs}>
-                    <input
-                      type="number"
-                      class={styles.paramsRangeInput}
-                      step={0.01}
-                      value={entry().range[0]}
-                      onChange={(e) => {
-                        props.onMappingGestureBoundary?.()
-                        props.onUpdate({
-                          range: [
-                            parseFloat(e.currentTarget.value),
-                            entry().range[1],
-                          ],
-                        })
-                        props.onMappingGestureBoundary?.()
-                      }}
-                    />
-                    <span class={styles.paramsRangeDash}>–</span>
-                    <input
-                      type="number"
-                      class={styles.paramsRangeInput}
-                      step={0.01}
-                      value={entry().range[1]}
-                      onChange={(e) => {
-                        props.onMappingGestureBoundary?.()
-                        props.onUpdate({
-                          range: [
-                            entry().range[0],
-                            parseFloat(e.currentTarget.value),
-                          ],
-                        })
-                        props.onMappingGestureBoundary?.()
-                      }}
-                    />
+                  <div
+                    class={styles.paramsRangeInputs}
+                    title={
+                      scaled() ? `Times the flame's own ${scaled()}` : undefined
+                    }
+                  >
+                    <For each={[0, 1] as const}>
+                      {(end) => (
+                        <>
+                          <Show when={end === 1}>
+                            <span class={styles.paramsRangeDash}>–</span>
+                          </Show>
+                          <Show when={scaled()}>
+                            <span class={styles.paramsRangeTimes}>×</span>
+                          </Show>
+                          <input
+                            type="number"
+                            class={styles.paramsRangeInput}
+                            aria-label={end === 0 ? 'Range start' : 'Range end'}
+                            step={0.01}
+                            min={scaled() ? LEAST_FACTOR : undefined}
+                            value={entry().range[end]}
+                            onChange={(e) => {
+                              setRangeEnd(end, e.currentTarget)
+                            }}
+                          />
+                        </>
+                      )}
+                    </For>
                   </div>
                 </div>
 

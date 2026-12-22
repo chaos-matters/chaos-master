@@ -3,6 +3,7 @@ import { Portal } from 'solid-js/web'
 import { Cross, MusicNote } from '@/icons'
 import { decodeAudioFile, getAudioFeatureNormalized, } from '@/utils/audioAnalysis'
 import { envelopeLabel } from '@/utils/audioEnvelope'
+import { withTarget } from '@/utils/audioRelativeRows'
 import { reconcileTransformTargets, retargetTransform, } from '@/utils/audioTargetIds'
 import { buildFlamePreset, buildPreset, FLAME_PRESET_IDS, PRESET_DESCRIPTIONS, PRESET_LABELS, randomizeMappings, RENDER_PRESET_IDS, RENDER_PRESETS, } from '@/utils/audioWiringPresets'
 import { useMicSource } from '@/utils/micSession'
@@ -34,6 +35,8 @@ export type ParamMapping = {
   target: FlameTarget
   sensitivity: number
   range: [number, number]
+  /** Set when `range` is factors on the value the flame has. */
+  relative?: boolean
   /** Attack time in ms — how fast the value rises (0 = instant). */
   attackMs?: number
   /** Release time in ms — how fast the value falls (0 = instant). */
@@ -525,8 +528,9 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
 
   function updateMapping(index: number, updates: Partial<ParamMapping>) {
     const current = props.audioMapping()
+    const { target, ...rest } = updates
     const next = mappings().map((m, i) =>
-      i === index ? { ...m, ...updates } : m,
+      i === index ? { ...(target ? withTarget(m, target) : m), ...rest } : m,
     )
     // Switch to custom when user modifies a preset
     const preset = current.preset !== 'custom' ? 'custom' : current.preset

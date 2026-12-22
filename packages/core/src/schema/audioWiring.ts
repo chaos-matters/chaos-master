@@ -92,6 +92,12 @@ export const AudioMappingEntry = v.object({
     v.pipe(v.number(), v.finite()),
     v.pipe(v.number(), v.finite()),
   ]),
+  /**
+   * On an exposure or zoom row, `range` is factors on the value the flame has:
+   * 1 is the flame as authored. Without it the range is plain setting values,
+   * as wiring saved before factors existed holds them.
+   */
+  relative: v.optional(v.boolean()),
   attackMs: v.optional(v.pipe(v.number(), v.finite(), v.minValue(0))),
   releaseMs: v.optional(v.pipe(v.number(), v.finite(), v.minValue(0))),
 })

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { MAX_SKIP_ITERS_VALUE } from '@/flame/schema/flameSchema'
 import { flameTargetKey, flameTargetPath } from './audioAnalysis'
+import { rangeOn } from './audioRelativeRows'
 import { buildFlamePreset, buildPreset, defaultAudioMapping, FLAME_PRESET_IDS, randomizeMappings, RENDER_PRESET_IDS, RENDER_PRESETS, } from './audioWiringPresets'
-import type { TransformInfo } from './audioAnalysis'
+import type { AudioMappingEntry, TransformInfo } from './audioAnalysis'
 
 function transforms(count: number, variationsEach = 2): TransformInfo[] {
   return Array.from({ length: count }, (_, i) => ({
@@ -101,6 +102,35 @@ describe('flame-aware presets', () => {
   })
 })
 
+describe('every row on exposure or zoom', () => {
+  const scales = (m: AudioMappingEntry) =>
+    m.target.kind === 'renderSetting' &&
+    (m.target.param === 'exposure' || m.target.param === 'zoom')
+
+  it('is written in factors, and no other row is', () => {
+    const tf = transforms(4)
+    const rows = [
+      ...Object.values(RENDER_PRESETS).flat(),
+      ...FLAME_PRESET_IDS.flatMap((id) => buildFlamePreset(id, tf)),
+      ...Array.from({ length: 40 }, (_, seed) =>
+        randomizeMappings(tf, seeded(seed)),
+      ).flat(),
+    ]
+    expect(rows.filter(scales).length).toBeGreaterThan(5)
+    for (const m of rows) expect(m.relative === true).toBe(scales(m))
+  })
+
+  it('spans the flame as authored, so no preset only darkens or only brightens it', () => {
+    for (const m of [
+      ...Object.values(RENDER_PRESETS).flat(),
+      ...buildFlamePreset('swarm', transforms(2)),
+    ].filter(scales)) {
+      expect(m.range[0]).toBeLessThanOrEqual(1)
+      expect(m.range[1]).toBeGreaterThan(1)
+    }
+  })
+})
+
 describe('buildPreset', () => {
   it('falls back to a working preset when the flame cannot satisfy one', () => {
     // Silently wiring nothing would look like the preset was broken.
@@ -193,38 +223,40 @@ describe('preset ranges stay inside the flame schema', () => {
     ),
   ]
 
+  /** A row in factors asks for a setting only once it is on a flame. */
+  const OWN_VALUES = [-2, 0.25, 2]
+
+  function expectInside(mappings: AudioMappingEntry[]) {
+    for (const m of mappings) {
+      if (m.target.kind !== 'renderSetting') continue
+      const bound = BOUNDS[m.target.param]
+      if (!bound) continue
+      for (const own of OWN_VALUES) {
+        const [lo, hi] = rangeOn(m, own)
+        expect(lo).toBeGreaterThanOrEqual(bound[0])
+        expect(hi).toBeLessThanOrEqual(bound[1])
+      }
+    }
+  }
+
   for (const [id, mappings] of everyPreset()) {
     it(`'${id}' never drives a render setting out of range`, () => {
-      for (const m of mappings) {
-        if (m.target.kind !== 'renderSetting') continue
-        const bound = BOUNDS[m.target.param]
-        if (!bound) continue
-        expect(m.range[0]).toBeGreaterThanOrEqual(bound[0])
-        expect(m.range[1]).toBeLessThanOrEqual(bound[1])
-      }
+      expectInside(mappings)
     })
   }
 
   it('randomized wirings stay in range across many rolls', () => {
     for (let seed = 0; seed < 60; seed++) {
-      for (const m of randomizeMappings(transforms(4), seeded(seed))) {
-        if (m.target.kind !== 'renderSetting') continue
-        const bound = BOUNDS[m.target.param]
-        if (!bound) continue
-        expect(m.range[0]).toBeGreaterThanOrEqual(bound[0])
-        expect(m.range[1]).toBeLessThanOrEqual(bound[1])
-      }
+      expectInside(randomizeMappings(transforms(4), seeded(seed)))
     }
   })
 })
 
-// zoom is an absolute value, not a relative one: a row driving it walks the
-// render toward the row's own range regardless of what the flame was
-// authored at, and snaps back the moment audio stops. Drift used to carry
-// exactly this row ([1, 1.02]) — a flame authored at 0.36 crept to 0.74 over
-// 180 s of steady audio. No built-in or randomized preset should drive it.
+// The live view takes its zoom from the flame and the timeline alone, so a zoom
+// row shows in an export and not on screen. No built-in or randomized wiring
+// drives zoom until the two agree.
 describe('zoom targets', () => {
-  it('no preset drives the absolute zoom render setting', () => {
+  it('no preset drives zoom, which the live view does not show', () => {
     const rows = [
       ...RENDER_PRESET_IDS.flatMap((id) => buildPreset(id, [])),
       ...FLAME_PRESET_IDS.flatMap((id) => buildFlamePreset(id, transforms(4))),

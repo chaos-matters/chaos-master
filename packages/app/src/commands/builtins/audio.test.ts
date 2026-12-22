@@ -170,7 +170,7 @@ describe('audio replay resource identity', () => {
     }
     const second = {
       audioFeature: 'mid' as const,
-      target: { kind: 'renderSetting' as const, param: 'exposure' as const },
+      target: { kind: 'renderSetting' as const, param: 'vibrancy' as const },
       sensitivity: 0.4,
       range: [0.8, 1.4] as [number, number],
     }
@@ -328,6 +328,38 @@ describe('legacy wiring set through audio.setMapping', () => {
     // included. That must not hand the row to t3 either.
     expect(executeCommand('audio.setMapping', w.ctx, w.stored())).toBe(true)
     expect(w.read()).toBeUndefined()
+  })
+
+  it('restates a saved exposure and zoom row on the open flame, once', () => {
+    const flame = createTestFlame()
+    flame.renderSettings.exposure = -2
+    flame.renderSettings.camera.zoom = 4
+    const target = audioContext({ resourceAvailable: false })
+    const ctx = { ...target.ctx, flameDescriptor: () => flame }
+    const saved = (param: 'exposure' | 'zoom', range: [number, number]) => ({
+      audioFeature: 'rms' as const,
+      target: { kind: 'renderSetting' as const, param },
+      sensitivity: 1,
+      range,
+    })
+    const wiring: AudioMapping = {
+      preset: 'bloom',
+      mappings: [saved('exposure', [-2, -1]), saved('zoom', [4, 5])],
+    }
+    expect(executeCommand('audio.setMapping', ctx, wiring)).toBe(true)
+    const stored = target.current().mapping
+    expect(
+      stored.mappings.map(({ range, relative }) => ({ range, relative })),
+    ).toEqual([
+      { range: [1, 2.718], relative: true },
+      { range: [1, 1.25], relative: true },
+    ])
+
+    // The panel writes the whole wiring back on any edit, and by then the
+    // flame may be another one: a row in factors stays as it is.
+    flame.renderSettings.exposure = 1
+    expect(executeCommand('audio.setMapping', ctx, stored)).toBe(true)
+    expect(target.current().mapping).toEqual(stored)
   })
 
   it('keys a legacy row inside a replayed snapshot too', () => {

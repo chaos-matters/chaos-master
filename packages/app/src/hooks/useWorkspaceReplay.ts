@@ -8,7 +8,7 @@ import { timelineReplayPlayback } from '@/recorder/replayPlayback'
 import { normalizeReplayPresentation, replaySideStateChanged, } from '@/recorder/replaySideState'
 import { createReplayVideoJobSpec, replayVideoFileName, } from '@/recorder/replayVideo'
 import { shouldRevealSonificationAfterReplay } from '@/recorder/sonificationState'
-import { keyLegacyWiring } from '@/utils/audioTargetIds'
+import { upgradeLegacyWiring } from '@/utils/audioWiringUpgrade'
 import { downloadBlob } from '@/utils/blob'
 import { deepClone } from '@/utils/clone'
 import { enqueueAnimationJob } from '@/utils/exportJobs'
@@ -286,11 +286,11 @@ export function useWorkspaceReplay(params: UseWorkspaceReplayParams) {
         hasLiveAnalyzer: audio.hasLiveAnalyzer(),
       },
       {
-        // A session saved before targets carried keys names transforms by
-        // position; they get the keys of what sits there now, like every
-        // other way wiring is set (commands/builtins/audio.ts).
+        // A session an older version saved is brought up to date on the flame
+        // it starts from, like every other way wiring is set
+        // (commands/builtins/audio.ts).
         setMapping: (mapping) =>
-          audio.setMapping(keyLegacyWiring(mapping, () => flameDescriptor)),
+          audio.setMapping(upgradeLegacyWiring(mapping, () => flameDescriptor)),
         setSource: audio.setSource,
         setEnabled: audio.setEnabled,
       },

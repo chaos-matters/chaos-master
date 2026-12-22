@@ -1,8 +1,9 @@
 // The comfort governor: a feed-forward limiter on audio-driven motion. Each
 // modulated target slews toward its mapped value no faster than its preset
 // allows; a brightness setting is also held to a peak-to-peak range inside any
-// 500 ms, and zoom to one inside any 5 s. It caps parameters, not the
-// luminance of the rendered frame.
+// 500 ms, and zoom to one inside any 5 s. A target measured from the value the
+// flame has moves with it freely: only the audio's part is held. It caps
+// parameters, not the luminance of the rendered frame.
 import { MAX_CAMERA_ZOOM_VALUE, MIN_CAMERA_ZOOM_VALUE, numberDomainOf, RenderSettings, } from '@chaos-master/core'
 import { COMFORT_CAPS } from './comfortPresets'
 import type { ComfortCaps, ComfortPreset } from './comfortPresets'
@@ -174,11 +175,18 @@ function comfortRule(target: FlameTarget, caps: ComfortCaps): ComfortRule {
 }
 
 type TargetState = {
-  /** The last output, in the rule's coordinate (ln for log space). */
+  /** The last output from `base`, in the rule's coordinate (ln for log space). */
   y: number
+  /**
+   * The value the flame has, in the same coordinate, for a target measured
+   * from it; `undefined`, and 0 in every sum, for one that is not. Outputs are
+   * kept from it, so when the flame moves, its target and the whole window
+   * move along and no part of that counts against a cap.
+   */
+  base: number | undefined
   /** Seconds this target has been governed. */
   t: number
-  /** Outputs inside the rule's window, oldest first. */
+  /** Outputs inside the rule's window from `base`, oldest first. */
   history: { t: number; y: number }[]
 }
 
@@ -207,6 +215,35 @@ function toCoordinate(rule: ComfortRule, value: number): number {
 
 function fromCoordinate(rule: ComfortRule, y: number): number {
   return rule.kind === 'slew' && rule.space === 'log' ? Math.exp(y) : y
+}
+
+/** `own` as the base a target is measured from; only a slewed one has any. */
+function baseOf(
+  rule: ComfortRule,
+  own: number | undefined,
+): number | undefined {
+  return own === undefined || rule.kind !== 'slew'
+    ? undefined
+    : toCoordinate(rule, own)
+}
+
+/** What `state` shows, as a value of its target. */
+function output(rule: ComfortRule, state: TargetState): number {
+  return fromCoordinate(rule, (state.base ?? 0) + state.y)
+}
+
+/**
+ * Measures `state` from `base` from here on. A target that stays measured from
+ * the flame keeps its distance to it. One that starts or stops being measured
+ * from it stays where it is on screen, window and all.
+ */
+function rebase(state: TargetState, base: number | undefined): void {
+  if ((state.base === undefined) !== (base === undefined)) {
+    const shift = (state.base ?? 0) - (base ?? 0)
+    state.y += shift
+    for (const past of state.history) past.y += shift
+  }
+  state.base = base
 }
 
 /** Drops the outputs more than `seconds` old; the one exactly that old stays. */
@@ -305,6 +342,10 @@ export type ComfortGovernor = {
    * there. Only with neither is there nothing finite to show, and the value
    * comes back as it came in. A `dt` that is not a positive number moves
    * nothing either.
+   *
+   * `own` is the value the flame has now, for a target measured from it: the
+   * target starts there, and an edit or a timeline that moves the flame moves
+   * it along in the same step. Only its distance from `own` is capped.
    */
   step(
     target: FlameTarget,
@@ -312,6 +353,7 @@ export type ComfortGovernor = {
     value: number,
     dt: number,
     seed?: () => number | undefined,
+    own?: number,
   ): number
   /**
    * Records `value` as what `target` showed this frame, `dt` seconds after
@@ -320,9 +362,16 @@ export type ComfortGovernor = {
    * off the overlay while a timeline or an edit moves it. The next step
    * starts from it, and the window holds it like any output. Only a target
    * the governor already steps records anything, and a non-finite value or
-   * a `dt` that is not a positive number records nothing.
+   * a `dt` that is not a positive number records nothing. `own` is as in
+   * `step`.
    */
-  track(target: FlameTarget, key: string, value: number, dt: number): void
+  track(
+    target: FlameTarget,
+    key: string,
+    value: number,
+    dt: number,
+    own?: number,
+  ): void
   /**
    * `value` as near as `target` can show it: held to its bounds, so a
    * probability authored under the writer's floor is shown at the floor.
@@ -348,40 +397,49 @@ export function createComfortGovernor(initial: ComfortPreset): ComfortGovernor {
     setPreset(preset) {
       current = preset
     },
-    step(target, key, value, dt, seed) {
+    step(target, key, value, dt, seed, own) {
       const rule = comfortRule(target, COMFORT_CAPS[current])
       if (rule.kind === 'free') return value
+      const base = baseOf(rule, own)
       const state = states.get(key)
+      if (state) rebase(state, base)
       if (!Number.isFinite(value)) {
-        if (state) return fromCoordinate(rule, state.y)
-        const authored = seed?.()
+        if (state) return output(rule, state)
+        const authored = own ?? seed?.()
         return authored !== undefined && Number.isFinite(authored)
           ? held(rule, authored)
           : value
       }
       const h = clamp(Number.isFinite(dt) ? dt : 0, 0, MAX_STEP_SECONDS)
+      const asked = toCoordinate(rule, value) - (base ?? 0)
       if (state) {
-        advance(rule, state, toCoordinate(rule, value), h)
-        return fromCoordinate(rule, state.y)
+        advance(rule, state, asked, h)
+        return output(rule, state)
       }
-      const authored = seed?.()
+      const authored = own ?? seed?.()
       if (authored === undefined || !Number.isFinite(authored)) {
-        const y = toCoordinate(rule, value)
-        states.set(key, { y, t: 0, history: [{ t: 0, y }] })
+        states.set(key, {
+          y: asked,
+          base,
+          t: 0,
+          history: [{ t: 0, y: asked }],
+        })
         return held(rule, value)
       }
-      const y = toCoordinate(rule, authored)
-      const fresh: TargetState = { y, t: 0, history: [{ t: 0, y }] }
+      const y = toCoordinate(rule, authored) - (base ?? 0)
+      const fresh: TargetState = { y, base, t: 0, history: [{ t: 0, y }] }
       states.set(key, fresh)
-      advance(rule, fresh, toCoordinate(rule, value), h)
-      return fromCoordinate(rule, fresh.y)
+      advance(rule, fresh, asked, h)
+      return output(rule, fresh)
     },
-    track(target, key, value, dt) {
+    track(target, key, value, dt, own) {
       const rule = comfortRule(target, COMFORT_CAPS[current])
       const state = states.get(key)
       if (rule.kind === 'free' || !state || !Number.isFinite(value)) return
       const h = clamp(Number.isFinite(dt) ? dt : 0, 0, MAX_STEP_SECONDS)
-      record(rule, state, toCoordinate(rule, value), h)
+      const base = baseOf(rule, own)
+      rebase(state, base)
+      record(rule, state, toCoordinate(rule, value) - (base ?? 0), h)
     },
     reachable(target, value) {
       const rule = comfortRule(target, COMFORT_CAPS[current])

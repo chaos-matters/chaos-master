@@ -13,6 +13,7 @@ import { TargetGroupCard } from './TargetGroupCard'
 import { AffineCell, buildTargetGroups, TargetCell } from './TargetNode'
 import { wireId, WireOverlay } from './WireOverlay'
 import { parseWiringImport } from './wiringImport'
+import { NEW_ENTRY_DEFAULTS, newWire, randomWire } from './wiringRows'
 import type { AudioFeature, AudioMappingEntry, FlameTarget, LiveAudioAnalyzer, TransformInfo, } from '../../utils/audioAnalysis'
 import type { SourceNodeData } from './SourceNode'
 import type { TargetGroupData } from './TargetNode'
@@ -31,15 +32,6 @@ const SOURCE_BY_FEATURE = new Map<AudioFeature, SourceNodeData>(
 const SOURCE_COLOR_MAP = new Map<AudioFeature, string>(
   ALL_SOURCES.map((s) => [s.feature, s.color]),
 )
-
-/** Default values for new mapping entries. */
-const NEW_ENTRY_DEFAULTS = {
-  sensitivity: 0.3,
-  range: [0, 1] as [number, number],
-  zoomRange: [0.5, 1.5] as [number, number],
-  attackMs: 40,
-  releaseMs: 150,
-}
 
 /** Sensible target pools per audio feature for smart randomization. */
 const RANDOMIZE_TARGET_POOLS: Record<AudioFeature, FlameTarget[]> = {
@@ -339,19 +331,7 @@ export function AudioWiringModal(props: {
       setTimeout(() => setReplaceToast(null), 2500)
     }
 
-    const isZoom = target.kind === 'renderSetting' && target.param === 'zoom'
-
-    const newEntry: AudioMappingEntry = {
-      audioFeature: source,
-      target,
-      sensitivity: NEW_ENTRY_DEFAULTS.sensitivity,
-      range: isZoom
-        ? [...NEW_ENTRY_DEFAULTS.zoomRange]
-        : [...NEW_ENTRY_DEFAULTS.range],
-      attackMs: NEW_ENTRY_DEFAULTS.attackMs,
-      releaseMs: NEW_ENTRY_DEFAULTS.releaseMs,
-    }
-    next.push(newEntry)
+    next.push(newWire(source, target))
     props.onMappingsChange(next)
     setSelectedWire(wireId({ sourceFeature: source, target }))
   }
@@ -780,19 +760,7 @@ export function AudioWiringModal(props: {
       const tgtCount = 1 + Math.floor(Math.random() * 2)
       const tgtShuffled = [...pool].sort(() => Math.random() - 0.5)
       for (let i = 0; i < Math.min(tgtCount, tgtShuffled.length); i++) {
-        const target = tgtShuffled[i]!
-        const isZoom =
-          target.kind === 'renderSetting' && target.param === 'zoom'
-        entries.push({
-          audioFeature: source,
-          target,
-          sensitivity: Math.round((0.2 + Math.random() * 0.5) * 100) / 100,
-          range: isZoom
-            ? [0.95 + Math.random() * 0.1, 1.15 + Math.random() * 0.2]
-            : [0.3 + Math.random() * 0.4, 1.3 + Math.random() * 0.9],
-          attackMs: 5 + Math.floor(Math.random() * 60),
-          releaseMs: 100 + Math.floor(Math.random() * 250),
-        })
+        entries.push(randomWire(source, tgtShuffled[i]!, Math.random))
       }
     }
     props.onMappingsChange(entries)
