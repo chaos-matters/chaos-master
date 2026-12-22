@@ -8,6 +8,7 @@ import { useCamera3D } from '@/lib/Camera3DContext'
 import { cameraBasis, rollAdjustLookDelta } from '@/lib/cameraMath'
 import { useCanvas } from '@/lib/CanvasContext'
 import { NO_SHIFT } from '@/lib/canvasFraming'
+import { rollAfterFlyModeChange } from '@/lib/flyModeRoll'
 import { createDragHandler } from '@/utils/createDragHandler'
 import { createPinchHandler } from '@/utils/createPinchHandler'
 import type { Accessor, ParentProps, Signal } from 'solid-js'
@@ -629,10 +630,9 @@ export function WheelZoomCamera3D(props: ParentProps<WheelZoomCamera3DProps>) {
     })
   })
 
-  // Leaving fly mode releases the captured mouse and re-levels the roll, so the
-  // orbit controls (which assume a world-up horizon) behave again. Roll only
-  // makes sense while flying; persisting it makes orbit/pan feel broken. Tracked
-  // via a transition flag so we never zero an animated/initial roll — only the
+  // Leaving fly mode releases the captured mouse and re-levels the roll
+  // (lib/flyModeRoll.ts, which the artwork replay video runs too). Tracked via
+  // a transition flag so we never zero an animated/initial roll — only the
   // fly→orbit handoff resets it.
   let wasFlying = false
   createEffect(() => {
@@ -640,8 +640,9 @@ export function WheelZoomCamera3D(props: ParentProps<WheelZoomCamera3DProps>) {
     if (!flying && isPointerLocked()) {
       document.exitPointerLock()
     }
-    if (wasFlying && !flying) {
-      props.roll?.[1](0)
+    const roll = rollAfterFlyModeChange(wasFlying, flying)
+    if (roll !== undefined) {
+      props.roll?.[1](roll)
     }
     wasFlying = flying
   })

@@ -13,6 +13,7 @@ import { sampleGlide } from '@/flame/glide/sample'
 import { isGlideRefusal } from '@/flame/glide/types'
 import { tryValidateFlame } from '@/flame/schema/flameSchema'
 import { defaultTimelineConfig } from '@/flame/schema/timeline'
+import { rollAfterFlyModeChange } from '@/lib/flyModeRoll'
 import { deepClone } from '@/utils/clone'
 import { applyTracksToFlame, getUserEndFrame, loopOptsFromConfig, resolveLoopValue, } from '@/utils/timeline'
 import { glideMsForAction, glideOptionsByStep } from './glide'
@@ -936,7 +937,21 @@ export function createReplayVideoDriver(
         view.stochasticFilter = enabled
       },
       setFlyMode: (enabled) => {
+        // The editor's 3D camera levels the roll as fly mode ends, through the
+        // same command, and it is mounted only while the flame is 3D.
+        const roll =
+          flame.renderSettings.dimensions === 3
+            ? rollAfterFlyModeChange(view.flyMode, enabled)
+            : undefined
         view.flyMode = enabled
+        if (roll !== undefined) {
+          executeReplayCommand(
+            'flame.setRenderSetting',
+            context,
+            'camera3D.roll',
+            roll,
+          )
+        }
       },
       setShowTimeline: (shown) => {
         view.showTimeline = shown
