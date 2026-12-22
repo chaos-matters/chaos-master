@@ -2,7 +2,7 @@ import { createSignal, For, onCleanup, onMount } from 'solid-js'
 import { Portal } from 'solid-js/web'
 import { pushBackHandler } from '@/lib/backStack'
 import ui from './Modal.module.css'
-import { ModalContext } from './ModalContext'
+import { ModalContext, TopDialogContext } from './ModalContext'
 import type { ParentProps } from 'solid-js'
 import type { ModalConfig } from './ModalContext'
 
@@ -130,7 +130,11 @@ export function Modal(props: ParentProps<ModalProps>) {
                   respond(undefined)
                 }}
               >
-                <Content respond={respond} />
+                <TopDialogContext.Provider
+                  value={() => modalInstances().at(-1) === instance}
+                >
+                  <Content respond={respond} />
+                </TopDialogContext.Provider>
               </dialog>
             )
           }}

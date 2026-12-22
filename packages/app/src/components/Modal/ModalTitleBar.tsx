@@ -1,6 +1,7 @@
-import { Show } from 'solid-js'
+import { Show, useContext } from 'solid-js'
 import { Cross } from '@/icons'
 import { useKeyboardShortcuts } from '@/utils/useKeyboardShortcuts'
+import { TopDialogContext } from './ModalContext'
 import ui from './ModalTitleBar.module.css'
 import type { ParentProps } from 'solid-js'
 
@@ -10,12 +11,13 @@ type ModalTitleBarProps = {
 
 /**
  * Modal title bar which has a close button (if `onClose` provided) for light dismiss.
- * It also allows closing the modal using Esc key.
+ * It also allows closing the modal using Esc key, while no other dialog is open over it.
  */
 export function ModalTitleBar(props: ParentProps<ModalTitleBarProps>) {
+  const isOnTop = useContext(TopDialogContext)
   useKeyboardShortcuts({
     Escape: () => {
-      if (props.onClose) {
+      if (props.onClose && isOnTop()) {
         props.onClose()
         return true
       }
