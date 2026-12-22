@@ -19,7 +19,11 @@ export const CSP_DIRECTIVES: readonly string[] = [
   "img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com",
   "script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' https://challenges.cloudflare.com https://*.googletagmanager.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com",
+  // data: is MathJax's: its SVG output adds the zero-width MJX-ZERO font
+  // (used by its line breaks) as a data: URL.
+  "font-src 'self' data: https://fonts.gstatic.com",
+  // The export card plays a finished animation from a blob: URL.
+  "media-src 'self' blob:",
   "connect-src 'self' https://challenges.cloudflare.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com",
   'frame-src https://challenges.cloudflare.com',
   "worker-src 'self' blob:",
