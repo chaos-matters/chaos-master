@@ -87,6 +87,7 @@ import { example34 } from './flame/examples/example34'
 import { initExample } from './flame/examples/initExample'
 import { initExample3D } from './flame/examples/initExample3D'
 import { createGlideRuntime, setGlideRuntime, settleGlideBeforeTimeTravel, yieldGlideToDocumentWrite, } from './flame/glide/runtime'
+import { identityFinalTransform } from './flame/identityFinalTransform'
 import { newDefaultTransform } from './flame/newTransform'
 import { generateRandomFlame, mutateFlame, randomizeAllColors, randomRange, } from './flame/randomize'
 import { accumulatedPointCount, animationExportCancel, animationExportRunning, qualityPointCountLimit, setExportQuality, setForceAnimationExportNow, } from './flame/renderStats'
@@ -105,7 +106,7 @@ import { applySonificationSnapshot, closeAuthoredSonificationPanel, shouldStopHi
 import { createRecorderAwareTimeline, runTimelineSnapshotMutation, } from './recorder/timelineActions'
 import { openBenchmarkLab, openExplorer } from './routing/pageLinks'
 import { createAnimationExport, holdPlayheadOnExportFrame, } from './utils/animationExport'
-import { applyAudioTargetValues, createAudioAnalyzer, decodeAudioBytes, } from './utils/audioAnalysis'
+import { createAudioAnalyzer, decodeAudioBytes } from './utils/audioAnalysis'
 import { defaultAudioMapping } from './utils/audioWiringPresets'
 import { downloadBlob } from './utils/blob'
 import { captureFinalFrame } from './utils/captureFinalFrame'
@@ -122,6 +123,7 @@ import { ownLiveAnalyzer } from './utils/micSession'
 import { addRandomizerHistoryEntry, clearRandomizerHistory, loadRandomizerHistoryEntries, MAX_RANDOMIZER_HISTORY_LIMIT, } from './utils/randomizerHistoryDB'
 import { buildReadableIds } from './utils/readableIds'
 import { getOldestRecentFlame } from './utils/recentFlames'
+import { createRenderedFlame } from './utils/renderedFlame'
 import { storeImportedSession, storeSession } from './utils/sessionsDB'
 import { createShareLink, deriveOgMeta, uploadOgPreview, } from './utils/shareLink'
 import { sum } from './utils/sum'
@@ -1417,38 +1419,8 @@ export function MainWorkspace(props: AppProps) {
     }
   })
 
-  /**
-   * What the canvas draws: the effective flame with this frame of audio
-   * modulation laid over it.
-   *
-   * Given only to the renderers, never to the editing surfaces, and that
-   * split is the whole point. Modulation changes something 30 times a second;
-   * handing that to the inspector would mean its memos re-run on every frame
-   * (they track `effectiveFlame` as a whole, not the store paths they read)
-   * and its sliders would show numbers that are not in the document — the
-   * same confusion the document writes created, minus the data loss.
-   *
-   * `deepClone` reads the whole store, so an edit made while the music plays
-   * re-runs this and the next frame is modulated from the edited flame. That
-   * is the intent: edits during playback are ordinary edits, and the audio
-   * goes on to drive the new flame.
-   *
-   * With nothing modulating this is `effectiveFlame` itself — the store
-   * proxy, when nothing is hovered either — so the renderer keeps its
-   * fine-grained tracking and nobody pays for a clone.
-   */
-  const renderedFlame = createMemo<FlameDescriptor>(() => {
-    const base = effectiveFlame()
-    const values = audioModulation()
-    if (values === undefined || values.length === 0) return base
-    try {
-      const clone: FlameDescriptor = deepClone(base)
-      applyAudioTargetValues(clone, values)
-      return clone
-    } catch {
-      return base
-    }
-  })
+  // What the canvas draws: `effectiveFlame` with this frame of music over it.
+  const renderedFlame = createRenderedFlame(effectiveFlame, audioModulation)
 
   const finalRenderInterval = () =>
     // Home covers the workspace while it is showing, so the canvas has nothing
@@ -4136,22 +4108,9 @@ export function MainWorkspace(props: AppProps) {
                 },
                 finalTransform:
                   flameDescriptor.finalTransform ??
-                  ((flameDescriptor.renderSettings.dimensions ?? 2) === 3
-                    ? {
-                        a: 1,
-                        b: 0,
-                        c: 0,
-                        d: 0,
-                        e: 0,
-                        f: 1,
-                        g: 0,
-                        h: 0,
-                        i: 0,
-                        j: 0,
-                        k: 1,
-                        l: 0,
-                      }
-                    : { a: 1, b: 0, c: 0, d: 0, e: 1, f: 0 }),
+                  identityFinalTransform(
+                    flameDescriptor.renderSettings.dimensions,
+                  ),
                 setFinalTransform: (affine, origin) => {
                   executeCommand(
                     'flame.setFinalTransform',

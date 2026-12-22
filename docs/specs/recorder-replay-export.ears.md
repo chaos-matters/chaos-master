@@ -74,10 +74,11 @@ drive a recording, or the PNG/MP4 chunk formats (`utils/flameInPng.ts`,
 - `packages/app/src/recorder/replayInterfaceVideo.test.ts` — capture orchestration, dimension budget, abort paths
 - `packages/app/src/recorder/uiCoverageRatchet.test.ts` — real UI workflows stay command-backed
 - `packages/app/src/utils/exportPreferences.test.ts` — the export-time session snapshot
+- `packages/app/src/utils/animationExport.test.ts` — the main-canvas export's frames, cancel, captured frame and playhead
 - `packages/app/src/utils/flameInPng.test.ts`, `flameInMp4.test.ts` — the session chunk round-trips out of an exported file
 - `packages/app/src/components/ExportPngDialog/metadataCommit.test.ts` — only changed metadata is committed
 - `packages/app/src/hooks/useWorkspaceBlendPick.test.tsx`, `packages/app/src/components/WorkspaceSidebar/WorkspaceSidebar.gallery.test.tsx` — the blend gallery's picks and every way out of its hover preview
-- _Gap:_ `hooks/useWorkspaceReplay.ts` (beyond its export steps), `components/ExportPngDialog/ExportPngDialog.tsx` (beyond `metadataCommit`), `components/ExportJobs/OffscreenAnimationRender.tsx`, `components/ExportJobs/ExportJobHost.tsx`, `utils/animationExport.ts` and `utils/exportJobs.ts` have **no** test of their own. See [Coverage gaps](#coverage-gaps) for the requirement IDs this leaves unguarded.
+- _Gap:_ `hooks/useWorkspaceReplay.ts` (beyond its export steps), `components/ExportPngDialog/ExportPngDialog.tsx` (beyond `metadataCommit`), `components/ExportJobs/OffscreenAnimationRender.tsx`, `components/ExportJobs/ExportJobHost.tsx` and `utils/exportJobs.ts` have **no** test of their own. See [Coverage gaps](#coverage-gaps) for the requirement IDs this leaves unguarded.
 - _Gap:_ `packages/app/src/utils/motionBlur.test.ts` is named for motion blur but imports nothing from `animationExport.ts` — it re-derives the sub-frame arithmetic inline. It cannot go red for any change to the export driver, so it is cited nowhere below.
 
 ---
@@ -259,8 +260,8 @@ since it started, for as long as the playhead is where the last advance left
 it, so the stop that ends the playback can say how far it got (REQ-RR-040). A
 seek, or anything else that moves the playhead, restarts the count.
 
-_(`recorder/timelineActions.ts:196-220` (`setCurrentFrame`), `utils/timeline.ts:704-709` (`setCurrentFrameRaw`),
-`:1437-1473` (`advanceFrame`); guarded by `timelineActions.test.ts:439` "records paused
+_(`recorder/timelineActions.ts:196-220` (`setCurrentFrame`), `utils/timeline.ts:705-710` (`setCurrentFrameRaw`),
+`:1438-1474` (`advanceFrame`); guarded by `timelineActions.test.ts:439` "records paused
 previous/next buttons as deterministic frame actions" and `recorder.test.ts:2057`
 "records direct Play and Pause as steps that pin the frame", whose Pause
 carries the count.)_
@@ -570,7 +571,7 @@ file it did not produce.
 _(`utils/exportPreferences.ts:17-34` (`setEmbedStepsInExports`),
 `components/ExportPngDialog/ExportPngDialog.tsx:1030` (`sessionSnapshot`), `:1308` (`session`), `:1324` (`sessionSnapshot`),
 `components/ExportJobs/ExportJobHost.tsx:158-163` (`encodedSteps`),
-`utils/animationExport.ts:401-409` (`embedMetadata`); guarded by `exportPreferences.test.ts:22`
+`utils/animationExport.ts:434-444` (`embedMetadata`); guarded by `exportPreferences.test.ts:22`
 "keeps the initiation-time recording after the current session changes", and by
 `flameInPng.test.ts:134` "carries the flame and the session in separate chunks" / `flameInMp4.test.ts:94` "round-trips the flame and the session together" for the round-trip.)_
 
@@ -596,7 +597,7 @@ gating each sub-frame on a cumulative point budget of
 `round(((index + 1) / samples) × limit)` — capturing only once the final
 sub-frame's full budget is reached.
 
-_(`utils/animationExport.ts:192-281` (`motionBlurSamples`).)_
+_(`utils/animationExport.ts:213-305` (`motionBlurSamples`).)_
 
 ### REQ-RR-037 — Motion blur applies to the offscreen animation export too
 
@@ -622,11 +623,29 @@ happens and not _what_ it renders.
 ### REQ-RR-038 — The main-canvas export restores the workspace flame
 
 **When** a main-canvas animation export finishes, is cancelled, or fails, it shall
-restore the render settings, transforms and metadata it snapshotted before the
-first frame, and shall clear the export-running, progress, cancel, force-export,
-export-image and export-quality signals — on every one of those exit paths.
+restore the render settings, transforms and final transform it snapshotted before
+the first frame, leave the metadata as the user has it by then, and clear the
+export-running, progress, cancel, force-export, export-image and export-quality
+signals — on every one of those exit paths.
 
-_(`utils/animationExport.ts:378-386` (`restoreFlameState`), `:416-430` (`setAnimationExportCancel`), `:428-444` (`cleanup`).)_
+_(`utils/animationExport.ts:408-418` (`restoreFlameState`), `:450-461` (`setAnimationExportCancel`), `:463-478` (`cleanup`).)_
+
+### REQ-RR-053 — Every main-canvas export frame starts from the flame as authored
+
+**When** a main-canvas animation export builds a frame or a motion-blur sub-frame,
+it shall start from the flame it snapshotted before the first frame, never from the
+document, which holds the frame before; it shall apply that frame's keyframes and
+audio, and write the render settings, the transforms and the final transform.
+**Where** the user may steer the camera during the render, the frame shall take the
+camera from the document, less the zoom the music gave the frame before. **When** it
+embeds a flame in the file, it shall embed the one it snapshotted, with the name and
+description the document has by then.
+
+_(`utils/animationExport.ts:109` (`authoredForFrame`), `:250` (`applySubFrame`), `:438` (`createMetadataPayload`); guarded by
+`animationExport.test.ts:272` "scales the flame as authored on every frame, not the frame before",
+`:298` "keeps a camera move made while it renders, and only the move, where the user may steer: %s",
+`:338` "draws a row on the final transform, and leaves none behind" and
+`:366` "puts the flame as authored in the file, not its last frame".)_
 
 ### REQ-RR-039 — Capture waits for the final image, and Stop & Save keeps what rendered
 
@@ -640,7 +659,7 @@ report their count — or, **if** no frame has been encoded yet, be treated as a
 cancel, the main-canvas path resolving an empty blob and the offscreen job
 dismissing itself, so no zero-frame file is offered.
 
-_(`utils/animationExport.ts:203-216` (`forceAnimationExportNow`), `:247-299` (`ExportInfo`),
+_(`utils/animationExport.ts:224-237` (`forceAnimationExportNow`), `:269-323` (`ExportInfo`),
 `components/ExportJobs/OffscreenAnimationRender.tsx:346-373` (`actionIndex`), `:404-412` (`encodeFrame`),
 `components/ExportJobs/ExportJobHost.tsx:188-213` (`handleExport`), `utils/exportJobs.ts:267-269` (`requestJobForceExport`),
 `:299-306` (`dismissJob`).)_
@@ -667,7 +686,7 @@ or without it. **When** a replay rebuilds from the baseline, the workspace
 target shall pause first, because every take starts paused. `execute_command`
 shall refuse the step live (`agentCallable: false`).
 
-_(`utils/timeline.ts:1437-1473` (`advanceFrame`), `:1493-1527` (`play`), `recorder/recorder.ts:442-446` (`stopIn`),
+_(`utils/timeline.ts:1438-1474` (`advanceFrame`), `:1494-1528` (`play`), `recorder/recorder.ts:442-446` (`stopIn`),
 `:883-932` (`Playback`), `recorder/documentWriteHook.ts:89-105` (`playbackProbes`),
 `recorder/transportStep.ts:14-29` (`TIMELINE_PLAYBACK_COMMAND_ID`), `commands/builtins/timeline.ts:503-532` (`reportTimelinePlaybackIn`),
 `commands/registry.ts:616-620` (`agentCallable`), `hooks/useWorkspaceReplay.ts:481-485` (`loadInitial`); guarded
@@ -762,7 +781,7 @@ the edited flame's share of the blend: 0 draws the partner alone.
 _(`flame/blend.ts:17` (`DEFAULT_BLEND_WEIGHT`), `hooks/useWorkspaceBlendPick.ts:200-300` (`FlameDescriptor`),
 `commands/builtins/flame/coreCommands.ts:36-75` (`history`), `commands/registry.ts:288-296` (`setBlendFlame`),
 `recorder/synthesize/atoms.ts:523-556` (`blendFlame`), `canonical.ts:19-56` (`comparable`),
-`MainWorkspace.tsx:1318-1323` (`setupMorph`), `components/BlendFlameGallery/BlendFlameGallery.tsx`,
+`MainWorkspace.tsx:1320-1325` (`setupMorph`), `components/BlendFlameGallery/BlendFlameGallery.tsx`,
 `components/WorkspaceSidebar/WorkspaceSidebar.tsx` `onSelect`; guarded by
 `WorkspaceSidebar.gallery.test.tsx`, `useWorkspaceBlendPick.test.tsx:152` "commits the weight its preview showed, replays to it, and undoes to the document before the hover",
 `:190` "gives a pick made without a hover, as on a touch screen, the same weight", `:177` (`setBlendFlame`), `:231` "puts back the pick, not the document before it, when a later hover leaves", `:287` "puts back exactly what a hover replaced when the pointer leaves", `commands/builtins/flame/blend.test.ts:52` "gives the default weight to a document that has none",
@@ -818,7 +837,7 @@ _(`recorder/playWindows.ts:83-150` (`planPlayWindows`), `recorder/playWindowPace
 `:686-687` (`holdAt`), `:723-725` (`holdAt`), `:732-739` (`stop`), `recorder/timelineActions.ts:161-167` (`togglePlay`),
 `recorder/replayPlayback.ts:13-35` (`timelineReplayPlayback`), `recorder/replay.ts:171-184` (`playback`),
 `hooks/useWorkspaceReplay.ts:461-464` (`replayTarget`), `flame/Flam3.tsx:584-593` (`createEffect`), `:1240-1247` (`isAutoFpsReady`),
-`utils/timeline.ts:729-731` (`setIsPlaying`); guarded by `playWindows.test.ts`,
+`utils/timeline.ts:730-732` (`setIsPlaying`); guarded by `playWindows.test.ts`,
 `playWindowPace.test.ts`, and `playWindowReplay.test.ts:210` "plays five seconds
 as five seconds and lands on the Pause frame with no jump", `:254` "wraps a looping playback as often as the take did", `:290` "reproduces a render loop slower than the configured fps",
 `:326` "stops a non-looping playback where the take ran off its end", `:362` "starts a new window at a seek made while playing", `:398` "lands an edit made while playing at its recorded time and frame", `:431` "keeps the Pause frame when the replay speed changes inside the window", `:454` "holds the playhead through a replay Pause and resumes from it", `:482` "seeks into a window paused and restarts it from the baseline", `:508` "ends a take stopped while playing on the frame the playback had, still playing", `:547` "still replays a take recorded before the Pause carried its count", `:629` "pauses on the frame it had when the replay is closed", `:643` "pauses on the frame it had when the viewer takes the document over", `:658` "pauses on the frame the failed step ran on", `:687` "pauses on Space pressed inside the window, as the press meant", and
@@ -1006,7 +1025,7 @@ the load's own writes out of the take, so the take records the Pause (REQ-RR-040
 ahead of the load's timeline snapshot, and its replay shall stop the timeline
 there and run the rest of the take on the stopped playhead, as the viewer saw it.
 
-_(`MainWorkspace.tsx:2654-2655` (`withRecordingSuppressed`); guarded by `MainWorkspace.plainLoad.test.ts:17`
+_(`MainWorkspace.tsx:2626-2627` (`withRecordingSuppressed`); guarded by `MainWorkspace.plainLoad.test.ts:17`
 "stops playback through pause(), before the unrecorded block", `:23` "never stops it through the raw setter, which reports nothing", and
 `playWindowReplay.test.ts:793` "records the Pause, so the replay stops where the
 take did", `:818` "the raw setter it replaces left the replay playing (the bug)".)_
@@ -1030,7 +1049,7 @@ unguarded.
 | REQ-RR-032 | No test file for `OffscreenAnimationRender.tsx`.                                                                                                                              |
 | REQ-RR-036 | `utils/motionBlur.test.ts` re-derives the arithmetic inline and imports nothing from `animationExport.ts`; it stays green for any change to the export driver.                |
 | REQ-RR-037 | `utils/motionBlur.test.ts` pins the sub-frame rule; blur itself is verified by measurement only (#91).                                                                        |
-| REQ-RR-038 | No test file for `utils/animationExport.ts`.                                                                                                                                  |
+| REQ-RR-038 | The finish and the cancel are tested (`animationExport.test.ts`); a failed export and the signals it clears are not.                                                          |
 | REQ-RR-039 | No test file for any of the four drivers it cites.                                                                                                                            |
 | REQ-RR-044 | The `pacedPlayback` guards in `Flam3.tsx` and the `useWorkspaceReplay.ts:481` (`loadInitial`) wiring are untested; tests use a stand-in render loop. Measured on a GPU.       |
 
@@ -1046,7 +1065,7 @@ thinly tested at best.** Measured with `wc -l` on 2026-09-23:
 (`useWorkspaceReplay.exportStep.test.ts`);
 `components/ExportPngDialog/ExportPngDialog.tsx` (1457 lines) only through
 `quickExport.test.tsx` and its 28-line `metadataCommit.ts` helper; the
-`components/ExportJobs/*.tsx` components (1199 lines) and
-`utils/animationExport.ts` (431 lines) have no tests. Both deviations this spec
-recorded lived in that band — REQ-RR-011's, fixed in #90, and REQ-RR-037's,
-resolved in #91 — and none is open.
+`components/ExportJobs/*.tsx` components (1199 lines) have no tests of their
+drivers. `utils/animationExport.ts` has: its frames, its cancel and its playhead
+(REQ-RR-053, REQ-RR-038). Both deviations this spec recorded lived in that band —
+REQ-RR-011's, fixed in #90, and REQ-RR-037's, resolved in #91 — and none is open.

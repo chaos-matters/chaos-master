@@ -1,16 +1,29 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { parseFlameXml } from '@/flame/flameXml'
-import { setAccumulatedPointCountGlobal, setAnimationExportProgress, setAnimationExportRunning, setQualityPointCountLimit, } from '@/flame/renderStats'
+import { setAccumulatedPointCountGlobal, setAnimationExportProgress, setAnimationExportRunning, setCameraDuringExportEnabled, setQualityPointCountLimit, } from '@/flame/renderStats'
 import { createAnimationExport, holdPlayheadOnExportFrame, } from './animationExport'
+import { createAudioAnalyzer } from './audioAnalysis'
+import { audioBuffer, noise, TEST_SAMPLE_RATE } from './audioAnalysis.testUtils'
+import { relativeRow } from './audioRelativeRows'
+import { deepClone } from './clone'
+import { createExportAudioModulation } from './exportAudioModulation'
+import { createMetadataPayload } from './flameInMp4'
 import { createTimelineState } from './timeline'
 import type { AnimationExportConfig } from './animationExport'
+import type { AudioMappingEntry } from './audioMapping'
 import type { FlameDescriptor } from './timeline'
 
 const encoder = {
   codec: 'avc1.640028',
   usedFallback: false,
   encodeFrame: vi.fn(() => Promise.resolve()),
-  finalize: vi.fn(),
+  finalize: vi.fn(() =>
+    Promise.resolve({
+      blob: new Blob(),
+      mimeType: 'video/mp4',
+      usedFallback: false,
+    }),
+  ),
   cancel: vi.fn(),
 }
 vi.mock('./videoEncoder', () => ({
@@ -21,6 +34,13 @@ const snapshot = vi.hoisted(() => ({
 }))
 vi.mock('./canvasSnapshot', () => ({
   snapshotCanvas: snapshot.canvasSnapshot,
+}))
+vi.mock('./audioExport', () => ({
+  createAudioVideoEncoder: () => Promise.resolve(encoder),
+}))
+vi.mock('./flameInMp4', () => ({
+  createMetadataPayload: vi.fn(() => Promise.resolve('')),
+  injectMetadataIntoMp4: (buffer: ArrayBuffer) => new Uint8Array(buffer),
 }))
 
 const flame: FlameDescriptor =
@@ -52,20 +72,24 @@ type ExportImage = (canvas: HTMLCanvasElement, info?: ExportInfo) => void
 /** The canvas the renderer hands the export each tick. */
 const renderedCanvas = {} as HTMLCanvasElement
 
-/** An export over a real timeline, with the renderer's callback in hand. */
+/**
+ * An export over a real timeline, with the renderer's callback in hand. As in
+ * the app there is one document: the export reads it, and writes every frame
+ * it renders into it.
+ */
 const startExport = (
   timeline: ReturnType<typeof createTimelineState>,
   overrides: Partial<AnimationExportConfig> = {},
 ) => {
   let exportImage: ExportImage | undefined
-  const draft = structuredClone(flame)
+  const document = structuredClone(flame)
   const running = createAnimationExport(
     { ...config, ...overrides },
     { width: 640, height: 360 } as HTMLCanvasElement,
     timeline,
-    flame,
+    document,
     (setter) => {
-      setter(draft)
+      setter(document)
     },
     (callback) => {
       // Called the way a Solid setter is: with a function that returns the
@@ -77,6 +101,7 @@ const startExport = (
   )
   return {
     ...running,
+    document,
     renderTick: (info?: ExportInfo) => exportImage?.(renderedCanvas, info),
   }
 }
@@ -84,6 +109,7 @@ const startExport = (
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 
 afterEach(() => {
+  setCameraDuringExportEnabled(false)
   setAccumulatedPointCountGlobal(0)
   setQualityPointCountLimit(() => () => 0)
   vi.clearAllMocks()
@@ -188,5 +214,173 @@ describe('the playhead while an export runs', () => {
     timeline.setCurrentFrame(42)
     holdPlayheadOnExportFrame(timeline)
     expect(timeline.currentFrame()).toBe(42)
+  })
+})
+
+describe('a main-canvas export with music', () => {
+  const FPS = 30
+  const loud = () => {
+    const next = noise(3)
+    const samples = new Float32Array(TEST_SAMPLE_RATE)
+    return audioBuffer(samples.map(() => next()))
+  }
+  const row = (
+    param: 'exposure' | 'zoom',
+    range: [number, number],
+  ): AudioMappingEntry =>
+    relativeRow({
+      audioFeature: 'rms',
+      target: { kind: 'renderSetting', param },
+      sensitivity: 1,
+      range,
+      attackMs: 0,
+      releaseMs: 0,
+    })
+
+  /** Renders `frames` frames; `each` runs once per frame, while it is drawn. */
+  async function rendered(
+    rows: AudioMappingEntry[],
+    frames: number,
+    each: (document: FlameDescriptor, frame: number) => void,
+    overrides: Partial<AnimationExportConfig> = {},
+  ) {
+    const buffer = loud()
+    const running = startExport(createTimelineState(), {
+      motionBlurSamples: 1,
+      frameStart: 0,
+      frameEnd: frames - 1,
+      fps: FPS,
+      audioBuffer: buffer,
+      audioMapping: rows,
+      ...overrides,
+    })
+    setQualityPointCountLimit(() => () => 1000)
+    setAccumulatedPointCountGlobal(1000)
+    for (let frame = 0; frame < frames; frame++) {
+      await vi.waitFor(() => {
+        expect(encoder.encodeFrame).toHaveBeenCalledTimes(frame)
+        expect(running.renderTick()).toBeUndefined()
+      })
+      await settle()
+      each(running.document, frame)
+      running.renderTick({ finalImageReady: true })
+      await settle()
+    }
+    return { running, buffer }
+  }
+
+  it('scales the flame as authored on every frame, not the frame before', async () => {
+    // The export writes each frame into the document. A frame built on that
+    // one scaled what the music had already scaled, and exposure ran away to
+    // the end of its range within a second.
+    const rows = [row('exposure', [1, 2])]
+    const drawn: number[] = []
+    const { buffer } = await rendered(rows, 12, (document) => {
+      drawn.push(document.renderSettings.exposure)
+    })
+
+    const alone = createExportAudioModulation(
+      await createAudioAnalyzer(buffer, FPS),
+      rows,
+      FPS,
+      'standard',
+    )
+    const expected = drawn.map((_, frame) => {
+      const authored = structuredClone(flame)
+      alone.applyTo(authored, frame)
+      return authored.renderSettings.exposure
+    })
+    expect(expected.at(-1)).toBeGreaterThan(expected[0]!)
+    expect(drawn).toEqual(expected)
+  })
+
+  it.each([true, false])(
+    'keeps a camera move made while it renders, and only the move, where the user may steer: %s',
+    async (steering) => {
+      // The user's move lands in the document, on top of the zoom the music
+      // gave the frame they saw.
+      setCameraDuringExportEnabled(steering)
+      const rows = [row('zoom', [1, 1.5])]
+      const drawn: number[] = []
+      let position: number[] | undefined
+      const { buffer } = await rendered(rows, 12, (document, frame) => {
+        const { camera } = document.renderSettings
+        drawn.push(camera.zoom)
+        position = [...camera.position]
+        if (frame === 5) {
+          camera.zoom *= 2
+          camera.position = [0.3, -0.1]
+        }
+      })
+
+      const alone = createExportAudioModulation(
+        await createAudioAnalyzer(buffer, FPS),
+        rows,
+        FPS,
+        'standard',
+      )
+      const expected = drawn.map((_, frame) => {
+        const authored = structuredClone(flame)
+        if (steering && frame > 5) authored.renderSettings.camera.zoom *= 2
+        alone.applyTo(authored, frame)
+        return authored.renderSettings.camera.zoom
+      })
+      expect(expected[5]).toBeGreaterThan(flame.renderSettings.camera.zoom)
+      drawn.forEach((zoom, frame) => {
+        expect(zoom).toBeCloseTo(expected[frame]!, 10)
+      })
+      expect(position).toEqual(
+        steering
+          ? [0.3, -0.1]
+          : deepClone(flame).renderSettings.camera.position,
+      )
+    },
+  )
+
+  it('draws a row on the final transform, and leaves none behind', async () => {
+    // Only the render settings and the transforms went into the document, so
+    // a final transform moved in the wiring or by a keyframe never rendered.
+    const drawn: (number | undefined)[] = []
+    const { running } = await rendered(
+      [
+        {
+          audioFeature: 'rms',
+          target: { kind: 'finalAffine', param: 'c' },
+          sensitivity: 1,
+          range: [0.5, 0.6],
+          attackMs: 0,
+          releaseMs: 0,
+        },
+      ],
+      6,
+      (document) => {
+        drawn.push(document.finalTransform?.c)
+      },
+    )
+    await running.promise
+
+    expect(drawn[0]).toBeGreaterThan(0)
+    expect(drawn.at(-1)).toBeGreaterThan(drawn[0]!)
+    expect(running.document).toStrictEqual(deepClone(flame))
+    expect(running.document).not.toHaveProperty('finalTransform')
+  })
+
+  it('puts the flame as authored in the file, not its last frame', async () => {
+    const { running } = await rendered(
+      [row('exposure', [1, 2])],
+      3,
+      (document, frame) => {
+        if (frame === 1) document.metadata.name = 'Renamed meanwhile'
+      },
+      { embedMetadata: true },
+    )
+    await running.promise
+
+    const embedded = vi.mocked(createMetadataPayload).mock.lastCall?.[0]
+    const authored = deepClone(flame)
+    expect(embedded?.renderSettings).toEqual(authored.renderSettings)
+    expect(embedded?.transforms).toEqual(authored.transforms)
+    // The name is the document's: nothing the export writes is in there.
+    expect(embedded?.metadata.name).toBe('Renamed meanwhile')
   })
 })

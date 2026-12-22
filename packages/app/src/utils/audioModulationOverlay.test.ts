@@ -1,13 +1,14 @@
-import { createMemo, createRoot, createSignal } from 'solid-js'
+import { createRoot, createSignal } from 'solid-js'
 import { createStore, unwrap } from 'solid-js/store'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { parseFlameXml } from '@/flame/flameXml'
+import { setAnimationExportRunning } from '@/flame/renderStats'
 import { useWorkspaceAutosave } from '@/hooks/useWorkspaceAutosave'
 import { setAutosaveRecents, setSaveReminderDismissed, } from '@/utils/autosaveSettings'
 import { clearRecentFlames, loadRecentFlames } from '@/utils/recentFlames'
-import { applyAudioTargetValues } from './audioAnalysis'
 import { deepClone } from './clone'
 import { createStoreHistory } from './createStoreHistory'
+import { createRenderedFlame } from './renderedFlame'
 import { useAudioReactive } from './useAudioReactive'
 import type { AudioTargetValue, LiveAudioAnalyzer } from './audioAnalysis'
 import type { AudioMapping } from './audioMappingTypes'
@@ -121,15 +122,12 @@ const workspace = () => {
     () => undefined,
   )
 
-  // MainWorkspace's `renderedFlame`: the audio overlay over the flame the
-  // editing surfaces see. Nothing is hovered here, so the base is the store.
-  const renderedFlame = createMemo<FlameDescriptor>(() => {
-    const values = audioModulation()
-    if (values === undefined || values.length === 0) return flameDescriptor
-    const clone: FlameDescriptor = deepClone(flameDescriptor)
-    applyAudioTargetValues(clone, values)
-    return clone
-  })
+  // The audio overlay over the flame the editing surfaces see. Nothing is
+  // hovered here, so the base is the store.
+  const renderedFlame = createRenderedFlame(
+    () => flameDescriptor,
+    audioModulation,
+  )
 
   const autosave = useWorkspaceAutosave({
     flameDescriptor,
@@ -174,6 +172,7 @@ afterEach(() => {
   clearRecentFlames()
   storage.clear()
   setAutosaveRecents('unset')
+  setAnimationExportRunning(false)
   setSaveReminderDismissed(false)
 })
 
@@ -237,6 +236,27 @@ describe('audio modulation is a render overlay, not a document write', () => {
       firstProbability(authoredFlame),
     )
     expect(w.history.hasUndo()).toBe(true)
+    w.dispose()
+  })
+
+  it('stays off the frames a main-canvas export draws', async () => {
+    // Those carry their own frame's audio already, worked out on the video's
+    // clock. The playing track laid over them put its own level in every
+    // frame, and a row that scales the flame scaled it twice.
+    vi.useFakeTimers()
+    const w = await startedWorkspace()
+    vi.advanceTimersByTime(340)
+    expect(w.renderedFlame()).not.toBe(w.flameDescriptor)
+
+    setAnimationExportRunning(true)
+    expect(w.renderedFlame()).toBe(w.flameDescriptor)
+    vi.advanceTimersByTime(340)
+    expect(w.renderedFlame()).toBe(w.flameDescriptor)
+
+    setAnimationExportRunning(false)
+    expect(w.renderedFlame().renderSettings.vibrancy).toBeCloseTo(
+      MODULATED_VIBRANCY,
+    )
     w.dispose()
   })
 
