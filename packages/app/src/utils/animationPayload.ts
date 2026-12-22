@@ -68,7 +68,7 @@ function readTracks(raw: unknown): TimelineTrack[] | 'damaged' {
  * Development builds of the motion blur export left the playhead on a
  * sub-frame, and the next auto-keyframe landed there (utils/animationExport.ts
  * now puts it back). A rounded keyframe that lands on a frame the track
- * already has gives way to the one placed there. Builds up to 0.9.11 set no
+ * already has gives way to the one placed there. Builds before 0.9.13 set no
  * limit on the frames; playback ends at the limit now, so a keyframe past it
  * is left out. One keyframe of either kind would fail the whole animation.
  * Anything else malformed still does.
@@ -108,7 +108,7 @@ function onTimelineFrames(track: unknown): unknown {
 
 /**
  * The timeline an animation was authored at. Its numbers are brought into
- * range by the timeline's own rule first: builds up to 0.9.11 stored whatever
+ * range by the timeline's own rule first: builds before 0.9.13 stored whatever
  * the Frames, FPS and Speed boxes held, and those links and files still open.
  * The snapshot schema is the one that carries `timeScale`.
  */

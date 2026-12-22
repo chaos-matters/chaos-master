@@ -1078,7 +1078,7 @@ _(`useLoadFlameFromFile.ts:34-51` (`readFlameJson`), `:98` (`readFlameJson`), `:
 **When** a flame comes in from a share link, a dropped or picked file (JSON, PNG,
 MP4) or a backup, the numbers in its timeline settings shall be brought into
 range, and a keyframe past the last frame a timeline can hold shall be left out:
-builds up to 0.9.11 set no limit on either, and their links still open. **If** the
+builds before 0.9.13 set no limit on either, and their links still open. **If** the
 animation then does not fit the timeline schema (a track with no keyframes,
 settings of the wrong type), **then** it shall be left out whole and the flame
 shall open. A link, a drop and the file picker shall say so once: "The flame
