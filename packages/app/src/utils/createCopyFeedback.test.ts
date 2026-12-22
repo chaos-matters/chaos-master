@@ -1,5 +1,7 @@
 // Pins the copy button primitive: "copied" shows only after a copy worked,
-// for a moment, and a refused copy hands the text over instead.
+// for a moment, and a refused copy hands the text over instead. There are no
+// dialogs around it here, so a prompt stands in for the one that would hold
+// the text (components/Modal/useTextToCopy.test.tsx).
 import { createRoot } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createCopyFeedback } from './createCopyFeedback'
@@ -61,15 +63,36 @@ describe('createCopyFeedback', () => {
     dispose()
   })
 
-  it('says nothing when the copy was refused, and prompts with the text', async () => {
+  it('says nothing when the copy was refused, and hands the text over', async () => {
     refuse = true
     const prompt = stubPrompt()
     const { copied, copy, dispose } = withFeedback()
-    await expect(copy('the text', { prompt: 'Copy this link' })).resolves.toBe(
+    await expect(copy('the text', { title: 'Copy this link' })).resolves.toBe(
       false,
     )
     expect(copied()).toBe(false)
     expect(prompt).toHaveBeenCalledExactlyOnceWith('Copy this link', 'the text')
+    dispose()
+  })
+
+  it('selects a refused text where it is on screen instead', async () => {
+    refuse = true
+    const prompt = stubPrompt()
+    const field = document.createElement('textarea')
+    field.value = 'the text'
+    const { copy, dispose } = withFeedback()
+    await copy('the text', { select: field })
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 8])
+    expect(prompt).not.toHaveBeenCalled()
+    dispose()
+  })
+
+  it('opens nothing for a refused copy nobody tapped for', async () => {
+    refuse = true
+    const prompt = stubPrompt()
+    const { copy, dispose } = withFeedback()
+    await copy('the text', { auto: true })
+    expect(prompt).not.toHaveBeenCalled()
     dispose()
   })
 

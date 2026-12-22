@@ -48,10 +48,10 @@ export function ConsoleLog(props: ConsoleLogProps) {
           `[${formatTime(entry.timestamp)}] ${entry.type.toUpperCase().padEnd(5)} ${entry.text}`,
       )
       .join('\n')
-    // Refused: select the log on screen, or prompt while it is folded away.
+    // Refused: select the log on screen, or show it while it is folded away.
     void copy(text, {
       select: open() ? containerRef : undefined,
-      prompt: 'Copy this log',
+      title: 'Copy this log',
     })
   }
 

@@ -120,9 +120,9 @@ export function DuelResultCard(props: {
         })
         return
       }
-      // Refused: `prompt` is the one dialog that hands over a selectable
-      // string without putting a 10,000-character URL through the layout.
-      await copy(url, { prompt: 'Copy this link' })
+      // Refused: a dialog hands the link over, so a 10,000-character URL
+      // never goes through the card's layout.
+      await copy(url, { title: 'Copy this link' })
     } catch {
       // No link to copy: nothing was copied, and nothing claims it was.
     } finally {

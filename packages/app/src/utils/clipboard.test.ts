@@ -1,7 +1,7 @@
 // Pins the clipboard helper: it answers whether the text reached the
-// clipboard, never throws, and hands the text over by hand when it did not.
+// clipboard and never throws, and a refused text can be selected instead.
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { copyText, handOverText } from './clipboard'
+import { copyText, selectText } from './clipboard'
 
 /** Gives the page's navigator this clipboard, or none. */
 function stubClipboard(
@@ -13,17 +13,8 @@ function stubClipboard(
   })
 }
 
-function stubPrompt() {
-  const prompt = vi.fn<(message?: string, value?: string) => string | null>(
-    () => null,
-  )
-  vi.stubGlobal('prompt', prompt)
-  return prompt
-}
-
 afterEach(() => {
   Reflect.deleteProperty(globalThis.navigator, 'clipboard')
-  vi.unstubAllGlobals()
   vi.restoreAllMocks()
   document.body.innerHTML = ''
 })
@@ -67,38 +58,23 @@ describe('copyText', () => {
   })
 })
 
-describe('handOverText', () => {
-  it('selects all of a text field that shows the text', () => {
+describe('selectText', () => {
+  it('selects all of a text field', () => {
     const field = document.createElement('textarea')
     field.value = 'https://example.test/?s=abc'
     document.body.append(field)
-    const prompt = stubPrompt()
-    handOverText(field.value, { select: field })
+    selectText(field)
     expect([field.selectionStart, field.selectionEnd]).toEqual([
       0,
       field.value.length,
     ])
-    expect(prompt).not.toHaveBeenCalled()
   })
 
-  it('selects the text of any other element that shows it', () => {
+  it('selects the text of any other element', () => {
     const pre = document.createElement('pre')
     pre.textContent = 'a prompt for the agent'
     document.body.append(pre)
-    stubPrompt()
-    handOverText('a prompt for the agent', { select: pre })
+    selectText(pre)
     expect(window.getSelection()?.toString()).toBe('a prompt for the agent')
-  })
-
-  it('opens a prompt holding the text when it is not on screen', () => {
-    const prompt = stubPrompt()
-    handOverText('{"a":1}', { prompt: 'Copy this JSON' })
-    expect(prompt).toHaveBeenCalledExactlyOnceWith('Copy this JSON', '{"a":1}')
-  })
-
-  it('opens no prompt for a copy nobody tapped for', () => {
-    const prompt = stubPrompt()
-    handOverText('text', { auto: true })
-    expect(prompt).not.toHaveBeenCalled()
   })
 })
