@@ -154,7 +154,7 @@ export async function uploadOgPreview(opts: {
   blob: Blob
   title: string
   description: string
-}): Promise<void> {
+}): Promise<boolean> {
   try {
     const image = await blobToBase64(opts.blob)
     await ShareApi.uploadOg(await ogKey(opts.encoded), {
@@ -163,7 +163,9 @@ export async function uploadOgPreview(opts: {
       description: opts.description,
     })
     trackOgPreviewGenerated()
+    return true
   } catch (err) {
     console.error('Failed to upload OG preview image:', err)
+    return false
   }
 }
