@@ -1,4 +1,4 @@
-import { createRoot } from 'solid-js'
+import { createEffect, createRoot } from 'solid-js'
 import { describe, expect, it, vi } from 'vitest'
 import { examples } from '@/flame/examples'
 import { example1CreationTour } from '@/tours/example1CreationTour'
@@ -387,6 +387,27 @@ describe('PortalScriptRun — transport', () => {
       dispose()
     })
     vi.useRealTimers()
+  })
+
+  it('leaves an effect that seeks untied from the flame it built', () => {
+    const driver = createPortalDriver(examples.example1)
+    let runs = 0
+    const dispose = createRoot((disposeRoot) => {
+      createEffect(() => {
+        runs += 1
+        // Capped, so a failure is a wrong count rather than a hung suite.
+        if (runs > 3) return
+        runPortalScript({
+          tour,
+          driver,
+          onStep: () => {},
+          autoStart: false,
+        }).seek(tour.steps.length - 1)
+      })
+      return disposeRoot
+    })
+    expect(runs).toBe(1)
+    dispose()
   })
 
   it('clamps a seek to the steps that exist', () => {
