@@ -364,6 +364,12 @@ const modes = [
     width: 16px;
     height: 16px;
   }
+  @media (pointer: coarse) {
+    .info-btn {
+      width: var(--tap);
+      height: var(--tap);
+    }
+  }
   .info-btn:hover,
   .info-btn:focus-visible,
   .info-btn[aria-expanded='true'] {
