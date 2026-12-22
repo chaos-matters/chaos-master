@@ -392,7 +392,7 @@ replayed, the wiring shall be restored and reactivity enabled only where the
 viewer has independently supplied the same named file (or already granted a
 live analyzer).
 
-_(`commands/builtins/audio.ts:9-21` (`buffer`), `:240-254` (`applySnapshot`); `recorder/replay.ts:39-77` (`canEnableReplayAudio`))_
+_(`commands/builtins/audio.ts:9-21` (`buffer`), `:240-254` (`applySnapshot`); `recorder/replay.ts:39-92` (`canEnableReplayAudio`))_
 
 ### REQ-AB-031 — Ending leaves the wiring exactly as the session set it
 
