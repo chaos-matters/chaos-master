@@ -1,3 +1,4 @@
+import { BODY_TOO_LARGE, readJsonBody } from '../readJsonBody'
 import { DEFAULT_DESCRIPTION, DEFAULT_OG_PATH, DEFAULT_TITLE, MAX_OG_UPLOAD, SHORTEN_TTL, SITE_NAME, } from '../types'
 import { base64ToBytes, errMsg, escapeHtml, isShortId, json } from '../utils'
 import type { Env, OgMeta } from '../types'
@@ -120,20 +121,19 @@ export async function handleOgPost(
   if (!key || !/^[0-9a-f]{32}$/.test(key)) {
     return json({ error: 'Invalid key' }, 400)
   }
-  if (Number(request.headers.get('content-length') ?? 0) > MAX_OG_UPLOAD) {
-    return json({ error: 'Image too large' }, 413)
-  }
   try {
-    const body = (await request.json()) as {
+    // The cap counts the body's bytes, so it also holds the image's base64.
+    const parsed = await readJsonBody(request, MAX_OG_UPLOAD)
+    if (parsed === BODY_TOO_LARGE) {
+      return json({ error: 'Image too large' }, 413)
+    }
+    const body = parsed as {
       image?: string
       title?: string
       description?: string
     }
     if (!body.image || typeof body.image !== 'string') {
       return json({ error: 'Missing image' }, 400)
-    }
-    if (body.image.length > MAX_OG_UPLOAD) {
-      return json({ error: 'Image too large' }, 413)
     }
     if (!body.image.startsWith('iVBORw0KGgo')) {
       return json({ error: 'Not a PNG image' }, 415)
