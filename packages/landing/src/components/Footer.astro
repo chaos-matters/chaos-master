@@ -179,4 +179,30 @@ const links = [
     height: 15px;
     display: block;
   }
+  /* The rows are taller for a finger and bring their own space with them. The
+     version pill keeps its look: only its hit area grows, into its margin. */
+  @media (pointer: coarse) {
+    .foot-in,
+    .foot-meta,
+    .foot-nav {
+      row-gap: 0;
+    }
+    .legal-link,
+    .foot-nav a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: var(--tap);
+      min-height: var(--tap);
+    }
+    .ver-pill {
+      position: relative;
+      margin-block: 11px;
+    }
+    a.ver-pill::after {
+      content: '';
+      position: absolute;
+      inset: -11px 0;
+    }
+  }
 </style>

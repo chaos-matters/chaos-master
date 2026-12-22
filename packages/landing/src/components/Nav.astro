@@ -110,6 +110,16 @@ const repoUrl = 'https://github.com/chaos-matters/chaos-master'
     color: #fff;
     white-space: nowrap;
   }
+  @media (pointer: coarse) {
+    .brand,
+    .nav-links a {
+      min-height: var(--tap);
+    }
+    .nav-links a {
+      display: inline-flex;
+      align-items: center;
+    }
+  }
 
   @media (max-width: 860px) {
     .nav-links .hide {
