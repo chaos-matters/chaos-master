@@ -86,18 +86,18 @@ export async function injectMeta(
   const assetRes = await env.ASSETS.fetch(`${origin}/`)
   let html = await assetRes.text()
 
-  html = html.replace(
-    /<title>[\s\S]*?<\/title>/,
-    `<title>${escapeHtml(title)}</title>`,
-  )
+  // Every replacement goes in as a function: a replacement string reads $$,
+  // $& and $` as patterns, and a card's text is whatever its flame is named.
+  const titleTag = `<title>${escapeHtml(title)}</title>`
+  html = html.replace(/<title>[\s\S]*?<\/title>/, () => titleTag)
   const swapped = html.replace(
     /<!-- og:default:start -->[\s\S]*?<!-- og:default:end -->/,
-    metaHtml,
+    () => metaHtml,
   )
   html =
     swapped !== html
       ? swapped
-      : html.replace('</head>', `    ${metaHtml}\n  </head>`)
+      : html.replace('</head>', () => `    ${metaHtml}\n  </head>`)
 
   return new Response(html, {
     status: 200,
