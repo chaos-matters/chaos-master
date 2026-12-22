@@ -294,7 +294,7 @@ describe('record → replay round-trip', () => {
     })
   })
 
-  it('replays seeded randomize/mutate identically, seed pinned into args', () => {
+  it('records randomize/mutate as the flames they made, and replays them', () => {
     createRoot((dispose) => {
       const a = makeHeadlessWorld(examples.example1)
       startSessionRecording(a.flame)
@@ -311,12 +311,13 @@ describe('record → replay round-trip', () => {
       })
       const session = stopOrThrow()
 
-      // normalizeArgs pinned a concrete seed and the full config, so the log
-      // is self-contained even if command defaults change later.
-      for (const action of session.actions) {
-        expect(typeof action.args[0]).toBe('number')
-        expect(action.args[1]).toBeTypeOf('object')
-      }
+      // The flames, not the seeds: a later generator change cannot rebuild
+      // another flame from the take (generatorSteps.test.tsx).
+      expect(session.actions.map((x) => [x.id, x.label])).toEqual([
+        ['flame.load', 'Randomize Flame'],
+        ['flame.load', 'Mutate Flame'],
+      ])
+      expect(session.actions[1]?.args[0]).toEqual(deepClone(a.flame))
       expect(session.unnamedWriteCount).toBe(0)
 
       const b = makeHeadlessWorld(examples.initExample)
