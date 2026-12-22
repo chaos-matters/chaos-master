@@ -8,7 +8,10 @@
  * The real hook, wired into a command context the way MainWorkspace wires it.
  */
 import { createRoot, createSignal } from 'solid-js'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { tryValidateFlame } from '@/flame/schema/flameSchema'
+import { snapshotOrigin } from '@/recorder/snapshotOrigin'
+import { deepClone } from '@/utils/clone'
 import { clearWebMcpContext, setWebMcpContext } from '@/webmcp/contextBridge'
 import { createMockCommandContext, createTestFlame } from '@/webmcp/testUtils'
 import { openArena } from '@/webmcp/tools/openArena'
@@ -26,6 +29,8 @@ let dispose: (() => void) | undefined
 
 /** The hook over an editor holding "Editor Flame", and a context on it. */
 function mountArena() {
+  const loadFlame = vi.fn()
+  const showToast = vi.fn()
   return createRoot((d) => {
     dispose = d
     const [showSidebar, setShowSidebar] = createSignal(true)
@@ -36,6 +41,8 @@ function mountArena() {
       setShowSidebar,
       showTimeline,
       setShowTimeline,
+      loadFlame,
+      showToast,
     })
     const ctx = createMockCommandContext()
     ctx.arena = {
@@ -48,7 +55,7 @@ function mountArena() {
       setPlayer2Stats: arena.setArenaP2Stats,
     }
     setWebMcpContext(ctx)
-    return { arena, ctx }
+    return { arena, ctx, loadFlame, showToast }
   })
 }
 
@@ -108,5 +115,56 @@ describe('useWorkspaceArena player 1', () => {
     arena.setShowArena(true)
 
     expect(arena.arenaP1Stats()?.name).toBe('Editor Flame')
+  })
+})
+
+/**
+ * Loading a fighter into the editor is a whole-document load like any other:
+ * one undo entry, and a step in a running take that carries the fighter's
+ * flame and name. It takes only a flame the schema accepts, as Load Candidate
+ * does, since a fighter can come from an agent.
+ */
+describe('useWorkspaceArena load a fighter', () => {
+  it("loads the fighter's flame as the schema reads it, named for the take", () => {
+    const { arena, loadFlame, showToast } = mountArena()
+    const flame = namedFlame('Rival Flame', 0.4)
+    arena.setArenaP2Stats({ name: 'Rival', flame })
+
+    arena.selectFighter(2)
+
+    expect(loadFlame.mock.calls).toEqual([
+      [
+        tryValidateFlame(deepClone(flame)),
+        snapshotOrigin('flame.arena', 'Rival'),
+      ],
+    ])
+    expect(showToast).toHaveBeenCalledWith('Arena: Loaded Rival into editor.')
+  })
+
+  it('names an unnamed fighter by its seat, and keeps a long name within the take', () => {
+    const { arena, loadFlame } = mountArena()
+    arena.setArenaP1Stats({ name: '  ', flame: createTestFlame() })
+    arena.selectFighter(1)
+    arena.setArenaP1Stats({ name: 'x'.repeat(400), flame: createTestFlame() })
+    arena.selectFighter(1)
+
+    expect(loadFlame.mock.calls.map((call) => call[1])).toEqual([
+      snapshotOrigin('flame.arena', 'Player 1'),
+      snapshotOrigin('flame.arena', 'x'.repeat(160)),
+    ])
+  })
+
+  it('leaves the document alone for a fighter the schema rejects', () => {
+    const { arena, loadFlame, showToast } = mountArena()
+    const hostile = createTestFlame()
+    hostile.renderSettings.skipIters = 1_000_000_000
+    arena.setArenaP2Stats({ name: 'Rival', flame: hostile })
+
+    arena.selectFighter(2)
+
+    expect(loadFlame).not.toHaveBeenCalled()
+    expect(showToast).toHaveBeenCalledWith(
+      'Arena: Rival is not a flame the editor can open.',
+    )
   })
 })

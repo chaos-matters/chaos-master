@@ -25,6 +25,8 @@ const ORIGIN_KINDS = [
   'flame.simulator',
   'flame.ancestry',
   'flame.dimension',
+  'flame.director',
+  'flame.arena',
   'timeline.random',
   'timeline.smart',
   'timeline.colors',
@@ -44,7 +46,8 @@ export type SnapshotOrigin = {
 }
 
 const ORIGIN_KIND_SET = new Set<string>(ORIGIN_KINDS)
-const MAX_ORIGIN_DETAIL_CHARS = 160
+/** The longest detail an origin may carry in a session file. */
+export const MAX_ORIGIN_DETAIL_CHARS = 160
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
@@ -108,6 +111,8 @@ const SNAPSHOT_LABEL_MAPPERS: Record<
   'flame.ancestry': () => 'Load Ancestry Flame',
   'flame.dimension': (detail) =>
     detail === undefined ? 'Switch Dimensions' : `Switch to ${detail}`,
+  'flame.director': (detail) => withDetail('Art Director', detail),
+  'flame.arena': (detail) => withDetail('Arena', detail),
   'timeline.random': (detail) => withDetail('Random Animate', detail),
   'timeline.smart': () => 'Smart Animate',
   'timeline.colors': () => 'Animate Colors',
@@ -143,6 +148,10 @@ const SNAPSHOT_ORIGIN_FOCUS_MAP: Record<SnapshotOrigin['kind'], string> = {
   'flame.simulator': 'ui:genetics-menu',
   'flame.ancestry': 'ui:genetics-menu',
   'flame.dimension': 'ui:dimension-toggle',
+  // Both open from the Genetics menu; their overlays are not on screen in a
+  // replay.
+  'flame.director': 'ui:genetics-menu',
+  'flame.arena': 'ui:genetics-menu',
   'timeline.dimension': 'ui:dimension-toggle',
   'timeline.random': 'ui:random-animation',
   'timeline.smart': 'ui:smart-animation',
