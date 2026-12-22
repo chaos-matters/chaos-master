@@ -340,7 +340,7 @@ Duel, `ALWAYS_ALLOWED` and the presentation switches): an exact id must be
 registered and a prefix must cover at least one command.
 
 _(`topics.ts:299-313` (`BEATS_ALLOWED`); registered ids at `commands/builtins/audio.ts:95` (`setMapping`),
-`:167` (`setEnabled`), `:200` (`setSource`), `:242` (`applySnapshot`); guarded by `topics.test.ts`, "names only registered
+`:165` (`setEnabled`), `:198` (`setSource`), `:240` (`applySnapshot`); guarded by `topics.test.ts`, "names only registered
 commands, in every Arcade allow-list")_
 
 ### REQ-AB-026 — Ending requires a driving Beats session
@@ -392,7 +392,7 @@ replayed, the wiring shall be restored and reactivity enabled only where the
 viewer has independently supplied the same named file (or already granted a
 live analyzer).
 
-_(`commands/builtins/audio.ts:9-21` (`buffer`), `:242-256` (`applySnapshot`); `recorder/replay.ts:39-77` (`canEnableReplayAudio`))_
+_(`commands/builtins/audio.ts:9-21` (`buffer`), `:240-254` (`applySnapshot`); `recorder/replay.ts:39-92` (`canEnableReplayAudio`))_
 
 ### REQ-AB-031 — Ending leaves the wiring exactly as the session set it
 
@@ -439,7 +439,7 @@ reactivity (and sonification) before swapping the document, because the
 modulation loop writes render settings continuously and would otherwise keep
 driving the incoming flame.
 
-_(`MainWorkspace.tsx:2317-2322` (`setAudioEnabled`))_
+_(`MainWorkspace.tsx:2318-2323` (`setAudioEnabled`))_
 
 ---
 

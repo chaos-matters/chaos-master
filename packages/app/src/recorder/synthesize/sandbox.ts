@@ -132,9 +132,12 @@ export function createFlameSandbox(initial: FlameDescriptor): FlameSandbox {
     peek: () => flame,
     // The recorder is module-global and survives leaving the workspace, so a
     // planner run while a take is recording must not leak into the user's log.
+    // A step its command refused counts as run, as it did when the command
+    // returned without a word.
     execute: (id, args) =>
-      withRecordingSuppressed(() =>
-        executeReplayCommand(id, context, ...deepClone([...args])),
+      withRecordingSuppressed(
+        () =>
+          executeReplayCommand(id, context, ...deepClone([...args])) !== false,
       ),
     context,
   }

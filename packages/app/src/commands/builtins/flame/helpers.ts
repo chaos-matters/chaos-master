@@ -37,6 +37,10 @@ export function isAbsentRef(ref: unknown): boolean {
 
 export const AFFINE_2D_KEYS = ['a', 'b', 'c', 'd', 'e', 'f']
 export const AFFINE_3D_KEYS = [...AFFINE_2D_KEYS, 'g', 'h', 'i', 'j', 'k', 'l']
+/** Why a command that would make too large a flame refuses. */
+export const TOO_LARGE_REFUSAL =
+  'the flame would have more transforms or variations than the app can draw'
+
 export const MAX_PALETTE_ENTRIES = 1024
 export const MAX_PALETTE_TEXT_LENGTH = 256
 export const MAX_PALETTE_CHANNEL_MAGNITUDE = 4

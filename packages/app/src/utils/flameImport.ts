@@ -1,8 +1,7 @@
 import { unzipSync } from 'fflate'
 import { isFlameXmlContent, parseFlameXml, registerImportedFlamePalette, } from '@/flame/flameXml'
 import { tryValidateFlame } from '@/flame/schema/flameSchema'
-import { TimelineSnapshotConfig, TimelineTrack } from '@/flame/schema/timeline'
-import * as v from '@/valibot'
+import { readAnimation } from './animationPayload'
 import { parseAudioWiring } from './audioWiringParse'
 import { blobToBase64 } from './blob'
 import { extractFlameFromPng } from './flameInPng'
@@ -14,6 +13,10 @@ import type { RecentFlame } from './recentFlames'
 import type { TimelineConfig } from './timeline'
 import type { AudioMapping } from '@/flame/schema/audioWiring'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
+import type { TimelineTrack } from '@/flame/schema/timeline'
+
+/** What a load says when the file's animation did not survive the reader. */
+export { ANIMATION_DAMAGED_MESSAGE } from './animationPayload'
 
 /** Effectively "all" — every store is capped well below this. */
 const ALL = 1_000_000
@@ -80,6 +83,22 @@ export type ParsedFlame = {
   /** The audio wiring a share payload's JSON carries. Dropped on its own
    *  when it does not fit the wiring schema. */
   audio?: AudioMapping
+  /** The envelope held an animation that failed the timeline schema; the
+   *  flame is read without it, and a load that opens it says so. */
+  animationDamaged?: true
+}
+
+/** A read animation as the fields of a parsed flame. Tracks and config are
+ *  kept apart there, because a backup record stores them that way. */
+function animationOf(
+  read: ReturnType<typeof readAnimation>,
+): Pick<ParsedFlame, 'tracks' | 'config' | 'animationDamaged'> {
+  if (read.damaged) return { animationDamaged: true }
+  const { tracks, config } = read.animation ?? {}
+  return {
+    ...(tracks && tracks.length > 0 ? { tracks } : {}),
+    ...(config ? { config } : {}),
+  }
 }
 
 /** Top-level backup folder -> destination store. */
@@ -106,70 +125,6 @@ export function emptyImportSummary(): ImportSummary {
 
 // ── Parsing ────────────────────────────────────────────────────────────────
 
-/** Keyframe tracks ride along with a flame — validate them against the
- *  timeline schema so a hand-edited file can't inject junk into the timeline. */
-function parseTracks(raw: unknown): TimelineTrack[] | undefined {
-  if (!Array.isArray(raw) || raw.length === 0) return undefined
-  const result = v.safeParse(v.array(TimelineTrack), raw.map(onWholeFrames))
-  return result.success ? result.output : undefined
-}
-
-/**
- * A track whose keyframes sit between frames, put back on whole ones.
- *
- * Development builds of the motion blur export left the playhead on a
- * sub-frame, and the next auto-keyframe landed there (utils/animationExport.ts
- * now puts it back). The schema holds a keyframe's frame to an integer, so one
- * such keyframe failed the whole array and the file opened with no animation.
- * A rounded keyframe that lands on a frame the track already has gives way to
- * the one placed there. Anything else malformed still fails the schema.
- */
-function onWholeFrames(track: unknown): unknown {
-  if (track === null || typeof track !== 'object') return track
-  const keyframes: unknown = (track as { keyframes?: unknown }).keyframes
-  if (!Array.isArray(keyframes)) return track
-  const frameOf = (kf: unknown): number | undefined => {
-    if (kf === null || typeof kf !== 'object') return undefined
-    const frame: unknown = (kf as { frame?: unknown }).frame
-    return typeof frame === 'number' && Number.isFinite(frame)
-      ? frame
-      : undefined
-  }
-  const fractional = (kf: unknown) => {
-    const frame = frameOf(kf)
-    return frame !== undefined && !Number.isInteger(frame)
-  }
-  if (!keyframes.some(fractional)) return track
-  const taken = new Set(keyframes.filter((kf) => !fractional(kf)).map(frameOf))
-  const repaired: unknown[] = []
-  for (const kf of keyframes) {
-    const frame = frameOf(kf)
-    if (frame === undefined || Number.isInteger(frame)) {
-      repaired.push(kf)
-      continue
-    }
-    const whole = Math.round(frame)
-    if (taken.has(whole)) continue
-    taken.add(whole)
-    repaired.push({ ...(kf as object), frame: whole })
-  }
-  return { ...track, keyframes: repaired }
-}
-
-/**
- * The timeline an animation was authored at, validated like its tracks: fps,
- * the speed and the end frame all decide what playback does, so a value from
- * an older build or a hand-edited file cannot be trusted straight in. The
- * snapshot schema is the one that carries `timeScale`.
- */
-function parseConfig(raw: unknown): TimelineConfig | undefined {
-  if (raw === null || typeof raw !== 'object') return undefined
-  const result = v.safeParse(TimelineSnapshotConfig, raw)
-  // Pinned at the call site: valibot's inferred output widens in ways that
-  // differ between a local typecheck and CI.
-  return result.success ? result.output : undefined
-}
-
 /**
  * Read the flame out of any envelope the app writes: a bare descriptor
  * (`{metadata, renderSettings, transforms}`), a share/animation payload
@@ -193,13 +148,7 @@ export function parseFlameEnvelope(raw: unknown): ParsedFlame | undefined {
   if (typeof envelope.savedAt === 'number') {
     parsed.savedAt = envelope.savedAt
   }
-  const animation = envelope.animation as
-    | { tracks?: unknown; config?: unknown }
-    | undefined
-  const tracks = parseTracks(animation?.tracks)
-  if (tracks) parsed.tracks = tracks
-  const config = parseConfig(animation?.config)
-  if (config) parsed.config = config
+  Object.assign(parsed, animationOf(readAnimation(envelope.animation)))
   const audio = parseAudioWiring(envelope.audio)
   if (audio) parsed.audio = audio
   return parsed
@@ -232,15 +181,17 @@ async function readFlamePng(
 ): Promise<ParsedFlame | undefined> {
   try {
     const result = await extractFlameFromPng(bytes)
-    const parsed: ParsedFlame = { flame: result.flame }
-    const tracks = parseTracks(result.animation?.tracks)
-    if (tracks) parsed.tracks = tracks
-    // The app writes this into the image beside the tracks, and reading the
-    // tracks without it brought the animation back at the workspace's
-    // defaults - 30fps over 90 frames, however long it actually was.
-    const config = parseConfig(result.animation?.config)
-    if (config) parsed.config = config
-    return parsed
+    // The config comes with the tracks: the app writes it into the image
+    // beside them, and reading the tracks without it brought the animation
+    // back at the workspace's defaults - 30fps over 90 frames, however long
+    // it actually was.
+    return {
+      flame: result.flame,
+      ...animationOf({
+        animation: result.animation,
+        damaged: result.animationDamaged === true,
+      }),
+    }
   } catch (_) {
     return undefined
   }

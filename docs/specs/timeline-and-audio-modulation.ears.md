@@ -496,9 +496,9 @@ the Home hand-off reset, and a camera edit the held frame would hide: any
 (`camera.x`, `camera.y` or `camera.zoom`) has keyframes. A 2D pan or zoom on an
 untracked camera keeps the frame held, its `camera.rotation` included.
 
-_(`commands/builtins/renderSettings.ts:98-111` (`tracksDriveAny`), `:142-148` (`camera3D`), `:170-176` (`camera`), `:235-240` (`setPreviewHeld`);
+_(`commands/builtins/renderSettings.ts:140-153` (`tracksDriveAny`), `:180-186` (`camera3D`), `:208-214` (`camera`), `:260-265` (`setPreviewHeld`);
 `utils/timeline.ts:1438-1506` (`advanceFrame`), `:1711-1712` (`clearAllTracks`), `:1756-1757` (`loadTracks`);
-`useSeekScrubber.ts:11-17` (`finishSeek`), `:33-36` (`finishSeek`), `:68-70` (`onCleanup`); `MainWorkspace.tsx:2329-2335` (`pause`).)_
+`useSeekScrubber.ts:11-17` (`finishSeek`), `:33-36` (`finishSeek`), `:68-70` (`onCleanup`); `MainWorkspace.tsx:2330-2336` (`pause`).)_
 
 ### REQ-TA-026 — Playback advances at the configured rate, or on quality with Auto FPS
 
@@ -800,7 +800,7 @@ refused mapping shall change nothing, so it shall not take the workspace back
 from a timed replay either.
 
 _(`wiringImport.ts:14-33` (`parseWiringImport`), `packages/core/src/schema/audioWiring.ts:128-136` (`validateAudioMappingEntriesWithErrors`),
-`AudioWiringModal.tsx:697-721` (`applyImport`), `commands/builtins/audio.ts:115-120` (`rejectArgs`), `commands/registry.ts:516-520` (`refusal`), `:563-567` (`rejectArgs`); guarded by
+`AudioWiringModal.tsx:697-721` (`applyImport`), `commands/builtins/audio.ts:115-120` (`rejectArgs`), `commands/registry.ts:517-521` (`refusal`), `:564-568` (`rejectArgs`); guarded by
 `AudioWiringModal.import.test.tsx:55` "keeps the panel open and says why when a row does not fit",
 `:67` "keeps the panel open when the workspace refuses the wiring" and
 `commands/builtins/audio.test.ts:224` "is refused before it is recorded, and the caller hears so" and
@@ -1065,7 +1065,7 @@ its keys shall be dropped and it shall be placed by position.
 
 _(`audioTargets.ts:66-81` (`targetTransform`), `:87-105` (`targetVariation`), `audioMapping.ts:118-120` (`flameTargetKey`),
 `audioTargetIds.ts:77-89` (`reconcileTransformTargets`), `:97-114` (`retargetTransform`), `:130-145` (`adoptImportedWiring`), `audioWiringUpgrade.ts:38-52` (`upgradeLegacyWiring`),
-`commands/builtins/audio.ts:81` (`upgradeLegacyWiring`), `:161` (`upgradeLegacyWiring`), `hooks/useWorkspaceReplay.ts:293` (`upgradeLegacyWiring`); guarded by
+`commands/builtins/audio.ts:81` (`upgradeLegacyWiring`), `:159` (`upgradeLegacyWiring`), `hooks/useWorkspaceReplay.ts:293` (`upgradeLegacyWiring`); guarded by
 `audioTargets.test.ts:128` "drives two variations of one type separately", `:138` "follows its transform when the flame is reordered",
 `:152` "goes inert when its transform or variation is gone", `audioTargetIds.test.ts:130` "takes wiring from another flame by position",
 `AudioReactivePanel.rows.test.tsx:87` "says so when the transform a row drives was deleted",
@@ -1170,9 +1170,9 @@ timeline it keeps at its top level are read by the Library only. **If** a
 dropped JSON file is larger than 8 MB, **then** the workspace shall refuse it
 by name without calling it a steps session.
 
-_(`jsonQueryParam.ts:174-191` (`buildSharePayload`), `:294` (`parseAudioWiring`),
+_(`jsonQueryParam.ts:193-210` (`buildSharePayload`), `:317` (`parseAudioWiring`),
 `audioWiringParse.ts:8-14` (`parseAudioWiring`), `lib/audioWiringLoad.ts:13-19` (`restoreLoadedAudioWiring`),
-`MainWorkspace.tsx:2933` (`restoreLoadedAudioWiring`), `utils/shareLink.ts:33-41` (`userAudioWiring`), `ShareLinkModal.tsx:58-62` (`sharedAudioWiring`); guarded by
+`MainWorkspace.tsx:2929` (`restoreLoadedAudioWiring`), `utils/shareLink.ts:33-41` (`userAudioWiring`), `ShareLinkModal.tsx:58-62` (`sharedAudioWiring`); guarded by
 `jsonQueryParam.test.ts:50` "travels with the flame",
 `:58` "is dropped on its own when it does not fit, and the flame still opens",
 `:70` "is absent from a link made before links carried it",
@@ -1183,8 +1183,8 @@ _(`jsonQueryParam.ts:174-191` (`buildSharePayload`), `:294` (`parseAudioWiring`)
 `lib/audioWiringLoad.test.ts:47` "puts the rows back and leaves audio off".)_
 
 _(`recentFlames.ts:128-140` (`readStoredEntry`), `useWorkspaceAutosave.ts:144` (`getAudioMapping`),
-`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2706` (`restoreLoadedAudioWiring`),
-`:811` (`restoreLoadedAudioWiring`), `pauseSave.ts:246` (`audio`), `ExportJobHost.tsx:88-94` (`saveImageJobToRecents`),
+`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2707` (`restoreLoadedAudioWiring`),
+`:812` (`restoreLoadedAudioWiring`), `pauseSave.ts:246` (`audio`), `ExportJobHost.tsx:88-94` (`saveImageJobToRecents`),
 `ExportPngDialog.tsx:1103` (`getAudioMapping`), `:1307` (`getAudioMapping`); guarded by
 `recentFlames.test.ts:764` "comes back with the entry Save for Later stored it in",
 `:794` "is dropped when it does not fit, and its entry stays",
@@ -1195,8 +1195,8 @@ _(`recentFlames.ts:128-140` (`readStoredEntry`), `useWorkspaceAutosave.ts:144` (
 `pauseSave.test.ts:521` "reopens it with the audio wiring it was kept with" and
 `workspaceHandoff.test.ts:166` "arrives with the flame, and a later seeding without one clears it".)_
 
-_(`useLoadFlameFromFile.ts:31-48` (`readFlameJson`), `:94` (`readFlameJson`), `:63-68` (`MAX_SESSION_JSON_CHARS`), `flameImport.ts:203` (`parseAudioWiring`),
-`useAppDragAndDrop.ts:67` (`audio`); guarded by
+_(`useLoadFlameFromFile.ts:34-51` (`readFlameJson`), `:98` (`readFlameJson`), `:67-72` (`MAX_SESSION_JSON_CHARS`), `flameImport.ts:152` (`parseAudioWiring`),
+`useAppDragAndDrop.ts:70` (`audio`); guarded by
 `useLoadFlameFromFile.test.ts:64` "opens a bare flame descriptor as that flame",
 `:70` "opens a share payload with its animation and audio wiring",
 `:79` "still opens a steps session as a session",
@@ -1204,6 +1204,30 @@ _(`useLoadFlameFromFile.ts:31-48` (`readFlameJson`), `:94` (`readFlameJson`), `:
 `:111` "opens a Recents record as its flame and wiring, without its timeline",
 `useAppDragAndDrop.test.ts:46` "hands the dropped flame its audio wiring" and
 `flameImport.test.ts:213` "drops audio wiring that does not fit, and keeps the flame".)_
+
+### An animation that travels with a flame
+
+### REQ-TA-047 — A damaged animation is left out, and the load says so
+
+**When** a flame comes in from a share link, a dropped or picked file (JSON, PNG,
+MP4) or a backup, the numbers in its timeline settings shall be brought into
+range, and a keyframe past the last frame a timeline can hold shall be left out:
+builds before 0.9.13 set no limit on either, and their links still open. **If** the
+animation then does not fit the timeline schema (a track with no keyframes,
+settings of the wrong type), **then** it shall be left out whole and the flame
+shall open. A link, a drop and the file picker shall say so once: "The flame
+opened without its animation: the animation data is damaged." A link whose flame
+opened shall not say that it reverted to the default flame.
+
+_(`utils/animationPayload.ts:31` (`readAnimation`), `:76` (`onTimelineFrames`), `:115` (`readConfig`),
+`utils/timeline.ts:347` (`clampTimelineConfig`), `MainWorkspace.tsx:2943` (`ANIMATION_DAMAGED_MESSAGE`),
+`useAppDragAndDrop.ts:111` (`animationDamaged`), `LoadFlameModal.tsx:791` (`animationDamaged`). Guarded by
+`animationPayload.test.ts:75` "leaves out an animation with a track that has no keyframes",
+`:96` "brings settings an older build wrote into range",
+`:111` "leaves out keyframes past the last frame a timeline can hold",
+`:148` "opens the flame without it and says the animation was damaged",
+`:172` "opens with its animation" and
+`:197` "replaces the open flame, clears the old tracks and says so once".)_
 
 ---
 

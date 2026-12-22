@@ -106,12 +106,11 @@ registerCommand({
     }
     return undefined
   },
+  rejectArgs: (_ctx, [descriptor]) =>
+    tryValidateFlame(deepClone(descriptor)) ? undefined : 'not a valid flame',
   execute(ctx, descriptor?: unknown, durationMs?: unknown) {
     const target = tryValidateFlame(deepClone(descriptor))
-    if (!target) {
-      console.warn('[cmd] glide.toFlame: not a valid flame', descriptor)
-      return
-    }
+    if (!target) return
     const runtime = (ctx.glideRuntime ?? getGlideRuntime)()
     const ms = glideMsArg(durationMs)
     // Settle anything already in flight FIRST, so this edit lands on a settled

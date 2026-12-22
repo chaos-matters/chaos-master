@@ -5,9 +5,39 @@ import { getVariationDefault } from '@/flame/variations/utils'
 import { deepClone } from '@/utils/clone'
 import { registerCommand } from '../../registry'
 import { num, str } from '../describeArgs'
-import { AFFINE_3D_KEYS, canAddTransform, isAbsentRef, isAffineLike, isKnownVariationType, normalizeTransformRef, resolveNewTransformId, resolveNewVariationId, resolveTransformKey, resolveVariationType, variationTypeMatchesCurrentFlame, } from './helpers'
+import { AFFINE_3D_KEYS, canAddTransform, isAbsentRef, isAffineLike, isKnownVariationType, normalizeTransformRef, resolveNewTransformId, resolveNewVariationId, resolveTransformKey, resolveVariationType, TOO_LARGE_REFUSAL, variationTypeMatchesCurrentFlame, } from './helpers'
+import type { CommandContext } from '../../types'
 import type { FlameDescriptor, TransformFunction, TransformId, } from '@/flame/schema/flameSchema'
 import type { Dims } from '@/flame/variationRegistry'
+
+const NOT_AN_AFFINE = 'an affine takes 6 numbers in 2D and 12 in 3D'
+
+/** Why `flame.addTransform` refuses its arguments in this flame. */
+function addTransformRefusal(
+  ctx: CommandContext,
+  variationType: unknown,
+  transformId: unknown,
+  variationId: unknown,
+): string | undefined {
+  const type = resolveVariationType(ctx, variationType)
+  const tid = resolveNewTransformId(transformId)
+  const vid = resolveNewVariationId(variationId)
+  const flame = ctx.flameDescriptor()
+  if (!variationTypeMatchesCurrentFlame(ctx, type)) {
+    return `${type} does not work in this flame`
+  }
+  if (
+    !isSafeFlameEntityId(tid) ||
+    tid.startsWith('_sym__') ||
+    !isSafeFlameEntityId(vid)
+  ) {
+    return 'the transform or variation id is not valid'
+  }
+  if (Object.hasOwn(flame.transforms, tid)) {
+    return `the flame already has a transform ${tid}`
+  }
+  return canAddTransform(flame) ? undefined : TOO_LARGE_REFUSAL
+}
 
 registerCommand({
   id: 'flame.addTransform',
@@ -37,6 +67,8 @@ registerCommand({
       resolveNewVariationId(variationId),
     ]
   },
+  rejectArgs: (ctx, [variationType, transformId, variationId]) =>
+    addTransformRefusal(ctx, variationType, transformId, variationId),
   execute(
     ctx,
     variationType?: unknown,
@@ -46,16 +78,10 @@ registerCommand({
     const type = resolveVariationType(ctx, variationType)
     const tid = resolveNewTransformId(transformId)
     const vid = resolveNewVariationId(variationId)
-    const flame = ctx.flameDescriptor()
     if (
-      !variationTypeMatchesCurrentFlame(ctx, type) ||
-      !isSafeFlameEntityId(tid) ||
-      tid.startsWith('_sym__') ||
-      !isSafeFlameEntityId(vid) ||
-      Object.hasOwn(flame.transforms, tid) ||
-      !canAddTransform(flame)
+      addTransformRefusal(ctx, variationType, transformId, variationId) !==
+      undefined
     ) {
-      console.warn('[cmd] flame.addTransform: rejected unsafe or oversized add')
       return
     }
     ctx.setFlameDescriptor((draft) => {
@@ -260,13 +286,14 @@ registerCommand({
         : generateVariationId(),
     ]
   },
+  rejectArgs: (_ctx, [, resetVariationId]) =>
+    isSafeFlameEntityId(resolveNewVariationId(resetVariationId))
+      ? undefined
+      : 'the new variation id is not valid',
   execute(ctx, transformRef?: unknown, resetVariationId?: unknown) {
     const dims = (ctx.flameDescriptor().renderSettings.dimensions ?? 2) as Dims
     const vid = resolveNewVariationId(resetVariationId)
-    if (!isSafeFlameEntityId(vid)) {
-      console.warn('[cmd] flame.deleteTransform: unsafe reset variation id')
-      return
-    }
+    if (!isSafeFlameEntityId(vid)) return
     ctx.setFlameDescriptor((draft) => {
       const key = resolveTransformKey(draft.transforms, transformRef)
       if (!key) return
@@ -278,6 +305,19 @@ registerCommand({
     }, 'Delete Transform')
   },
 })
+
+/** The flame with `affine` as its final transform (absent clears it), or
+ *  undefined when that flame does not validate. */
+function withFinalTransform(
+  ctx: CommandContext,
+  affine: unknown,
+): FlameDescriptor | undefined {
+  const candidate = deepClone(ctx.flameDescriptor())
+  candidate.finalTransform = isAbsentRef(affine)
+    ? undefined
+    : (deepClone(affine) as FlameDescriptor['finalTransform'])
+  return tryValidateFlame(candidate)
+}
 
 registerCommand({
   id: 'flame.setFinalTransform',
@@ -294,21 +334,20 @@ registerCommand({
   },
   coalesceKey: ([, origin]) =>
     `final-affine-matrix:${typeof origin === 'string' ? origin : 'grid'}`,
+  rejectArgs: (ctx, [affine]) => {
+    if (affine !== null && affine !== undefined && !isAffineLike(affine)) {
+      return NOT_AN_AFFINE
+    }
+    return withFinalTransform(ctx, affine)
+      ? undefined
+      : 'the affine is not valid for this flame'
+  },
   execute(ctx, affine?: unknown) {
     if (affine !== null && affine !== undefined && !isAffineLike(affine)) {
-      console.warn('[cmd] flame.setFinalTransform: invalid affine', affine)
       return
     }
-    const next = isAbsentRef(affine)
-      ? undefined
-      : (deepClone(affine) as FlameDescriptor['finalTransform'])
-    const candidate = deepClone(ctx.flameDescriptor())
-    candidate.finalTransform = next
-    const validated = tryValidateFlame(candidate)
-    if (!validated) {
-      console.warn('[cmd] flame.setFinalTransform: invalid for flame', affine)
-      return
-    }
+    const validated = withFinalTransform(ctx, affine)
+    if (!validated) return
     ctx.setFlameDescriptor((draft) => {
       draft.finalTransform = deepClone(validated.finalTransform)
     }, 'Final Transform')
@@ -327,6 +366,14 @@ registerCommand({
   label: 'Set Final Affine Coefficient',
   description: 'Set one coefficient on the flame-wide final transform',
   coalesceKey: ([param]) => `final-affine:${String(param)}`,
+  rejectArgs: (_ctx, [param, value]) => {
+    if (typeof param !== 'string' || !AFFINE_3D_KEYS.includes(param)) {
+      return `${String(param)} is not an affine coefficient`
+    }
+    return typeof value === 'number' && Number.isFinite(value)
+      ? undefined
+      : `${param} takes a number`
+  },
   execute(ctx, param?: unknown, value?: unknown) {
     if (
       typeof param !== 'string' ||
@@ -334,10 +381,6 @@ registerCommand({
       typeof value !== 'number' ||
       !Number.isFinite(value)
     ) {
-      console.warn('[cmd] flame.setFinalAffine: invalid coefficient', {
-        param,
-        value,
-      })
       return
     }
     ctx.setFlameDescriptor((draft) => {
@@ -366,11 +409,10 @@ registerCommand({
   },
   coalesceKey: ([transformRef, which, , origin]) =>
     `affineMatrix:${String(transformRef)}:${String(which)}:${typeof origin === 'string' ? origin : 'grid'}`,
+  rejectArgs: (_ctx, [, , affine]) =>
+    isAffineLike(affine) ? undefined : NOT_AN_AFFINE,
   execute(ctx, transformRef?: unknown, which?: unknown, affine?: unknown) {
-    if (!isAffineLike(affine)) {
-      console.warn('[cmd] flame.setTransformAffine: not an affine', affine)
-      return
-    }
+    if (!isAffineLike(affine)) return
     const key = which === 'post' ? 'postAffine' : 'preAffine'
     const next = deepClone(affine) as TransformFunction['preAffine']
     ctx.setFlameDescriptor((draft) => {
@@ -394,11 +436,12 @@ registerCommand({
   },
   label: 'Randomize All Colors',
   description: 'Set every transform colour at once, by transform id',
+  rejectArgs: (_ctx, [colors]) =>
+    colors !== null && typeof colors === 'object'
+      ? undefined
+      : 'there are no transform colors to set',
   execute(ctx, colors?: unknown) {
-    if (colors === null || typeof colors !== 'object') {
-      console.warn('[cmd] flame.setAllTransformColors: not a record', colors)
-      return
-    }
+    if (colors === null || typeof colors !== 'object') return
     const next = deepClone(colors) as Record<string, { x: number; y: number }>
     ctx.setFlameDescriptor((draft) => {
       for (const [tid, color] of Object.entries(next)) {

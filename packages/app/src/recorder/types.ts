@@ -89,8 +89,6 @@ export interface RecorderStream {
     label?: string,
     onlyIf?: string,
   ): void
-  /** Take back the running command's step, when it is `onlyIf`'s. */
-  retractCurrentRecordedAction(onlyIf: string): void
   reportUnreplayable(reason: string): void
   reportUnreplayableOnce(key: string, reason: string): void
   reportDocumentWrite(

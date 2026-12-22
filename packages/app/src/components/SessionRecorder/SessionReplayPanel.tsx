@@ -10,6 +10,7 @@ import { MAX_ACTION_HOLD_MS, MAX_ACTION_NOTE_CHARS, validateSession, } from '@/r
 import { deepClone } from '@/utils/clone'
 import { agentRailEnabled, followCamEnabled, replayGlideEnabled, setAgentRailEnabled, setFollowCamEnabled, setRecorderExportPending, setReplayGlideEnabled, } from './recorderUi'
 import { ReplayAgentRail } from './ReplayAgentRail'
+import { ReplayNotices, replayStatusText, StepNotes } from './ReplaySkips'
 import { ReplaySpotlight } from './ReplaySpotlight'
 import styles from './SessionReplayPanel.module.css'
 import { ExportSkipNotice, UncapturedSteps } from './UncapturedSteps'
@@ -232,18 +233,11 @@ export function SessionReplayPanel(props: {
       }
     })
   }
-  const replayStatus = createMemo(() => {
-    const index = player.stepIndex()
-    const finished = player.isFinished()
-    if (player.total === 0) return 'Replay has no steps.'
-    if (index < 0) return `Replay ready. ${player.total} steps.`
-
-    // Announce captions when transport advances, not on every keystroke while
-    // the current caption is being edited.
-    const caption = untrack(() => stepLabel(index))
-    const prefix = finished ? 'Replay complete. ' : ''
-    return `${prefix}Step ${index + 1} of ${player.total}: ${caption}.`
-  })
+  // Captions are read untracked: announced when the transport advances, not
+  // on every keystroke while the current one is being edited.
+  const replayStatus = createMemo(() =>
+    replayStatusText(player, (index) => untrack(() => stepLabel(index))),
+  )
 
   return (
     <div
@@ -474,6 +468,7 @@ export function SessionReplayPanel(props: {
         </Show>
       </div>
 
+      <ReplayNotices player={player} recordingVideo={exporting} />
       <Show when={player.lastError()}>
         {(message) => (
           <div class={styles.replayError} role="alert">
@@ -539,6 +534,7 @@ export function SessionReplayPanel(props: {
                       <Pencil class={styles.stepEditIcon} aria-hidden="true" />
                     </button>
                   </div>
+                  <StepNotes player={player} index={index()} />
                   <Show when={editing() === index()}>
                     <div
                       id={editorId}

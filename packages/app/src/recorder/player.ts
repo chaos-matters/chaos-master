@@ -3,9 +3,11 @@ import { deepClone } from '@/utils/clone'
 import { glideMsForAction, selfGlideOf } from './glide'
 import { NARRATION_COMMAND_ID } from './narrationMode'
 import { createPlayerPlayWindows } from './playerPlayWindows'
+import { createPlayerStepNotes } from './playerStepNotes'
 import { getLiveWorkspaceMutationGeneration, isSessionRecording, withRecordingSuppressed, } from './recorder'
 import { loadSessionStart } from './replay'
 import { createReplayGlideLease } from './replayGlideLease'
+import { isReplaySkip } from './replaySkip'
 import type { ReplayGlideOptions } from './glide'
 import type { ReplayTarget } from './replay'
 import type { RecordedAction, RecordedSession } from './schema'
@@ -239,6 +241,12 @@ export type SessionPlayer = {
   readonly isFinished: () => boolean
   /** Human-readable reason the last action was rejected, if any. */
   readonly lastError: () => string | undefined
+  /** The steps applied so far that their command refused, by index, each
+   *  with the reason. A skipped step changed nothing; the replay went on. */
+  readonly skipped: () => ReadonlyMap<number, string>
+  /** The first step that wanted an audio file the viewer has not loaded (-1:
+   *  the take started with it), and the file's name. Set once a take. */
+  readonly audioNeeded: () => { index: number; name: string } | undefined
   /** The viewer's Glide switches, whatever the take has switched meanwhile. */
   readonly viewerGlideSwitches: () => GlideSwitches
   readonly total: number
@@ -276,6 +284,7 @@ export function createSessionPlayer(
   const [isPlaying, setIsPlaying] = createSignal(false)
   const [isFinished, setIsFinished] = createSignal(false)
   const [lastError, setLastError] = createSignal<string>()
+  const notes = createPlayerStepNotes(target)
   const [actionPublished, setActionPublished] = createSignal(false)
   let timer: ReturnType<typeof setTimeout> | undefined
   let batchOpen = false
@@ -430,7 +439,11 @@ export function createSessionPlayer(
     return true
   }
 
-  type ActionExecution = { ok: true } | { ok: false; error: unknown }
+  /** A step that ran, one its command refused (`skipped`, with why), or one
+   *  that cannot be replayed. */
+  type ActionExecution =
+    | { ok: true; skipped?: string }
+    | { ok: false; error: unknown }
 
   /** Execute without publishing transport state. Replay stays unrecorded. */
   function executeAction(
@@ -444,13 +457,16 @@ export function createSessionPlayer(
       }
     }
     try {
-      const accepted = withRecordingSuppressed(() =>
+      const ran = withRecordingSuppressed(() =>
         withBatchWrite(() => {
           if (prepareUi) options.beforeAction?.(action)
-          return target.execute(action.id, deepClone(action.args)) !== false
+          return target.execute(action.id, deepClone(action.args))
         }),
       )
-      return accepted ? { ok: true } : { ok: false, error: undefined }
+      if (ran === false) return { ok: false, error: undefined }
+      return isReplaySkip(ran)
+        ? { ok: true, skipped: ran.skipped }
+        : { ok: true }
     } catch (error) {
       return { ok: false, error }
     }
@@ -475,7 +491,10 @@ export function createSessionPlayer(
           }
     windows.holdAt(action.t, true)
     const result = glideLease.step(() => executeAction(action, prepareUi))
-    if (result.ok) windows.afterStep(index)
+    if (result.ok) {
+      notes.stepRan(index, action, result.skipped)
+      windows.afterStep(index)
+    }
     return result
   }
 
@@ -549,6 +568,7 @@ export function createSessionPlayer(
       return rejectAction(Math.max(0, index), error)
     }
     baselineLoaded = true
+    notes.rebuilt(session.initialAudio)
     setStepIndex(-1)
     setActionPublished(false)
     // Every take starts paused, and with the Glide switches the viewer had:
@@ -742,6 +762,8 @@ export function createSessionPlayer(
     isPlaying,
     isFinished,
     lastError,
+    skipped: notes.skipped,
+    audioNeeded: notes.audioNeeded,
     viewerGlideSwitches: glideLease.viewer,
     total: actions.length,
   }

@@ -1,0 +1,24 @@
+/* What a replay adds to its step list: the line under a step it skipped or
+   that wanted an audio file, and the note at the end of a replay that skipped
+   one. */
+.skipped {
+  margin: 0 0 0.15rem 2rem;
+  line-height: 1.3;
+  opacity: 0.85;
+  overflow-wrap: anywhere;
+}
+
+.tag {
+  padding: 0 0.3rem;
+  border-radius: 6px;
+  background: oklch(60% 0.18 60 / 0.35);
+}
+
+.end {
+  margin: 0;
+  padding: 0.3rem 0.45rem;
+  border-radius: 8px;
+  background: oklch(60% 0.18 60 / 0.18);
+  border: 1px solid oklch(60% 0.18 60 / 0.45);
+  line-height: 1.3;
+}

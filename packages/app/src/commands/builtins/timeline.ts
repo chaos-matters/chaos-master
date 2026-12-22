@@ -771,12 +771,11 @@ registerCommand({
     }
     return undefined
   },
+  rejectArgs: (_ctx, [data]) =>
+    tryValidateTimelineSnapshot(data) ? undefined : 'not a valid timeline',
   execute(ctx, data?: unknown) {
     const parsed = tryValidateTimelineSnapshot(data)
-    if (!parsed) {
-      console.warn('[cmd] timeline.loadTimeline: rejected', data)
-      return
-    }
+    if (!parsed) return
     ctx.timeline.edit?.load(parsed)
   },
 })

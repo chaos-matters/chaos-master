@@ -1,5 +1,6 @@
 import { executeCommand } from '@/commands/registry'
 import { getWebMcpContext } from '@/webmcp/contextBridge'
+import { resolveSeed, seedTooLarge } from './generatorSeed'
 import type { GenerateRandomFlameConfig } from '@/flame/randomize'
 import type { WebMcpTool } from '@/webmcp/types'
 
@@ -73,13 +74,6 @@ function validateRandomizeRanges(
   }
 
   return null
-}
-
-function resolveSeed(rawSeed?: unknown): number {
-  if (typeof rawSeed === 'number' && Number.isFinite(rawSeed)) {
-    return rawSeed >>> 0
-  }
-  return Math.floor(Math.random() * 0x1_0000_0000)
 }
 
 export const randomizeFlame: WebMcpTool = {
@@ -160,7 +154,10 @@ export const randomizeFlame: WebMcpTool = {
     const seed = resolveSeed(rawInput?.seed)
 
     try {
-      executeCommand('flame.randomize', ctx, seed, config)
+      // False when the command refused: the flame is as it was.
+      if (!executeCommand('flame.randomize', ctx, seed, config)) {
+        return seedTooLarge(seed)
+      }
       return { success: true, seed }
     } catch (error) {
       return {

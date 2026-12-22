@@ -88,6 +88,48 @@ function matchesDefaultShape(path: string, expected: unknown, value: unknown) {
   return typeof value === typeof expected
 }
 
+/** What a setting at `path` takes, for a refusal that says so. */
+function shapeName(path: string, expected: unknown): string {
+  if (Array.isArray(expected)) return `${expected.length} numbers`
+  if (typeof expected === 'number') return 'a number'
+  if (STRING_SETTING_SCHEMAS[path]) return 'one of its named modes'
+  return `a ${typeof expected}`
+}
+
+/** A value as a refusal quotes it: short, whatever was sent. */
+function quoted(value: unknown): string {
+  const text = JSON.stringify(value) ?? String(value)
+  return text.length > 60 ? `${text.slice(0, 57)}...` : text
+}
+
+/** Why `flame.setRenderSetting` refuses `path` and `value`, or undefined. */
+function renderSettingRefusal(
+  path: unknown,
+  value: unknown,
+): string | undefined {
+  if (typeof path !== 'string') return 'the setting name must be text'
+  if (
+    (path === 'camera3D' || path === 'camera') &&
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value)
+  ) {
+    return undefined
+  }
+  const expected = defaultAtPath(path)
+  if (expected === undefined || isContainerDefault(expected)) {
+    return `${path} is not a render setting`
+  }
+  // `null` clears the setting instead of writing one, and only the
+  // background has an "Auto" to go back to.
+  if (value === null) {
+    return path === 'backgroundColor' ? undefined : `${path} cannot be cleared`
+  }
+  return matchesDefaultShape(path, expected, value)
+    ? undefined
+    : `${path} takes ${shapeName(path, expected)}, not ${quoted(value)}`
+}
+
 /**
  * The tracks a held frame reads in place of each 2D camera setting. A pan or
  * zoom leaves the held frame only when one of them is keyframed, because only
@@ -130,14 +172,10 @@ registerCommand({
     args.length >= 2 && typeof args[0] === 'string'
       ? [args[0], projectRenderSetting(ctx, args[0], args[1]), ...args.slice(2)]
       : args,
+  rejectArgs: (_ctx, [path, value]) => renderSettingRefusal(path, value),
   execute(ctx, path?: unknown, value?: unknown) {
-    if (typeof path !== 'string') {
-      console.warn(
-        '[cmd] flame.setRenderSetting: rejected non-string path',
-        path,
-      )
-      return
-    }
+    if (renderSettingRefusal(path, value) !== undefined) return
+    if (typeof path !== 'string') return
 
     if (
       path === 'camera3D' &&
@@ -195,20 +233,11 @@ registerCommand({
       return
     }
 
-    const expected = defaultAtPath(path)
-    if (expected === undefined || isContainerDefault(expected)) {
-      console.warn('[cmd] flame.setRenderSetting: rejected', path, value)
-      return
-    }
     // `null` clears the setting instead of writing one — the app's own
     // "Auto" background button deletes the key so the theme picks it, and a
     // recorded action needs a way to say that. (undefined arrives as null
     // through the JSON round-trip, so this is the same case.)
     if (value === null) {
-      if (path !== 'backgroundColor') {
-        console.warn('[cmd] flame.setRenderSetting: rejected clear', path)
-        return
-      }
       const segments = path.split('.')
       const leaf = segments.pop()
       if (leaf === undefined) return
@@ -221,10 +250,6 @@ registerCommand({
         }
         delete node[leaf]
       }, `Clear ${path}`)
-      return
-    }
-    if (!matchesDefaultShape(path, expected, value)) {
-      console.warn('[cmd] flame.setRenderSetting: rejected', path, value)
       return
     }
     // A camera edit the held timeline frame would hide takes ownership from

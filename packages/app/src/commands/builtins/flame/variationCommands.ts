@@ -5,7 +5,8 @@ import { deepClone } from '@/utils/clone'
 import * as v from '@/valibot'
 import { registerCommand } from '../../registry'
 import { num, str } from '../describeArgs'
-import { canAddVariation, isAffineLike, isKnownVariationType, normalizeTransformRef, normalizeVariationRef, resolveNewVariationId, resolveTransformKey, resolveVariationKey, resolveVariationType, validatedVariationUpdate, variationDescriptorType, variationTypeMatchesCurrentFlame, } from './helpers'
+import { canAddVariation, isAffineLike, isKnownVariationType, normalizeTransformRef, normalizeVariationRef, resolveNewVariationId, resolveTransformKey, resolveVariationKey, resolveVariationType, TOO_LARGE_REFUSAL, validatedVariationUpdate, variationDescriptorType, variationTypeMatchesCurrentFlame, } from './helpers'
+import type { CommandContext } from '../../types'
 
 registerCommand({
   id: 'flame.setVariationWeight',
@@ -44,6 +45,72 @@ registerCommand({
   },
 })
 
+/** Why `flame.addVariation` refuses its arguments in this flame. */
+function addVariationRefusal(
+  ctx: CommandContext,
+  transformRef: unknown,
+  variationType: unknown,
+  variationId: unknown,
+): string | undefined {
+  const type = resolveVariationType(ctx, variationType)
+  const vid = resolveNewVariationId(variationId)
+  const flame = ctx.flameDescriptor()
+  const key = resolveTransformKey(flame.transforms, transformRef)
+  const transform = key ? flame.transforms[key] : undefined
+  if (!transform) return 'the flame has no such transform'
+  if (!variationTypeMatchesCurrentFlame(ctx, type)) {
+    return `${type} does not work in this flame`
+  }
+  if (!isSafeFlameEntityId(vid)) return 'the variation id is not valid'
+  if (Object.hasOwn(transform.variations, vid)) {
+    return `the transform already has a variation ${vid}`
+  }
+  return canAddVariation(flame, transform) ? undefined : TOO_LARGE_REFUSAL
+}
+
+/** Why `flame.setVariationParams` refuses: a name that is not text, or one
+ *  that is not a parameter of the variation it names. */
+function variationParamRefusal(
+  ctx: CommandContext,
+  transformRef: unknown,
+  variationRef: unknown,
+  paramName: unknown,
+): string | undefined {
+  if (typeof paramName !== 'string' || paramName === '') {
+    return 'the parameter name must be text'
+  }
+  const flame = ctx.flameDescriptor()
+  const key = resolveTransformKey(flame.transforms, transformRef)
+  const transform = key ? flame.transforms[key] : undefined
+  if (!transform) return undefined
+  const vKey = resolveVariationKey(transform.variations, variationRef)
+  const variation = vKey ? transform.variations[vKey] : undefined
+  if (!variation) return undefined
+  const { type } = variation as { type?: unknown }
+  const defaults = paramDefaultsOf(type)
+  const existing = (variation as { params?: Record<string, number> }).params
+  const known =
+    (existing && Object.hasOwn(existing, paramName)) ||
+    (defaults && Object.hasOwn(defaults, paramName))
+  if (known) return undefined
+  const names = Object.keys(existing ?? defaults ?? {}).join(', ')
+  return names === ''
+    ? `${String(type)} has no parameters`
+    : `"${paramName}" is not a parameter of ${String(type)} (it has ${names})`
+}
+
+/** The parameter defaults of variation `type`, when it is a parametric one. */
+function paramDefaultsOf(type: unknown): Record<string, number> | undefined {
+  return typeof type === 'string'
+    ? (
+        allTransformVariations as Record<
+          string,
+          { paramDefaults?: Record<string, number> }
+        >
+      )[type]?.paramDefaults
+    : undefined
+}
+
 registerCommand({
   id: 'flame.addVariation',
   describe: ([, type]) =>
@@ -69,6 +136,8 @@ registerCommand({
       resolveNewVariationId(variationId),
     ]
   },
+  rejectArgs: (ctx, [transformRef, variationType, variationId]) =>
+    addVariationRefusal(ctx, transformRef, variationType, variationId),
   execute(
     ctx,
     transformRef?: unknown,
@@ -77,17 +146,10 @@ registerCommand({
   ) {
     const type = resolveVariationType(ctx, variationType)
     const vid = resolveNewVariationId(variationId)
-    const flame = ctx.flameDescriptor()
-    const key = resolveTransformKey(flame.transforms, transformRef)
-    const transform = key ? flame.transforms[key] : undefined
     if (
-      !transform ||
-      !variationTypeMatchesCurrentFlame(ctx, type) ||
-      !isSafeFlameEntityId(vid) ||
-      Object.hasOwn(transform.variations, vid) ||
-      !canAddVariation(flame, transform)
+      addVariationRefusal(ctx, transformRef, variationType, variationId) !==
+      undefined
     ) {
-      console.warn('[cmd] flame.addVariation: rejected unsafe or oversized add')
       return
     }
     ctx.setFlameDescriptor((draft) => {
@@ -121,6 +183,8 @@ registerCommand({
   },
   coalesceKey: ([transformRef, variationRef, paramName]) =>
     `param:${String(transformRef)}:${String(variationRef)}:${String(paramName)}`,
+  rejectArgs: (ctx, [transformRef, variationRef, paramName]) =>
+    variationParamRefusal(ctx, transformRef, variationRef, paramName),
   execute(
     ctx,
     transformRef?: unknown,
@@ -130,7 +194,12 @@ registerCommand({
   ) {
     const name = typeof paramName === 'string' ? paramName : ''
     const value = typeof paramValue === 'number' ? paramValue : 0
-    if (!name) return
+    if (
+      variationParamRefusal(ctx, transformRef, variationRef, paramName) !==
+      undefined
+    ) {
+      return
+    }
     ctx.setFlameDescriptor((draft) => {
       const key = resolveTransformKey(draft.transforms, transformRef)
       const transform = key ? draft.transforms[key] : undefined
@@ -138,29 +207,7 @@ registerCommand({
       const vKey = resolveVariationKey(transform.variations, variationRef)
       const variation = vKey ? transform.variations[vKey] : undefined
       if (variation) {
-        const vtype = (variation as { type?: unknown }).type
-        const variationDef =
-          typeof vtype === 'string'
-            ? (
-                allTransformVariations as Record<
-                  string,
-                  { paramDefaults?: Record<string, number> }
-                >
-              )[vtype]
-            : undefined
-        const defaults = variationDef?.paramDefaults
-        const existingParams = (
-          variation as { params?: Record<string, number> }
-        ).params
-        const isKnownParam =
-          (existingParams && Object.hasOwn(existingParams, name)) ||
-          (defaults && Object.hasOwn(defaults, name))
-        if (!isKnownParam) {
-          console.warn(
-            `[cmd] flame.setVariationParams: "${name}" is not a parameter of ${String(vtype)} (has ${Object.keys(existingParams ?? defaults ?? {}).join(', ')})`,
-          )
-          return
-        }
+        const defaults = paramDefaultsOf((variation as { type?: unknown }).type)
         const currentParams = (variation as { params?: Record<string, number> })
           .params
         ;(variation as { params: Record<string, number> }).params = {
@@ -254,6 +301,10 @@ registerCommand({
   },
   coalesceKey: ([transformRef, variationRef]) =>
     `variation:${String(transformRef)}:${String(variationRef)}`,
+  rejectArgs: (ctx, [transformRef, variationRef, descriptor]) =>
+    validatedVariationUpdate(ctx, transformRef, variationRef, descriptor)
+      ? undefined
+      : 'the variation does not work in this flame',
   execute(
     ctx,
     transformRef?: unknown,
@@ -266,10 +317,7 @@ registerCommand({
       variationRef,
       descriptor,
     )
-    if (!update) {
-      console.warn('[cmd] flame.setVariation: not a variation', descriptor)
-      return
-    }
+    if (!update) return
     ctx.setFlameDescriptor((draft) => {
       const transform = draft.transforms[update.transformId]
       if (
@@ -338,6 +386,16 @@ registerCommand({
       variation,
     ]
   },
+  rejectArgs: (ctx, [transformRef, variationRef, preAffine, variation]) =>
+    validatedVariationUpdate(
+      ctx,
+      transformRef,
+      variationRef,
+      variation,
+      preAffine,
+    )?.preAffine
+      ? undefined
+      : 'the variation or its affine does not work in this flame',
   execute(
     ctx,
     transformRef?: unknown,
@@ -352,13 +410,7 @@ registerCommand({
       variation,
       preAffine,
     )
-    if (!update || !update.preAffine) {
-      console.warn('[cmd] flame.applyVariationSelection: rejected', {
-        preAffine,
-        variation,
-      })
-      return
-    }
+    if (!update || !update.preAffine) return
     const validatedPreAffine = update.preAffine
     ctx.setFlameDescriptor((draft) => {
       const transform = draft.transforms[update.transformId]

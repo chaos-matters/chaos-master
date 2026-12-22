@@ -3,6 +3,7 @@ import { recorderStream } from '@/recorder/recorder'
 import { DEFAULT_SEAT } from '@/seats/seatId'
 import { IS_DEV } from '../defaults'
 import type { CommandContext, FlameCommand, ReplayArgsValidator } from './types'
+import type { ReplaySkip } from '@/recorder/replaySkip'
 
 const commandRegistry = new Map<string, FlameCommand>()
 
@@ -637,9 +638,13 @@ export function preflightLiveCommand(
     }
   }
   const policyError = replayArgBudgetError(normalized) ?? validator(normalized)
-  return policyError === undefined
+  if (policyError !== undefined) return { error: policyError }
+  // What the editor would refuse, the agent hears about before anything runs:
+  // no step is spent, nothing is recorded, and the reason comes back.
+  const refusal = cmd.rejectArgs?.(ctx, normalized)
+  return refusal === undefined
     ? { args: normalized }
-    : { error: policyError }
+    : { error: `${cmd.label} refused: ${refusal}` }
 }
 
 /**
@@ -648,12 +653,18 @@ export function preflightLiveCommand(
  * Unlike ordinary in-app dispatch, this rejects unknown commands and applies
  * size/domain checks before `normalizeArgs`, where an attacker-sized value
  * could otherwise allocate before a command's execute-time guard runs.
+ *
+ * True when the step ran, false when it cannot be replayed (an unknown
+ * command, args no policy accepts, a throw), and a `ReplaySkip` when its
+ * command refused it (`rejectArgs`). A skip is the step that used to run as
+ * nothing: the command returned without a change, so a take that played on
+ * past it still does.
  */
 export function executeReplayCommand(
   id: string,
   ctx: CommandContext,
   ...args: unknown[]
-): boolean {
+): boolean | ReplaySkip {
   const cmd = commandRegistry.get(id)
   const commandError = preflightReplayCommand(id, args)
   if (commandError !== undefined) {
@@ -662,6 +673,13 @@ export function executeReplayCommand(
   }
   if (!cmd) return false
   try {
+    // The recorded args are already normalized, so the command is asked
+    // about exactly what it would run.
+    const refusal = cmd.rejectArgs?.(ctx, args)
+    if (refusal !== undefined) {
+      console.warn(`[recorder] Skipped ${id}: ${refusal}`)
+      return { skipped: refusal }
+    }
     // Normal dispatch canonicalized these args before recording. Re-running
     // normalizeArgs here could mint fresh ids or allocate hostile sizes.
     cmd.execute(ctx, ...args)

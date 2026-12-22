@@ -52,12 +52,13 @@ registerCommand({
     args.length === 2
       ? [args[0], projectRenderSetting(ctx, 'blendWeight', args[1])]
       : args,
+  rejectArgs: (_ctx, [flame]) =>
+    isAbsentRef(flame) || tryValidateFlame(deepClone(flame))
+      ? undefined
+      : 'the blend partner is not a valid flame',
   execute(ctx, flame?: unknown, weight?: unknown) {
     const next = isAbsentRef(flame) ? undefined : tryValidateFlame(flame)
-    if (!isAbsentRef(flame) && !next) {
-      console.warn('[cmd] flame.setBlendFlame: not a valid flame', flame)
-      return
-    }
+    if (!isAbsentRef(flame) && !next) return
     const named =
       typeof weight === 'number' && Number.isFinite(weight)
         ? heldSetting(ctx, 'blendWeight', weight, 0)
@@ -85,12 +86,13 @@ registerCommand({
   label: 'Morph Setup',
   description:
     'Make this flame the blend partner at full weight, ready for a morph animation',
+  rejectArgs: (_ctx, [endFlame]) =>
+    tryValidateFlame(deepClone(endFlame))
+      ? undefined
+      : 'the morph target is not a valid flame',
   execute(ctx, endFlame?: unknown) {
     const next = tryValidateFlame(endFlame)
-    if (!next) {
-      console.warn('[cmd] flame.setupMorph: not a valid flame', endFlame)
-      return
-    }
+    if (!next) return
     ctx.setFlameDescriptor((draft) => {
       draft.renderSettings.blendFlame = next
       draft.renderSettings.blendWeight = 1
@@ -136,18 +138,46 @@ registerCommand({
     }
     return undefined
   },
+  rejectArgs: (_ctx, [descriptor]) =>
+    tryValidateFlame(deepClone(descriptor)) ? undefined : 'not a valid flame',
   execute(ctx, descriptor?: unknown, label?: unknown) {
     const flame = tryValidateFlame(deepClone(descriptor))
-    if (!flame) {
-      console.warn('[cmd] flame.load: not a valid flame', descriptor)
-      return
-    }
+    if (!flame) return
     ctx.setFlameDescriptor(
       () => flame,
       typeof label === 'string' && label !== '' ? label : 'Load Flame',
     )
   },
 })
+
+const METADATA_FIELDS = ['name', 'author', 'description'] as const
+
+function isMetadataField(
+  field: unknown,
+): field is (typeof METADATA_FIELDS)[number] {
+  return METADATA_FIELDS.includes(field as (typeof METADATA_FIELDS)[number])
+}
+
+/** Why `flame.setMetadata` refuses: a patch of known text fields, or one
+ *  field and its text. */
+function metadataRefusal(field: unknown, value: unknown): string | undefined {
+  if (isPlainRecord(field) && value === undefined) {
+    const keys = Object.keys(field)
+    return keys.length > 0 &&
+      keys.every(
+        (key) =>
+          isMetadataField(key) &&
+          typeof field[key] === 'string' &&
+          field[key].length <= 16_384,
+      )
+      ? undefined
+      : 'only the name, author and description can change, each as text'
+  }
+  if (!isMetadataField(field)) {
+    return 'only the name, author and description can change'
+  }
+  return typeof value === 'string' ? undefined : `${field} takes text`
+}
 
 registerCommand({
   id: 'flame.setMetadata',
@@ -157,21 +187,11 @@ registerCommand({
     typeof field === 'string' ? `metadata:${field}` : undefined,
   describe: ([field]) =>
     typeof field === 'string' ? `Set flame ${field}` : 'Set flame metadata',
+  rejectArgs: (_ctx, [field, value]) => metadataRefusal(field, value),
   execute(ctx, field?: unknown, value?: unknown) {
+    if (metadataRefusal(field, value) !== undefined) return
     if (isPlainRecord(field) && value === undefined) {
       const keys = Object.keys(field)
-      if (
-        keys.length === 0 ||
-        !keys.every(
-          (key) =>
-            (key === 'name' || key === 'author' || key === 'description') &&
-            typeof field[key] === 'string' &&
-            field[key].length <= 16_384,
-        )
-      ) {
-        console.warn('[cmd] flame.setMetadata: rejected patch', field)
-        return
-      }
       ctx.setFlameDescriptor((draft) => {
         draft.metadata ??= { name: '', description: '', author: '' }
         for (const key of keys) {
@@ -182,13 +202,7 @@ registerCommand({
       }, 'Flame Metadata')
       return
     }
-    if (
-      (field !== 'name' && field !== 'author' && field !== 'description') ||
-      typeof value !== 'string'
-    ) {
-      console.warn('[cmd] flame.setMetadata: rejected', field, value)
-      return
-    }
+    if (!isMetadataField(field) || typeof value !== 'string') return
     ctx.setFlameDescriptor((draft) => {
       draft.metadata ??= { name: '', description: '', author: '' }
       draft.metadata[field] = value
