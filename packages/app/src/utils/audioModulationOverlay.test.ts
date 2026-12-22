@@ -10,7 +10,7 @@ import { deepClone } from './clone'
 import { createStoreHistory } from './createStoreHistory'
 import { useAudioReactive } from './useAudioReactive'
 import type { AudioTargetValue, LiveAudioAnalyzer } from './audioAnalysis'
-import type { AudioMapping } from '@/components/AudioReactivePanel/AudioReactivePanel'
+import type { AudioMapping } from './audioMappingTypes'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 
 // Same reason as useWorkspaceAutosave.test.ts: localStorage is not usable in

@@ -949,7 +949,7 @@ scales and one it sets, it shall start from a new range.
 
 _(`audioRelativeRows.ts:56-68` (`rangeOn`), `:75-95` (`restatedRow`), `:112-121` (`withTarget`), `:127-136` (`carriedTo`), `:40-44` (`relativeRow`),
 `audioModulator.ts:169-173` (`rangeOn`), `comfortGovernor.ts:221-228` (`baseOf`), `:240-247` (`rebase`), `audioTargets.ts:288-307` (`applyAudioTargetValues`), `audioWiringUpgrade.ts:38-52` (`upgradeLegacyWiring`),
-`ParamsPanel.tsx:87-99` (`setRangeEnd`), `AudioReactivePanel.tsx:529-538` (`withTarget`); guarded by
+`ParamsPanel.tsx:87-99` (`setRangeEnd`), `AudioReactivePanel.tsx:502-511` (`withTarget`); guarded by
 `audioRelativeRows.test.ts:21` "reads an exposure range as factors on the brightness the flame has", `:28` "reads a zoom range as factors on the zoom the flame has",
 `:42` "does not scale a target that is not measured in factors, whatever it says", `:105` "gives a row moved off exposure a plain range again",
 `audioModulator.test.ts:535` "light a flame authored at %d by the same factor", `:550` "follow an edit of the exposure they scale in the same frame",
@@ -972,7 +972,7 @@ touched. Every row in the audio panel shall show its attack and release.
 
 _(`audioEnvelope.ts:19-27` (`effectiveEnvelope`), `:10` (`ATTACK_MAX_MS`), `:12` (`RELEASE_MAX_MS`),
 `ParamsPanel.tsx:178` (`ATTACK_MAX_MS`), `:202` (`RELEASE_MAX_MS`),
-`AudioReactivePanel.tsx:1150` (`envelopeLabel`); guarded by
+`AudioReactivePanel.tsx:1128` (`envelopeLabel`); guarded by
 `audioEnvelope.test.ts:15` "runs an unset attack at the release, as the envelope does",
 `ParamsPanel.test.tsx:39` "reach a three-second attack and a six-second release",
 `:54` "keep an imported time past their end instead of clamping it" and

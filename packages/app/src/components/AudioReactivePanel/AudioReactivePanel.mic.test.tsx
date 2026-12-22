@@ -8,7 +8,7 @@ import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ownLiveAnalyzer } from '@/utils/micSession'
 import { AudioReactivePanel } from './AudioReactivePanel'
-import type { AudioMapping } from './AudioReactivePanel'
+import type { AudioMapping } from '@/utils/audioMappingTypes'
 
 vi.mock('@/utils/storage', () => ({
   safeGetItem: () => null,

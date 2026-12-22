@@ -14,7 +14,7 @@ import { createMappingGestureBoundary } from './mappingGesture'
 import { VariationWeightPills } from './VariationWeightPills'
 import type { Accessor } from 'solid-js'
 import type { AffineKey, AudioAnalyzer, AudioFeature, FlameTarget, LiveAudioAnalyzer, RenderSettingKey, TransformInfo, TransformPropertyKey, } from '@/utils/audioAnalysis'
-import type { WiringPresetId } from '@/utils/audioWiringPresets'
+import type { AudioMapping, AudioPreset, ParamMapping, } from '@/utils/audioMappingTypes'
 import type { AdoptTrack, TrackLoad } from '@/utils/trackLoads'
 
 // The wiring modal and its node graph are ~90 KB of source that only matter
@@ -29,33 +29,6 @@ const AudioWiringModal = lazy(() =>
 export type { AudioFeature, FlameTarget, TransformInfo }
 
 // --- Types ---
-
-export type ParamMapping = {
-  audioFeature: AudioFeature
-  target: FlameTarget
-  sensitivity: number
-  range: [number, number]
-  /** Set when `range` is factors on the value the flame has. */
-  relative?: boolean
-  /** Attack time in ms — how fast the value rises (0 = instant). */
-  attackMs?: number
-  /** Release time in ms — how fast the value falls (0 = instant). */
-  releaseMs?: number
-}
-
-export type AudioMapping = {
-  preset: AudioPreset
-  mappings: ParamMapping[]
-}
-
-/**
- * Which quick-start wiring is selected. `custom` means the mappings were
- * hand-edited or randomised and no longer match any preset.
- *
- * The set itself lives in utils/audioWiringPresets.ts, because half of it is
- * COMPUTED from the loaded flame rather than declared.
- */
-export type AudioPreset = WiringPresetId | 'custom'
 
 type AudioReactivePanelProps = {
   onClose: () => void

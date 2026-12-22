@@ -3,7 +3,7 @@
 import { cleanup, render, screen } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AudioReactivePanel } from './AudioReactivePanel'
-import type { AudioMapping } from './AudioReactivePanel'
+import type { AudioMapping } from '@/utils/audioMappingTypes'
 
 vi.mock('@/utils/storage', () => ({
   safeGetItem: () => null,

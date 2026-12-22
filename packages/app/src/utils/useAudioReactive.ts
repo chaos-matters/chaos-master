@@ -4,7 +4,7 @@ import { comfortPreset } from '@/comfort/comfortPreference'
 import { analyzerFrameRate, createAudioModulator } from './audioModulator'
 import type { Accessor } from 'solid-js'
 import type { AudioAnalyzer, AudioTargetValue, LiveAudioAnalyzer, } from './audioAnalysis'
-import type { AudioMapping } from '@/components/AudioReactivePanel/AudioReactivePanel'
+import type { AudioMapping } from './audioMappingTypes'
 
 /**
  * Hand this frame's settled mapping values to the render-time overlay, or
