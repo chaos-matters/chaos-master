@@ -37,7 +37,7 @@ export type ImportedSessionResult = {
 /**
  * A take that is still recording, kept so a page that dies before Stop (a
  * crash, a killed phone app, a reload the person agreed to) does not lose it
- * (components/SessionRecorder/takeDraft.ts). Stored as recorded, unvalidated:
+ * (recorder/takeDraft.ts). Stored as recorded, unvalidated:
  * it is validated, and trimmed to the size a file may have, only when the
  * next start turns it into a saved take.
  */

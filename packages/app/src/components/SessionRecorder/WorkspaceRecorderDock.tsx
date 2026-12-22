@@ -23,7 +23,7 @@ export interface WorkspaceRecorderBinding {
   /** Timeline, audio and editor side state to snapshot when a take starts. */
   startExtras: () => SessionStartExtras
   /** Runs only after the recorder accepts the snapshot: freezes wall-clock
-   *  playback (hooks/useWorkspaceTake.ts). */
+   *  playback (hooks/useWorkspaceTake.tsx). */
   onRecordingStarted: () => void
   replayTarget: ReplayTarget
   prepareReplayFocus?: ReplayFocusPreparationHandler
