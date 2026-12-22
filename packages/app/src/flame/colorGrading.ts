@@ -1,11 +1,16 @@
+// The colour pass: each texel's accumulated density, graded to the colour the
+// canvas shows. One function grades a texel, so the fragment and the frame
+// brightness limit's measure pass (flame/frameBrightnessPass.ts) see the same
+// light; the limit then scales the finished colour's light by one factor.
 import { oklabToRgb } from '@typegpu/color'
 import { onCleanup } from 'solid-js'
 import { tgpu } from 'typegpu'
 import { arrayOf, builtin, f32, i32, struct, vec2f, vec2i, vec3f, vec4f, } from 'typegpu/data'
 import { abs, add, clamp, cos, div, dot, exp, fract, log, max, min, mix, mul, normalize, pow, saturate, select, sin, smoothstep, sub, } from 'typegpu/std'
+import { dither, FrameLight, scaleLight, UNLIMITED, } from '@/comfort/frameBrightness'
 import { vramLog } from '@/utils/vramLog'
 import { Bucket, BUCKET_FIXED_POINT_MULTIPLIER_INV } from './types'
-import type { LayoutEntryToInput, TgpuRoot } from 'typegpu'
+import type { LayoutEntryToInput, StorageFlag, TgpuBuffer, TgpuRoot, } from 'typegpu'
 import type { Palette } from './colorMap'
 import type { DrawModeFn } from './drawMode'
 
@@ -65,7 +70,18 @@ const bindGroupLayout = tgpu.bindGroupLayout({
     storage: arrayOf(PaletteEntry),
     access: 'readonly',
   },
+  /** What the frame brightness limit shows the finished colour at. */
+  frameLight: {
+    storage: FrameLight,
+    access: 'readonly',
+  },
 })
+
+/** What the frame brightness limit shows a frame at, which it writes and the colour pass reads. */
+export type FrameLightBuffer = TgpuBuffer<typeof FrameLight> & StorageFlag
+
+/** The colour pass's resources, for the frame limit's measure pass (flame/frameBrightnessPass.ts). */
+export { bindGroupLayout as colorGradingLayout }
 
 export function isHdrFormat(format: GPUTextureFormat): boolean {
   return (
@@ -86,6 +102,7 @@ export function createColorGradingPipeline(
   canvasFormat: GPUTextureFormat,
   drawMode: DrawModeFn,
   palette: Palette | undefined,
+  frameLight?: FrameLightBuffer,
 ) {
   const textureSizeBuffer = root
     .createBuffer(vec2i, vec2i(...textureSize))
@@ -123,11 +140,20 @@ export function createColorGradingPipeline(
     paletteBuffer.write(entries)
   }
 
+  // A canvas with no frame limit shows every colour as graded.
+  const unlimited = frameLight
+    ? undefined
+    : root.createBuffer(FrameLight, UNLIMITED).$usage('storage')
+  onCleanup(() => {
+    unlimited?.destroy()
+  })
+
   const bindGroup = root.createBindGroup(bindGroupLayout, {
     uniforms,
     accumulationBuffer,
     textureSize: textureSizeBuffer,
     paletteBuffer,
+    frameLight: frameLight ?? unlimited!,
   })
 
   const VertexOutput = {
@@ -146,13 +172,11 @@ export function createColorGradingPipeline(
     }
   })
 
-  const fragmentBody = ({
-    pos,
-    uv,
-  }: {
-    pos: ReturnType<typeof vec4f>
-    uv: ReturnType<typeof vec2f>
-  }) => {
+  /** The colour texel `pos2i` shows, background and edge fade included. */
+  const gradeTexel = tgpu.fn(
+    [vec2i, vec2f],
+    vec4f,
+  )((pos2i, uv) => {
     'use gpu'
     const uniforms = bindGroupLayout.$.uniforms
     const textureSize = bindGroupLayout.$.textureSize
@@ -165,7 +189,6 @@ export function createColorGradingPipeline(
       uniforms.edgeFadeColor,
       edgeFade,
     )
-    const pos2i = vec2i(pos.xy)
     const texelIndex = pos2i.y * textureSize.x + pos2i.x
     const tex = accumulationBuffer[texelIndex]!
     const count = max(
@@ -387,7 +410,6 @@ export function createColorGradingPipeline(
       const dz_dx = mul(sub(rightZ, leftZ), f32(0.5))
       const dz_dy = mul(sub(downZ, upZ), f32(0.5))
 
-      // Z scale factor to balance screen pixels with depth range
       // Z scale factor to balance screen pixels with depth range.
       // Lowered from 150 to 100 to smooth out normal calculations on high-frequency fractal depth transitions.
       const zScale = f32(100.0)
@@ -430,12 +452,22 @@ export function createColorGradingPipeline(
       return vec4f(mul(rgb, flameAlpha), flameAlpha)
     }
     return vec4f(mix(backgroundColor.rgb, rgb, flameAlpha), f32(1))
-  }
+  })
 
   const fragment = tgpu.fragmentFn({
     in: VertexOutput,
     out: vec4f,
-  })(fragmentBody)
+  })(({ pos, uv }) => {
+    'use gpu'
+    const colour = gradeTexel(vec2i(pos.xy), uv)
+    const limit = bindGroupLayout.$.frameLight
+    // With no limit running the colour goes out as graded, byte for byte.
+    if (limit.light < 0) {
+      return colour
+    }
+    const shown = add(scaleLight(colour.xyz, limit.scale), dither(pos.xy))
+    return vec4f(shown, colour.w)
+  })
 
   const renderPipeline = root
     .createRenderPipeline({
@@ -446,8 +478,22 @@ export function createColorGradingPipeline(
     .with(bindGroup)
 
   return {
-    run: (pass: GPURenderPassEncoder) => {
+    /** Records the pass that grades the whole accumulation into `view`. */
+    draw: (
+      encoder: GPUCommandEncoder,
+      view: GPUTextureView,
+      timestampWrites?: GPURenderPassTimestampWrites,
+    ) => {
+      const pass = encoder.beginRenderPass({
+        ...(timestampWrites ? { timestampWrites } : {}),
+        colorAttachments: [{ loadOp: 'clear', storeOp: 'store', view }],
+      })
       renderPipeline.with(pass).draw(3)
+      pass.end()
     },
+    /** The colour one texel shows: the frame limit measures with it. */
+    gradeTexel,
+    drawMode,
+    bindGroup,
   }
 }

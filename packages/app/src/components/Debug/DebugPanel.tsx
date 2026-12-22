@@ -61,6 +61,7 @@ export function DebugPanel() {
             <p>{formatMs(renderTimings().ifsMs)} ms IFS</p>
             <p>{formatMs(renderTimings().adaptiveFilterMs)} ms Blur</p>
             <p>{formatMs(renderTimings().colorGradingMs)} ms Grading</p>
+            <p>{formatMs(renderTimings().frameLimitMs)} ms Frame limit</p>
             <p>{livePreviewCount()} live previews</p>
             <p>{(trackedVramBytes() / 1048576).toFixed(1)} MiB GPU buffers</p>
           </div>

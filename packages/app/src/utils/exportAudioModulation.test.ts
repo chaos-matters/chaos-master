@@ -4,10 +4,12 @@
 // sequence.
 import { describe, expect, it } from 'vitest'
 import { COMFORT_CAPS, COMFORT_PRESETS } from '@/comfort/comfortPresets'
+import { FRAME_STEP } from '@/comfort/frameBrightness'
 import { createAudioAnalyzer } from './audioAnalysis'
 import { createAudioModulator } from './audioModulator'
 import { createExportAudioModulation } from './exportAudioModulation'
 import type { AudioMappingEntry, FrameData } from './audioMapping'
+import type { ExportAudioModulation } from './exportAudioModulation'
 
 function frameAt(index: number): FrameData & { isBeat: boolean } {
   return {
@@ -267,5 +269,44 @@ describe('createExportAudioModulation', () => {
     // frame and one analyzer frame of its onset: 36 ms. Frame for frame, it
     // came 95 ms late.
     expect(Math.abs(frame / 55 - onset)).toBeLessThan(2 / 55)
+  })
+})
+
+describe('the frame brightness limit of an export', () => {
+  const at = (final: boolean) => ({
+    nowMs: 0,
+    final,
+    timelineFrame: undefined,
+  })
+  const mode = (
+    draw: ReturnType<ExportAudioModulation['frameBrightness']['draw']>,
+  ) => (typeof draw === 'string' ? draw : draw.mode)
+
+  it('steps once per output frame, and rebases a frame whose flame the timeline changed', () => {
+    const exported = createExportAudioModulation(
+      source,
+      mappings,
+      24,
+      'standard',
+    )
+    // A fresh copy each frame, as each export frame is: the music is written into it.
+    const posed = (exposure: number) => ({
+      renderSettings: { ...structuredClone(authored.renderSettings), exposure },
+    })
+    exported.applyTo(posed(0.25), 0)
+    expect(mode(exported.frameBrightness.draw(at(false)))).toBe('hold')
+    expect(mode(exported.frameBrightness.draw(at(true)))).toBe(FRAME_STEP.reset)
+    exported.applyTo(posed(0.25), 1)
+    expect(mode(exported.frameBrightness.draw(at(true)))).toBe(FRAME_STEP.limit)
+    // The timeline moves the flame: shown at once.
+    exported.applyTo(posed(0.9), 2)
+    // A motion blur sub-frame of the same frame writes it again: not a change.
+    exported.applyTo(posed(0.95), 2)
+    expect(mode(exported.frameBrightness.draw(at(true)))).toBe(
+      FRAME_STEP.rebase,
+    )
+    expect(exported.frameBrightness.draw(at(true))).toBe('hold')
+    exported.applyTo(posed(0.9), 3)
+    expect(mode(exported.frameBrightness.draw(at(true)))).toBe(FRAME_STEP.limit)
   })
 })

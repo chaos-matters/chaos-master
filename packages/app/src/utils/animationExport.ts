@@ -1,7 +1,7 @@
 import { untrack } from 'solid-js'
 import { comfortPreset } from '@/comfort/comfortPreference'
 import { DEBUG_MODE } from '@/defaults'
-import { accumulatedPointCount, animationExportProgress, animationExportRunning, cameraDuringExportEnabled, forceAnimationExportNow, qualityPointCountLimit, setAnimationExportCancel, setAnimationExportProgress, setAnimationExportRunning, setExportAccumulationFraction, setExportQuality, setForceAnimationExportNow, } from '@/flame/renderStats'
+import { accumulatedPointCount, animationExportProgress, animationExportRunning, cameraDuringExportEnabled, forceAnimationExportNow, qualityPointCountLimit, setAnimationExportCancel, setAnimationExportProgress, setAnimationExportRunning, setExportAccumulationFraction, setExportFrameBrightness, setExportQuality, setForceAnimationExportNow, } from '@/flame/renderStats'
 import { DEFAULT_SHUTTER_ANGLE, subFrameLimit, subFrameOffsets, } from '@/utils/motionBlur'
 import { createAudioAnalyzer } from './audioAnalysis'
 import { createAudioVideoEncoder } from './audioExport'
@@ -188,6 +188,7 @@ export function createAnimationExport(
 
     return new Promise<Blob>((resolve, reject) => {
       let frameIndex = 0
+      setExportFrameBrightness(audioModulation?.frameBrightness)
       const startedAt = performance.now()
       let lastProgressUpdateMs = 0
       let frameAccumStartMs = performance.now()
@@ -451,6 +452,7 @@ export function createAnimationExport(
 
       /** Gives back all the export took over, the flame included. */
       function giveBack() {
+        setExportFrameBrightness(undefined)
         setAnimationExportCancel(undefined)
         setAnimationExportRunning(false)
         setAnimationExportProgress(undefined)

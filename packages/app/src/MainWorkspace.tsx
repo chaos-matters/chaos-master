@@ -1419,7 +1419,6 @@ export function MainWorkspace(props: AppProps) {
     }
   })
 
-  // What the canvas draws: `effectiveFlame` with this frame of music over it.
   const renderedFlame = createRenderedFlame(effectiveFlame, audioModulation)
 
   const finalRenderInterval = () =>
@@ -1657,6 +1656,7 @@ export function MainWorkspace(props: AppProps) {
     replaySuspendsAudioModulation,
     effectiveFlame,
   )
+  renderedFlame.followRunning(audioModulating)
   useWorkspaceGlassBusy({ timeline, history, exportStore, audioModulating })
 
   // Sonification loop: synthesizes audio in real-time from flame structure.

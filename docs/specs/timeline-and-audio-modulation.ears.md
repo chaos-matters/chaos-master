@@ -42,13 +42,18 @@ not a gap.
   copy of the flame (`applyAudioTargetValues`)
 - `packages/app/src/utils/audioModulator.ts` — one modulation stream, the mapping stage
   then the comfort governor, owned by the live overlay and by each export
-- `packages/app/src/comfort/` — the comfort governor and its presets (REQ-TA-039)
+- `packages/app/src/comfort/` — the comfort governor and its presets (REQ-TA-039), and the
+  limit on the light of the whole frame with what each colour pass does with it (REQ-TA-045)
+- `packages/app/src/flame/frameBrightnessPass.ts` and `packages/app/src/flame/colorGrading.ts`
+  — that limit on the GPU: the pass that measures the frame on a grid with the colour pass's
+  own grading, the window of frames shown, the factor found on that grid, and the colour pass
+  that scales the light by it (REQ-TA-045)
 - `packages/app/src/utils/exportAudioModulation.ts` — the modulation an export replays
   and writes into each frame it renders
 - `packages/app/src/utils/audioWiringPresets.ts` — render-only and flame-aware presets
 - `packages/app/src/components/AudioWiringModal/AudioWiringModal.tsx` — the wiring editor
   (connect/replace, defaults, its own undo stack, import/export, shortcuts)
-- `packages/app/src/flame/Flam3.tsx:540-592` (`deepClone`), `:1240-1247` (`isAutoFpsReady`) — where the timeline overlay is
+- `packages/app/src/flame/Flam3.tsx:550-602` (`deepClone`), `:1233-1240` (`isAutoFpsReady`) — where the timeline overlay is
   applied to the rendered flame and where playback advances
 - `packages/app/src/components/Timeline/hooks/useSeekScrubber.ts` — scrub gesture
 
@@ -102,6 +107,11 @@ not a gap.
   comfort caps in the units the renderer shows, the brightness and zoom windows, the
   schema's bounds, seeding, preset switches, stalls, steps of no time and non-finite
   input (REQ-TA-039)
+- `packages/app/src/comfort/frameBrightness.test.ts`, `frameBrightnessControl.test.ts`,
+  `packages/app/src/utils/renderedFlame.test.ts` and `packages/app/src/flame/colorGrading.resolve.test.ts`
+  — the frame brightness limit: its window, the frame before counting and anchoring it,
+  rebases, a lift that never lands over its aim, the strongest lift, what each canvas and the
+  exports do with it, and the colour pass it runs in (REQ-TA-045)
 - `packages/app/src/utils/audioModulator.test.ts` — easing in, targets leaving and
   returning to the wiring, a return inside the window a release left, releases that end
   in every case, a row asking past the schema, one step length for envelope and
@@ -461,7 +471,7 @@ consumer that overlays animated values onto the rendered flame shall gate on tha
 accessor rather than on `isPlaying()` alone — otherwise a frame reached by
 clicking or stepping renders its camera but not its transforms.
 
-_(`utils/timeline.ts:775-776` (`isDrivingView`); consumed at `Flam3.tsx:567-570` (`isActive`).)_
+_(`utils/timeline.ts:775-776` (`isDrivingView`); consumed at `Flam3.tsx:577-580` (`isActive`).)_
 
 ### REQ-TA-025 — A seeked frame outlives the gesture that reached it
 
@@ -489,7 +499,7 @@ time the current frame reaches target quality, and the timeline shall report the
 achieved rate as an exponential moving average (`0.8` prior, `0.2` new sample),
 reported as `undefined` whenever playback stops.
 
-_(`Flam3.tsx:568-591` (`createEffect`) and `:1240-1247` (`isAutoFpsReady`); `utils/timeline.ts:1438-1459` (`advanceFrame`), `:759-763` (`resetFpsMeter`).)_
+_(`Flam3.tsx:578-601` (`createEffect`) and `:1233-1240` (`isAutoFpsReady`); `utils/timeline.ts:1438-1459` (`advanceFrame`), `:759-763` (`resetFpsMeter`).)_
 
 ### REQ-TA-027 — Playback without loop stops at the end
 
@@ -819,8 +829,8 @@ renderer shows it in:
 distance from the value the flame has, not the sum of the two.
 
 A window holds every pair of outputs up to its length apart, the pair exactly one
-window apart included. The caps limit parameters, not the measured luminance of
-the rendered frame. The governor shall take a mapped value, and the authored value
+window apart included. The caps limit parameters, each by itself; REQ-TA-045
+limits the light of the rendered frame. The governor shall take a mapped value, and the authored value
 it starts from, as near as the renderer can show it: inside the schema's range for
 a render setting (zoom's is the camera's) and no lower than `0.001` for a
 transform probability, so a row that asks past a bound turns back the frame its
@@ -851,7 +861,7 @@ nothing, and on a target's first step such a value shall show the authored one.
 A stalled tick shall count as 0.1 s at most, so the frame after a stall moves one
 capped 0.1 s step.
 
-_(`comfortGovernor.ts:391-459` (`createComfortGovernor`), `:277-316` (`advance`), `:261-274` (`record`), `:105-140` (`renderRule`), `:50-76` (`schemaSlew`), `comfortPresets.ts:91-95` (`COMFORT_CAPS`),
+_(`comfortGovernor.ts:393-461` (`createComfortGovernor`), `:279-318` (`advance`), `:263-276` (`record`), `:107-142` (`renderRule`), `:52-78` (`schemaSlew`), `comfortPresets.ts:104-108` (`COMFORT_CAPS`),
 `audioModulator.ts:90-248` (`createAudioModulator`), `:101-158` (`release`), `:239-241` (`idle`), `useAudioReactive.ts:133-139` (`settleModulation`); guarded by `comfortGovernor.test.ts:57` "holds a slow square wave inside the window range on %s at %i fps",
 `:81` "holds a 12 Hz square wave on exposure inside the window range", `:231` "holds %s %s to the window range across its domain",
 `:302` "holds %s at its schema bound %d and turns back the next frame",
@@ -888,8 +898,8 @@ frame shall be captured; **when** the analysis is done, the export shall start i
 first frame again on an empty buffer, with the music of that frame. **If** the
 analysis fails, **then** the job shall end with its error.
 
-_(`useAudioReactive.ts:261-294` (`analyzerFrameRate`), `exportAudioModulation.ts:36-93` (`createExportAudioModulation`),
-`audioModulator.ts:47-59` (`analyzerFrameRate`), `components/ExportJobs/OffscreenAnimationRender.tsx:253` (`analyseTrack`); guarded by `useAudioReactive.test.ts:462` "still delivers a beat that sits on the frame the tick skipped",
+_(`useAudioReactive.ts:261-294` (`analyzerFrameRate`), `exportAudioModulation.ts:45-120` (`createExportAudioModulation`),
+`audioModulator.ts:47-59` (`analyzerFrameRate`), `components/ExportJobs/OffscreenAnimationRender.tsx:263` (`analyseTrack`); guarded by `useAudioReactive.test.ts:462` "still delivers a beat that sits on the frame the tick skipped",
 `exportAudioModulation.test.ts:140-140` "steps every analyzer frame up to the one at each output frame's time, at %i fps from %i Hz",
 `:185` "holds the %s windows in video time at %i fps from %i Hz",
 `:233` "hears a real analyzer's music at the output frame of its time" and
@@ -908,6 +918,90 @@ audio drives the flame shall apply from the next frame.
 _(`comfortPreference.ts:22-27` (`initialComfortPreset`), `:44-47` (`setComfortPreset`); guarded by
 `comfortPreference.test.ts:40` "is subtle when the system asks for reduced motion", `:46` "remembers a choice, which wins over the system" and
 `useAudioReactive.test.ts:314` "follows a preset chosen while the overlay runs".)_
+
+### REQ-TA-045 — The light of the picture is held to the comfort preset
+
+**While** an audio overlay drives the canvas, the mean relative luminance of what the
+canvas shows (WCAG weights on linear light, the background and edge fade included) shall
+move no more than 0.03 / 0.045 / 0.09 (`subtle` / `standard` / `intense`) between any two
+frames on screen inside any 500 ms, whatever the music moves: several settings on one beat,
+or a shape that changes how much of a bright flame is lit. The colour pass shall grade each
+new frame as it always has, then scale the light of every texel's finished colour by one
+factor (decoded from sRGB, scaled, clipped at white, encoded again): the factor nearest 1
+that keeps the frame inside the range of the frames shown in the last 500 ms. A frame over
+that range shall be dimmed onto it exactly, on any background. A frame under it shall take
+the least lift that reaches it, found on the light of a fixed grid of 256 by 144 of its own
+texels, and shall not land over it. A frame no lift up to 4 brings inside shall take that
+lift: there alone may the light fall further than the range. The window shall hold each
+frame at the light it shows at its factor, measured on the same grid, and while the limit
+runs the colour pass shall dither what it shows, so a canvas of 8 bits keeps that light. The
+frame before shall always count, however long it stayed on screen, and shall anchor the
+range when the window's frames already lie further apart: after a fall no lift could hold,
+the light shall rise again by the range and no further, and after a switch to a narrower
+preset the frame may stay where it is. The measured luminance shall be held 0.0015 inside
+the range, for the grid's error against the whole frame. All of it shall run on the GPU in
+the frame it limits, with nothing read back to limit it.
+
+**When** an edit, an undo, a loaded flame, a hovered preview or a timeline step changes the
+flame under the overlay, that frame shall show at the factor the frame before had, and
+every frame in the window shall move by the light it adds: the change shows at once, and
+the music stays held from there. **While** the track is paused, every frame shall do so, so
+the factor holds and does not drift. **While** the music plays on a picture that has
+stopped changing, the canvas shall keep presenting until the factor it reads back after a
+frame is 1, so a still picture is not left dimmed or lifted. **When** the overlay comes
+down, the next frame shall show as graded and the next overlay shall start over; **while**
+none is up, the measure shall not run, and the canvas shall show, byte for byte, what the
+colour pass drew before this limit existed. A timeline that moves the flame on every frame
+rebases every frame, so while one plays, the limit holds the music only on the frames
+between its steps. Each canvas that draws the flame shall be held by the frames it showed
+itself.
+
+**While** an export renders with music, on the main canvas or in the background, the limit
+shall step once per output frame, 1 / fps long, at that frame's final image: progress
+presents, motion blur sub-frames and a frame drawn twice shall show at the factor they have,
+and an output frame whose flame the timeline changed shall rebase, so a video whose
+keyframes move the flame on every frame is not held. A still export or a share picture taken
+while the music plays shall keep the factor on screen, and the present pump shall repeat the
+last factor.
+
+_(`comfort/frameBrightness.ts:230` (`limitFrame`), `:279` (`nearerScale`), `:129` (`scaleLight`),
+`:145` (`dither`), `:24` (`FRAME_GRID`), `:44` (`LIGHT_LIFT_END`),
+`:32` (`FRAME_ESTIMATE_MARGIN`), `:59` (`WINDOW_SLACK_SECONDS`),
+`frameBrightnessControl.ts:66` (`createLiveFrameBrightness`),
+`:118` (`createExportFrameBrightness`),
+`flame/frameBrightnessPass.ts:198` (`createFrameBrightnessPass`), `:49` (`createFrameMeasure`),
+`:91` (`limitEntry`), `:155` (`solveEntry`), `:274` (`holding`),
+`flame/colorGrading.ts:176` (`gradeTexel`), `:457` (`fragment`),
+`utils/renderedFlame.ts:57` (`lastValues`), `:67` (`frameBrightness`),
+`utils/exportAudioModulation.ts:62` (`frameBrightness`),
+`flame/Flam3.tsx:1067` (`frameBrightnessPass`), `:1111` (`holding`), `:581` (`timelinePose`),
+`utils/animationExport.ts:191` (`setExportFrameBrightness`),
+`components/ExportJobs/OffscreenAnimationRender.tsx:127` (`frameBrightness`); guarded by
+`frameBrightness.test.ts:138` "holds a slow square wave of 0.2 to 0.4 inside the %s range at %i fps",
+`:104` "holds a picture on white by dimming it: more light never means a darker frame",
+`:121` "lands a lift on its aim and never over it, however much of the picture clips at white",
+`:153` "counts the frame before however long it stayed on screen",
+`:161` "forgets a frame once it left the screen more than 500 ms ago",
+`:181` "keeps the factor on a rebase and moves the window by the light the change adds",
+`:195` "moves the window by every rebase in a row",
+`:214` "takes the strongest lift when none reaches the window",
+`:223` "lets the light rise again by the range after a fall no lift could hold, and no further",
+`:232` "does not climb while it lifts and dims frames onto a light it may only keep",
+`:246` "holds a frame next to the frame before after a switch to a narrower preset",
+`:281` "is dithered, so a wide even area keeps the light it was graded to",
+`:311` "dims %s by exactly its factor",
+`frameBrightnessControl.test.ts:78` "rebases every frame while the track is paused",
+`:88` "rebases a frame the timeline posed at another frame",
+`:99` "holds the factor while a still export or a share picture takes the canvas",
+`:129` "steps once per output frame, at its final image, 1 / fps long",
+`renderedFlame.test.ts:65` "to limit each new frame of music, and to rebase an edit under it",
+`:99` "of each canvas apart: a duel shows the flame while the canvas under it still draws",
+`colorGrading.resolve.test.ts:88` "grades as it always has and scales the light only while the limit runs",
+`:102` "is measured with one grade of its own per texel",
+`:113` "finds the factor on the texels it measured, and records the light the frame shows at it",
+`:137` "is told the light is held until the factor read back after a frame is 1",
+`:199` "builds no new measure: one per draw mode serves every colour pass" and
+`exportAudioModulation.test.ts:285` "steps once per output frame, and rebases a frame whose flame the timeline changed".)_
 
 ### REQ-TA-040 — A target keeps pointing at what it was wired to
 
@@ -969,7 +1063,7 @@ whatever flame is open. **When** a row moves between a target it
 scales and one it sets, it shall start from a new range.
 
 _(`audioRelativeRows.ts:63-75` (`rangeOn`), `:82-104` (`restatedRow`), `:121-130` (`withTarget`), `:136-145` (`carriedTo`), `:47-51` (`relativeRow`),
-`audioModulator.ts:169-173` (`rangeOn`), `comfortGovernor.ts:221-228` (`baseOf`), `:240-247` (`rebase`), `audioTargets.ts:288-307` (`applyAudioTargetValues`), `audioWiringUpgrade.ts:38-52` (`upgradeLegacyWiring`),
+`audioModulator.ts:169-173` (`rangeOn`), `comfortGovernor.ts:223-230` (`baseOf`), `:242-249` (`rebase`), `audioTargets.ts:288-307` (`applyAudioTargetValues`), `audioWiringUpgrade.ts:38-52` (`upgradeLegacyWiring`),
 `ParamsPanel.tsx:87-99` (`setRangeEnd`), `AudioReactivePanel.tsx:502-511` (`withTarget`); guarded by
 `audioRelativeRows.test.ts:23` "reads an exposure range as factors on the brightness the flame has", `:30` "reads a zoom range as factors on the zoom the flame has",
 `:44` "does not scale a target that is not measured in factors, whatever it says", `:63` "plays a saved row on %o at %d over the values it was saved with, %o",

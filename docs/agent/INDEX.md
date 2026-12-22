@@ -317,6 +317,8 @@ file instead of rediscovering the architecture every session.
 | [comfortGovernor.ts](../../packages/app/src/comfort/comfortGovernor.ts) | The comfort governor: a feed-forward limiter on audio-driven motion. |
 | [comfortPreference.ts](../../packages/app/src/comfort/comfortPreference.ts) | The comfort preset in use, remembered across sessions. |
 | [comfortPresets.ts](../../packages/app/src/comfort/comfortPresets.ts) | Comfort presets for audio-reactive motion: the per-second rate caps and the brightness window the comfort governor holds every modulated... |
+| [frameBrightness.ts](../../packages/app/src/comfort/frameBrightness.ts) | The limit on the whole frame's brightness: rule 2 of the eye-comfort research, held on the light the canvas shows rather than on any one... |
+| [frameBrightnessControl.ts](../../packages/app/src/comfort/frameBrightnessControl.ts) | What each colour pass does with the frame brightness limit, decided on the CPU: limit a frame the music moved, rebase one an edit or a ti... |
 <!-- prettier-ignore-end -->
 
 #### Utilities (`packages/app/src/utils/`, 200+ LOC)
