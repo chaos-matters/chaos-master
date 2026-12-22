@@ -384,11 +384,7 @@ export function createAnimationExport(
                 capturing = false
                 processNextFrame()
               })
-              .catch((err: unknown) => {
-                capturing = false
-                setExportAccumulationFraction(undefined)
-                reject(err instanceof Error ? err : new Error(String(err)))
-              })
+              .catch(fail)
           },
         )
       }
@@ -470,6 +466,12 @@ export function createAnimationExport(
         setExportAccumulationFraction(undefined)
         restoreFlameState()
         encoder.cancel()
+      }
+
+      /** Ends the export on an error, with all it took over given back. */
+      function fail(err: unknown) {
+        cleanup()
+        reject(err instanceof Error ? err : new Error(String(err)))
       }
 
       setAnimationExportRunning(true)

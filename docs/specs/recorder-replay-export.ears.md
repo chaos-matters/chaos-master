@@ -571,7 +571,7 @@ file it did not produce.
 _(`utils/exportPreferences.ts:17-34` (`setEmbedStepsInExports`),
 `components/ExportPngDialog/ExportPngDialog.tsx:1030` (`sessionSnapshot`), `:1308` (`session`), `:1324` (`sessionSnapshot`),
 `components/ExportJobs/ExportJobHost.tsx:163-168` (`encodedSteps`),
-`utils/animationExport.ts:434-444` (`embedMetadata`); guarded by `exportPreferences.test.ts:22`
+`utils/animationExport.ts:430-440` (`embedMetadata`); guarded by `exportPreferences.test.ts:22`
 "keeps the initiation-time recording after the current session changes", and by
 `flameInPng.test.ts:134` "carries the flame and the session in separate chunks" / `flameInMp4.test.ts:94` "round-trips the flame and the session together" for the round-trip.)_
 
@@ -628,7 +628,8 @@ the first frame, leave the metadata as the user has it by then, and clear the
 export-running, progress, cancel, force-export, export-image and export-quality
 signals — on every one of those exit paths.
 
-_(`utils/animationExport.ts:408-418` (`restoreFlameState`), `:450-461` (`setAnimationExportCancel`), `:463-478` (`cleanup`).)_
+_(`utils/animationExport.ts:404-414` (`restoreFlameState`), `:446-457` (`setAnimationExportCancel`), `:459-469` (`cleanup`),
+`:472-475` (`fail`); guarded, for a failure, by `animationExport.test.ts:151` "puts everything back when a frame cannot be $step".)_
 
 ### REQ-RR-053 — Every main-canvas export frame starts from the flame as authored
 
@@ -641,11 +642,11 @@ camera from the document, less the zoom the music gave the frame before. **When*
 embeds a flame in the file, it shall embed the one it snapshotted, with the name and
 description the document has by then.
 
-_(`utils/animationExport.ts:109` (`authoredForFrame`), `:250` (`applySubFrame`), `:438` (`createMetadataPayload`); guarded by
-`animationExport.test.ts:272` "scales the flame as authored on every frame, not the frame before",
-`:298` "keeps a camera move made while it renders, and only the move, where the user may steer: %s",
-`:340` "draws a row on the final transform, and leaves none behind" and
-`:368` "puts the flame as authored in the file, not its last frame".)_
+_(`utils/animationExport.ts:109` (`authoredForFrame`), `:250` (`applySubFrame`), `:434` (`createMetadataPayload`); guarded by
+`animationExport.test.ts:300` "scales the flame as authored on every frame, not the frame before",
+`:326` "keeps a camera move made while it renders, and only the move, where the user may steer: %s",
+`:368` "draws a row on the final transform, and leaves none behind" and
+`:396` "puts the flame as authored in the file, not its last frame".)_
 
 ### REQ-RR-054 — A background export leaves the workspace on the page
 
