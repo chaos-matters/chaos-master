@@ -38,6 +38,13 @@ export interface MoreMenuHandlers {
   onOpenExplorer?: () => void
   onOpenSettings?: () => void
   onDesktopLayout?: () => void
+  /**
+   * The recorder's row, read each time the list is built because it follows
+   * the take: Record, Stop and save, or Show and Hide recorder
+   * (hooks/useWorkspaceTake.tsx). Undefined, or returning undefined, offers
+   * nothing.
+   */
+  recorderItem?: () => MoreMenuItem | undefined
 }
 
 export interface MoreMenuItem {
@@ -87,5 +94,13 @@ export function buildMoreMenu(
     { label: 'Settings and more', Icon: Info, run: handlers.onOpenSettings },
     { label: 'Desktop layout', Icon: Menu, run: handlers.onDesktopLayout },
   ]
-  return table.filter((item): item is MoreMenuItem => item.run !== undefined)
+  const items = table.filter(
+    (item): item is MoreMenuItem => item.run !== undefined,
+  )
+  // Right after Save for later, which keeps its first place: the one row a
+  // take adds is where the eye goes next.
+  const recorder = handlers.recorderItem?.()
+  if (recorder === undefined) return items
+  const at = handlers.onSaveForLater === undefined ? 0 : 1
+  return [...items.slice(0, at), recorder, ...items.slice(at)]
 }

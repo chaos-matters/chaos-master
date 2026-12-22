@@ -10,7 +10,8 @@
  * either menu (the touch layouts' More menu and the desktop version menu)
  * and, for the explorer, a deep-zoom PNG dropped on the editor, asks first
  * when that flush would push a kept flame off a full Recents
- * (`askBeforeLeaving`).
+ * (`askBeforeLeaving`), and asks first while a take records
+ * (`guardRunningTake`).
  */
 import { formatExplorerHash } from '@chaos-master/core'
 import { IS_NATIVE } from '@/lib/platform'
@@ -41,9 +42,40 @@ export function askBeforeLeaving(
   }
 }
 
-/** Opens `url` in this tab, once the editor, if there is one, agrees. */
+/**
+ * The running take's say, asked before anything else: resolves false to
+ * stay, undefined when no take of a person's is running, or the step that
+ * ends and saves the take, which runs only once every other question has
+ * been answered with a yes. A take therefore keeps recording whichever
+ * question the person answers with Stay.
+ */
+export type TakeLeaveGuard = (
+  page: LeavingFor,
+) => Promise<false | undefined | (() => Promise<unknown>)>
+
+let takeGuard: TakeLeaveGuard | undefined
+
+/**
+ * Has every way to a page of its own ask about the running take first
+ * (hooks/useWorkspaceTake.tsx). Returns the disposer, which lets go only of
+ * this `guard`.
+ */
+export function guardRunningTake(guard: TakeLeaveGuard): () => void {
+  takeGuard = guard
+  return () => {
+    if (takeGuard === guard) takeGuard = undefined
+  }
+}
+
+/** Opens `url` in this tab, once the editor, if there is one, agrees. A take
+ *  that is running is saved to Recordings before the tab leaves. */
 async function leaveFor(page: LeavingFor, url: string): Promise<void> {
+  // Only a guard is awaited: with none, the editor's question is asked in
+  // this same tick, as it always was.
+  const endTake = takeGuard === undefined ? undefined : await takeGuard(page)
+  if (endTake === false) return
   if (mayLeave !== undefined && !(await mayLeave(page))) return
+  if (endTake) await endTake()
   window.location.assign(url)
 }
 

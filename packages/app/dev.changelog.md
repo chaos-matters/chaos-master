@@ -7,6 +7,30 @@ changelog surfaced in the About panel lives in `CHANGELOG.md`.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **recorder:** leaving for the explorer, the Benchmark Lab or a dropped
+  deep-zoom picture asks first while a person's take records, and a yes saves
+  the take before the tab leaves (`routing/pageLinks.ts` `guardRunningTake`);
+  the `beforeunload` prompt covers a person's take as well as an agent's
+- **recorder:** a draft of a person's running take is kept in the sessions
+  database (`recorder/takeDraft.ts`, new `drafts` table), written at most once
+  a second while it changes and committed at once on `pagehide` and when the
+  page is hidden; the next start saves a draft no tab holds the Web Lock for
+- **recorder:** an undo or redo of an entry older than the take records its
+  resulting flame, or flame and timeline, instead of a "not captured" mark
+  (`commands/builtins/history.ts` `recordableHistoryTarget`)
+
+### Added
+
+- **recorder:** one start and stop for the dock and the touch layouts
+  (`recorder/personTake.ts`); Record and Stop and save in the phone rail's
+  More, with a recording dot on the More button; the dock on the tablet deck,
+  hidden by default on `recorder/deck-visible`; a Stop chip over Home and the
+  Arcade while a take runs behind them
+
 ## [0.9.15] - 2026-12-10
 
 A dependency-only patch: the 18 open Dependabot alerts on upstream, in 7

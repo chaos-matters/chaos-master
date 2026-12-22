@@ -8,7 +8,7 @@ import { VERSION } from '@/version'
 import { probeTimelinePlayback, setDocumentWriteReporter, setTimelinePlaybackReporter, setTimelineTransportReporter, } from './documentWriteHook'
 import { focusForCommand, focusHintFor } from './focus'
 import { NARRATION_COMMAND_ID, narrationAsStep } from './narrationMode'
-import { MAX_ACTION_TIMESTAMP_MS, MAX_SESSION_ACTIONS, MAX_SESSION_FILE_BYTES, MAX_SESSION_JSON_CHARS, serializeSession, SESSION_FORMAT_VERSION, validateRecordedAction, validateSession, } from './schema'
+import { MAX_ACTION_TIMESTAMP_MS, MAX_SESSION_ACTIONS, MAX_SESSION_JSON_CHARS, persistedSession, SESSION_FORMAT_VERSION, validateRecordedAction, } from './schema'
 import { describeTimelinePlayback, TIMELINE_PLAYBACK_COMMAND_ID, } from './transportStep'
 import { createUncapturedLog, describeUnrecordedCommand, describeUnroutedEdit, noteUncapturedStep, uncapturedJsonChars, uncapturedSessionFields, uncapturedStopMessage, } from './uncapturedSteps'
 import type { Accessor, Setter } from 'solid-js'
@@ -333,21 +333,6 @@ function removeAction(
   const [removedChars = 0] = rec.actionJsonChars.splice(index, 1)
   rec.actionJsonCharsTotal -= removedChars
   s.setActionCount(rec.actions.length)
-}
-
-function persistedSession(
-  session: RecordedSession,
-): RecordedSession | undefined {
-  const validated = validateSession(session)
-  if (validated === undefined) return undefined
-  const serialized = serializeSession(validated)
-  if (serialized.length > MAX_SESSION_JSON_CHARS) return undefined
-  if (
-    new TextEncoder().encode(serialized).byteLength > MAX_SESSION_FILE_BYTES
-  ) {
-    return undefined
-  }
-  return validated
 }
 
 /** Begin recording. Everything passed is cloned, never held — pass the full
@@ -777,14 +762,14 @@ function reportUnreplayableOnceIn(
 }
 
 /**
- * Can an undo/redo of `target` be reproduced by replaying this log?
+ * Does an undo/redo of `target` land on an entry created during this take?
  *
- * Only if it lands on an entry created after recording started. The history
- * command snapshots the resulting flame (and timeline, for timeline entries)
- * into the log, so replay never depends on reconstructing the viewer's undo
- * stacks. An older entry predates `initial` and cannot be represented by the
- * session. True when nothing is being recorded — there is no log to keep
- * faithful.
+ * The history command snapshots the resulting flame (and timeline, for
+ * timeline entries) into the log, so replay never depends on reconstructing
+ * the viewer's undo stacks. For an entry from before `initial` that snapshot
+ * is just as exact, and the command records it as long as it can take one
+ * (commands/builtins/history.ts). True when nothing is being recorded: there
+ * is no log to keep faithful.
  */
 function isUndoTargetWithinRecordingIn(
   s: StreamState,
@@ -1093,6 +1078,21 @@ export const uncapturedSteps = (): readonly UncapturedStep[] =>
 export function getLiveWorkspaceMutationGeneration(): number {
   return player().liveWorkspaceMutationGeneration()
 }
+
+/**
+ * The workspace's running take as it stands, or undefined. For the draft kept
+ * against a page that dies before Stop (recorder/takeDraft.ts). The
+ * action list is its own copy; the actions in it are shared, because a step
+ * is replaced when it changes, never edited in place.
+ */
+export function runningSessionSnapshot(): RecordedSession | undefined {
+  const rec = streamState(DEFAULT_SEAT).active
+  return rec && { ...sessionFrom(rec), actions: rec.actions.slice() }
+}
+
+/** Which take is running: its `createdAt`, or undefined with none. */
+export const runningTakeId = (): string | undefined =>
+  streamState(DEFAULT_SEAT).active?.createdAt
 
 export function startSessionRecording(
   initial: FlameDescriptor,

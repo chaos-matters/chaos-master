@@ -105,4 +105,35 @@ describe('buildMoreMenu', () => {
     items[0]?.run()
     expect(onSaveForLater).toHaveBeenCalledTimes(1)
   })
+
+  it('puts the recorder row right after Save for later, and nothing when it has none', () => {
+    const Icon = () => null
+    const run = vi.fn()
+    const slot: {
+      row?: { label: string; Icon: typeof Icon; run: () => void }
+    } = {}
+    const recorderItem = () => slot.row
+    expect(
+      buildMoreMenu({ onSaveForLater: () => {}, recorderItem }).map(
+        (item) => item.label,
+      ),
+    ).toEqual(['Save for later', 'Lumen Arcade'])
+
+    slot.row = { label: 'Stop and save', Icon, run }
+    const items = buildMoreMenu({
+      onSaveForLater: () => {},
+      onShare: () => {},
+      recorderItem,
+    })
+    expect(items.map((item) => item.label)).toEqual([
+      'Save for later',
+      'Stop and save',
+      'Share link',
+      'Lumen Arcade',
+    ])
+    items[1]?.run()
+    expect(run).toHaveBeenCalledOnce()
+    // With no Save for later it leads the list.
+    expect(buildMoreMenu({ recorderItem })[0]?.label).toBe('Stop and save')
+  })
 })

@@ -471,6 +471,24 @@ export function validateSession(data: unknown): RecordedSession | undefined {
   return { ...shell.output, initial }
 }
 
+/** The session as it can be stored: validated, and within the size a saved
+ *  file may have pretty-printed and UTF-8 encoded. Undefined when it is not.
+ *  The exact check for the stored form, at Stop and when a draft is saved. */
+export function persistedSession(
+  session: RecordedSession,
+): RecordedSession | undefined {
+  const validated = validateSession(session)
+  if (validated === undefined) return undefined
+  const serialized = serializeSession(validated)
+  if (serialized.length > MAX_SESSION_JSON_CHARS) return undefined
+  if (
+    new TextEncoder().encode(serialized).byteLength > MAX_SESSION_FILE_BYTES
+  ) {
+    return undefined
+  }
+  return validated
+}
+
 export function sessionFilename(flameName?: string): string {
   const base = (flameName ?? '')
     .trim()

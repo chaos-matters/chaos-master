@@ -18,8 +18,8 @@ write** still works normally — it writes anonymously, which the recorder
 counts as an _unnamed write_ and reports in the pill and in the saved file's
 `unnamedWriteCount`. A log with a non-zero count is telling you it cannot fully
 reproduce that session. Each one is also saved by name in `uncapturedSteps`
-(when it happened and why it was not captured, for example "Undo of a change
-made before recording started, at 0:43"), and the pill, the library and the
+(when it happened and why it was not captured, for example "Exposure, made
+outside the recorded commands, at 0:43"), and the pill, the library and the
 replay panel open the count into that list. A take saved before the names
 existed says "Details were not saved by the version that recorded it."
 instead.
@@ -56,7 +56,7 @@ editor behaves; it only changes whether a session can replay it.
 | Symmetry              | rotational and dihedral, n-fold; per-transform angle, show/hide and remove in the symmetry list                                                                                                                                                                                                                                                | `flame.applySymmetry`, `flame.setTransformAffine`, `flame.setTransformVisible`, `flame.removeTransform`                                                             |
 | Document / generators | new flame; gallery, file, history, FLAM3, migration and logo-generator loads; randomise, mutate and random-gallery apply; chosen breed, evolve, simulator and ancestry results                                                                                                                                                                 | the exact resulting descriptor in `flame.load`                                                                                                                      |
 | Metadata              | flame name, author and description, including the atomic patch committed from Export                                                                                                                                                                                                                                                           | `flame.setMetadata`                                                                                                                                                 |
-| Undo / redo           | toolbar buttons and Ctrl+Z / Ctrl+Y                                                                                                                                                                                                                                                                                                            | the resulting `flame.load` or `recorder.restoreWorkspaceSnapshot`, so replay never depends on the viewer's private history stacks                                   |
+| Undo / redo           | toolbar buttons and Ctrl+Z / Ctrl+Y, including one that reaches back before the take                                                                                                                                                                                                                                                           | the resulting `flame.load` or `recorder.restoreWorkspaceSnapshot`, so replay never depends on the viewer's private history stacks                                   |
 | Final transform       | set/replace, handle drags, LIST coefficient scrubs and dice                                                                                                                                                                                                                                                                                    | `flame.setFinalTransform`, `flame.setFinalAffine`                                                                                                                   |
 | Timeline              | animation on/off, current frame, duration, fps/auto-fps, playback scale, loop/mode, auto-keyframe, add/remove/move/retime keyframes, values/interpolation, remove/clear tracks, curve edits, presets, random/smart animation, morph tracks and whole-animation loads                                                                           | atomic `timeline.*` commands; compound and randomized edits become one value-pinned `timeline.loadTimeline` snapshot                                                |
 | Audio wiring          | preset choice, every per-target row (feature, target, sensitivity, range, attack/release), reactivity on/off, file vs microphone, upload/clear resource identity                                                                                                                                                                               | identity-aware full snapshots carried by `audio.setMapping`, `audio.setEnabled`, `audio.setSource`, and `audio.applySnapshot`                                       |
@@ -228,6 +228,17 @@ the library, where each entry can be replayed, renamed (click the name),
 downloaded as `.steps.json`, or deleted. A storage failure falls back to downloading the file, so a
 recording is never lost to a full or unavailable database.
 
+A take is kept even when the page goes before Stop. Leaving for the explorer
+or the Benchmark Lab while a take records asks first, and going saves the take
+to Recordings before the tab leaves; Stay keeps it recording. A reload, a tab
+close or a history jump asks through the browser's own prompt. If the page goes
+anyway, or dies without asking (a crash, a phone killing the app), the draft
+the app keeps of a running take (`chaos-master-sessions`, table `drafts`,
+written at most once a second while the take changes and when the page is
+hidden) becomes a saved take the next time the editor starts, and a toast says
+so. A take another open tab is still recording is left to that tab. An
+agent's take keeps no draft.
+
 Three ways to bring a session back:
 
 - the **Recordings** library,
@@ -373,6 +384,18 @@ the replay and library panels it opens.
   sits in the bottom bar's flow; dragging switches it to fixed positioning so
   the bar does not keep a hole where it was. Double-click the grip to dock it
   again. Position, opacity, collapsed and visible states all persist.
+
+On touch layouts the dock is not in a bottom bar:
+
+- **Phone, and a tablet narrower than the deck** — no dock. More offers
+  **Record**, and while a take runs **Stop and save**; the More button shows a
+  recording dot meanwhile. No library or replay there.
+- **Tablet with the deck** — the dock sits in the canvas's bottom leading
+  corner, beside the navigation rail, hidden until More's **Show recorder**.
+  That choice has its own preference, apart from the desktop's. While a take
+  runs the dock stays up whatever it says.
+- **Home or the Arcade over the editor** — while a take runs behind them, a
+  **Recording** chip at the top offers **Stop and save**.
 
 ## Practical notes for recording
 

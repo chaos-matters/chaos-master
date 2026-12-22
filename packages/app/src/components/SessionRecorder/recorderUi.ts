@@ -43,6 +43,22 @@ export function setRecorderVisible(visible: boolean): void {
 }
 
 /**
+ * Whether the dock shows on the tablet deck layout, where it is hidden until
+ * asked for from More (hooks/useWorkspaceTake.tsx). Its own key: showing it on
+ * a tablet must not change what a desktop window shows, nor the other way.
+ */
+const [deckRecorderVisibleValue, setDeckRecorderVisibleValue] =
+  persistentSignal('recorder/deck-visible', false)
+
+export const deckRecorderVisible = deckRecorderVisibleValue
+
+/** The same rule as `setRecorderVisible`: nothing hides a running take's Stop. */
+export function setDeckRecorderVisible(visible: boolean): void {
+  if (!visible && (isSessionRecording() || recorderTaskPending())) return
+  setDeckRecorderVisibleValue(visible)
+}
+
+/**
  * Collapsed = the pill only, without the replay step list and the library.
  * Those are what make the dock tall once a session is loaded, and the pill
  * still carries the transport, so collapsing costs nothing but height.

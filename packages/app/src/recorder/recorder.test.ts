@@ -1243,21 +1243,104 @@ describe('palette and document-load commands', () => {
   })
 })
 
+/** A context whose next undo lands on a timeline entry made before the take
+ *  (journal stamp 0), with or without the workspace's timeline snapshot. */
+function timelineUndoCtx(
+  base: CommandContext,
+  snapshot: (() => unknown) | undefined,
+): CommandContext {
+  return {
+    ...base,
+    timeline: {
+      ...base.timeline,
+      edit:
+        snapshot === undefined
+          ? undefined
+          : ({
+              snapshot,
+              load: () => {},
+            } as unknown as NonNullable<CommandContext['timeline']['edit']>),
+    },
+    history: {
+      undo: () => {},
+      redo: () => {},
+      peekUndoTarget: () => ({ system: 'timeline', seq: 0 }),
+    },
+  }
+}
+
 describe('undo that reaches outside the recorded session', () => {
-  it('flags an undo of an edit made BEFORE recording started', () => {
+  it('records the flame an undo of an edit made BEFORE recording started leaves', () => {
     createRoot((dispose) => {
       const world = makeHeadlessWorld(examples.example1)
+      const original = world.flame.renderSettings.gamma
       // Pre-recording edit: its journal stamp is below the session baseline.
       executeCommand('flame.setGamma', world.ctx, 7)
       startSessionRecording(world.flame)
       executeCommand('history.undo', world.ctx)
+      executeCommand('history.redo', world.ctx)
+      executeCommand('history.undo', world.ctx)
       const session = stopOrThrow()
 
-      // The undo still happened — it is just not claimable as replayable, so
-      // the action is retracted and the honesty marker rises instead.
-      expect(world.flame.renderSettings.gamma).not.toBe(7)
+      // What lands in the log is the document each move left, which is as
+      // exact for an entry older than the take as for one inside it.
+      expect(world.flame.renderSettings.gamma).toBe(original)
+      expect(session.actions.map((action) => action.id)).toEqual([
+        'flame.load',
+        'flame.load',
+        'flame.load',
+      ])
+      expect(session.actions.map((action) => action.label)).toEqual([
+        'Undo',
+        'Redo',
+        'Undo',
+      ])
+      expect(session.unnamedWriteCount).toBe(0)
+      const replayed = makeHeadlessWorld(examples.example1)
+      expect(replayIntoWorld(session, replayed)).toBe(true)
+      expect(deepClone(replayed.flame)).toEqual(deepClone(world.flame))
+      dispose()
+    })
+  })
+
+  it('records the workspace a timeline undo older than the take leaves', () => {
+    createRoot((dispose) => {
+      const world = makeHeadlessWorld(examples.example1)
+      const timelineSnapshot = {
+        config: {
+          fps: 30,
+          timeScale: 1,
+          startFrame: 0,
+          endFrame: 90,
+          loop: true,
+        },
+        tracks: [],
+      }
+      const ctx = timelineUndoCtx(world.ctx, () => timelineSnapshot)
+      startSessionRecording(world.flame)
+      executeCommand('history.undo', ctx)
+      const session = stopOrThrow()
+      expect(session.actions.map((action) => action.id)).toEqual([
+        'recorder.restoreWorkspaceSnapshot',
+      ])
+      expect(session.actions[0]?.args[1]).toEqual(timelineSnapshot)
+      expect(session.unnamedWriteCount).toBe(0)
+      dispose()
+    })
+  })
+
+  it('flags a timeline undo older than the take when there is no timeline to snapshot', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    createRoot((dispose) => {
+      const world = makeHeadlessWorld(examples.example1)
+      const ctx = timelineUndoCtx(world.ctx, undefined)
+      startSessionRecording(world.flame)
+      executeCommand('history.undo', ctx)
+      const session = stopOrThrow()
       expect(session.actions).toEqual([])
-      expect(session.unnamedWriteCount).toBe(1)
+      expect(session.uncapturedSteps?.map(({ reason }) => reason)).toEqual([
+        'Undo of a change made before recording started',
+      ])
       dispose()
     })
   })
@@ -2145,10 +2228,9 @@ describe('uncaptured steps are named', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     createRoot((dispose) => {
       const world = makeHeadlessWorld(examples.example1)
-      // Made before Record, so undoing it cannot be replayed from the take.
-      executeCommand('flame.setGamma', world.ctx, 7)
       startSessionRecording(world.flame)
       clock.mockReturnValue(44_000)
+      // Nothing to undo, so nothing the take could replay.
       executeCommand('history.undo', world.ctx)
       clock.mockReturnValue(46_500)
       reportDocumentWrite('Exposure')
@@ -2158,7 +2240,7 @@ describe('uncaptured steps are named', () => {
 
       expect(session.unnamedWriteCount).toBe(3)
       expect(session.uncapturedSteps).toEqual([
-        { t: 43_000, reason: 'Undo of a change made before recording started' },
+        { t: 43_000, reason: 'Undo with nothing left to undo' },
         { t: 45_500, reason: 'Exposure, made outside the recorded commands' },
         {
           t: 46_000,

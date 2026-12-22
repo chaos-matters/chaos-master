@@ -3,6 +3,25 @@
 What's new in Lumen Apeiron. Concise highlights for each release; the full
 developer history lives in `dev.changelog.md`.
 
+## [Unreleased]
+
+### Fixed
+
+- **Leaving never loses a take.** Opening the explorer or the Benchmark Lab
+  while you record asks first, and leaving saves the take to Recordings. A
+  reload or a closed tab asks too, and if the page goes anyway, or crashes,
+  the take is in Recordings the next time you open the editor.
+- **Undo right after Record.** An undo or redo that reaches back before the
+  take is recorded like any other, so the replay follows it.
+
+### Added
+
+- **Recording on phones and tablets.** On a phone, More has Record, and Stop
+  and save while a take runs; the More button shows a dot meanwhile. On a
+  tablet with the side deck, More shows and hides the recorder, library and
+  replay included. A take that runs behind Home or the Arcade keeps a Stop on
+  screen.
+
 ## [0.9.15] - 2026-12-10
 
 ### Security

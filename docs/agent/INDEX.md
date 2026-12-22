@@ -241,6 +241,7 @@ file instead of rediscovering the architecture every session.
 | [useWorkspaceCamera.ts](../../packages/app/src/hooks/useWorkspaceCamera.ts) | _(no header comment)_ |
 | [useWorkspaceReplay.ts](../../packages/app/src/hooks/useWorkspaceReplay.ts) | _(no header comment)_ |
 | [useWorkspaceShortcuts.ts](../../packages/app/src/hooks/useWorkspaceShortcuts.ts) | _(no header comment)_ |
+| [useWorkspaceTake.tsx](../../packages/app/src/hooks/useWorkspaceTake.tsx) | The editor's side of a take: Record and Stop for the More menu, the question before leaving, the recovery of a take a closed page left be... |
 | [useWorkspaceTimelineBinding.ts](../../packages/app/src/hooks/useWorkspaceTimelineBinding.ts) | _(no header comment)_ |
 <!-- prettier-ignore-end -->
 
@@ -253,6 +254,7 @@ file instead of rediscovering the architecture every session.
 | [focus.ts](../../packages/app/src/recorder/focus.ts) | Follow-cam hints: **what to look at** while a step runs, never **where**. |
 | [focusPreparation.ts](../../packages/app/src/recorder/focusPreparation.ts) | _(no header comment)_ |
 | [glide.ts](../../packages/app/src/recorder/glide.ts) | How long a replayed step's transition lasts. |
+| [personTake.ts](../../packages/app/src/recorder/personTake.ts) | A person's take: the one start, stop and discard that the recorder dock, the touch layouts' More menu and leaving the editor all use. |
 | [player.ts](../../packages/app/src/recorder/player.ts) | _(no header comment)_ |
 | [playerPlayWindows.ts](../../packages/app/src/recorder/playerPlayWindows.ts) | The replay player's half of a play window (recorder/playWindows.ts): across a gap the take spent playing, wait the take's own time, run a... |
 | [playWindowPace.ts](../../packages/app/src/recorder/playWindowPace.ts) | The pace a replay plays a take's play windows at (recorder/playWindows.ts). |
@@ -265,6 +267,7 @@ file instead of rediscovering the architecture every session.
 | [schema.ts](../../packages/app/src/recorder/schema.ts) | _(no header comment)_ |
 | [snapshotOrigin.ts](../../packages/app/src/recorder/snapshotOrigin.ts) | Why a value-pinned snapshot exists. |
 | [sonificationState.ts](../../packages/app/src/recorder/sonificationState.ts) | _(no header comment)_ |
+| [takeDraft.ts](../../packages/app/src/recorder/takeDraft.ts) | A draft of the person's running take in the sessions database, so a page that dies before Stop still leaves the take in Recordings. |
 | [timelineActions.ts](../../packages/app/src/recorder/timelineActions.ts) | _(no header comment)_ |
 | [types.ts](../../packages/app/src/recorder/types.ts) | The session recorder's public types, apart from the module that implements them: what a recording starts from, what a command must expose... |
 | [uncapturedSteps.ts](../../packages/app/src/recorder/uncapturedSteps.ts) | The steps a take could not record, by name. |
@@ -341,6 +344,7 @@ file instead of rediscovering the architecture every session.
 | [mathToWgsl.ts](../../packages/app/src/utils/mathToWgsl.ts) | Translate a math-notation expression (LaTeX-like) into a WGSL function body. |
 | [recentFlames.ts](../../packages/app/src/utils/recentFlames.ts) | _(no header comment)_ |
 | [serializeLogArgs.ts](../../packages/app/src/utils/serializeLogArgs.ts) | Caps applied to every serialized console entry. |
+| [sessionsDB.ts](../../packages/app/src/utils/sessionsDB.ts) | Saved step recordings, and the drafts of takes still recording, in IndexedDB. |
 | [sonification.ts](../../packages/app/src/utils/sonification.ts) | _(no header comment)_ |
 | [timeline.ts](../../packages/app/src/utils/timeline.ts) | _(no header comment)_ |
 | [useAudioReactive.ts](../../packages/app/src/utils/useAudioReactive.ts) | _(no header comment)_ |
