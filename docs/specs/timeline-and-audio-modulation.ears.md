@@ -761,7 +761,7 @@ _(`AudioWiringModal.tsx:313-337` (`doConnect`).)_
 **Where** the target is exposure or camera zoom, the range shall be `[1, 2]` in
 factors (REQ-TA-044), so silence shows the flame as authored and the music adds.
 
-_(`wiringRows.ts:12-22` (`newWire`), `:6-10` (`NEW_ENTRY_DEFAULTS`), `audioRelativeRows.ts:101-106` (`newRange`); guarded by
+_(`wiringRows.ts:12-22` (`newWire`), `:6-10` (`NEW_ENTRY_DEFAULTS`), `audioRelativeRows.ts:110-115` (`newRange`); guarded by
 `wiringRows.test.ts:12` "starts %o at the flame as authored", `:24` "sets every other target between 0 and 1".)_
 
 ### REQ-TA-037 — Imported wiring is checked against the wiring schema before it is applied
@@ -962,15 +962,18 @@ over to stand as far from the flame's value as it was worked out to.
 **When** wiring is set by any path REQ-TA-040 names, the workspace shall restate an
 exposure or zoom row without `relative`, as wiring saved before factors existed
 has it, on the value the open flame has: its ends become the factors, to four
-digits, that play over the values it was saved with. A row in factors shall be
-stored as it is, whatever flame is open. **When** a row moves between a target it
+digits, that play over the values it was saved with, however far from the flame's
+own, and that the wiring can be saved with again. A factor of 0 or less on
+brightness shall count as a thousandth. A row in factors shall be stored as it is,
+whatever flame is open. **When** a row moves between a target it
 scales and one it sets, it shall start from a new range.
 
-_(`audioRelativeRows.ts:56-68` (`rangeOn`), `:75-95` (`restatedRow`), `:112-121` (`withTarget`), `:127-136` (`carriedTo`), `:40-44` (`relativeRow`),
+_(`audioRelativeRows.ts:63-75` (`rangeOn`), `:82-104` (`restatedRow`), `:121-130` (`withTarget`), `:136-145` (`carriedTo`), `:47-51` (`relativeRow`),
 `audioModulator.ts:169-173` (`rangeOn`), `comfortGovernor.ts:221-228` (`baseOf`), `:240-247` (`rebase`), `audioTargets.ts:288-307` (`applyAudioTargetValues`), `audioWiringUpgrade.ts:38-52` (`upgradeLegacyWiring`),
 `ParamsPanel.tsx:87-99` (`setRangeEnd`), `AudioReactivePanel.tsx:502-511` (`withTarget`); guarded by
-`audioRelativeRows.test.ts:21` "reads an exposure range as factors on the brightness the flame has", `:28` "reads a zoom range as factors on the zoom the flame has",
-`:42` "does not scale a target that is not measured in factors, whatever it says", `:105` "gives a row moved off exposure a plain range again",
+`audioRelativeRows.test.ts:23` "reads an exposure range as factors on the brightness the flame has", `:30` "reads a zoom range as factors on the zoom the flame has",
+`:44` "does not scale a target that is not measured in factors, whatever it says", `:63` "plays a saved row on %o at %d over the values it was saved with, %o",
+`:73` "keeps a range far outside what exposure can take one the app can save", `:120` "gives a row moved off exposure a plain range again",
 `audioModulator.test.ts:535` "light a flame authored at %d by the same factor", `:550` "follow an edit of the exposure they scale in the same frame",
 `comfortGovernor.test.ts:662` "caps the same motion on %s however the flame moves under it",
 `audioTargets.test.ts:253` "are carried to the one it has now, so an edit shows under a held overlay",

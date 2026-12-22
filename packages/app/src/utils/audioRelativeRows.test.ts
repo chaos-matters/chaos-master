@@ -2,6 +2,8 @@
 // flame's own value, and a row saved before that keeps the look it was saved
 // with on the flame it is loaded on.
 import { describe, expect, it } from 'vitest'
+import { AudioMapping } from '@/flame/schema/audioWiring'
+import * as v from '@/valibot'
 import { carriedTo, isRelativeRow, rangeOn, relativeRow, restatedRow, withTarget, } from './audioRelativeRows'
 import type { AudioMappingEntry, FlameTarget } from './audioMapping'
 
@@ -52,6 +54,9 @@ describe('restatedRow', () => {
     [exposure, -4.6, [0.6, 1.9]],
     [exposure, 1.5, [0, 1]],
     [exposure, 0.25, [1.45, -0.85]],
+    [exposure, 2, [-6, 3]],
+    [exposure, 8, [-8, 8]],
+    [exposure, -8, [-8, 8]],
     [zoom, 1, [0.85, 1.22]],
     [zoom, 40, [0.85, 1.22]],
   ] as [FlameTarget, number, [number, number]][])(
@@ -64,6 +69,16 @@ describe('restatedRow', () => {
       expect(played[1]).toBeCloseTo(range[1], 2)
     },
   )
+
+  it('keeps a range far outside what exposure can take one the app can save', () => {
+    const restated = restatedRow(row(exposure, [-1000, 1000]), 0.25)
+    const wiring = { preset: 'custom', mappings: [restated] }
+    const saved: unknown = JSON.parse(JSON.stringify(wiring))
+    expect(v.safeParse(AudioMapping, saved).success).toBe(true)
+    const [lo, hi] = rangeOn(restated, 0.25)
+    expect(lo).toBeLessThan(-8)
+    expect(hi).toBeGreaterThan(8)
+  })
 
   it('writes factors a person can read', () => {
     expect(restatedRow(row(exposure, [0.6, 1.9]), 0.25).range).toEqual([

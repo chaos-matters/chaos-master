@@ -13,10 +13,17 @@ type RelativeTarget = {
 export const LEAST_FACTOR = 0.01
 
 /**
- * The least a brightness factor counts as: a thousandth of a flame's
+ * What a brightness factor of 0 or less counts as: a thousandth of a flame's
  * brightness is black. Exposure is the ln of a gain, and ln 0 is no exposure.
+ * A smaller factor above 0 is taken as it is: a restated row can hold one.
  */
-const DARKEST_FACTOR = 1e-3
+const BLACK_FACTOR = 1e-3
+
+/**
+ * The most a restated exposure lies from the flame's own. Far past what
+ * exposure can take, and its factor is still a number the wiring can hold.
+ */
+const FARTHEST_EXPOSURE = 700
 
 /** Is `target` a setting a row scales rather than sets? */
 function isRelativeTarget(target: FlameTarget): target is RelativeTarget {
@@ -63,7 +70,7 @@ export function rangeOn(
   const scaled = (factor: number) =>
     target.param === 'zoom'
       ? own * factor
-      : own + Math.log(Math.max(DARKEST_FACTOR, factor))
+      : own + Math.log(factor > 0 ? factor : BLACK_FACTOR)
   return [scaled(range[0]), scaled(range[1])]
 }
 
@@ -79,12 +86,14 @@ export function restatedRow(
   const { target, range } = mapping
   if (mapping.relative === true || !isRelativeTarget(target)) return mapping
   const own = authored ?? unit(target)
+  const apart = (value: number) =>
+    Math.max(-FARTHEST_EXPOSURE, Math.min(FARTHEST_EXPOSURE, value - own))
   // Four digits are far under what anyone can see, and readable in the editor.
   const factor = (value: number) =>
     Number(
       (target.param === 'zoom'
         ? value / own
-        : Math.exp(value - own)
+        : Math.exp(apart(value))
       ).toPrecision(4),
     )
   return {
