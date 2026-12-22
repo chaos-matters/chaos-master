@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   database (`recorder/takeDraft.ts`, new `drafts` table), written at most once
   a second while it changes and committed at once on `pagehide` and when the
   page is hidden; the next start saves a draft no tab holds the Web Lock for
+- **recorder:** an undo or redo of an entry older than the take records its
+  resulting flame, or flame and timeline, instead of a "not captured" mark
+  (`commands/builtins/history.ts` `recordableHistoryTarget`)
 
 ## [0.9.15] - 2026-12-10
 

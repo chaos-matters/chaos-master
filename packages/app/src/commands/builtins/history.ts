@@ -75,8 +75,9 @@ function replaceRecordedHistoryAction(
  * Why an undo or redo cannot be replayed from the take, in the words the
  * recorder panels show. The target says which case it is: nothing to act on
  * (on replay that would revert the replayer's own load of the initial flame),
- * a history with no journal stamps to place the entry by (a seat's), or an
- * entry older than the recording.
+ * a history with no journal stamps to place the entry by (a seat's), or a
+ * timeline entry older than the recording whose result the workspace cannot
+ * snapshot.
  */
 function unreplayableHistoryReason(
   kind: 'Undo' | 'Redo',
@@ -91,18 +92,39 @@ function unreplayableHistoryReason(
   return `${kind} of a change made before recording started`
 }
 
+/**
+ * Whether the take can record this undo or redo. One inside the take always
+ * can. One that reaches back before the take can too, because what lands in
+ * the log is the resulting document, not the move on the stacks: the flame
+ * after it, and for a timeline entry the timeline as well, which needs the
+ * workspace's timeline snapshot. A target with no journal stamp, or nothing
+ * to act on, cannot.
+ */
+function recordableHistoryTarget(
+  ctx: CommandContext,
+  target: UndoTarget | undefined,
+): target is UndoTarget {
+  if (target === undefined || target.seq === null) return false
+  if (isUndoTargetWithinRecording(target)) return true
+  return target.system === 'flame' || ctx.timeline.edit !== undefined
+}
+
 // Undo/redo move the history stacks without pushing new entries, so they are
 // invisible to the session recorder's unnamed-write detector — routing them
 // through the registry is the only way a recording captures them, and a log
 // that misses an undo replays into the wrong flame. Call sites guard with
 // canUndo/canRedo so a recording never logs a no-op.
 //
-// An undo only replays faithfully when it reverts an edit the log itself
-// contains. Undoing a TIMELINE edit (not part of the recorded document) or an
-// edit made BEFORE recording started cannot be reproduced — on replay that
-// undo would revert the replayer's own load of the initial flame instead. Such
-// an undo is reported as unreplayable rather than recorded, which keeps the
-// session's honesty marker truthful instead of silently diverging.
+// The log never holds the undo itself: on replay that would act on the
+// replayer's own history, and revert its load of the initial flame. It holds
+// what the undo left: the whole flame as a `flame.load`, and for a timeline
+// entry the flame and the timeline as `recorder.restoreWorkspaceSnapshot`. That
+// is as exact for an edit made before recording started as for one inside the
+// take, so both are recorded. What cannot be recorded is reported as
+// unreplayable instead, which keeps the session's honesty marker truthful
+// rather than silently diverging: an undo with nothing to act on, one in a
+// history with no journal stamps (a seat's), and a timeline undo older than
+// the take where the workspace offers no timeline snapshot.
 
 registerCommand({
   id: 'history.undo',
@@ -114,13 +136,11 @@ registerCommand({
   replayable: false,
   execute(ctx) {
     const target = ctx.history?.peekUndoTarget?.()
-    const replayable = isUndoTargetWithinRecording(target)
+    const replayable = recordableHistoryTarget(ctx, target)
     if (!replayable)
       reportUnreplayable(unreplayableHistoryReason('Undo', target))
     ctx.history?.undo()
-    if (replayable && target) {
-      replaceRecordedHistoryAction(ctx, target.system, 'Undo')
-    }
+    if (replayable) replaceRecordedHistoryAction(ctx, target.system, 'Undo')
   },
 })
 
@@ -131,12 +151,10 @@ registerCommand({
   replayable: false,
   execute(ctx) {
     const target = ctx.history?.peekRedoTarget?.()
-    const replayable = isUndoTargetWithinRecording(target)
+    const replayable = recordableHistoryTarget(ctx, target)
     if (!replayable)
       reportUnreplayable(unreplayableHistoryReason('Redo', target))
     ctx.history?.redo()
-    if (replayable && target) {
-      replaceRecordedHistoryAction(ctx, target.system, 'Redo')
-    }
+    if (replayable) replaceRecordedHistoryAction(ctx, target.system, 'Redo')
   },
 })
