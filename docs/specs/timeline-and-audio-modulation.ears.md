@@ -110,6 +110,9 @@ not a gap.
   comfort caps in the units the renderer shows, the brightness and zoom windows, the
   schema's bounds, seeding, preset switches, stalls, steps of no time and non-finite
   input (REQ-TA-039)
+- `packages/app/src/components/Duel/DuelStage.music.test.tsx` — the player's half of a duel
+  held and zoomed as the workspace's canvas is, the rival's left alone, and its palette one
+  object while the music plays (REQ-TA-045, REQ-TA-046)
 - `packages/app/src/comfort/frameBrightness.test.ts`, `frameBrightnessControl.test.ts`,
   `packages/app/src/utils/renderedFlame.test.ts` and `packages/app/src/flame/colorGrading.resolve.test.ts`
   — the frame brightness limit: its window, the frame before counting and anchoring it,
@@ -907,9 +910,9 @@ analysis fails, **then** the job shall end with its error.
 
 _(`useAudioReactive.ts:261-294` (`analyzerFrameRate`), `exportAudioModulation.ts:45-120` (`createExportAudioModulation`),
 `audioModulator.ts:47-59` (`analyzerFrameRate`), `components/ExportJobs/OffscreenAnimationRender.tsx:263` (`analyseTrack`); guarded by `useAudioReactive.test.ts:462` "still delivers a beat that sits on the frame the tick skipped",
-`exportAudioModulation.test.ts:140-140` "steps every analyzer frame up to the one at each output frame's time, at %i fps from %i Hz",
-`:185` "holds the %s windows in video time at %i fps from %i Hz",
-`:233` "hears a real analyzer's music at the output frame of its time" and
+`exportAudioModulation.test.ts:142-142` "steps every analyzer frame up to the one at each output frame's time, at %i fps from %i Hz",
+`:187` "holds the %s windows in video time at %i fps from %i Hz",
+`:235` "hears a real analyzer's music at the output frame of its time" and
 `exportAudioWiring.test.ts:45` "carries the eased, governed values, not the mapped ones",
 `audioModulationOverlay.test.ts:242` "stays off the frames a main-canvas export draws",
 `OffscreenAnimationRender.audio.test.tsx:164` "leaves the workspace on the page while the track is analysed",
@@ -961,7 +964,7 @@ none is up, the measure shall not run, and the canvas shall show, byte for byte,
 colour pass drew before this limit existed. A timeline that moves the flame on every frame
 rebases every frame, so while one plays, the limit holds the music only on the frames
 between its steps. Each canvas that draws the flame shall be held by the frames it showed
-itself.
+itself: the player's half of a duel is held as the workspace's canvas is, and apart from it.
 
 **While** an export renders with music, on the main canvas or in the background, the limit
 shall step once per output frame, 1 / fps long, at that frame's final image: progress
@@ -979,7 +982,7 @@ _(`comfort/frameBrightness.ts:230` (`limitFrame`), `:279` (`nearerScale`), `:129
 `flame/frameBrightnessPass.ts:198` (`createFrameBrightnessPass`), `:49` (`createFrameMeasure`),
 `:91` (`limitEntry`), `:155` (`solveEntry`), `:274` (`holding`),
 `flame/colorGrading.ts:176` (`gradeTexel`), `:457` (`fragment`),
-`utils/renderedFlame.ts:57` (`lastValues`), `:67` (`frameBrightness`),
+`utils/renderedFlame.ts:60` (`lastValues`), `:70` (`frameBrightness`),
 `utils/exportAudioModulation.ts:62` (`frameBrightness`),
 `flame/Flam3.tsx:1067` (`frameBrightnessPass`), `:1111` (`holding`), `:581` (`timelinePose`),
 `utils/animationExport.ts:191` (`setExportFrameBrightness`),
@@ -1001,8 +1004,9 @@ _(`comfort/frameBrightness.ts:230` (`limitFrame`), `:279` (`nearerScale`), `:129
 `:88` "rebases a frame the timeline posed at another frame",
 `:99` "holds the factor while a still export or a share picture takes the canvas",
 `:129` "steps once per output frame, at its final image, 1 / fps long",
-`renderedFlame.test.ts:65` "to limit each new frame of music, and to rebase an edit under it",
-`:99` "of each canvas apart: a duel shows the flame while the canvas under it still draws",
+`renderedFlame.test.ts:66` "to limit each new frame of music, and to rebase an edit under it",
+`:100` "of each canvas apart: a duel shows the flame while the canvas under it still draws",
+`DuelStage.music.test.tsx:61` "holds the light of the player's half and shows its music's zoom, and leaves the rival's alone",
 `colorGrading.resolve.test.ts:88` "grades as it always has and scales the light only while the limit runs",
 `:102` "is measured with one grade of its own per texel",
 `:113` "finds the factor on the texels it measured, and records the light the frame shows at it",
@@ -1020,20 +1024,23 @@ pinch and pan, the camera commands, history, autosave and a recording shall keep
 authored zoom: a wheel step while the music plays shall multiply the authored zoom by
 exactly that step. A frame of music that leaves the zoom where it was shall not move the
 camera. **While** a main-canvas export runs, the canvas shall draw the export's own frames,
-which carry the music of their time (REQ-RR-053), with no live factor on top. A 3D flame's
-orbit takes no zoom row, live or in an export.
+which carry the music of their time (REQ-RR-053), with no live factor on top. The player's
+half of a duel shall draw at the same zoom. A 3D flame's orbit takes no zoom row, live or in
+an export.
 
 Every change of the zoom on show starts the canvas's accumulation over, as any camera move
 does. At the 30 a second a zoom row can make, a frame on screen holds a median of about half
 the points a still frame stops at, and under a tenth of them for a sixth to a fifth of the
 time, so the picture is grainier while the zoom moves.
 
-_(`components/CanvasViewport/CanvasViewport.tsx:218` (`renderedZoom`), `:327` (`viewZoom`),
+_(`utils/renderedFlame.ts:82` (`zoomFactor`), `components/Duel/SeatView.tsx:54` (`viewZoom`),
+`components/CanvasViewport/CanvasViewport.tsx:217` (`renderedZoom`), `:321` (`viewZoom`),
 `lib/WheelZoomCamera2D.tsx:110` (`viewZoom`), `:27` (`viewZoom`); guarded by
 `WheelZoomCamera2D.viewZoom.test.tsx:106` "shows the view zoom and writes the authored zoom by exactly the wheel step",
 `:114` "leaves the camera alone when a frame of music keeps the zoom where it was",
 `:127` "keeps the point under the pointer where the picture shows it" and
-`CanvasViewport.wiring.test.tsx:136` "shows the zoom the music makes of the flame, and gestures keep the authored one".)_
+`renderedFlame.test.ts:138` "is a factor on the flame own zoom, and 1 without a zoom row" and
+`CanvasViewport.wiring.test.tsx:139` "shows the zoom the music makes of the flame, and gestures keep the authored one".)_
 
 ### REQ-TA-040 — A target keeps pointing at what it was wired to
 

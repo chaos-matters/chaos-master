@@ -12,9 +12,12 @@ import type { AudioTargetValue } from './audioMapping'
 import type { FrameBrightnessControl } from '@/comfort/frameBrightnessControl'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 
-/** The flame the canvas draws, and what makes the brightness limit of each canvas that draws it. */
+/** The flame the canvas draws, and what the canvas that draws it needs to know of the music. */
 export type RenderedFlame = Accessor<FlameDescriptor> & {
+  /** Makes the brightness limit of one canvas that draws the flame. Each has its own frames to hold: under a duel's half, the workspace's canvas still draws. */
   frameBrightness: () => FrameBrightnessControl
+  /** What the music makes of the flame's own zoom, as a factor on it: 1 without a zoom row, and while a main-canvas export runs. */
+  zoomFactor: Accessor<number>
   /** Whether the overlay moves: a paused track holds it still. Until told, it moves. */
   followRunning(running: Accessor<boolean>): void
 }
@@ -76,6 +79,12 @@ export function createRenderedFlame(
     })
   return Object.assign(rendered, {
     frameBrightness,
+    zoomFactor: () => {
+      const factor =
+        rendered().renderSettings.camera.zoom /
+        flame().renderSettings.camera.zoom
+      return Number.isFinite(factor) && factor > 0 ? factor : 1
+    },
     followRunning: (next: Accessor<boolean>) => {
       running = next
     },

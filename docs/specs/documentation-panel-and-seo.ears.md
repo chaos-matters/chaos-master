@@ -228,11 +228,11 @@ examined and **refuted** — see REQ-DS-017.)_
 static image, swap the image in, and unmount the WebGPU canvas; **while** a tile
 is off-screen or the gallery is mid-scroll, it shall not mount a canvas at all.
 
-_(`VariationSelector.tsx:202` for `settledVisible`, `:257-264` (`isPreviewMounted`) for the mount
+_(`VariationSelector.tsx:203` for `settledVisible`, `:259-266` (`isPreviewMounted`) for the mount
 memo — `!paused && image() === undefined && (allowed() || settledVisible() ||
-renderStatus() === 'done')` — and `:266-300` for the snapshot and object-URL
+renderStatus() === 'done')` — and `:268-294` for the snapshot and object-URL
 cleanup. The deliberate absence of an `everVisible` latch is what bounds VRAM;
-the comment at `:251-256` (`buffers`) records the measured 49-live-canvas regression that
+the comment at `:253-258` (`buffers`) records the measured 49-live-canvas regression that
 motivated it.)_
 
 ### REQ-DS-018 — The detail pane states what the variation is

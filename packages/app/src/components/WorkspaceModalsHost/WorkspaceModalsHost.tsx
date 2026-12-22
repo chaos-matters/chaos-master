@@ -6,11 +6,11 @@ import type { Accessor, Signal } from 'solid-js'
 import type { v2f } from 'typegpu/data'
 import type { CommandContext } from '@/commands/types'
 import type { TourContext } from '@/components/SpotlightTour/tourTypes'
-import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 import type { ReplayFocusPreparationHandler } from '@/recorder/focusPreparation'
 import type { Seat3DCamera } from '@/seats/seat'
 import type { TouchLayoutPreference } from '@/stores/workspaceLayoutStore'
 import type { HardwareTier } from '@/utils/hardwareTier'
+import type { RenderedFlame } from '@/utils/renderedFlame'
 
 const DuelStage = lazy(() =>
   import('@/components/Duel/DuelStage').then((m) => ({ default: m.DuelStage })),
@@ -31,7 +31,7 @@ export interface WorkspaceModalsHostProps {
   showHelp: () => void
   devCrashTest: Accessor<boolean>
   duelShowing: Accessor<boolean>
-  playerFlame: Accessor<FlameDescriptor>
+  playerFlame: RenderedFlame
   playerZoom: Signal<number>
   playerPosition: Signal<v2f>
   playerCamera3D: Seat3DCamera
