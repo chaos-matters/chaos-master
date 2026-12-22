@@ -51,6 +51,9 @@ not a gap.
 - `packages/app/src/utils/exportAudioModulation.ts` — the modulation an export replays
   and writes into each frame it renders
 - `packages/app/src/utils/audioWiringPresets.ts` — render-only and flame-aware presets
+- `packages/app/src/components/CanvasViewport/CanvasViewport.tsx` and
+  `packages/app/src/lib/WheelZoomCamera2D.tsx` — the zoom the canvas draws at, a zoom row's
+  included, and the authored zoom every gesture writes (REQ-TA-046)
 - `packages/app/src/components/AudioWiringModal/AudioWiringModal.tsx` — the wiring editor
   (connect/replace, defaults, its own undo stack, import/export, shortcuts)
 - `packages/app/src/flame/Flam3.tsx:550-602` (`deepClone`), `:1233-1240` (`isAutoFpsReady`) — where the timeline overlay is
@@ -112,6 +115,10 @@ not a gap.
   — the frame brightness limit: its window, the frame before counting and anchoring it,
   rebases, a lift that never lands over its aim, the strongest lift, what each canvas and the
   exports do with it, and the colour pass it runs in (REQ-TA-045)
+- `packages/app/src/lib/WheelZoomCamera2D.viewZoom.test.tsx` and
+  `packages/app/src/components/CanvasViewport/CanvasViewport.wiring.test.tsx` — the canvas
+  drawn at a zoom row's zoom, a wheel step on the authored zoom, the point under the pointer,
+  and a frame of music that leaves the zoom where it was (REQ-TA-046)
 - `packages/app/src/utils/audioModulator.test.ts` — easing in, targets leaving and
   returning to the wiring, a return inside the window a release left, releases that end
   in every case, a row asking past the schema, one step length for envelope and
@@ -1002,6 +1009,31 @@ _(`comfort/frameBrightness.ts:230` (`limitFrame`), `:279` (`nearerScale`), `:129
 `:137` "is told the light is held until the factor read back after a frame is 1",
 `:199` "builds no new measure: one per draw mode serves every colour pass" and
 `exportAudioModulation.test.ts:285` "steps once per output frame, and rebases a frame whose flame the timeline changed".)_
+
+### REQ-TA-046 — The canvas shows a zoom row, and every gesture keeps the authored zoom
+
+**Where** a row drives zoom (REQ-TA-044), the 2D canvas shall draw at the camera's zoom,
+the timeline's or else the document's, times the factor the music makes of the flame's own
+zoom, and a pointer on the canvas shall map to the flame through that same zoom, so the
+point under it stays where the picture shows it. The zoom slider and readout, the wheel,
+pinch and pan, the camera commands, history, autosave and a recording shall keep the
+authored zoom: a wheel step while the music plays shall multiply the authored zoom by
+exactly that step. A frame of music that leaves the zoom where it was shall not move the
+camera. **While** a main-canvas export runs, the canvas shall draw the export's own frames,
+which carry the music of their time (REQ-RR-053), with no live factor on top. A 3D flame's
+orbit takes no zoom row, live or in an export.
+
+Every change of the zoom on show starts the canvas's accumulation over, as any camera move
+does. At the 30 a second a zoom row can make, a frame on screen holds a median of about half
+the points a still frame stops at, and under a tenth of them for a sixth to a fifth of the
+time, so the picture is grainier while the zoom moves.
+
+_(`components/CanvasViewport/CanvasViewport.tsx:218` (`renderedZoom`), `:327` (`viewZoom`),
+`lib/WheelZoomCamera2D.tsx:110` (`viewZoom`), `:27` (`viewZoom`); guarded by
+`WheelZoomCamera2D.viewZoom.test.tsx:106` "shows the view zoom and writes the authored zoom by exactly the wheel step",
+`:114` "leaves the camera alone when a frame of music keeps the zoom where it was",
+`:127` "keeps the point under the pointer where the picture shows it" and
+`CanvasViewport.wiring.test.tsx:136` "shows the zoom the music makes of the flame, and gestures keep the authored one".)_
 
 ### REQ-TA-040 — A target keeps pointing at what it was wired to
 
