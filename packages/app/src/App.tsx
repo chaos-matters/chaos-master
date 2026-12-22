@@ -8,6 +8,7 @@ import { NativeSaveToasts } from './components/NativeSaveToasts/NativeSaveToasts
 import { TakeRunningChip } from './components/SessionRecorder/TakeRunningChip'
 import { HomeShellBar } from './components/Shell/HomeShellBar'
 import { openSettings } from './components/SoftwareVersion/settingsOpener'
+import { MessageToast } from './components/Toast/MessageToast'
 import { ToastHost } from './components/Toast/Toast'
 import { WelcomeScreen } from './components/WelcomeScreen/WelcomeScreen'
 import { WorkspaceSkeleton } from './components/WorkspaceSkeleton'
@@ -15,7 +16,7 @@ import { CompactModeProvider } from './contexts/CompactModeContext'
 import { KeyframeTargetProvider } from './contexts/KeyframeTargetContext'
 import { createSpotlightTourState, SpotlightTourContext, } from './contexts/SpotlightTourContext'
 import { ThemeContextProvider } from './contexts/ThemeContext'
-import { ToastProvider, useToast } from './contexts/ToastContext'
+import { ToastProvider } from './contexts/ToastContext'
 import { IS_DEV } from './defaults'
 import { initAncestry } from './flame/ancestry'
 import { loadAndImportSharedVariations, remapFlameCustomVariations, } from './flame/variations/custom'
@@ -39,18 +40,6 @@ import { dismissWelcome, hasWelcomeBeenDismissed, } from './utils/welcomeDismiss
 import type { HardwareTier } from './utils/hardwareTier'
 
 export type { ExportImageInfo, ExportImageType } from './flame/exportImageType'
-
-/** Shows a message once it is set. Lives inside the ToastProvider, which is
- *  why it is a component rather than a call in Wrappers' body. */
-function MessageToast(props: { message: string | null }) {
-  const { showToast } = useToast()
-  createEffect(() => {
-    if (props.message) {
-      showToast(props.message)
-    }
-  })
-  return null
-}
 
 /**
  * The one thing a launch has to say for itself.
