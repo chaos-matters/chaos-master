@@ -678,6 +678,20 @@ describe('worker — S-3 security headers', () => {
       expect(pp).toContain(`${denied}=()`)
     }
   })
+
+  it('names only features the browsers still know', async () => {
+    // Chrome removed the Topics API and its browsing-topics feature, and
+    // logged "Unrecognized feature: 'browsing-topics'" on every page load.
+    // Safari and Firefox never had it.
+    const res = await worker.fetch(
+      new Request('https://x.test/'),
+      makeEnv(),
+      ctx,
+    )
+    expect(res.headers.get('Permissions-Policy')).toBe(
+      'accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(self), payment=(), usb=()',
+    )
+  })
 })
 
 describe('worker — what the policy lets the app load', () => {
