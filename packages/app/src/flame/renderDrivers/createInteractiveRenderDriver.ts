@@ -12,11 +12,20 @@ import type { InteractiveRenderDriver, InteractiveRenderDriverOptions, } from '.
  * - The Apple WebKit present pump (re-presenting canvas to avoid stale swapchain buffers).
  * - Automatic redraw request when the render interval drops from Infinity back to finite.
  * - One present after each view transition ends.
+ * - Nothing at all while a page covers the canvas (`covered`).
+ *
+ * Render interval Infinity parks the loop, but each `redraw()` still draws one
+ * tick: a canvas behind a dialog shows through its backdrop, so a change made
+ * from the dialog has to reach it, and a preview parked by its compute gate
+ * draws its change the same way. A covered canvas shows nothing, so there the
+ * loop stops entirely, and the first frame after the page goes is drawn from
+ * the flame as it is then.
  */
 export function createInteractiveRenderDriver(
   options: InteractiveRenderDriverOptions,
 ): InteractiveRenderDriver {
   const isWebKit = options.isAppleWebKit ?? defaultIsAppleWebKit
+  const covered = () => options.covered?.() ?? false
   const transitionsSettled =
     options.viewTransitionsSettled ?? defaultViewTransitionsSettled
 
@@ -40,7 +49,7 @@ export function createInteractiveRenderDriver(
     // device is lost. The `!gpuReady()` read is reactive, so a device loss
     // disposes every preview's loop on the spot (no more requestAnimationFrame,
     // no more onSubmittedWorkDone holds against a dead queue).
-    () => options.exportDriverActive() || !options.gpuReady(),
+    () => options.exportDriverActive() || !options.gpuReady() || covered(),
   )
 
   // Present pump (Apple WebKit only): a WebGPU canvas that isn't drawn every
@@ -66,6 +75,7 @@ export function createInteractiveRenderDriver(
     undefined,
     () =>
       !isWebKit() ||
+      covered() ||
       options.exportDriverActive() ||
       !options.gpuReady() ||
       !Number.isFinite(options.renderInterval()) ||
@@ -93,14 +103,21 @@ export function createInteractiveRenderDriver(
 
   // When the render interval drops from Infinity (modal closed) back to a
   // finite rate, force an immediate redraw so the first frame appears without
-  // waiting for the next rAF delta-time check.
+  // waiting for the next rAF delta-time check. A page that stops covering the
+  // canvas resumes it the same way, at Infinity too: Home closed over an open
+  // dialog leaves the canvas parked but on show again, with whatever changed
+  // under Home still to draw.
   let renderIntervalWasFinite = untrack(() =>
     Number.isFinite(options.renderInterval()),
   )
+  let wasCovered = untrack(covered)
   createEffect(() => {
     const finite = Number.isFinite(options.renderInterval())
-    const resumedFromStall = finite && !renderIntervalWasFinite
+    const nowCovered = covered()
+    const resumedFromStall =
+      (finite && !renderIntervalWasFinite) || (wasCovered && !nowCovered)
     renderIntervalWasFinite = finite
+    wasCovered = nowCovered
     if (resumedFromStall) {
       options.onStallResumed?.()
       rafLoop.redraw()

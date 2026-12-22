@@ -56,7 +56,7 @@ not a gap.
   included, and the authored zoom every gesture writes (REQ-TA-046)
 - `packages/app/src/components/AudioWiringModal/AudioWiringModal.tsx` — the wiring editor
   (connect/replace, defaults, its own undo stack, import/export, shortcuts)
-- `packages/app/src/flame/Flam3.tsx:550-602` (`deepClone`), `:1233-1240` (`isAutoFpsReady`) — where the timeline overlay is
+- `packages/app/src/flame/Flam3.tsx:551-603` (`deepClone`), `:1234-1241` (`isAutoFpsReady`) — where the timeline overlay is
   applied to the rendered flame and where playback advances
 - `packages/app/src/components/Timeline/hooks/useSeekScrubber.ts` — scrub gesture
 
@@ -481,7 +481,7 @@ consumer that overlays animated values onto the rendered flame shall gate on tha
 accessor rather than on `isPlaying()` alone — otherwise a frame reached by
 clicking or stepping renders its camera but not its transforms.
 
-_(`utils/timeline.ts:775-776` (`isDrivingView`); consumed at `Flam3.tsx:577-580` (`isActive`).)_
+_(`utils/timeline.ts:775-776` (`isDrivingView`); consumed at `Flam3.tsx:578-581` (`isActive`).)_
 
 ### REQ-TA-025 — A seeked frame outlives the gesture that reached it
 
@@ -509,7 +509,7 @@ time the current frame reaches target quality, and the timeline shall report the
 achieved rate as an exponential moving average (`0.8` prior, `0.2` new sample),
 reported as `undefined` whenever playback stops.
 
-_(`Flam3.tsx:578-601` (`createEffect`) and `:1233-1240` (`isAutoFpsReady`); `utils/timeline.ts:1438-1459` (`advanceFrame`), `:759-763` (`resetFpsMeter`).)_
+_(`Flam3.tsx:579-602` (`createEffect`) and `:1234-1241` (`isAutoFpsReady`); `utils/timeline.ts:1438-1459` (`advanceFrame`), `:759-763` (`resetFpsMeter`).)_
 
 ### REQ-TA-027 — Playback without loop stops at the end
 
@@ -984,7 +984,7 @@ _(`comfort/frameBrightness.ts:230` (`limitFrame`), `:279` (`nearerScale`), `:129
 `flame/colorGrading.ts:176` (`gradeTexel`), `:457` (`fragment`),
 `utils/renderedFlame.ts:61` (`lastValues`), `:72` (`frameBrightness`),
 `utils/exportAudioModulation.ts:62` (`frameBrightness`),
-`flame/Flam3.tsx:1067` (`frameBrightnessPass`), `:1111` (`holding`), `:581` (`timelinePose`),
+`flame/Flam3.tsx:1068` (`frameBrightnessPass`), `:1112` (`holding`), `:582` (`timelinePose`),
 `utils/animationExport.ts:175` (`setExportFrameBrightness`),
 `components/ExportJobs/OffscreenAnimationRender.tsx:127` (`frameBrightness`); guarded by
 `frameBrightness.test.ts:138` "holds a slow square wave of 0.2 to 0.4 inside the %s range at %i fps",
@@ -1035,13 +1035,13 @@ the points a still frame stops at, and under a tenth of them for a sixth to a fi
 time, so the picture is grainier while the zoom moves.
 
 _(`utils/renderedFlame.ts:84` (`zoomFactor`), `components/Duel/SeatView.tsx:54` (`viewZoom`),
-`components/CanvasViewport/CanvasViewport.tsx:218` (`renderedZoom`), `:347` (`viewZoom`),
+`components/CanvasViewport/CanvasViewport.tsx:226` (`renderedZoom`), `:355` (`viewZoom`),
 `lib/WheelZoomCamera2D.tsx:110` (`viewZoom`), `:27` (`viewZoom`); guarded by
 `WheelZoomCamera2D.viewZoom.test.tsx:106` "shows the view zoom and writes the authored zoom by exactly the wheel step",
 `:114` "leaves the camera alone when a frame of music keeps the zoom where it was",
 `:127` "keeps the point under the pointer where the picture shows it" and
 `renderedFlame.test.ts:138` "is a factor on the flame own zoom, and 1 without a zoom row" and
-`CanvasViewport.wiring.test.tsx:157` "shows the zoom the music makes of the flame, and gestures keep the authored one".)_
+`CanvasViewport.wiring.test.tsx:163` "shows the zoom the music makes of the flame, and gestures keep the authored one".)_
 
 ### REQ-TA-040 — A target keeps pointing at what it was wired to
 
@@ -1228,6 +1228,31 @@ _(`utils/animationPayload.ts:31` (`readAnimation`), `:76` (`onTimelineFrames`), 
 `:148` "opens the flame without it and says the animation was damaged",
 `:172` "opens with its animation" and
 `:197` "replaces the open flame, clears the old tracks and says so once".)_
+
+### REQ-TA-048 — A canvas a page covers draws nothing, music or not
+
+**While** Home, the Arcade hub or a duel covers the workspace's canvas, the
+canvas shall draw no frame, however often music, an edit or anything else asks
+it to; **when** the page goes, its first frame shall show the flame as it is
+then, the changes made meanwhile included, and its frames shall go on at the
+workspace's rate. A duel that has stepped aside for the sidebar does not cover
+the canvas: the sidebar's randomizer keeps a picture of it for every flame in
+its history, and each shall show its own flame. An open dialog parks the canvas
+as well but leaves it on show through its backdrop: there each change shall
+still draw once, so a change made from the dialog reaches the canvas behind it.
+An export that renders on this canvas shall run to the end whichever page covers
+it.
+
+_(`createInteractiveRenderDriver.ts:52` (`covered`), `:113-120` (`wasCovered`),
+`CanvasViewport.tsx:206` (`behindPage`), `Flam3.tsx:1291` (`covered`). Guarded
+by `createInteractiveRenderDriver.covered.test.ts:96` "draws nothing while
+covered, however often a change asks it to", `:107` "draws the flame as it is
+then on the first frame after the page goes", `:125` "draws once when the page
+goes while a dialog keeps the canvas parked", `:136` "still draws a change
+behind a dialog once, and then waits", `:146` "draws nothing for a canvas built
+while covered, until the page goes", `CanvasViewport.wiring.test.tsx:318` "draws
+nothing under Home or the Arcade, and an image export still draws" and `:337`
+"draws nothing under a duel, until the sidebar is raised over it".)_
 
 ---
 
