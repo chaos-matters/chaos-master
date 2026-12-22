@@ -10,7 +10,7 @@ import { MAX_ACTION_HOLD_MS, MAX_ACTION_NOTE_CHARS, validateSession, } from '@/r
 import { deepClone } from '@/utils/clone'
 import { agentRailEnabled, followCamEnabled, replayGlideEnabled, setAgentRailEnabled, setFollowCamEnabled, setRecorderExportPending, setReplayGlideEnabled, } from './recorderUi'
 import { ReplayAgentRail } from './ReplayAgentRail'
-import { ReplayEndNote, replayStatusText, SkippedStep } from './ReplaySkips'
+import { ReplayNotices, replayStatusText, StepNotes } from './ReplaySkips'
 import { ReplaySpotlight } from './ReplaySpotlight'
 import styles from './SessionReplayPanel.module.css'
 import { ExportSkipNotice, UncapturedSteps } from './UncapturedSteps'
@@ -468,7 +468,7 @@ export function SessionReplayPanel(props: {
         </Show>
       </div>
 
-      <ReplayEndNote player={player} />
+      <ReplayNotices player={player} recordingVideo={exporting} />
       <Show when={player.lastError()}>
         {(message) => (
           <div class={styles.replayError} role="alert">
@@ -534,7 +534,7 @@ export function SessionReplayPanel(props: {
                       <Pencil class={styles.stepEditIcon} aria-hidden="true" />
                     </button>
                   </div>
-                  <SkippedStep reason={player.skipped().get(index())} />
+                  <StepNotes player={player} index={index()} />
                   <Show when={editing() === index()}>
                     <div
                       id={editorId}
