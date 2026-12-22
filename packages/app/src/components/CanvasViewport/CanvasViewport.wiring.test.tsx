@@ -12,6 +12,7 @@ import { cleanup, render } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { examples } from '@/flame/examples'
+import { setExportFrame } from '@/flame/renderStats'
 import { setLeadingCover, setTrailingCover } from '@/lib/canvasFraming'
 import { setGlassPanels } from '@/lib/glass'
 import { CanvasViewport, EDGE_FADE_COLOR } from './CanvasViewport'
@@ -24,6 +25,14 @@ interface CameraProps {
   viewShift: () => ViewShift
   zoom?: [() => number, unknown]
   viewZoom?: () => number
+  position?: [() => { x: number; y: number }, unknown]
+  rotation?: () => number
+  theta?: [() => number, unknown]
+  phi?: [() => number, unknown]
+  radius?: [() => number, unknown]
+  target?: [() => ArrayLike<number>, unknown]
+  fov?: [() => number, unknown]
+  roll?: [() => number, unknown]
   children: JSXElement
 }
 
@@ -110,6 +119,14 @@ function mountViewport(
     }),
     effectiveZoom: () => flat.renderSettings.camera.zoom,
     setFlameZoom: (zoom: number) => zoom,
+    effectivePosition: () => ({ x: 0, y: 0 }),
+    effectiveRotation: () => 0,
+    effectiveTheta: () => 0.1,
+    effectivePhi: () => 0.2,
+    effectiveRadius: () => 3,
+    effectiveTarget3D: () => new Float32Array([0, 0, 0]),
+    effectiveFov: () => 50,
+    effectiveRoll: () => 0,
     hoveredVariationType: () => null,
     hoveredCustomVarDef: () => null,
     hoveredBlendName: () => null,
@@ -125,6 +142,7 @@ function mountViewport(
 }
 
 afterEach(() => {
+  setExportFrame(undefined)
   setTrailingCover(0)
   setLeadingCover(0)
   setGlassPanels(true)
@@ -146,6 +164,54 @@ describe('the 2D camera', () => {
   it('shows the camera zoom itself with no music on the flame', () => {
     mountViewport()
     expect(seen.camera2D?.viewZoom?.()).toBe(flat.renderSettings.camera.zoom)
+  })
+
+  it("shows a main-canvas export's frame through that frame's camera, and gestures keep the document's", () => {
+    // A playhead held after a seek made the camera read the keyframe track,
+    // so a video with a zoom keyframe and a zoom row lost the music's zoom.
+    mountViewport(flat, undefined, 0, 1.25)
+    const own = flat.renderSettings.camera.zoom
+    const frame = structuredClone(flat)
+    frame.renderSettings.camera = {
+      ...frame.renderSettings.camera,
+      zoom: own * 3,
+      position: [0.3, -0.1],
+      rotation: 0.4,
+    }
+    setExportFrame(frame)
+    expect(seen.camera2D?.viewZoom?.()).toBe(own * 3)
+    expect(seen.camera2D?.zoom?.[0]()).toBe(own)
+    expect(seen.camera2D?.position?.[0]().x).toBeCloseTo(0.3, 6)
+    expect(seen.camera2D?.position?.[0]().y).toBeCloseTo(-0.1, 6)
+    expect(seen.camera2D?.rotation?.()).toBe(0.4)
+
+    setExportFrame(undefined)
+    expect(seen.camera2D?.viewZoom?.()).toBeCloseTo(own * 1.25, 12)
+    expect(seen.camera2D?.position?.[0]()).toEqual({ x: 0, y: 0 })
+    expect(seen.camera2D?.rotation?.()).toBe(0)
+  })
+})
+
+describe('the 3D camera', () => {
+  it("shows a main-canvas export's frame through that frame's camera", () => {
+    mountViewport(deep)
+    expect(seen.camera3D?.theta?.[0]()).toBe(0.1)
+    const frame = structuredClone(deep)
+    frame.renderSettings.camera3D = {
+      theta: 1.1,
+      phi: 1.2,
+      radius: 7,
+      target: [1, 2, 3],
+      fov: 40,
+      roll: 0.3,
+    }
+    setExportFrame(frame)
+    expect(seen.camera3D?.theta?.[0]()).toBe(1.1)
+    expect(seen.camera3D?.phi?.[0]()).toBe(1.2)
+    expect(seen.camera3D?.radius?.[0]()).toBe(7)
+    expect(Array.from(seen.camera3D?.target?.[0]() ?? [])).toEqual([1, 2, 3])
+    expect(seen.camera3D?.fov?.[0]()).toBe(40)
+    expect(seen.camera3D?.roll?.[0]()).toBe(0.3)
   })
 })
 
