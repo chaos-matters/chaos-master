@@ -54,6 +54,15 @@
     transform var(--la-dur-press) var(--la-ease);
 }
 
+/* At 320px the pill is 280px wide and squeezed the four buttons to 38px.
+   Under a finger they keep the token and the title gives up the room: it
+   already ends in an ellipsis there. */
+@media (pointer: coarse) {
+  .hudButton {
+    flex-shrink: 0;
+  }
+}
+
 .hudButton:active:not(:disabled) {
   transform: scale(0.94);
 }
@@ -171,6 +180,14 @@
   top: calc(100% + var(--la-s-2));
   right: 0;
   z-index: 60;
+  /* On a 320x568 phone the twelve rows ran 74px past the bottom of the
+     screen, and Desktop layout could not be reached. Where the screen is
+     too short the list scrolls, inside the same inset the dock keeps. */
+  max-height: calc(
+    100dvh - var(--la-hud-bottom) - var(--la-s-2) - var(--la-dock-bottom)
+  );
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* Covers the screen under the top bar: the rail (40) and the canvas below it
@@ -392,6 +409,16 @@
   cursor: pointer;
 }
 
+/* The weight slider fills its row's height under a finger: the row is
+   already as tall as the Remove button beside it. A vertical swipe on it
+   still scrolls the sheet (pan-y) and sets nothing (utils/rangeTouchHold.ts). */
+@media (pointer: coarse) {
+  .varWeightSlider {
+    height: var(--la-tap);
+    touch-action: pan-y;
+  }
+}
+
 .varWeightVal {
   font-size: 0.75rem;
   color: var(--la-ink-3);
@@ -579,6 +606,28 @@
   height: 6px;
   accent-color: var(--la-accent);
   cursor: pointer;
+}
+
+/* The track stays where it is drawn; what a finger hits is the token,
+   centred on it, over its own label. The two rows sat 40px apart, so the
+   second starts 4px lower, and a row lets a tap through to the slider whose
+   band it lies in: only the sliders take one. Swipes as the weight slider
+   above. */
+@media (pointer: coarse) {
+  .colourControlRow {
+    pointer-events: none;
+  }
+
+  .colourSlider {
+    height: var(--la-tap);
+    margin-block: calc((6px - var(--la-tap)) / 2);
+    touch-action: pan-y;
+    pointer-events: auto;
+  }
+
+  .colourControlRow + .colourControlRow {
+    margin-top: 4px;
+  }
 }
 
 /* Vary panel: the rail's fourth chip. The deck keeps its footer instead.

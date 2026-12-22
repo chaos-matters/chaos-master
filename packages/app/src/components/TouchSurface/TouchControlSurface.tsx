@@ -13,6 +13,7 @@ import { getNormalizedVariationName } from '@/flame/variations/utils'
 import { ColourWedge, Cross, Minus, Plus, Reset, ShapeTriangle, Shuffle, SidebarPanel, Sparkle, VariationSpiral, } from '@/icons'
 import { haptic } from '@/lib/haptics'
 import { createHorizontalScrollDrag } from '@/utils/createHorizontalScrollDrag'
+import { createRangeTouchHold } from '@/utils/rangeTouchHold'
 import { createSharedIntersectionObserver } from '@/utils/useIntersectionObserver'
 import { VariationPreview, variationPreviewFlames, } from '../VariationSelector/VariationSelector'
 import ui from './TouchSurface.module.css'
@@ -120,6 +121,21 @@ export function TouchControlSurface(props: TouchControlSurfaceProps) {
   const dispatch = (id: string, ...args: unknown[]) => {
     executeCommand(id, props.ctx, ...args)
   }
+
+  // Under a finger the colour sliders wait for a tap or a drag: a swipe past
+  // them scrolls the panel and sets nothing (utils/rangeTouchHold.ts). The
+  // weight sliders do the same, one per row.
+  const colourHold = createRangeTouchHold((x) => {
+    dispatch(
+      'flame.setTransformColor',
+      currentTransformId(),
+      x,
+      currentTransform()?.color?.y ?? 0,
+    )
+  })
+  const speedHold = createRangeTouchHold((speed) => {
+    dispatch('flame.setColorSpeed', currentTransformId(), speed)
+  })
 
   const ghostAffines = () => {
     const current = currentTransformId()
@@ -252,48 +268,60 @@ export function TouchControlSurface(props: TouchControlSurfaceProps) {
                         const variation = () => t().variations[vid]
                         return (
                           <Show when={variation()}>
-                            {(v) => (
-                              <div class={ui.activeVarRow}>
-                                <span class={ui.varName}>
-                                  {readableType(v().type)}
-                                </span>
-                                <input
-                                  type="range"
-                                  class={ui.varWeightSlider}
-                                  min={-1}
-                                  max={2}
-                                  step={0.02}
-                                  value={v().weight}
-                                  aria-label={`${readableType(v().type)} weight`}
-                                  onInput={(ev) => {
-                                    dispatch(
-                                      'flame.setVariationWeight',
-                                      currentTransformId(),
-                                      vid,
-                                      Number(ev.currentTarget.value),
-                                    )
-                                  }}
-                                />
-                                <span class={ui.varWeightVal}>
-                                  {v().weight.toFixed(2)}
-                                </span>
-                                <button
-                                  type="button"
-                                  class={ui.iconBtnSmall}
-                                  title={`Remove ${readableType(v().type)}`}
-                                  aria-label={`Remove ${readableType(v().type)}`}
-                                  onClick={() => {
-                                    dispatch(
-                                      'flame.deleteVariation',
-                                      currentTransformId(),
-                                      vid,
-                                    )
-                                  }}
-                                >
-                                  <Minus class={ui.hudButtonIcon} />
-                                </button>
-                              </div>
-                            )}
+                            {(v) => {
+                              // Under a finger the weight waits for a tap or
+                              // a drag: a swipe past it scrolls and sets
+                              // nothing (utils/rangeTouchHold.ts).
+                              const weightHold = createRangeTouchHold(
+                                (weight) => {
+                                  dispatch(
+                                    'flame.setVariationWeight',
+                                    currentTransformId(),
+                                    vid,
+                                    weight,
+                                  )
+                                },
+                              )
+                              return (
+                                <div class={ui.activeVarRow}>
+                                  <span class={ui.varName}>
+                                    {readableType(v().type)}
+                                  </span>
+                                  <input
+                                    type="range"
+                                    class={ui.varWeightSlider}
+                                    onPointerDown={weightHold.onPointerDown}
+                                    onPointerUp={weightHold.onPointerUp}
+                                    onPointerCancel={weightHold.onPointerCancel}
+                                    onChange={weightHold.onChange}
+                                    onInput={weightHold.onInput}
+                                    min={-1}
+                                    max={2}
+                                    step={0.02}
+                                    value={v().weight}
+                                    aria-label={`${readableType(v().type)} weight`}
+                                  />
+                                  <span class={ui.varWeightVal}>
+                                    {v().weight.toFixed(2)}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    class={ui.iconBtnSmall}
+                                    title={`Remove ${readableType(v().type)}`}
+                                    aria-label={`Remove ${readableType(v().type)}`}
+                                    onClick={() => {
+                                      dispatch(
+                                        'flame.deleteVariation',
+                                        currentTransformId(),
+                                        vid,
+                                      )
+                                    }}
+                                  >
+                                    <Minus class={ui.hudButtonIcon} />
+                                  </button>
+                                </div>
+                              )
+                            }}
                           </Show>
                         )
                       }}
@@ -529,18 +557,15 @@ export function TouchControlSurface(props: TouchControlSurfaceProps) {
                     <input
                       type="range"
                       class={ui.colourSlider}
+                      onPointerDown={colourHold.onPointerDown}
+                      onPointerUp={colourHold.onPointerUp}
+                      onPointerCancel={colourHold.onPointerCancel}
+                      onChange={colourHold.onChange}
+                      onInput={colourHold.onInput}
                       min={0}
                       max={1}
                       step={0.01}
                       value={t().color?.x ?? 0}
-                      onInput={(ev) => {
-                        dispatch(
-                          'flame.setTransformColor',
-                          currentTransformId(),
-                          Number(ev.currentTarget.value),
-                          t().color?.y ?? 0,
-                        )
-                      }}
                     />
                   </div>
 
@@ -552,17 +577,15 @@ export function TouchControlSurface(props: TouchControlSurfaceProps) {
                     <input
                       type="range"
                       class={ui.colourSlider}
+                      onPointerDown={speedHold.onPointerDown}
+                      onPointerUp={speedHold.onPointerUp}
+                      onPointerCancel={speedHold.onPointerCancel}
+                      onChange={speedHold.onChange}
+                      onInput={speedHold.onInput}
                       min={0}
                       max={1}
                       step={0.01}
                       value={t().colorSpeed ?? 0.5}
-                      onInput={(ev) => {
-                        dispatch(
-                          'flame.setColorSpeed',
-                          currentTransformId(),
-                          Number(ev.currentTarget.value),
-                        )
-                      }}
                     />
                   </div>
                 </div>

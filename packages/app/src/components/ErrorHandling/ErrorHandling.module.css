@@ -343,6 +343,25 @@
   }
 }
 
+/* The link keeps its look under a finger; what a tap hits is the token,
+   centred on it. The landing page draws this poster too, without the app's
+   tokens, hence the fallback. */
+@media (pointer: coarse) {
+  .preview-poster-link {
+    position: relative;
+  }
+
+  .preview-poster-link::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--la-tap, 44px));
+    height: var(--la-tap, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
 /* Show the support link only when the tile is wide enough to read it. */
 @container (min-width: 150px) {
   .preview-poster-link {

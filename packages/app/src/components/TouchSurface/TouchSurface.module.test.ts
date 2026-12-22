@@ -112,7 +112,9 @@ describe('the touch inspector stylesheet', () => {
   it('gives a finger the tap token on the small controls', () => {
     // Measured with a coarse pointer at 375x812 and 1180x820: "Search All…"
     // was 80x21, "Browse Full Library" 24px tall and the deck's tabs 40.
-    const coarse = blockOf(css, '@media (pointer: coarse)')
+    // The stylesheet has several coarse blocks, each beside its rule: this
+    // is the one for the deck's tabs and the search toggle.
+    const coarse = blockOf(css, /@media \(pointer: coarse\) \{\s*\.tabChip/)
     expect(coarse).toMatch(/\.tabChip\s*\{\s*height:\s*var\(--la-tap\);\s*\}/)
     expect(coarse).toMatch(
       /\.searchToggleBtn\s*\{\s*min-height:\s*var\(--la-tap\);\s*\}/,

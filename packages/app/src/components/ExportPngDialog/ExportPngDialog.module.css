@@ -215,6 +215,15 @@
   color: var(--color-text-secondary, #999);
 }
 
+/* Under a finger each slider is the tap token tall. Its rows sat 29.5px
+   apart, so a slider's band reached over the next one's track: the rows now
+   sit the token apart, the pane's 0.6rem gap included. */
+@media (pointer: coarse) {
+  .sliderField {
+    min-height: calc(var(--la-tap) - 0.6rem);
+  }
+}
+
 .select {
   padding: 0.35rem 0.5rem;
   border-radius: 0.35rem;
