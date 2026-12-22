@@ -13,7 +13,7 @@ import { isBenchmarksPath, isClashPath, isExplorerPath, } from './routing/appPat
 // they do: under the Arcade's screen lock, no key reaches the page.
 installLockKeyGate()
 
-// While an agent's take records, leaving or reloading asks first.
+// While a take records, leaving or reloading asks first.
 installLeaveSitePrompt()
 
 // Solid Devtools is opt-in: it instruments every component (a real dev-startup

@@ -17,10 +17,15 @@
  * take records from Record to Stop or Discard; leaving anyway does not lose
  * it, because a draft of it is kept (recorder/takeDraft.ts) and the next
  * start saves it to Recordings.
+ *
+ * The editor says when a person's take records (`alsoAskWhile`). This module
+ * does not look at the recorder itself: src/index.tsx loads it on every
+ * route, and the recorder with its schemas tripled what a page downloads
+ * before its own code (lazyBoundaries.test.ts).
  */
-import { createEffect, createRoot, onCleanup } from 'solid-js'
-import { isSessionRecording } from '@/recorder/recorder'
+import { createEffect, createRoot, createSignal, onCleanup } from 'solid-js'
 import { agentDriving } from './pilot'
+import type { Accessor } from 'solid-js'
 
 /** Ask for the prompt: preventDefault for the spec, returnValue for the
  *  browsers that still read it (older Chrome, and Safari). */
@@ -28,6 +33,21 @@ function askFirst(ev: BeforeUnloadEvent): void {
   ev.preventDefault()
   // eslint-disable-next-line @typescript-eslint/no-deprecated -- the legacy way some browsers still need
   ev.returnValue = 'A take is recording.'
+}
+
+const [editorRecording, setEditorRecording] = createSignal<Accessor<boolean>>()
+
+/**
+ * Asks while `recording` says so as well. For the open editor, whose take a
+ * person started (hooks/useWorkspaceTake.tsx).
+ *
+ * @returns the end of it, for when the editor goes.
+ */
+export function alsoAskWhile(recording: Accessor<boolean>): () => void {
+  setEditorRecording(() => recording)
+  return () => {
+    setEditorRecording((now) => (now === recording ? undefined : now))
+  }
 }
 
 let uninstall: (() => void) | undefined
@@ -42,7 +62,7 @@ export function installLeaveSitePrompt(): () => void {
   if (uninstall) return uninstall
   const dispose = createRoot((dispose) => {
     createEffect(() => {
-      if (!agentDriving() && !isSessionRecording()) return
+      if (!agentDriving() && !editorRecording()?.()) return
       window.addEventListener('beforeunload', askFirst)
       onCleanup(() => {
         window.removeEventListener('beforeunload', askFirst)
