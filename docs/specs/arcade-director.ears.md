@@ -202,15 +202,20 @@ _(`DirectorOverlay.tsx:80` (`flame`), `:125` (`flame`) — both writes are behin
 
 ### REQ-AD-015 — Loading a candidate is an undoable workspace edit
 
-**When** the user clicks Load Candidate, the workspace shall install a deep clone
-of that candidate's flame through the history setter under the label
-`Art Director: Candidate <N>`, record `selectedIndex` in `lastFeedback` together
-with a snapshot of every candidate's reaction, tags and rationale, show the toast
-`Art Director: Loaded candidate <N> into workspace.`, and close the modal.
+**When** the user clicks Load Candidate, the workspace shall load a clone of
+that candidate's flame, as the schema reads it, through its whole-document load
+with the origin `flame.director` and the detail `Candidate <N>`: one undo entry
+labelled `Art Director: Candidate <N>`, and in a running take one `flame.load`
+step that carries the flame under that caption. It shall record `selectedIndex`
+in `lastFeedback` together with a snapshot of every candidate's reaction, tags
+and rationale, show the toast `Art Director: Loaded candidate <N> into
+workspace.`, and close the modal. A candidate the schema refuses leaves the
+document alone, with the toast `Art Director: Candidate <N> is not a flame the
+editor can open.`
 
-_(`useWorkspaceArtDirector.tsx:33-56` (`selectCandidate`); the button at `DirectorOverlay.tsx:430-438` (`loadBtn`).
-The clone matters: without it the workspace and the still-live candidate list
-would share one descriptor.)_
+_(`useWorkspaceArtDirector.tsx:34-68` (`selectCandidate`), `loadFlame` wired to `executeFlameLoad` in
+`MainWorkspace.tsx`; the button at `DirectorOverlay.tsx:430-438` (`loadBtn`). The clone matters: without
+it the workspace and the still-live candidate list would share one descriptor.)_
 
 ### REQ-AD-016 — Taste records persist to one key, mirrored in memory
 
