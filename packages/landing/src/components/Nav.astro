@@ -55,6 +55,7 @@ const repoUrl = 'https://github.com/chaos-matters/chaos-master'
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
     height: var(--nav-h);
   }
   .brand {
@@ -107,10 +108,18 @@ const repoUrl = 'https://github.com/chaos-matters/chaos-master'
   }
   .nav-links .pill {
     color: #fff;
+    white-space: nowrap;
   }
 
   @media (max-width: 860px) {
     .nav-links .hide {
+      display: none;
+    }
+  }
+  /* At 360px the name, the gap and the button need 328px and have 304. Without
+     its glyph the button fits on one line. */
+  @media (max-width: 380px) {
+    .nav-links .btn-ico {
       display: none;
     }
   }
