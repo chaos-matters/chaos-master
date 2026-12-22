@@ -1,6 +1,7 @@
 /**
- * CanvasViewport's wiring to what draws the canvas: the cameras take the
- * framing's view shift, beside the deck and the sidebar and above the rail's
+ * CanvasViewport's wiring to what draws the canvas: the 2D camera shows the
+ * zoom the music makes of the flame and writes the authored one, the cameras
+ * take the framing's view shift, beside the deck and the sidebar and above the rail's
  * glass sheet, and Flam3 takes the export hook cut to the part on show and
  * the edge fade for what covers the canvas, on the 2D path and the 3D one
  * alike. The framing test mocks the canvas away; here it renders,
@@ -21,6 +22,8 @@ import type { ViewShift } from '@/lib/canvasFraming'
 
 interface CameraProps {
   viewShift: () => ViewShift
+  zoom?: [() => number, unknown]
+  viewZoom?: () => number
   children: JSXElement
 }
 
@@ -93,6 +96,7 @@ function mountViewport(
   effectiveFlame: typeof flat = flat,
   capture?: ExportImageType,
   railInset: number | (() => number) = 0,
+  zoomFactor = 1,
 ) {
   const props = {
     railInset: typeof railInset === 'function' ? railInset : () => railInset,
@@ -101,7 +105,11 @@ function mountViewport(
     onCanvasClick: () => {},
     onToggleMobileSidebar: () => {},
     flameDescriptor: flat,
-    effectiveFlame: () => effectiveFlame,
+    effectiveFlame: Object.assign(() => effectiveFlame, {
+      zoomFactor: () => zoomFactor,
+    }),
+    effectiveZoom: () => flat.renderSettings.camera.zoom,
+    setFlameZoom: (zoom: number) => zoom,
     hoveredVariationType: () => null,
     hoveredCustomVarDef: () => null,
     hoveredBlendName: () => null,
@@ -125,6 +133,20 @@ afterEach(() => {
   delete seen.camera2D
   delete seen.camera3D
   delete seen.flam3
+})
+
+describe('the 2D camera', () => {
+  it('shows the zoom the music makes of the flame, and gestures keep the authored one', () => {
+    const own = flat.renderSettings.camera.zoom
+    mountViewport(flat, undefined, 0, 1.25)
+    expect(seen.camera2D?.viewZoom?.()).toBeCloseTo(own * 1.25, 12)
+    expect(seen.camera2D?.zoom?.[0]()).toBe(own)
+  })
+
+  it('shows the camera zoom itself with no music on the flame', () => {
+    mountViewport()
+    expect(seen.camera2D?.viewZoom?.()).toBe(flat.renderSettings.camera.zoom)
+  })
 })
 
 describe('the cameras', () => {

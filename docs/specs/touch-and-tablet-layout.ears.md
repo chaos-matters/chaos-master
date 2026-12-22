@@ -24,7 +24,7 @@ desktop sidebar, the timeline, the Arena/Arcade overlays, or the export pipeline
   `classifyLayout`, the `isPhone` / `isTablet` / `isTouchLayout` / `deckFits`
   memos, the persisted `touchLayoutPreference`, and `createWorkspaceLayoutStore`
 - `packages/app/src/MainWorkspace.tsx` — the `railLayout` memo (`:345`
-  (`railLayout`)), the touch-device offer toast (`:1477-1501` (`isTouchDevice`)),
+  (`railLayout`)), the touch-device offer toast (`:1476-1500` (`isTouchDevice`)),
   the layout class string (`:3702` (`railLayout`)) and every `isPhone()` /
   `isTablet()` / `isTouchLayout()` mount gate
 - `packages/app/src/App.module.css` — `.layout`, `.phoneLayout`, `.tabletLayout`,
@@ -231,7 +231,7 @@ nor `isTablet()` holds, the app shall raise a **sticky** toast offering "Switch
 to Touch" and "Keep Desktop", each of which writes the corresponding preference
 — so the offer cannot recur once either button is pressed.
 
-_(`MainWorkspace.tsx:1477-1501` (`isTouchDevice`), `workspaceLayoutStore.ts:70-82` (`isTouchDevice`). The toast is
+_(`MainWorkspace.tsx:1476-1500` (`isTouchDevice`), `workspaceLayoutStore.ts:70-82` (`isTouchDevice`). The toast is
 sticky rather than timed, so ignoring it leaves the preference `'auto'` and the
 offer returns on the next mount.)_
 
@@ -277,7 +277,7 @@ wraps the whole panel in `<Show when={props.open}>`.)_
 mobile sidebar-toggle button, because the sidebar it opens is not mounted.
 
 _(`MainWorkspace.tsx:3709` passes `hideMobileSidebarToggle={isPhone() ||
-isTablet()}`; `CanvasViewport.tsx:237` (`hideMobileSidebarToggle`) gates the button on
+isTablet()}`; `CanvasViewport.tsx:246` (`hideMobileSidebarToggle`) gates the button on
 `props.isMobile() && !props.hideMobileSidebarToggle`.)_
 
 ### REQ-TL-015 — The phone grid is one full-bleed viewport cell
@@ -344,7 +344,7 @@ only grid classes and sibling chrome — never the `AutoCanvas` element, its
 device, or its accumulated render.
 
 _(`MainWorkspace.tsx:3701-3828` (`CanvasViewport`) mounts one `CanvasViewport` outside every
-layout gate; `CanvasViewport.tsx:265-394` (`AutoCanvas`) mounts one `AutoCanvas`. The layout
+layout gate; `CanvasViewport.tsx:273-405` (`AutoCanvas`) mounts one `AutoCanvas`. The layout
 reads beside it, `MainWorkspace.tsx:3697` (`railLayout`) and `:3704`
 (`hideMobileSidebarToggle`), only feed a class string and a boolean prop.)_
 

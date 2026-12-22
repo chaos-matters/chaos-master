@@ -23,6 +23,7 @@ import { clashTeamsOf, clashTeamsSignature } from './clashTeams'
 import { ColorGradingUniforms, createColorGradingPipeline, } from './colorGrading'
 import { createDensityEstimationPipeline } from './densityEstimationPipeline'
 import { drawModeToImplFn } from './drawMode'
+import { createFrameBrightnessPass } from './frameBrightnessPass'
 import { createIFSPipeline } from './ifsPipeline'
 import { createIFSPipeline3D } from './ifsPipeline3D'
 import { createExportRenderDriver, createInteractiveRenderDriver, EXPORT_COUNT_SIGNAL_INTERVAL_MS, EXPORT_INITIAL_ITERATIONS, EXPORT_PRESENT_INTERVAL_MS, } from './renderDrivers'
@@ -34,6 +35,7 @@ import type { Palette } from './colorMap'
 import type { ExportImageType } from './exportImageType'
 import type { CompletedPointCountInfo, RenderTickResult } from './renderDrivers'
 import type { FlameDescriptor } from './schema/flameSchema'
+import type { FrameBrightnessControl } from '@/comfort/frameBrightnessControl'
 import type { RendererRandomImplementationId } from '@/shaders/random'
 
 export type { CompletedPointCountInfo }
@@ -106,6 +108,8 @@ type Flam3Props = {
    *  flames, whose chains would otherwise collapse onto the lone map's
    *  attractor (shape contraction) and decay color toward the transform's. */
   persistChains?: boolean
+  /** Makes what holds this canvas's light while music drives it (comfort/frameBrightnessControl.ts). */
+  frameBrightness?: () => FrameBrightnessControl
 }
 
 export function Flam3(props: Flam3Props) {
@@ -271,6 +275,9 @@ export function Flam3(props: Flam3Props) {
     })
     .$usage('uniform')
 
+  const frameBrightnessPass =
+    props.frameBrightness &&
+    createFrameBrightnessPass(root, props.frameBrightness())
   const edgeFadeColorMemo = createMemo(() => props.edgeFadeColor)
   const onExportImageMemo = createMemo(() => props.onExportImage)
   const paletteMemo = createMemo(() => props.palette?.())
@@ -402,6 +409,7 @@ export function Flam3(props: Flam3Props) {
       canvasFormat,
       drawModeImpl(),
       props.palette?.(),
+      frameBrightnessPass?.frameLight,
     )
   })
 
@@ -490,6 +498,7 @@ export function Flam3(props: Flam3Props) {
     'ifsMs',
     'adaptiveFilterMs',
     'colorGradingMs',
+    'brightnessLimitMs',
   ])
 
   // The custom variations' version this renderer's pipeline follows. An
@@ -530,9 +539,10 @@ export function Flam3(props: Flam3Props) {
     })
   })
 
+  /** The timeline frame the rendered flame is posed at, while one drives it. */
+  let timelinePose: number | undefined
   // Clone flame descriptor and apply timeline keyframes.
   // Explicitly read renderSettings and transforms sub-properties so SolidJS
-  // tracks them reliably. JSON.stringify on a store proxy may miss deep paths.
   // tracks them reliably. JSON.stringify on a store proxy may miss deep paths.
   createEffect(() => {
     const rs = props.flameDescriptor.renderSettings
@@ -566,9 +576,9 @@ export function Flam3(props: Flam3Props) {
     // transforms unapplied (only the camera, which already uses isDrivingView,
     // moved), so the canvas didn't match the frame counter.
     const isActive = timeline?.isDrivingView() ?? false
-    if (timeline && enabled && hasTracks > 0 && isActive) {
-      applyTimelineToFlame(timeline, flame)
-    }
+    const posing = enabled && hasTracks > 0 && isActive ? timeline : undefined
+    if (posing) applyTimelineToFlame(posing, flame)
+    timelinePose = posing ? _frame : undefined
     setAnimatedFlame(flame)
   })
 
@@ -739,23 +749,13 @@ export function Flam3(props: Flam3Props) {
     // Re-blit the current color-graded accumulation to the canvas without doing
     // any IFS work. Used by the present pump to keep iOS WebKit's swapchain warm
     // between the throttled IFS presents (see the pump loop below).
+    // The frame brightness factor stays the one the last frame was limited to.
     function presentToCanvas() {
       const cg = colorGradingPipeline()
       if (cg === undefined) return
       const encoder = device.createCommandEncoder()
-      const pass = encoder.beginRenderPass({
-        colorAttachments: [
-          {
-            loadOp: 'clear',
-            storeOp: 'store',
-            view: context
-              .getCurrentTexture()
-              .createView({ label: 'flam3PumpView' }),
-          },
-        ],
-      })
-      cg.run(pass)
-      pass.end()
+      const view = context.getCurrentTexture().createView({ label: 'pump' })
+      cg.draw(encoder, view)
       device.queue.submit([encoder.finish()])
     }
 
@@ -1037,6 +1037,7 @@ export function Flam3(props: Flam3Props) {
       timestampWrites: {
         adaptiveFilterMs?: GPUComputePassTimestampWrites
         colorGradingMs?: GPURenderPassTimestampWrites
+        brightnessLimitMs?: GPUComputePassTimestampWrites
       },
     ): void {
       lastPresentMs = performance.now()
@@ -1057,23 +1058,15 @@ export function Flam3(props: Flam3Props) {
         pass.end()
       }
 
-      const passDesc: GPURenderPassDescriptor = {
-        ...(timestampWrites.colorGradingMs
-          ? { timestampWrites: timestampWrites.colorGradingMs }
-          : {}),
-        colorAttachments: [
-          {
-            loadOp: 'clear',
-            storeOp: 'store',
-            view: context
-              .getCurrentTexture()
-              .createView({ label: 'flam3CanvasView' }),
-          },
-        ],
-      }
-      const pass = encoder.beginRenderPass(passDesc)
-      pipeline.run(pass)
-      pass.end()
+      // An export's final image: at its limit, the last sub-frame in.
+      const final =
+        lastExportRenderedPointCount === accumulatedPointCount_ &&
+        (props.accumulationFraction ?? 1) >= 1
+      const info = { nowMs: lastPresentMs, final, timelineFrame: timelinePose }
+      const limitWrites = timestampWrites.brightnessLimitMs
+      frameBrightnessPass?.record(encoder, info, pipeline, limitWrites)
+      const view = context.getCurrentTexture().createView({ label: 'canvas' })
+      pipeline.draw(encoder, view, timestampWrites.colorGradingMs)
     }
 
     interface TickStatus {
@@ -1115,6 +1108,7 @@ export function Flam3(props: Flam3Props) {
 
       const shouldRenderFinalImage =
         forceDrawToScreen ||
+        (!exportMode && (frameBrightnessPass?.holding() ?? false)) ||
         (isExportReady || isAutoFpsReady
           ? accumulatedAfter !== lastExportRenderedPointCount
           : periodicPresentDue)
@@ -1269,6 +1263,9 @@ export function Flam3(props: Flam3Props) {
             props.adaptiveFilterEnabled && !props.stochasticFilterEnabled
               ? timings.adaptiveFilterMs
               : 0,
+          brightnessLimitMs: frameBrightnessPass?.running()
+            ? timings.brightnessLimitMs
+            : 0,
         })
       }
 
@@ -1290,7 +1287,9 @@ export function Flam3(props: Flam3Props) {
     drivers.interactive = createInteractiveRenderDriver({
       renderTick,
       renderInterval: () => props.renderInterval,
-      continueRendering: () => continueRendering(accumulatedPointCount_),
+      continueRendering: () =>
+        continueRendering(accumulatedPointCount_) ||
+        (frameBrightnessPass?.holding() ?? false),
       hasAccumulatedPoints: () => accumulatedPointCount_ > 0,
       latestQueueFence: () => latestQueueFence,
       exportDriverActive,

@@ -19,6 +19,12 @@ const SCROLL_SENSITIVITY = 0.001
 
 type WheelZoomCamera2DProps = {
   zoom: Signal<number>
+  /**
+   * The zoom the picture shows, when it is not the one the gestures write:
+   * the music's zoom over the authored one. Gestures always multiply the
+   * authored zoom, so a wheel step changes it by exactly that step.
+   */
+  viewZoom?: () => number
   position: Signal<v2f>
   /**
    * Radians. Read-only here: there is no rotate gesture, only keyframes.
@@ -99,6 +105,9 @@ export function WheelZoomCamera2D(props: ParentProps<WheelZoomCamera2DProps>) {
   // would wrap in a memo of its own (Default3DPreviewCamera in Camera3D.tsx
   // has the whole story).
   const viewShift = () => props.viewShift?.() ?? NO_SHIFT
+  // A memo, so a frame of music that leaves the zoom where it was does not
+  // move the camera: every camera update starts the accumulation over.
+  const viewZoom = createMemo(() => props.viewZoom?.() ?? zoom())
 
   let clipToWorld: (clip: v2f) => v2f | undefined
   let wheelDebounceTimer: ReturnType<typeof setTimeout> | undefined
@@ -269,7 +278,7 @@ export function WheelZoomCamera2D(props: ParentProps<WheelZoomCamera2DProps>) {
   return (
     <Camera2D
       position={position()}
-      zoom={zoom()}
+      zoom={viewZoom()}
       rotation={props.rotation()}
       viewShift={viewShift()}
     >

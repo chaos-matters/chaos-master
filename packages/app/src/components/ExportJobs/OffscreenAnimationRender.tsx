@@ -21,6 +21,7 @@ import { createVideoEncoder } from '@/utils/videoEncoder'
 import type { Setter, Signal } from 'solid-js'
 import type { v2f } from 'typegpu/data'
 import type { Vec3 } from 'wgpu-matrix'
+import type { FrameBrightnessControl } from '@/comfort/frameBrightnessControl'
 import type { ExportImageType } from '@/flame/exportImageType'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 import type { ReplayVideoStateAt } from '@/recorder/replayVideo'
@@ -120,6 +121,15 @@ export function OffscreenAnimationRender(props: { job: AnimationJob }) {
   // Fresh per export and stepped at the export's frame rate, as live. Set by
   // analyseTrack below.
   let audioModulation: ExportAudioModulation | undefined
+
+  // The frame brightness limit: off until the music is known, then the
+  // music's own, a step per output frame.
+  const frameBrightness: FrameBrightnessControl = {
+    draw: (info) =>
+      audioModulation && !analysing
+        ? audioModulation.frameBrightness.draw(info)
+        : 'off',
+  }
 
   /** The flame at timeline `frame`, fractional for a motion blur sub-frame.
    *  Audio follows the output frame, `outputFrame`, and stays on the whole
@@ -527,6 +537,7 @@ export function OffscreenAnimationRender(props: { job: AnimationJob }) {
                 edgeFadeColor={vec4f(0)}
                 palette={perFramePalette}
                 onExportImage={handleExport}
+                frameBrightness={() => frameBrightness}
                 onAccumulatedPointCount={(c) => {
                   accumulated = c
                 }}
@@ -562,6 +573,7 @@ export function OffscreenAnimationRender(props: { job: AnimationJob }) {
               edgeFadeColor={vec4f(0)}
               palette={perFramePalette}
               onExportImage={handleExport}
+              frameBrightness={() => frameBrightness}
               onAccumulatedPointCount={(c) => {
                 accumulated = c
               }}

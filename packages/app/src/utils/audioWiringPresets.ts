@@ -15,8 +15,10 @@
  * `highlightPower`, `skipIters` and `gamma`, which barely move the picture —
  * which is why they felt like they did nothing. The visible movers are
  * `vibrancy` (colour intensity), `palettePhase` (hue sweep), `exposure`
- * (brightness), and `contrast`. Everything here sticks to those, and uses
- * ranges wide enough to see from across the room.
+ * (brightness), `contrast` and a little `zoom`. Everything here sticks to
+ * those, and uses ranges wide enough to see from across the room, and no
+ * wider than the comfort caps let through most of the time: a row held at
+ * its cap only looks sluggish.
  *
  * RANGES MUST MATCH flameSchema. Back when audio modulation wrote the live
  * descriptor, a range past a schema bound left the flame permanently invalid
@@ -50,10 +52,11 @@ export const PRESET_LABELS: Record<WiringPresetId, string> = {
 }
 
 export const PRESET_DESCRIPTIONS: Record<WiringPresetId, string> = {
-  pulse: 'Bass drives colour intensity, beats nudge the palette.',
+  pulse:
+    'Loudness lifts brightness, bass drives colour intensity, beats nudge the palette.',
   bloom: 'Loudness opens up brightness; highs lift saturation.',
   drift:
-    'The palette turns with how bright the sound is and speeds up with the high-mids; sub-bass deepens colour.',
+    'The palette turns with how bright the sound is and speeds up with the high-mids; sub-bass deepens colour and the mids breathe the zoom.',
   structure:
     "Bands re-weight this flame's transforms — the shape itself moves.",
   morph: "Bands drive this flame's variation weights, warping its geometry.",
@@ -106,8 +109,10 @@ export const RENDER_PRESETS: Record<RenderPresetId, AudioMappingEntry[]> = {
       attackMs: 60,
       releaseMs: 900,
     }),
-    // No exposure row: the caps hold each setting by itself, and brightness on
-    // every kick waits for a limit on the whole frame's.
+    // Loudness lifts the flame's own brightness by a factor. Inside the
+    // brightness window most of the time on Standard; the frame limit holds
+    // what it adds to the rest of the picture.
+    entry('rms', render('exposure'), [1, 1.3]),
   ],
   bloom: [
     entry('rms', render('exposure'), [0.6, 1.9], { attackMs: 120 }),
@@ -119,6 +124,13 @@ export const RENDER_PRESETS: Record<RenderPresetId, AudioMappingEntry[]> = {
     entry('centroid', render('palettePhase'), [0, 1], { attackMs: 400 }),
     entry('hiMid', render('paletteSpeed'), [0.4, 2.4]),
     entry('subBass', render('vibrancy'), [0.5, 1.6], { attackMs: 180 }),
+    // A slow breath on the flame's own zoom. Standard lets zoom span 0.02
+    // e-folds inside any 5 s and Subtle holds it still; this stays inside
+    // Standard's window almost always, so the row is not held at its cap.
+    entry('mid', render('zoom'), [1, 1.025], {
+      attackMs: 260,
+      releaseMs: 420,
+    }),
   ],
 }
 

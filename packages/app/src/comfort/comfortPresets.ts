@@ -1,7 +1,8 @@
 // Comfort presets for audio-reactive motion: the per-second rate caps and the
-// brightness window the comfort governor holds every modulated target to.
-// Numbers follow the eye-comfort research (rules 2, 11, 15 and 19); they cap
-// parameters, not measured luminance.
+// brightness window the comfort governor holds every modulated target to, and
+// the range the frame brightness limit holds the rendered picture's mean
+// luminance to. Numbers follow the eye-comfort research (rules 2, 11, 15 and
+// 19). The governor caps parameters; the frame limit caps the light on screen.
 
 export const COMFORT_PRESETS = ['subtle', 'standard', 'intense'] as const
 
@@ -44,6 +45,15 @@ export type ComfortCaps = {
   brightnessWindowSeconds: number
   /** Slew of a brightness setting per second, in the same units as the range. */
   brightnessRate: number
+  /**
+   * Largest peak-to-peak swing of the picture's mean relative luminance
+   * (WCAG, linear light, 0 to 1) inside any window, whatever moves it (rule
+   * 2: 0.03 / 0.045 / 0.09). The flash threshold is 0.1, so no preset reaches
+   * it inside a window: Subtle needs 1.5 s for one, Intense 0.5 s.
+   */
+  frameLuminanceRange: number
+  /** The window the frame's range is measured over (rule 2: 500 ms). */
+  frameLuminanceSeconds: number
   /** Affine a, b, d, e per second: rule 15's rotation cap (3 / 10 / 25 degrees per second) in radians. */
   affineLinearRate: number
   /** Affine c, f per second, in world units: the zoom rates, so a pan is no faster than a zoom. */
@@ -68,6 +78,7 @@ function caps(
   window: number,
   brightness: number,
   colorSweepSeconds: number,
+  frameLuminance: number,
 ): ComfortCaps {
   const turns = hueDegrees / 360
   return {
@@ -79,6 +90,8 @@ function caps(
     brightnessWindowRange: window,
     brightnessWindowSeconds: 0.5,
     brightnessRate: brightness,
+    frameLuminanceRange: frameLuminance,
+    frameLuminanceSeconds: 0.5,
     affineLinearRate: rotationDegrees * DEGREE,
     affineOffsetRate: zoom,
     probabilityLogRate: brightness,
@@ -89,7 +102,7 @@ function caps(
 }
 
 export const COMFORT_CAPS: Record<ComfortPreset, ComfortCaps> = {
-  subtle: caps(15, 3, 0.15, 0, 0.1, 0.3, 12),
-  standard: caps(45, 10, 0.35, 0.02, 0.18, 0.6, 4),
-  intense: caps(120, 25, 0.7, 0.05, 0.35, 1.5, 1.5),
+  subtle: caps(15, 3, 0.15, 0, 0.1, 0.3, 12, 0.03),
+  standard: caps(45, 10, 0.35, 0.02, 0.18, 0.6, 4, 0.045),
+  intense: caps(120, 25, 0.7, 0.05, 0.35, 1.5, 1.5, 0.09),
 }
