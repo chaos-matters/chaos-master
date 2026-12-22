@@ -5,6 +5,7 @@ import '@/commands/builtins'
 import { vec2f } from 'typegpu/data'
 import { executeReplayCommand, preflightReplayCommand, } from '@/commands/registry'
 import { qualityPresets } from '@/components/Quality/QualityPresets'
+import { autoExposure3D, followAutoExposure3D } from '@/flame/autoExposure3D'
 import { planGlide } from '@/flame/glide/plan'
 import { glideFrameQuality, resolveGlideQuality } from '@/flame/glide/quality'
 import { APART_FROM_LIVE_GLIDE } from '@/flame/glide/runtime'
@@ -663,6 +664,28 @@ export function createReplayVideoDriver(
     flame = deepClone(replacement ?? draft)
   }
 
+  /**
+   * The Auto exposure target the editor's camera hook last saw. The take holds
+   * no step for what the rule writes: the editor writes it around the steps,
+   * once the camera's distance or a setting of the rule moves the target, so
+   * the video follows it at the same moments (hooks/useWorkspaceCamera.ts).
+   * The document's distance, never the timeline's pose: the editor keeps the
+   * exposure while its timeline moves the camera.
+   */
+  let exposureTarget: number | undefined
+
+  function followAutoExposure(): void {
+    const target = autoExposure3D(flame.renderSettings)
+    if (target === exposureTarget) return
+    exposureTarget = target
+    const exposure = followAutoExposure3D(target, flame.renderSettings.exposure)
+    if (exposure === undefined) return
+    setFlameDescriptor((draft) => {
+      draft.renderSettings.exposure = exposure
+    })
+  }
+  followAutoExposure()
+
   const context: CommandContext = {
     flameDescriptor: () => flame,
     setFlameDescriptor,
@@ -975,6 +998,8 @@ export function createReplayVideoDriver(
         : deepClone(session.initialSonification)
     paletteRestoreColors = deepClone(view.paletteRestoreColors ?? {})
     sidebarOpen = view.sidebarOpen
+    exposureTarget = undefined
+    followAutoExposure()
     lastApplied = -1
     glideSources.clear()
     glidePlans.clear()
@@ -1022,6 +1047,7 @@ export function createReplayVideoDriver(
       ) {
         throw new Error(`Step ${actionIndex + 1} could not be replayed`)
       }
+      followAutoExposure()
       paletteRestoreColors = deepClone(nextPaletteRestoreColors)
       glideSources.set(actionIndex, before)
       lastApplied = actionIndex
