@@ -1,10 +1,13 @@
-// Pins what the share dialog says about its copy. "Copied" appears only after
-// the clipboard took the link; a refused copy selects the link and claims
-// nothing.
+// Pins what the share dialog says about its copy, and how many short links
+// and cards it asks for. "Copied" appears only after the clipboard took the
+// link; a refused copy selects the link and claims nothing. One short link
+// and one card per payload while the dialog is open, and an answer for a
+// payload that is no longer current changes nothing on screen.
 import { cleanup, fireEvent, render, screen, waitFor, } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '@/contexts/ToastContext'
 import { examples } from '@/flame/examples'
+import { decodeSharePayload } from '@/utils/jsonQueryParam'
 import { Modal } from '../Modal/Modal'
 import { createShareLinkModal } from './ShareLinkModal'
 import type * as ShareLink from '@/utils/shareLink'
@@ -89,8 +92,14 @@ function openShare() {
 const linkBox = () =>
   screen.findByDisplayValue<HTMLTextAreaElement>(/short\.test\/\?s=/)
 const note = () => document.querySelector('dialog p')?.textContent ?? ''
+const animationBox = () =>
+  screen.getByRole<HTMLInputElement>('checkbox', { name: 'Include Animation' })
 /** Lets every pending promise and the effects they feed run. */
 const settle = () => new Promise((r) => setTimeout(r, 30))
+
+async function animated(encoded: string) {
+  return (await decodeSharePayload(encoded)).animation !== undefined
+}
 
 let writes: string[]
 let prompt: ReturnType<typeof vi.fn>
@@ -196,5 +205,52 @@ describe('the share dialog says what the copy did', () => {
     const [, json] = prompt.mock.calls[0] as [string, string]
     expect(JSON.parse(json)).toHaveProperty('animation')
     expect(screen.queryByText(/Copied/)).toBeNull()
+  })
+})
+
+describe('the share dialog asks once per payload', () => {
+  it('makes two short links and two cards over three toggles', async () => {
+    clipboard(working)
+    openShare()
+    await linkBox()
+    await settle()
+    for (let i = 0; i < 3; i++) {
+      fireEvent.click(animationBox())
+      await settle()
+    }
+    expect(net.shortened).toHaveLength(2)
+    expect(await animated(net.shortened[0]!)).toBe(true)
+    expect(await animated(net.shortened[1]!)).toBe(false)
+    expect(net.cards).toEqual(net.shortened)
+    // The box is unticked after three toggles, and shows the link without
+    // the animation, the one minted for the second payload.
+    expect(animationBox().checked).toBe(false)
+    expect((await linkBox()).value).toBe('https://short.test/?s=2')
+  })
+
+  it('keeps the current link when an old answer lands late', async () => {
+    clipboard(working)
+    openShare()
+    await linkBox()
+    await settle()
+    net.holdNext = true
+    fireEvent.click(animationBox()) // off: its short link is held back
+    await settle()
+    fireEvent.click(animationBox()) // on again: the link from the open
+    await settle()
+    expect((await linkBox()).value).toBe('https://short.test/?s=1')
+
+    net.held[0]!.resolve('')
+    await settle()
+
+    expect(animationBox().checked).toBe(true)
+    expect((await linkBox()).value).toBe('https://short.test/?s=1')
+    expect(net.shortened).toHaveLength(2)
+    // The late answer is kept: turning the animation off again asks for
+    // nothing new and shows it.
+    fireEvent.click(animationBox())
+    await settle()
+    expect(net.shortened).toHaveLength(2)
+    expect((await linkBox()).value).toBe('https://short.test/?s=2')
   })
 })
