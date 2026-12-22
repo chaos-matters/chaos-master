@@ -13,7 +13,13 @@ Value-pinned workflows now keep
 a validated semantic origin and safe owning-surface focus, with exact anchors
 for stable controls. A GPU-free static UI coverage ratchet protects the main
 call paths; a representative browser journey remains incremental work. Audited
-2026-08-16; see
+2026-08-16 and again on 2026-12-11. Landed since the first audit: glides (an
+agent's change and a replay's steps can animate in), synthesized creation
+takes, Arcade narration, named uncaptured steps, the Full interface export, and
+takes that survive leaving the editor, a reload or a crash. Randomize and
+Mutate record the flame they made wherever they run, Art Director and Arena
+loads are steps, and a glide a person cuts short ends its step where the
+document stopped. See
 `docs/recorder-coverage.md` for the audited matrix and follow-up list.
 
 M6 turns a finished take into publishable replay video. M6a is a deterministic,
@@ -181,10 +187,10 @@ What recording explicitly ignores:
   writes silently during scrubbing/playback; recorded sessions capture
   timeline _edits_ (already commands: `timeline.addKeyframe`,
   `timeline.setCurrentFrame`, …), never playback frames.
-- **Audio-reactive modulation.** `useAudioReactive` writes continuously via
-  `history.setSilently`, so it does not flood undo. The recorder captures the
-  wiring and records one deduplicated fidelity warning per take when live
-  modulation runs, because the audio bytes and playback position are external.
+- **Audio-reactive modulation.** It is a render overlay on the flame the
+  canvas draws and never writes the document, so it reaches neither undo nor
+  the recorder, and nothing is counted. The recorder captures the wiring; the
+  audio bytes and playback position stay external.
 
 ### Replay
 
@@ -433,17 +439,17 @@ Each ships independently; nothing blocks the app in a half-migrated state
 because unrecorded mutations still work — they're just visible as `unnamed`
 diagnostics.
 
-| #     | Deliverable                                                                                                                                                                                                                                         | Effort         |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| M1    | `src/recorder/` module: session schema, recorder hooked into command/history seams, fidelity diagnostics, production UI and `.steps.json` persistence.                                                                                              | shipped        |
-| M2    | Determinism: id-based addressing, pre-minted ids, seeded generate/mutate and round-trip tests.                                                                                                                                                      | shipped        |
-| M3    | Core editing-surface coverage, sonification state/commands and semantic-origin follow-cam coverage are shipped, including exact anchors for stable controls; committed custom code and a representative Playwright coverage-ratchet journey remain. | incremental    |
-| M4    | ~~Replay~~ **done**: `createSessionPlayer` transport, step-list panel, timed playback with speed control, jump-to-step, fork-from-step. A run or a seek is ONE undo step, so watching a session does not bury the viewer's own history.             | shipped        |
-| M5    | Sharing: PNG `FlameSteps` chunk, MP4 metadata and export-dialog integration.                                                                                                                                                                        | shipped        |
-| M6a   | Artwork replay video: deterministic landscape MP4, burned captions/identity/progress, isolated command replay and background export queue.                                                                                                          | shipped        |
-| M6b   | Full-interface replay video: current-tab capture of the actual replay, panels, timeline, spotlight, captions and WebGPU flame.                                                                                                                      | in progress    |
-| M6c–g | Framing presets; identity/callouts; explicit soundtrack mixing; publishing integrations; optional sampled gesture motion.                                                                                                                           | planned        |
-| —     | Later: sandboxed replay for gallery previews, scripting/MCP surface over the registry, condensed-recipe editor, gallery publishing.                                                                                                                 | separate plans |
+| #     | Deliverable                                                                                                                                                                                                                                         | Effort                                       |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| M1    | `src/recorder/` module: session schema, recorder hooked into command/history seams, fidelity diagnostics, production UI and `.steps.json` persistence.                                                                                              | shipped                                      |
+| M2    | Determinism: id-based addressing, pre-minted ids, seeded generate/mutate (a live take records the flame they made) and round-trip tests.                                                                                                            | shipped                                      |
+| M3    | Core editing-surface coverage, sonification state/commands and semantic-origin follow-cam coverage are shipped, including exact anchors for stable controls; committed custom code and a representative Playwright coverage-ratchet journey remain. | incremental                                  |
+| M4    | ~~Replay~~ **done**: `createSessionPlayer` transport, step-list panel, timed playback with speed control, jump-to-step, fork-from-step. A run or a seek is ONE undo step, so watching a session does not bury the viewer's own history.             | shipped                                      |
+| M5    | Sharing: PNG `FlameSteps` chunk, MP4 metadata and export-dialog integration.                                                                                                                                                                        | shipped                                      |
+| M6a   | Artwork replay video: deterministic landscape MP4, burned captions/identity/progress, isolated command replay and background export queue.                                                                                                          | shipped                                      |
+| M6b   | Full-interface replay video: current-tab capture of the actual replay, panels, timeline, spotlight, captions and WebGPU flame.                                                                                                                      | shipped in the UI; needs a real-device check |
+| M6c–g | Framing presets; identity/callouts; explicit soundtrack mixing; publishing integrations; optional sampled gesture motion.                                                                                                                           | planned                                      |
+| —     | Later: sandboxed replay for gallery previews, scripting/MCP surface over the registry, condensed-recipe editor, gallery publishing.                                                                                                                 | separate plans                               |
 
 M1 + M2 is the demoable core (record a session using existing commands +
 randomize, replay it deterministically). M3 is the long tail and can proceed
@@ -464,8 +470,10 @@ one control at a time forever after.
 - **Schema migration of logs.** A session recorded on app v0.9.9 replayed on
   v1.2 must either migrate (command vocabulary is more stable than the
   document schema — a point in favor of recording intents) or clearly refuse.
-  `migrateFlameTypes.ts` handles the embedded `initial`; command-level
-  versioning starts as "same major vocabulary version or refuse."
+  `migrateFlameTypes.ts` handles the embedded `initial`. Command-level
+  versioning is not built: the session format version is checked (a version-2
+  file is refused), but `app.version` is recorded and read nowhere, and there
+  are no golden takes or migration dispatcher yet.
 - **Custom variation code edits** (CodeMirror sessions) don't decompose into
   small commands. Portable replay needs bounded starting definitions as well
   as one semantic source revision per commit, with preflight compilation and
