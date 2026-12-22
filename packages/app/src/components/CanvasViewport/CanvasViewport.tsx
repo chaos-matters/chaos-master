@@ -1,5 +1,5 @@
 import { createMemo, createSignal, ErrorBoundary, Show, Suspense, } from 'solid-js'
-import { vec4f } from 'typegpu/data'
+import { vec2f, vec4f } from 'typegpu/data'
 import ui from '@/App.module.css'
 import { duelShowing } from '@/arcade/duel'
 import { Button } from '@/components/Button/Button'
@@ -20,6 +20,7 @@ import { createEasedValue, cubicBezier } from '@/lib/easing'
 import { glassAllowed } from '@/lib/glass'
 import { WheelZoomCamera2D } from '@/lib/WheelZoomCamera2D'
 import { WheelZoomCamera3D } from '@/lib/WheelZoomCamera3D'
+import { cameraShown } from '@/utils/renderedFlame'
 import { useElementSize } from '@/utils/useElementSize'
 import { useViewFraming } from './useViewFraming'
 import type { Accessor, JSXElement, Setter, Signal } from 'solid-js'
@@ -213,8 +214,33 @@ export function CanvasViewport(props: CanvasViewportProps) {
   // The zoom the picture shows: the camera's, times what the music makes of
   // the flame's own. The readout, the slider and every gesture keep the
   // authored zoom. An accessor, read where the camera reads its zoom.
-  const renderedZoom = () =>
-    props.effectiveZoom() * props.effectiveFlame.zoomFactor()
+  // While a main-canvas export runs, the camera shows its frame's: the
+  // keyframes and the music of that frame, whatever holds the playhead.
+  const renderedZoom = cameraShown(
+    () => props.effectiveZoom() * props.effectiveFlame.zoomFactor(),
+    (rs) => rs.camera.zoom,
+  )
+  const position = cameraShown(
+    () => props.effectivePosition(),
+    (rs) => vec2f(...rs.camera.position),
+  )
+  const rotation = cameraShown(
+    () => props.effectiveRotation(),
+    (rs) => rs.camera.rotation ?? 0,
+  )
+  const orbit = (
+    live: Accessor<number>,
+    key: 'theta' | 'phi' | 'radius' | 'fov' | 'roll',
+  ) => cameraShown(live, (rs) => rs.camera3D[key])
+  const theta = orbit(() => props.effectiveTheta(), 'theta')
+  const phi = orbit(() => props.effectivePhi(), 'phi')
+  const radius = orbit(() => props.effectiveRadius(), 'radius')
+  const fov = orbit(() => props.effectiveFov(), 'fov')
+  const roll = orbit(() => props.effectiveRoll(), 'roll')
+  const target = cameraShown(
+    () => props.effectiveTarget3D(),
+    (rs) => new Float32Array(rs.camera3D.target),
+  )
 
   return (
     // Home and the Arcade cover the editor completely and it stays mounted
@@ -319,8 +345,8 @@ export function CanvasViewport(props: CanvasViewportProps) {
                 <WheelZoomCamera2D
                   zoom={[props.effectiveZoom, props.setFlameZoom]}
                   viewZoom={renderedZoom}
-                  position={[props.effectivePosition, props.setFlamePosition]}
-                  rotation={props.effectiveRotation}
+                  position={[position, props.setFlamePosition]}
+                  rotation={rotation}
                   viewShift={framing.viewShift}
                   interactive={() =>
                     !props.isPlaying() &&
@@ -355,12 +381,12 @@ export function CanvasViewport(props: CanvasViewportProps) {
               }
             >
               <WheelZoomCamera3D
-                theta={[props.effectiveTheta, props.setFlameTheta]}
-                phi={[props.effectivePhi, props.setFlamePhi]}
-                radius={[props.effectiveRadius, props.setFlameRadius]}
-                target={[props.effectiveTarget3D, props.setFlameTarget3D]}
-                fov={[props.effectiveFov, props.setFlameFov]}
-                roll={[props.effectiveRoll, props.setFlameRoll]}
+                theta={[theta, props.setFlameTheta]}
+                phi={[phi, props.setFlamePhi]}
+                radius={[radius, props.setFlameRadius]}
+                target={[target, props.setFlameTarget3D]}
+                fov={[fov, props.setFlameFov]}
+                roll={[roll, props.setFlameRoll]}
                 flyMode={props.flyMode}
                 flySpeed={props.flySpeed}
                 viewShift={framing.viewShift}
