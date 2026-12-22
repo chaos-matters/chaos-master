@@ -5,7 +5,7 @@ import { deepClone } from '@/utils/clone'
 import * as v from '@/valibot'
 import { registerCommand } from '../../registry'
 import { num, str } from '../describeArgs'
-import { canAddVariation, isAffineLike, isKnownVariationType, normalizeTransformRef, normalizeVariationRef, resolveNewVariationId, resolveTransformKey, resolveVariationKey, resolveVariationType, validatedVariationUpdate, variationDescriptorType, variationTypeMatchesCurrentFlame, } from './helpers'
+import { canAddVariation, isAffineLike, isKnownVariationType, normalizeTransformRef, normalizeVariationRef, resolveNewVariationId, resolveTransformKey, resolveVariationKey, resolveVariationType, TOO_LARGE_REFUSAL, validatedVariationUpdate, variationDescriptorType, variationTypeMatchesCurrentFlame, } from './helpers'
 import type { CommandContext } from '../../types'
 
 registerCommand({
@@ -59,15 +59,13 @@ function addVariationRefusal(
   const transform = key ? flame.transforms[key] : undefined
   if (!transform) return 'the flame has no such transform'
   if (!variationTypeMatchesCurrentFlame(ctx, type)) {
-    return `${type} does not fit this flame`
+    return `${type} does not work in this flame`
   }
-  if (!isSafeFlameEntityId(vid)) return 'the variation id is unsafe'
+  if (!isSafeFlameEntityId(vid)) return 'the variation id is not valid'
   if (Object.hasOwn(transform.variations, vid)) {
-    return `${vid} is already taken`
+    return `the transform already has a variation ${vid}`
   }
-  return canAddVariation(flame, transform)
-    ? undefined
-    : 'the flame has as many variations as the renderer allows'
+  return canAddVariation(flame, transform) ? undefined : TOO_LARGE_REFUSAL
 }
 
 /** Why `flame.setVariationParams` refuses: a name that is not text, or one
@@ -306,7 +304,7 @@ registerCommand({
   rejectArgs: (ctx, [transformRef, variationRef, descriptor]) =>
     validatedVariationUpdate(ctx, transformRef, variationRef, descriptor)
       ? undefined
-      : 'not a variation of this flame',
+      : 'the variation does not work in this flame',
   execute(
     ctx,
     transformRef?: unknown,
@@ -397,7 +395,7 @@ registerCommand({
       preAffine,
     )?.preAffine
       ? undefined
-      : 'not a variation and affine of this flame',
+      : 'the variation or its affine does not work in this flame',
   execute(
     ctx,
     transformRef?: unknown,

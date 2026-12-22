@@ -78,7 +78,7 @@ registerCommand({
     typeof settings !== 'object' ||
     patchedFlame(ctx, settings)
       ? undefined
-      : 'the settings do not fit the flame',
+      : 'the settings are not valid for this flame',
   execute(ctx, settings?: unknown) {
     if (settings === null || typeof settings !== 'object') {
       throw new Error('[cmd] flame.updateRenderSettings: not an object')
@@ -226,7 +226,7 @@ registerCommand({
       : 'apply palette expects one bounded palette'
   },
   rejectArgs: (_ctx, [palette]) =>
-    tryValidatePalette(palette) ? undefined : 'not a palette',
+    tryValidatePalette(palette) ? undefined : 'not a valid palette',
   execute(ctx, palette?: unknown) {
     const next = tryValidatePalette(palette)
     if (!next) return
@@ -264,7 +264,7 @@ registerCommand({
   rejectArgs: (_ctx, [restoreColors]) =>
     tryValidateTransformColorSnapshot(restoreColors)
       ? undefined
-      : 'the colours to restore are invalid',
+      : 'the colors to restore are not valid',
   execute(ctx, restoreColors?: unknown) {
     const saved = tryValidateTransformColorSnapshot(restoreColors)
     if (!saved) return

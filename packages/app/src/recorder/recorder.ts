@@ -561,19 +561,6 @@ function replaceCurrentRecordedActionIn(
 }
 
 /**
- * Take back the step of the command currently running, when it turned out to
- * change nothing: a take never holds a step that replays as nothing, or as
- * something the live run declined. `onlyIf` names the command whose step it
- * must be, so a command run inside another never takes back the outer step.
- */
-function retractCurrentRecordedActionIn(s: StreamState, onlyIf: string): void {
-  const rec = s.active
-  const index = s.pendingActionIndex
-  if (!rec || index === undefined || suppressDepth > 0) return
-  if (rec.actions[index]?.id === onlyIf) removeAction(s, rec, index)
-}
-
-/**
  * "What just happened cannot be replayed from this log."
  *
  * Retracts the action logged for the command currently running (if any) and
@@ -921,9 +908,6 @@ export function recorderStream(id: SeatId): RecorderStream {
     },
     replaceCurrentRecordedAction: (id_, args, label, onlyIf) => {
       replaceCurrentRecordedActionIn(s, id_, args, label, onlyIf)
-    },
-    retractCurrentRecordedAction: (onlyIf) => {
-      retractCurrentRecordedActionIn(s, onlyIf)
     },
     reportUnreplayable: (reason) => {
       reportUnreplayableIn(s, reason)

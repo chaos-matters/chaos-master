@@ -171,10 +171,10 @@ function metadataRefusal(field: unknown, value: unknown): string | undefined {
           field[key].length <= 16_384,
       )
       ? undefined
-      : 'the patch must set name, author or description to text'
+      : 'only the name, author and description can change, each as text'
   }
   if (!isMetadataField(field)) {
-    return 'the field must be name, author or description'
+    return 'only the name, author and description can change'
   }
   return typeof value === 'string' ? undefined : `${field} takes text`
 }

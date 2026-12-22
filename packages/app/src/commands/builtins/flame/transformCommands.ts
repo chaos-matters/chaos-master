@@ -5,10 +5,12 @@ import { getVariationDefault } from '@/flame/variations/utils'
 import { deepClone } from '@/utils/clone'
 import { registerCommand } from '../../registry'
 import { num, str } from '../describeArgs'
-import { AFFINE_3D_KEYS, canAddTransform, isAbsentRef, isAffineLike, isKnownVariationType, normalizeTransformRef, resolveNewTransformId, resolveNewVariationId, resolveTransformKey, resolveVariationType, variationTypeMatchesCurrentFlame, } from './helpers'
+import { AFFINE_3D_KEYS, canAddTransform, isAbsentRef, isAffineLike, isKnownVariationType, normalizeTransformRef, resolveNewTransformId, resolveNewVariationId, resolveTransformKey, resolveVariationType, TOO_LARGE_REFUSAL, variationTypeMatchesCurrentFlame, } from './helpers'
 import type { CommandContext } from '../../types'
 import type { FlameDescriptor, TransformFunction, TransformId, } from '@/flame/schema/flameSchema'
 import type { Dims } from '@/flame/variationRegistry'
+
+const NOT_AN_AFFINE = 'an affine takes 6 numbers in 2D and 12 in 3D'
 
 /** Why `flame.addTransform` refuses its arguments in this flame. */
 function addTransformRefusal(
@@ -22,19 +24,19 @@ function addTransformRefusal(
   const vid = resolveNewVariationId(variationId)
   const flame = ctx.flameDescriptor()
   if (!variationTypeMatchesCurrentFlame(ctx, type)) {
-    return `${type} does not fit this flame`
+    return `${type} does not work in this flame`
   }
   if (
     !isSafeFlameEntityId(tid) ||
     tid.startsWith('_sym__') ||
     !isSafeFlameEntityId(vid)
   ) {
-    return 'the transform or variation id is unsafe'
+    return 'the transform or variation id is not valid'
   }
-  if (Object.hasOwn(flame.transforms, tid)) return `${tid} is already taken`
-  return canAddTransform(flame)
-    ? undefined
-    : 'the flame has as many transforms as the renderer allows'
+  if (Object.hasOwn(flame.transforms, tid)) {
+    return `the flame already has a transform ${tid}`
+  }
+  return canAddTransform(flame) ? undefined : TOO_LARGE_REFUSAL
 }
 
 registerCommand({
@@ -287,7 +289,7 @@ registerCommand({
   rejectArgs: (_ctx, [, resetVariationId]) =>
     isSafeFlameEntityId(resolveNewVariationId(resetVariationId))
       ? undefined
-      : 'the reset variation id is unsafe',
+      : 'the new variation id is not valid',
   execute(ctx, transformRef?: unknown, resetVariationId?: unknown) {
     const dims = (ctx.flameDescriptor().renderSettings.dimensions ?? 2) as Dims
     const vid = resolveNewVariationId(resetVariationId)
@@ -334,11 +336,11 @@ registerCommand({
     `final-affine-matrix:${typeof origin === 'string' ? origin : 'grid'}`,
   rejectArgs: (ctx, [affine]) => {
     if (affine !== null && affine !== undefined && !isAffineLike(affine)) {
-      return 'not an affine'
+      return NOT_AN_AFFINE
     }
     return withFinalTransform(ctx, affine)
       ? undefined
-      : 'the affine does not fit this flame'
+      : 'the affine is not valid for this flame'
   },
   execute(ctx, affine?: unknown) {
     if (affine !== null && affine !== undefined && !isAffineLike(affine)) {
@@ -366,7 +368,7 @@ registerCommand({
   coalesceKey: ([param]) => `final-affine:${String(param)}`,
   rejectArgs: (_ctx, [param, value]) => {
     if (typeof param !== 'string' || !AFFINE_3D_KEYS.includes(param)) {
-      return 'not an affine coefficient'
+      return `${String(param)} is not an affine coefficient`
     }
     return typeof value === 'number' && Number.isFinite(value)
       ? undefined
@@ -408,7 +410,7 @@ registerCommand({
   coalesceKey: ([transformRef, which, , origin]) =>
     `affineMatrix:${String(transformRef)}:${String(which)}:${typeof origin === 'string' ? origin : 'grid'}`,
   rejectArgs: (_ctx, [, , affine]) =>
-    isAffineLike(affine) ? undefined : 'not an affine',
+    isAffineLike(affine) ? undefined : NOT_AN_AFFINE,
   execute(ctx, transformRef?: unknown, which?: unknown, affine?: unknown) {
     if (!isAffineLike(affine)) return
     const key = which === 'post' ? 'postAffine' : 'preAffine'
@@ -437,7 +439,7 @@ registerCommand({
   rejectArgs: (_ctx, [colors]) =>
     colors !== null && typeof colors === 'object'
       ? undefined
-      : 'the colours must be a record by transform id',
+      : 'there are no transform colors to set',
   execute(ctx, colors?: unknown) {
     if (colors === null || typeof colors !== 'object') return
     const next = deepClone(colors) as Record<string, { x: number; y: number }>
