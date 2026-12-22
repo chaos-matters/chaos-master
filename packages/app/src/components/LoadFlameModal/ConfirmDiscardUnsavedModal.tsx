@@ -1,6 +1,5 @@
 import { Show } from 'solid-js'
-import { Button } from '../Button/Button'
-import { ModalTitleBar } from '../Modal/ModalTitleBar'
+import { ConfirmDialog } from '../Modal/ConfirmDialog'
 import { PAGE_NAME } from './ConfirmOverwriteRecentModal'
 import type { LeavingFor } from '@/routing/pageLinks'
 
@@ -38,61 +37,39 @@ export function ConfirmDiscardUnsavedModal(
   }
 
   return (
-    <>
-      <ModalTitleBar onClose={handleKeep}>
-        Could Not Save This Flame
-      </ModalTitleBar>
-      <div
-        style={{
-          padding: 'var(--space-3)',
-          display: 'flex',
-          'flex-direction': 'column',
-          gap: 'var(--space-4)',
-        }}
-      >
-        <p style={{ margin: 0, 'font-size': '0.95rem', 'line-height': '1.4' }}>
-          This device refused to store the flame you have open, so it is not in
-          Recents.{' '}
-          <Show
-            when={props.page}
-            fallback={
-              <>
-                Opening another one now would lose it, and its keyframe tracks
-                with it.
-              </>
-            }
-          >
-            {(page) => (
-              <>
-                {PAGE_NAME[page()]} opens in this tab, so leaving now would lose
-                it, and its keyframe tracks with it.
-              </>
-            )}
-          </Show>
-        </p>
-        <p style={{ margin: 0, 'font-size': '0.95rem', 'line-height': '1.4' }}>
-          Keep it and you can still export a PNG or share a link from the
-          actions bar.
-        </p>
-        <div
-          style={{
-            display: 'flex',
-            'justify-content': 'flex-end',
-            gap: 'var(--space-2)',
-            'margin-top': 'var(--space-2)',
-          }}
+    <ConfirmDialog
+      title="Could Not Save This Flame"
+      onClose={handleKeep}
+      other={{
+        label: props.page ? 'Leave Anyway' : 'Open Anyway',
+        run: handleDiscard,
+      }}
+      main={{ label: 'Keep This Flame', run: handleKeep }}
+    >
+      <p>
+        This device refused to store the flame you have open, so it is not in
+        Recents.{' '}
+        <Show
+          when={props.page}
+          fallback={
+            <>
+              Opening another one now would lose it, and its keyframe tracks
+              with it.
+            </>
+          }
         >
-          <Button onClick={handleDiscard}>
-            {props.page ? 'Leave Anyway' : 'Open Anyway'}
-          </Button>
-          <Button
-            style={{ 'background-color': '#4f46e5', color: 'white' }}
-            onClick={handleKeep}
-          >
-            Keep This Flame
-          </Button>
-        </div>
-      </div>
-    </>
+          {(page) => (
+            <>
+              {PAGE_NAME[page()]} opens in this tab, so leaving now would lose
+              it, and its keyframe tracks with it.
+            </>
+          )}
+        </Show>
+      </p>
+      <p>
+        Keep it and you can still export a PNG or share a link from the actions
+        bar.
+      </p>
+    </ConfirmDialog>
   )
 }
