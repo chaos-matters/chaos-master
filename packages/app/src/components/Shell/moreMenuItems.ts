@@ -41,7 +41,7 @@ export interface MoreMenuHandlers {
   /**
    * The recorder's row, read each time the list is built because it follows
    * the take: Record, Stop and save, or Show and Hide recorder
-   * (hooks/useWorkspaceTake.ts). Undefined, or returning undefined, offers
+   * (hooks/useWorkspaceTake.tsx). Undefined, or returning undefined, offers
    * nothing.
    */
   recorderItem?: () => MoreMenuItem | undefined

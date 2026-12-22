@@ -1081,7 +1081,7 @@ export function getLiveWorkspaceMutationGeneration(): number {
 
 /**
  * The workspace's running take as it stands, or undefined. For the draft kept
- * against a page that dies before Stop (SessionRecorder/takeDraft.ts). The
+ * against a page that dies before Stop (recorder/takeDraft.ts). The
  * action list is its own copy; the actions in it are shared, because a step
  * is replaced when it changes, never edited in place.
  */

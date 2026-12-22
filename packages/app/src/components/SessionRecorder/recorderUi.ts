@@ -44,7 +44,7 @@ export function setRecorderVisible(visible: boolean): void {
 
 /**
  * Whether the dock shows on the tablet deck layout, where it is hidden until
- * asked for from More (hooks/useWorkspaceTake.ts). Its own key: showing it on
+ * asked for from More (hooks/useWorkspaceTake.tsx). Its own key: showing it on
  * a tablet must not change what a desktop window shows, nor the other way.
  */
 const [deckRecorderVisibleValue, setDeckRecorderVisibleValue] =

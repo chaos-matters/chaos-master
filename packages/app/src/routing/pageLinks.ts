@@ -57,7 +57,7 @@ let takeGuard: TakeLeaveGuard | undefined
 
 /**
  * Has every way to a page of its own ask about the running take first
- * (hooks/useWorkspaceTake.ts). Returns the disposer, which lets go only of
+ * (hooks/useWorkspaceTake.tsx). Returns the disposer, which lets go only of
  * this `guard`.
  */
 export function guardRunningTake(guard: TakeLeaveGuard): () => void {

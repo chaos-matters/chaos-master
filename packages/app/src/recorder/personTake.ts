@@ -167,7 +167,7 @@ export function discardPersonTake(): void {
 /**
  * Stop and save for the running take, as the open editor saves it: its
  * flame's name, its toasts, its library. Set by the editor for as long as it
- * is mounted (hooks/useWorkspaceTake.ts), so a surface that covers the
+ * is mounted (hooks/useWorkspaceTake.tsx), so a surface that covers the
  * editor, Home or the Arcade, can still offer Stop.
  */
 let stopRunningTake: (() => Promise<boolean>) | undefined
