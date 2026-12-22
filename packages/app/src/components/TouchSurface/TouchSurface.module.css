@@ -54,6 +54,15 @@
     transform var(--la-dur-press) var(--la-ease);
 }
 
+/* At 320px the pill is 280px wide and squeezed the four buttons to 38px.
+   Under a finger they keep the token and the title gives up the room: it
+   already ends in an ellipsis there. */
+@media (pointer: coarse) {
+  .hudButton {
+    flex-shrink: 0;
+  }
+}
+
 .hudButton:active:not(:disabled) {
   transform: scale(0.94);
 }
