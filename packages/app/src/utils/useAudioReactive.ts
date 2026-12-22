@@ -260,7 +260,6 @@ export function useAudioReactive(
         const displayTime = duration > 0 ? currentTime % duration : currentTime
         onPlaybackTime(displayTime)
 
-        if (paused) return
         // Everything above is transport and runs regardless. Below is
         // modulation: it needs the toggle AND the finished analysis, and its
         // absence must not stop the clock above from advancing.
@@ -275,6 +274,9 @@ export function useAudioReactive(
           dropModulation()
           return
         }
+        // Paused, the overlay holds the last step. Not checked any earlier:
+        // audio switched off or a replay takes it down on a paused track too.
+        if (paused) return
 
         // Every analyzer frame the clock passed since the last tick, each one
         // analyzer frame long, as the export steps them: a late tick must not
