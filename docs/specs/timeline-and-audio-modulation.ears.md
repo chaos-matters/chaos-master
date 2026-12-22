@@ -161,7 +161,7 @@ timeline shall create a track for that path holding only that keyframe; **when**
 the last keyframe is removed from a track, the timeline shall drop the track
 entirely rather than keep an empty one.
 
-_(`utils/timeline.ts:1045-1089` (`addKeyframeImpl`) creates; `:1096-1110` filters `keyframes.length > 0`.)_
+_(`utils/timeline.ts:1046-1090` (`addKeyframeImpl`) creates; `:1097-1111` filters `keyframes.length > 0`.)_
 
 ### REQ-TA-002 — Re-keying a frame updates in place and keeps what the caller did not pass
 
@@ -170,7 +170,7 @@ the timeline shall replace that keyframe's value and shall preserve its existing
 `easing` and `interp` for any of the two the caller omitted — so a value scrub
 does not silently reset a keyframe to linear.
 
-_(`utils/timeline.ts:1057-1078` — `easing: easing ?? kf.easing`, `interp: interp ?? kf.interp`.)_
+_(`utils/timeline.ts:1058-1079` — `easing: easing ?? kf.easing`, `interp: interp ?? kf.interp`.)_
 
 ### REQ-TA-003 — Keyframing at the playhead writes through to the flame
 
@@ -179,7 +179,7 @@ writer is registered, the timeline shall also push that value into the flame
 descriptor through the writer, so the canvas and the keyframe agree without
 waiting for the next resolve.
 
-_(`utils/timeline.ts:1091-1093` (`valueWriterFn`).)_
+_(`utils/timeline.ts:1092-1094` (`valueWriterFn`).)_
 
 ### REQ-TA-004 — An edit that changes nothing costs no undo entry
 
@@ -189,7 +189,7 @@ names a path with no track, `clearAllTracks` runs on an empty timeline, or
 return without pushing an undo entry and without clearing the redo stacks — a
 Ctrl+Z must never be spent on a no-op, and must never destroy a live redo.
 
-_(`utils/timeline.ts:1128-1133` (`removeKeyframe`), `:1536-1541` (`removeAllKeyframesForPath`), `:1710-1714` (`clearAllTracks`), `:1748-1750` (`stringify`); guarded by
+_(`utils/timeline.ts:1129-1134` (`removeKeyframe`), `:1537-1542` (`removeAllKeyframesForPath`), `:1711-1715` (`clearAllTracks`), `:1749-1751` (`stringify`); guarded by
 `timelineUndo.test.ts:84-107` (`nothing`), `:300` "an idempotent loop-mode set burns no undo entry".)_
 
 ### REQ-TA-005 — Structural operations refuse non-interpolatable keyframes
@@ -200,9 +200,9 @@ _(`utils/timeline.ts:1128-1133` (`removeKeyframe`), `:1536-1541` (`removeAllKeyf
 failure to callers that return a status, rather than write a value the resolver
 cannot blend.
 
-_(`utils/timeline.ts:1154-1163` `setKeyframeInterp`, `:1291-1311` `splitKeyframeAtFrame`,
-`:1365-1386` `applyMirroredValueFromTrack`, `:1659-1678` `moveKeyframe`,
-`:1699-1700` `relocateKeyframe`; guarded by `utils/timeline.test.ts:252` "should handle boolean values correctly", `:354` "should return false if source value is boolean".)_
+_(`utils/timeline.ts:1155-1164` `setKeyframeInterp`, `:1292-1312` `splitKeyframeAtFrame`,
+`:1366-1387` `applyMirroredValueFromTrack`, `:1660-1679` `moveKeyframe`,
+`:1700-1701` `relocateKeyframe`; guarded by `utils/timeline.test.ts:252` "should handle boolean values correctly", `:354` "should return false if source value is boolean".)_
 
 ### REQ-TA-006 — A keyframe drag never clobbers its neighbour
 
@@ -211,7 +211,7 @@ holds one on the same track, **then** it shall leave both keyframes untouched.
 `relocateKeyframe` shall push no undo entry of its own, because the drag gesture
 that owns it already opened one.
 
-_(`utils/timeline.ts:1697-1709` (`relocateKeyframe`).)_
+_(`utils/timeline.ts:1698-1710` (`relocateKeyframe`).)_
 
 ### REQ-TA-007 — Loading tracks is a document boundary
 
@@ -221,7 +221,7 @@ clear `previewHeld` — so Ctrl+Z after opening another flame cannot restore the
 previous flame's tracks onto the new one, and a stale redo cannot overwrite what
 was just loaded.
 
-_(`utils/timeline.ts:1755-1779` (`loadTracks`); guarded by `timelineUndo.test.ts:353-385` "load boundaries".)_
+_(`utils/timeline.ts:1756-1780` (`loadTracks`); guarded by `timelineUndo.test.ts:353-385` "load boundaries".)_
 
 ---
 
@@ -234,7 +234,7 @@ mode for the segment `prev → next` from **`next`**, defaulting to `'linear'` f
 each when unset — so a curve authored on a keyframe describes how the animation
 arrives at it, not how it leaves it.
 
-_(`utils/timeline.ts:632-633` (`easedT`); exercised throughout `utils/timeline.test.ts:393-410` "should use easeIn interpolation", which
+_(`utils/timeline.ts:633-634` (`easedT`); exercised throughout `utils/timeline.test.ts:393-410` "should use easeIn interpolation", which
 authors the curve on the second keyframe.)_
 
 ### REQ-TA-009 — Outside the keyframe span the value holds
@@ -245,7 +245,7 @@ last, it shall return the last keyframe's value; **if** two keyframes share a
 frame, it shall return the earlier one's value. A track with no keyframes shall
 resolve to `null`.
 
-_(`utils/timeline.ts:601-611` (`sort`), `:625` (`frameRange`); the after-last hold is exercised indirectly by
+_(`utils/timeline.ts:602-612` (`sort`), `:626` (`frameRange`); the after-last hold is exercised indirectly by
 `utils/timeline.test.ts:759` "seamless ramps from the held end value back to the start value", the empty case by `:439` "should return null for non-existent track".)_
 
 ### REQ-TA-010 — Six easing curves, applied to the normalized segment position
@@ -256,7 +256,7 @@ interpolating, supporting exactly `linear`, `easeIn` (cubic), `easeOut`
 (inverse cubic), `easeInOut`, `bounce` and `elastic`, and shall treat any
 unrecognised curve as `linear`.
 
-_(`utils/timeline.ts:628-632` (`rawT`), `core/src/math/easing.ts:7-24` (`applyEasing`); every curve guarded by
+_(`utils/timeline.ts:629-633` (`rawT`), `core/src/math/easing.ts:7-24` (`applyEasing`); every curve guarded by
 `utils/timeline.test.ts:393-410` "should use easeIn interpolation".)_
 
 ### REQ-TA-011 — Interpolation mode is orthogonal to easing
@@ -268,7 +268,7 @@ keyframes as tangent controls, substituting the boundary value when a neighbour
 is missing or is of a different shape; otherwise it shall interpolate linearly.
 The eased `t` shall be fed to all three modes alike.
 
-_(`utils/timeline.ts:534-586` (`interpolateNumberKeyframe`), `:633-662` (`linear`); guarded by `utils/timeline.test.ts:795-836` "spline (Catmull-Rom) interpolation".)_
+_(`utils/timeline.ts:535-587` (`interpolateNumberKeyframe`), `:634-663` (`linear`); guarded by `utils/timeline.test.ts:795-836` "spline (Catmull-Rom) interpolation".)_
 
 ### REQ-TA-012 — Arrays blend component-wise; strings and booleans hold
 
@@ -278,7 +278,7 @@ resolver shall interpolate them component-wise (RGB and RGBA colour tracks);
 **then** it shall hold the previous value rather than produce a blended one, and
 snap to the target only once the segment completes.
 
-_(`utils/timeline.ts:553-586` (`interpolateArrayKeyframe`), `:646-667` (`isArray`), `:439-458` (`lerpKfValues`); array blending guarded by
+_(`utils/timeline.ts:554-587` (`interpolateArrayKeyframe`), `:647-668` (`isArray`), `:440-459` (`lerpKfValues`); array blending guarded by
 `utils/timeline.test.ts:845` "interpolates array (colour) values with spline", `:444` "should handle array values".)_
 
 ### REQ-TA-013 — One implementation of the interpolation math
@@ -307,7 +307,7 @@ The monorepo shall hold exactly one implementation of `applyEasing`,
 **Where** `config.loopMode` is `'off'` or absent, `loopOptsFromConfig` shall
 return `null` and `resolveLoopValue` shall be exactly `resolveKeyframeValue`.
 
-_(`utils/timeline.ts:417-435` (`loopOptsFromConfig`), `:460-474` (`resolveLoopValue`); guarded by `utils/timeline.test.ts:753` "equals resolveKeyframeValue when opts is null", `:680` "off leaves resolution unchanged".)_
+_(`utils/timeline.ts:418-436` (`loopOptsFromConfig`), `:461-475` (`resolveLoopValue`); guarded by `utils/timeline.test.ts:753` "equals resolveKeyframeValue when opts is null", `:680` "off leaves resolution unchanged".)_
 
 ### REQ-TA-015 — Seamless mode synthesizes a there-and-back tail
 
@@ -319,7 +319,7 @@ resolves to `null`, or `endFrame <= userEnd`, **then** it shall fall back to
 ordinary keyframe resolution. `userEnd` is the last keyframe frame across all
 tracks.
 
-_(`utils/timeline.ts:387-399` (`getUserEndFrame`), `:477-502` (`resolveSeamless`); guarded by `utils/timeline.test.ts:660` "seamless resolves endFrame back to the start value", `:759` "seamless ramps from the held end value back to the start value".)_
+_(`utils/timeline.ts:388-400` (`getUserEndFrame`), `:478-503` (`resolveSeamless`); guarded by `utils/timeline.test.ts:660` "seamless resolves endFrame back to the start value", `:759` "seamless ramps from the held end value back to the start value".)_
 
 ### REQ-TA-016 — Cycle mode wraps each track on its own phase
 
@@ -331,7 +331,7 @@ keyframe's curve. **If** the track has fewer than two keyframes, `P <= 0`, or th
 track's keyframes already span the full period, **then** it shall fall back to
 ordinary resolution.
 
-_(`utils/timeline.ts:505-532` (`resolveCycle`); guarded by `utils/timeline.test.ts:669` "cycle resolves start and end to the same value (seamless wrap)", `:773` "cycle interior interpolates normally", `:779` "cycle wraps the last keyframe back to the first across the period".)_
+_(`utils/timeline.ts:506-533` (`resolveCycle`); guarded by `utils/timeline.test.ts:669` "cycle resolves start and end to the same value (seamless wrap)", `:773` "cycle interior interpolates normally", `:779` "cycle wraps the last keyframe back to the first across the period".)_
 
 ### REQ-TA-017 — Selecting a loop mode adds no keyframes and is undoable
 
@@ -342,7 +342,7 @@ as long as the forward animation) only when `endFrame` does not already exceed
 `userEnd`. `'cycle'` shall never extend `endFrame`. The whole change shall record
 one undo entry, because a silently rewritten `endFrame` must be reversible.
 
-_(`utils/timeline.ts:1725-1753` (`setLoopMode`); guarded by `utils/timeline.test.ts:603` "seamless: adds no keyframes, enables loop, extends endFrame by span", `:640` "seamless is idempotent — re-selecting does not pile up frames", `:650` "cycle: enables loop and never extends endFrame" and
+_(`utils/timeline.ts:1726-1754` (`setLoopMode`); guarded by `utils/timeline.test.ts:603` "seamless: adds no keyframes, enables loop, extends endFrame by span", `:640` "seamless is idempotent — re-selecting does not pile up frames", `:650` "cycle: enables loop and never extends endFrame" and
 `timelineUndo.test.ts:287` "seamless loop mode is undoable, including its endFrame rewrite".)_
 
 ---
@@ -359,7 +359,7 @@ the target's type (number for scalars, string for `drawMode`/`colorInitMode`/
 Camera tracks shall additionally be skipped when the flame carries no
 `camera`/`camera3D` object to write into.
 
-_(`utils/timeline.ts:1861-2012` (`applyTrackNumber`), `:2138-2153` (`applyTracksToFlame`); guarded by `utils/timeline.test.ts:956` "applies 2D camera tracks correctly", `:976` "applies 3D camera tracks correctly",
+_(`utils/timeline.ts:1862-2013` (`applyTrackNumber`), `:2123-2138` (`applyTracksToFlame`); guarded by `utils/timeline.test.ts:956` "applies 2D camera tracks correctly", `:976` "applies 3D camera tracks correctly",
 `:1005` "applies render settings tracks correctly including color arrays", `:1081` "applies transform and variation tracks correctly".)_
 
 ### REQ-TA-019 — The final transform is seeded before it is animated
@@ -370,7 +370,7 @@ dimensionality — the 12-parameter 3D identity when `renderSettings.dimensions 
 the 6-parameter 2D identity otherwise — before applying the `finalTransform.*`
 tracks.
 
-_(`utils/timeline.ts:2093-2136` (`applyFinalTransformTracks`); guarded by `utils/timeline.test.ts:1127` "seeds and applies 2D finalTransform tracks", `:1171` "seeds and applies 3D finalTransform tracks with 12-param identity".)_
+_(`utils/timeline.ts:2094-2121` (`applyFinalTransformTracks`); guarded by `utils/timeline.test.ts:1127` "seeds and applies 2D finalTransform tracks", `:1171` "seeds and applies 3D finalTransform tracks with 12-param identity".)_
 
 ---
 
@@ -386,7 +386,7 @@ false, **then** neither mode shall record anything, so a persisted "on" state
 cannot leave ghost keyframes behind after the user leaves animation mode.
 
 _(`keyframeOnChange.ts:21-55` (`keyframeChangedParams`); `autoKeyframe` persists under
-`timeline-auto-keyframe` and defaults **on** — `utils/timeline.ts:763-766` (`setAutoKeyframe`);
+`timeline-auto-keyframe` and defaults **on** — `utils/timeline.ts:764-767` (`setAutoKeyframe`);
 `keyframeOnChange` persists under `editor/keyframe-on-change` and defaults **off**.)_
 
 ### REQ-TA-021 — Editing a keyframed parameter at its own keyframe records the new value
@@ -443,7 +443,7 @@ a different path set or frame is recorded, an undo or redo runs, or the caller
 passes `coalesce: false` (dice rolls, diamond clicks, debounced flushes), each of
 which shall be its own step.
 
-_(`utils/timeline.ts:711-717` (`setCurrentFrame`), `:885-887` (`breakUndoCoalescing`), `:1618-1641` (`addKeyframeValuesAtFrame`), `:1646-1657` (`toggleKeyframeAtCurrentFrame`); guarded by
+_(`utils/timeline.ts:712-718` (`setCurrentFrame`), `:886-888` (`breakUndoCoalescing`), `:1619-1642` (`addKeyframeValuesAtFrame`), `:1647-1658` (`toggleKeyframeAtCurrentFrame`); guarded by
 `timelineUndo.test.ts:109-208` "addKeyframesAtCurrentFrame (grouped writes)".)_
 
 ---
@@ -458,7 +458,7 @@ consumer that overlays animated values onto the rendered flame shall gate on tha
 accessor rather than on `isPlaying()` alone — otherwise a frame reached by
 clicking or stepping renders its camera but not its transforms.
 
-_(`utils/timeline.ts:774-775` (`isDrivingView`); consumed at `Flam3.tsx:567-570` (`isActive`).)_
+_(`utils/timeline.ts:775-776` (`isDrivingView`); consumed at `Flam3.tsx:567-570` (`isActive`).)_
 
 ### REQ-TA-025 — A seeked frame outlives the gesture that reached it
 
@@ -474,8 +474,8 @@ the Home hand-off reset, and a camera edit the held frame would hide: any
 untracked camera keeps the frame held, its `camera.rotation` included.
 
 _(`commands/builtins/renderSettings.ts:98-111` (`tracksDriveAny`), `:142-148` (`camera3D`), `:170-176` (`camera`), `:235-240` (`setPreviewHeld`);
-`utils/timeline.ts:1437-1505` (`advanceFrame`), `:1710-1711` (`clearAllTracks`), `:1755-1756` (`loadTracks`);
-`useSeekScrubber.ts:11-17` (`finishSeek`), `:33-36` (`finishSeek`), `:68-70` (`onCleanup`); `MainWorkspace.tsx:2352-2358` (`pause`).)_
+`utils/timeline.ts:1438-1506` (`advanceFrame`), `:1711-1712` (`clearAllTracks`), `:1756-1757` (`loadTracks`);
+`useSeekScrubber.ts:11-17` (`finishSeek`), `:33-36` (`finishSeek`), `:68-70` (`onCleanup`); `MainWorkspace.tsx:2324-2330` (`pause`).)_
 
 ### REQ-TA-026 — Playback advances at the configured rate, or on quality with Auto FPS
 
@@ -486,7 +486,7 @@ time the current frame reaches target quality, and the timeline shall report the
 achieved rate as an exponential moving average (`0.8` prior, `0.2` new sample),
 reported as `undefined` whenever playback stops.
 
-_(`Flam3.tsx:568-591` (`createEffect`) and `:1240-1247` (`isAutoFpsReady`); `utils/timeline.ts:1437-1458` (`advanceFrame`), `:758-762` (`resetFpsMeter`).)_
+_(`Flam3.tsx:568-591` (`createEffect`) and `:1240-1247` (`isAutoFpsReady`); `utils/timeline.ts:1438-1459` (`advanceFrame`), `:759-763` (`resetFpsMeter`).)_
 
 ### REQ-TA-027 — Playback without loop stops at the end
 
@@ -496,7 +496,7 @@ shall additionally stop playback and reset the FPS meter. `play` shall rewind to
 `startFrame` first **if** looping is off and the playhead is already at or past
 the end.
 
-_(`utils/timeline.ts:1462-1470` (`setIsPlaying`), `:1496-1502` (`play`); guarded by `utils/timeline.test.ts:469-490` "should wrap to start frame when at end".)_
+_(`utils/timeline.ts:1463-1471` (`setIsPlaying`), `:1497-1503` (`play`); guarded by `utils/timeline.test.ts:469-490` "should wrap to start frame when at end".)_
 
 ---
 
@@ -697,14 +697,18 @@ final-transform coefficient, it shall write only a finite value and otherwise ke
 the one the flame has. **If** the target names a transform
 or a variation the flame does not have (REQ-TA-040 says how a target names
 them), **then** the write shall be skipped rather than create the missing object.
+**If** the flame has no final transform, **then** the write shall start from the
+identity it renders with, in the key layout of its dimensions, and ease in from there.
 
 Rationale, not decoration: the live overlay writes only a copy of the authored
-flame, but an export embeds the modulated flame in the file it writes, and one
+flame, but an image export embeds the modulated flame in the file it writes, and one
 out-of-range `palettePhase` makes that flame permanently un-breedable,
 un-exportable and un-openable in the ancestry tree.
 
 _(`audioTargets.ts:27-41` (`heldRenderSetting`), `:193-233` (`applyTransformPropertyTarget`), `:177-191` (`applyTransformAffineTarget`), `:235-245` (`applyVariationWeightTarget`), `:247-257` (`applyFinalAffineTarget`); guarded by
-`audioMappingClamp.test.ts:80` "keeps a wildly out-of-range palettePhase valid" and `audioAnalysisMappings.test.ts:194` "enforces safe probability lower bound for transform probability target", `:262` "gracefully handles out-of-bounds transform indices", `audioTargets.test.ts:172` "keeps the authored weight when the settled value is not a number", `:242` "%s keeps its authored value for %d".)_
+`audioMappingClamp.test.ts:80` "keeps a wildly out-of-range palettePhase valid" and `audioAnalysisMappings.test.ts:194` "enforces safe probability lower bound for transform probability target", `:262` "gracefully handles out-of-bounds transform indices", `audioTargets.test.ts:172` "keeps the authored weight when the settled value is not a number", `:242` "%s keeps its authored value for %d",
+`:292` "moves the identity a %dD flame renders with, and only its own term" and
+`:303` "eases in from the identity a %dD flame renders with".)_
 
 ### REQ-TA-033 — Auditioning a track is not the same as driving the flame
 
@@ -872,14 +876,16 @@ shall step every analyzer frame up to the one at output frame n's time, n / fps,
 and the frames one output frame steps shall share its 1 / fps, so governed time is
 the video's own: every comfort window holds in the time the video plays in, a
 preview and an export of the same track agree, and no beat between two frames is
-lost.
+lost. **While** an export draws on the main canvas, the live overlay shall stay off
+it: those frames carry the audio of their own time (REQ-RR-053).
 
 _(`useAudioReactive.ts:261-292` (`analyzerFrameRate`), `exportAudioModulation.ts:36-93` (`createExportAudioModulation`),
 `audioModulator.ts:47-59` (`analyzerFrameRate`); guarded by `useAudioReactive.test.ts:431` "still delivers a beat that sits on the frame the tick skipped",
 `exportAudioModulation.test.ts:140-140` "steps every analyzer frame up to the one at each output frame's time, at %i fps from %i Hz",
 `:185` "holds the %s windows in video time at %i fps from %i Hz",
 `:233` "hears a real analyzer's music at the output frame of its time" and
-`exportAudioWiring.test.ts:45` "carries the eased, governed values, not the mapped ones".)_
+`exportAudioWiring.test.ts:45` "carries the eased, governed values, not the mapped ones" and
+`audioModulationOverlay.test.ts:242` "stays off the frames a main-canvas export draws".)_
 
 The preset shall be chosen in the Audio Reactive panel's Comfort control and
 remembered across sessions. With no choice made it shall be `subtle` when the
@@ -1016,7 +1022,7 @@ by name without calling it a steps session.
 
 _(`jsonQueryParam.ts:174-191` (`buildSharePayload`), `:294` (`parseAudioWiring`),
 `audioWiringParse.ts:8-14` (`parseAudioWiring`), `lib/audioWiringLoad.ts:13-19` (`restoreLoadedAudioWiring`),
-`MainWorkspace.tsx:2956` (`restoreLoadedAudioWiring`), `utils/shareLink.ts:33-41` (`userAudioWiring`), `ShareLinkModal.tsx:58-62` (`sharedAudioWiring`); guarded by
+`MainWorkspace.tsx:2928` (`restoreLoadedAudioWiring`), `utils/shareLink.ts:33-41` (`userAudioWiring`), `ShareLinkModal.tsx:58-62` (`sharedAudioWiring`); guarded by
 `jsonQueryParam.test.ts:50` "travels with the flame",
 `:58` "is dropped on its own when it does not fit, and the flame still opens",
 `:70` "is absent from a link made before links carried it",
@@ -1027,8 +1033,8 @@ _(`jsonQueryParam.ts:174-191` (`buildSharePayload`), `:294` (`parseAudioWiring`)
 `lib/audioWiringLoad.test.ts:47` "puts the rows back and leaves audio off".)_
 
 _(`recentFlames.ts:128-140` (`readStoredEntry`), `useWorkspaceAutosave.ts:144` (`getAudioMapping`),
-`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2729` (`restoreLoadedAudioWiring`),
-`:802` (`restoreLoadedAudioWiring`), `pauseSave.ts:246` (`audio`), `ExportJobHost.tsx:83-89` (`saveImageJobToRecents`),
+`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2701` (`restoreLoadedAudioWiring`),
+`:804` (`restoreLoadedAudioWiring`), `pauseSave.ts:246` (`audio`), `ExportJobHost.tsx:83-89` (`saveImageJobToRecents`),
 `ExportPngDialog.tsx:1103` (`getAudioMapping`), `:1307` (`getAudioMapping`); guarded by
 `recentFlames.test.ts:764` "comes back with the entry Save for Later stored it in",
 `:794` "is dropped when it does not fit, and its entry stays",
@@ -1061,7 +1067,7 @@ are listed instead.
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | REQ-TA-003                         | No test registers a value writer and then calls `addKeyframe` at the current frame. `timelineUndo.test.ts:315-352` "value write-back on undo/redo" exercises the write-back on **undo/redo** only.                                   |
 | REQ-TA-006                         | `relocateKeyframe`'s "destination occupied" guard is never exercised. `recorder/timelineActions.test.ts:478` (`relocateKeyframe`) calls it, but asserts command coalescing, not the guard.                                           |
-| REQ-TA-012 (strings)               | Array blending is tested; the string/boolean hold path (`utils/timeline.ts:664-667` (`prev`)) is not.                                                                                                                                |
+| REQ-TA-012 (strings)               | Array blending is tested; the string/boolean hold path (`utils/timeline.ts:665-668` (`prev`)) is not.                                                                                                                                |
 | REQ-TA-013                         | Nothing asserts the two easing copies agree, and nothing imports the core copy, so drift is invisible.                                                                                                                               |
 | REQ-TA-020                         | `keyframeOnChange.ts` has no test file. Neither the Auto-mode "already animated" filter nor the `animationEnabled` gate is covered.                                                                                                  |
 | REQ-TA-021                         | **Actively hidden.** `useWorkspaceTimelineBinding.test.ts:11-12` mocks `isDrivingView` and `hasKeyframeAtFrame` to return `false` unconditionally, so the defective branch never runs in any test.                                   |
