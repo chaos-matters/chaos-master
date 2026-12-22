@@ -383,6 +383,14 @@
   }
 }
 
+/* 36px for a mouse, the token under a finger. The panel scrolls, so its
+   taller rows only lengthen it. */
+@media (pointer: coarse) {
+  .segment {
+    min-height: var(--la-tap);
+  }
+}
+
 .pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -430,6 +438,12 @@
   }
 }
 
+@media (pointer: coarse) {
+  .input {
+    min-height: var(--la-tap);
+  }
+}
+
 .stepper {
   display: flex;
   align-items: center;
@@ -445,6 +459,13 @@
     width: 36px;
     height: 36px;
     box-shadow: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .stepper .iconButton {
+    width: var(--la-tap);
+    height: var(--la-tap);
   }
 }
 
@@ -478,6 +499,12 @@
 
   &:focus-visible {
     outline: 2px solid var(--la-accent);
+  }
+}
+
+@media (pointer: coarse) {
+  .action {
+    min-height: var(--la-tap);
   }
 }
 
