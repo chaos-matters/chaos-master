@@ -241,6 +241,7 @@ file instead of rediscovering the architecture every session.
 | [useWorkspaceCamera.ts](../../packages/app/src/hooks/useWorkspaceCamera.ts) | _(no header comment)_ |
 | [useWorkspaceReplay.ts](../../packages/app/src/hooks/useWorkspaceReplay.ts) | _(no header comment)_ |
 | [useWorkspaceShortcuts.ts](../../packages/app/src/hooks/useWorkspaceShortcuts.ts) | _(no header comment)_ |
+| [useWorkspaceTake.tsx](../../packages/app/src/hooks/useWorkspaceTake.tsx) | The editor's side of a take: Record and Stop for the More menu, the question before leaving, the recovery of a take a closed page left be... |
 | [useWorkspaceTimelineBinding.ts](../../packages/app/src/hooks/useWorkspaceTimelineBinding.ts) | _(no header comment)_ |
 <!-- prettier-ignore-end -->
 

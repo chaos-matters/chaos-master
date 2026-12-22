@@ -131,6 +131,34 @@ function assignmentsTo(name: string): string[] {
   return values
 }
 
+/** The initializer of `property` in the object literal `name` is set to. */
+function propertyOfVariable(name: string, property: string): string {
+  const values: string[] = []
+  const visit = (node: ts.Node) => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === name &&
+      node.initializer &&
+      ts.isObjectLiteralExpression(node.initializer)
+    ) {
+      for (const prop of node.initializer.properties) {
+        if (
+          ts.isPropertyAssignment(prop) &&
+          ts.isIdentifier(prop.name) &&
+          prop.name.text === property
+        ) {
+          values.push(compact(prop.initializer))
+        }
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(ast)
+  expect(values, `expected one ${name}.${property}`).toHaveLength(1)
+  return values[0]!
+}
+
 function jsxAttribute(tag: string, attribute: string): string {
   const values: string[] = []
   const visit = (node: ts.Node) => {
@@ -196,18 +224,18 @@ describe('the gallery hover preview in MainWorkspace', () => {
     expect(statementsOf('captureRecorderStartExtras')[0]).toBe(
       'blendPick.end()',
     )
-    // The dock's Record button captures them before it starts
-    // (SessionRecorderControls.test.tsx)...
-    expect(
-      jsxAttribute('WorkspaceBottomBar', 'captureRecorderStartExtras'),
-    ).toBe('{captureRecorderStartExtras}')
-    // ...and `ctx.recorder.start`, where every Arcade take starts (Teach,
-    // Cinema, Beats and a duel's player seat), before it reads the document.
-    expect(argumentsOf('startSessionRecording')).toEqual([
-      'flameDescriptor',
-      'captureRecorderStartExtras()',
-      'now',
-    ])
+    // The dock's Record button, in the bottom bar and on the tablet deck,
+    // captures them before it starts (SessionRecorderControls.test.tsx)...
+    expect(propertyOfVariable('recorderDock', 'startExtras')).toBe(
+      'captureRecorderStartExtras',
+    )
+    // ...and so does every take the take hook starts: Record in the phone's
+    // More menu, and `ctx.recorder.start`, where every Arcade take starts
+    // (Teach, Cinema, Beats and a duel's player seat), before it reads the
+    // document (useWorkspaceTake.test.tsx).
+    expect(optionOf('useWorkspaceTake', 'startExtras')).toBe(
+      'captureRecorderStartExtras',
+    )
   })
 
   it('comes off before a scripted render snapshots the document', () => {

@@ -163,3 +163,23 @@ export function discardPersonTake(): void {
     console.warn('[recorder] could not drop the draft of the take', error)
   })
 }
+
+/**
+ * Stop and save for the running take, as the open editor saves it: its
+ * flame's name, its toasts, its library. Set by the editor for as long as it
+ * is mounted (hooks/useWorkspaceTake.ts), so a surface that covers the
+ * editor, Home or the Arcade, can still offer Stop.
+ */
+let stopRunningTake: (() => Promise<boolean>) | undefined
+
+export function provideTakeStop(stop: () => Promise<boolean>): () => void {
+  stopRunningTake = stop
+  return () => {
+    if (stopRunningTake === stop) stopRunningTake = undefined
+  }
+}
+
+/** Stops and saves the running take the way the editor would. */
+export async function stopPersonTake(): Promise<boolean> {
+  return (await stopRunningTake?.()) ?? false
+}

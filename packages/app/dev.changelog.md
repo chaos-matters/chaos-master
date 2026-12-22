@@ -23,6 +23,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   resulting flame, or flame and timeline, instead of a "not captured" mark
   (`commands/builtins/history.ts` `recordableHistoryTarget`)
 
+### Added
+
+- **recorder:** one start and stop for the dock and the touch layouts
+  (`recorder/personTake.ts`); Record and Stop and save in the phone rail's
+  More, with a recording dot on the More button; the dock on the tablet deck,
+  hidden by default on `recorder/deck-visible`; a Stop chip over Home and the
+  Arcade while a take runs behind them
+
 ## [0.9.15] - 2026-12-10
 
 A dependency-only patch: the 18 open Dependabot alerts on upstream, in 7

@@ -5,6 +5,7 @@ import { AppCrashed, WebgpuNotSupported, } from './components/ErrorHandling/Erro
 import { HomeTab } from './components/Home/HomeTab'
 import { Modal } from './components/Modal/Modal'
 import { NativeSaveToasts } from './components/NativeSaveToasts/NativeSaveToasts'
+import { TakeRunningChip } from './components/SessionRecorder/TakeRunningChip'
 import { HomeShellBar } from './components/Shell/HomeShellBar'
 import { openSettings } from './components/SoftwareVersion/settingsOpener'
 import { ToastHost } from './components/Toast/Toast'
@@ -446,6 +447,7 @@ export function Wrappers() {
                           }}
                         />
                       </Show>
+                      <TakeRunningChip />
                     </Suspense>
                     <Show when={showWelcome()}>
                       <WelcomeScreen
