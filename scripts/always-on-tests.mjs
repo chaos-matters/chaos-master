@@ -148,6 +148,11 @@ export const ALWAYS_ON = [
     genre: 'filesystem',
   },
   {
+    file: 'src/components/Home/HomeTab.module.test.ts',
+    why: "reads HomeTab.module.css to check that the section rail clears the floating shell bar by the page's own clearance",
+    genre: 'filesystem',
+  },
+  {
     file: 'src/components/Shell/ShellBar.module.test.ts',
     why: 'reads ShellBar.module.css',
     genre: 'filesystem',

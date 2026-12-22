@@ -164,6 +164,17 @@
   );
 }
 
+/* The rail's last button, Back to the editor, clears the bar the same way,
+   or a tap on it lands on the bar. Only where the rail is a column: on a
+   phone it is a row along the top (the 600px layout below). */
+@media (min-width: 601px) {
+  .touch:not(.deck) .rail {
+    padding-bottom: calc(
+      var(--la-shell-h) + var(--la-safe-bottom) + 2 * var(--la-float-inset)
+    );
+  }
+}
+
 .section {
   padding: var(--space-8) var(--space-6);
   max-width: 78rem;
