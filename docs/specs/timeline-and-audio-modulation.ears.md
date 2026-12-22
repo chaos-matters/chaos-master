@@ -792,9 +792,11 @@ _(`wiringImport.ts:14-33` (`parseWiringImport`), `packages/core/src/schema/audio
 **If** a keydown originates from an `INPUT`, `TEXTAREA` or `SELECT`, **then** the
 editor shall not handle undo/redo or delete for it. Escape shall unwind exactly
 one layer per press, in the order import panel → pending paste → active drag →
-pending connection → selected wire → close the modal.
+pending connection → selected wire → close the modal. **While** a dialog is open
+over the editor, Escape shall be the dialog's and change nothing in the editor.
 
-_(`AudioWiringModal.tsx:521-579` (`isEditableTarget`).)_
+_(`AudioWiringModal.tsx:521-579` (`isEditableTarget`); the dialog's turn is
+`lib/openDialog.ts:6` (`dialogIsOpen`), guarded by `openDialog.test.tsx`.)_
 
 ### REQ-TA-039 — Audio-driven motion is held to a comfort preset
 
