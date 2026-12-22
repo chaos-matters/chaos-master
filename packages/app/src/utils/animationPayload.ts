@@ -1,10 +1,11 @@
 // The one reader for the animation a flame carries in from outside: a share
-// link, a dropped or picked file (JSON, PNG, MP4) and a backup entry. Every
-// way in validates it against the timeline schema here, so a track with no
-// keyframes or a config out of range never reaches the timeline, and the
-// caller learns that the animation was there but damaged.
-import { TimelineSnapshotConfig, TimelineTrack } from '@/flame/schema/timeline'
+// link, a dropped or picked file (JSON, PNG, MP4) and a backup entry. What an
+// older build wrote past today's limits is brought within them; the rest has
+// to fit the timeline schema, so a track with no keyframes never reaches the
+// timeline and the caller learns that the animation was there but damaged.
+import { MAX_TIMELINE_FRAME, TimelineSnapshotConfig, TimelineTrack, } from '@/flame/schema/timeline'
 import * as v from '@/valibot'
+import { clampTimelineConfig } from './timeline'
 import type { TimelineConfig } from './timeline'
 
 /** What a load says when it opened the flame and left the animation out. */
@@ -56,21 +57,23 @@ function readTracks(raw: unknown): TimelineTrack[] | 'damaged' {
   if (raw === undefined || raw === null) return []
   if (!Array.isArray(raw)) return 'damaged'
   if (raw.length === 0) return []
-  const result = v.safeParse(v.array(TimelineTrack), raw.map(onWholeFrames))
+  const result = v.safeParse(v.array(TimelineTrack), raw.map(onTimelineFrames))
   return result.success ? result.output : 'damaged'
 }
 
 /**
- * A track whose keyframes sit between frames, put back on whole ones.
+ * A track with its keyframes on frames the timeline has: whole ones, up to
+ * MAX_TIMELINE_FRAME.
  *
  * Development builds of the motion blur export left the playhead on a
  * sub-frame, and the next auto-keyframe landed there (utils/animationExport.ts
- * now puts it back). The schema holds a keyframe's frame to an integer, so one
- * such keyframe failed the whole array and the file opened with no animation.
- * A rounded keyframe that lands on a frame the track already has gives way to
- * the one placed there. Anything else malformed still fails the schema.
+ * now puts it back). A rounded keyframe that lands on a frame the track
+ * already has gives way to the one placed there. Builds up to 0.9.11 set no
+ * limit on the frames; playback ends at the limit now, so a keyframe past it
+ * is left out. One keyframe of either kind would fail the whole animation.
+ * Anything else malformed still does.
  */
-function onWholeFrames(track: unknown): unknown {
+function onTimelineFrames(track: unknown): unknown {
   if (track === null || typeof track !== 'object') return track
   const keyframes: unknown = (track as { keyframes?: unknown }).keyframes
   if (!Array.isArray(keyframes)) return track
@@ -81,36 +84,40 @@ function onWholeFrames(track: unknown): unknown {
       ? frame
       : undefined
   }
-  const fractional = (kf: unknown) => {
-    const frame = frameOf(kf)
-    return frame !== undefined && !Number.isInteger(frame)
-  }
-  if (!keyframes.some(fractional)) return track
-  const taken = new Set(keyframes.filter((kf) => !fractional(kf)).map(frameOf))
-  const repaired: unknown[] = []
+  const taken = new Set(keyframes.map(frameOf))
+  const held: unknown[] = []
   for (const kf of keyframes) {
     const frame = frameOf(kf)
-    if (frame === undefined || Number.isInteger(frame)) {
-      repaired.push(kf)
+    // No frame to place: the schema refuses it.
+    if (frame === undefined) {
+      held.push(kf)
       continue
     }
     const whole = Math.round(frame)
+    if (whole > MAX_TIMELINE_FRAME) continue
+    if (whole === frame) {
+      held.push(kf)
+      continue
+    }
     if (taken.has(whole)) continue
     taken.add(whole)
-    repaired.push({ ...(kf as object), frame: whole })
+    held.push({ ...(kf as object), frame: whole })
   }
-  return { ...track, keyframes: repaired }
+  return { ...track, keyframes: held }
 }
 
 /**
- * The timeline an animation was authored at, validated like its tracks: fps,
- * the speed and the end frame all decide what playback does, so a value from
- * an older build or a hand-edited file cannot be trusted straight in. The
- * snapshot schema is the one that carries `timeScale`.
+ * The timeline an animation was authored at. Its numbers are brought into
+ * range by the timeline's own rule first: builds up to 0.9.11 stored whatever
+ * the Frames, FPS and Speed boxes held, and those links and files still open.
+ * The snapshot schema is the one that carries `timeScale`.
  */
 function readConfig(raw: unknown): TimelineConfig | 'damaged' {
   if (typeof raw !== 'object') return 'damaged'
-  const result = v.safeParse(TimelineSnapshotConfig, raw)
+  const result = v.safeParse(
+    TimelineSnapshotConfig,
+    clampTimelineConfig(raw as TimelineConfig),
+  )
   // Pinned at the call site: valibot's inferred output widens in ways that
   // differ between a local typecheck and CI.
   return result.success ? result.output : 'damaged'
