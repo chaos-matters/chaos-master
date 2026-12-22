@@ -54,6 +54,7 @@ type Flam3Props = {
   quality: number
   pointCountPerBatch: number
   renderInterval: number
+  covered?: boolean
   adaptiveFilterEnabled: boolean
   stochasticFilterEnabled?: boolean
   /** Compile-time renderer RNG selection. Defaults to canonical xoroshiro64**. */
@@ -1290,6 +1291,7 @@ export function Flam3(props: Flam3Props) {
     drivers.interactive = createInteractiveRenderDriver({
       renderTick,
       renderInterval: () => props.renderInterval,
+      covered: () => props.covered ?? false,
       continueRendering: () => continueRendering(accumulatedPointCount_),
       hasAccumulatedPoints: () => accumulatedPointCount_ > 0,
       latestQueueFence: () => latestQueueFence,
@@ -1297,9 +1299,7 @@ export function Flam3(props: Flam3Props) {
       gpuReady,
       presentToCanvas,
       isExportRenderer: () => props.isExportRenderer ?? false,
-      onStallResumed: () => {
-        requestRedraw()
-      },
+      onStallResumed: requestRedraw,
     })
 
     drivers.export = createExportRenderDriver({

@@ -2,6 +2,7 @@ import { createMemo, createSignal, ErrorBoundary, Show, Suspense, } from 'solid-
 import { vec4f } from 'typegpu/data'
 import ui from '@/App.module.css'
 import { duelShowing } from '@/arcade/duel'
+import { pageOverEditor } from '@/arcade/editorCover'
 import { Button } from '@/components/Button/Button'
 import { ExportJobHost } from '@/components/ExportJobs/ExportJobHost'
 import { ExportJobTracker } from '@/components/ExportJobs/ExportJobTracker'
@@ -13,7 +14,6 @@ import { Flam3 } from '@/flame/Flam3'
 import { animationExportRunning, cameraDuringExportEnabled, exportAccumulationFraction, exportQuality, setCurrentQuality, setQualityPointCountLimit, } from '@/flame/renderStats'
 import { getNormalizedVariationName } from '@/flame/variations/utils'
 import { Menu } from '@/icons'
-import { workspaceIsVisible } from '@/lib/activeTab'
 import { AutoCanvas } from '@/lib/AutoCanvas'
 import { leadingCover } from '@/lib/canvasFraming'
 import { createEasedValue, cubicBezier } from '@/lib/easing'
@@ -195,6 +195,14 @@ export function CanvasViewport(props: CanvasViewportProps) {
   const edgeFade = createMemo(() =>
     edgeFadeColor(props.theme(), props.showSidebar(), framing.covered()),
   )
+  // Behind a page nothing on this canvas is seen, so it draws nothing until
+  // the page goes, music or not. A duel that steps aside for the sidebar
+  // starts it again: the randomizer there takes a picture of this canvas for
+  // every flame in its history. An image export still wins: it renders to the
+  // end whichever page is in front.
+  const behindPage = createMemo(
+    () => pageOverEditor() && props.onExportImage() === undefined,
+  )
   // While the glass sidebar floats over the canvas, the box spans the
   // sidebar's column as well (App.module.css, .underSidebar), and the bottom
   // bar starts where the sidebar's cover ends, where it is with the setting
@@ -209,12 +217,12 @@ export function CanvasViewport(props: CanvasViewportProps) {
     underSidebar() && props.exportDimensions() !== undefined
 
   return (
-    // Home and the Arcade cover the editor completely and it stays mounted
-    // underneath, so everything in here is behind a full-screen layer: the
-    // sidebar tab, the WebGPU poster's "Check WebGPU support" link and the
-    // export tracker (z-index 1000, under Home's 2000) were all still in the
-    // tab order and still announced. `inert` takes the subtree out of both
-    // without unmounting the canvas or stopping a single frame.
+    // Home, the Arcade and a duel cover the editor completely and it stays
+    // mounted underneath, so everything in here is behind a full-screen
+    // layer: the sidebar tab, the WebGPU poster's "Check WebGPU support" link
+    // and the export tracker (z-index 1000, under Home's 2000) were all still
+    // in the tab order and still announced. `inert` takes the subtree out of
+    // both without unmounting the canvas.
     <div
       ref={setContainer}
       class={ui.canvasContainer}
@@ -231,7 +239,7 @@ export function CanvasViewport(props: CanvasViewportProps) {
         '--covered-right': coveredStyle(framing.covered().right),
         '--leading-cover': underSidebar() ? `${leadingCover()}px` : undefined,
       }}
-      inert={!workspaceIsVisible()}
+      inert={pageOverEditor()}
       onClick={props.onCanvasClick}
     >
       <Show when={props.isMobile() && !props.hideMobileSidebarToggle}>
@@ -331,6 +339,7 @@ export function CanvasViewport(props: CanvasViewportProps) {
                     animationEnabled={props.animationEnabled()}
                     flameDescriptor={props.effectiveFlame()}
                     renderInterval={props.finalRenderInterval()}
+                    covered={behindPage()}
                     onExportImage={framing.exportImage()}
                     edgeFadeColor={edgeFade()}
                     setCurrentQuality={(fn) => setCurrentQuality(() => fn)}
@@ -377,6 +386,7 @@ export function CanvasViewport(props: CanvasViewportProps) {
                   animationEnabled={props.animationEnabled()}
                   flameDescriptor={props.effectiveFlame()}
                   renderInterval={props.finalRenderInterval()}
+                  covered={behindPage()}
                   onExportImage={framing.exportImage()}
                   edgeFadeColor={edgeFade()}
                   setCurrentQuality={(fn) => setCurrentQuality(() => fn)}

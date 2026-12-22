@@ -1071,6 +1071,27 @@ _(`useLoadFlameFromFile.ts:31-48` (`readFlameJson`), `:94` (`readFlameJson`), `:
 `useAppDragAndDrop.test.ts:46` "hands the dropped flame its audio wiring" and
 `flameImport.test.ts:213` "drops audio wiring that does not fit, and keeps the flame".)_
 
+### REQ-TA-048 — A canvas a page covers draws nothing, music or not
+
+**While** Home, the Arcade hub or a duel covers the workspace's canvas, the
+canvas shall draw no frame, however often music, an edit or anything else asks
+it to; **when** the page goes, its first frame shall show the flame as it is
+then, the changes made meanwhile included, and its frames shall go on at the
+workspace's rate. An open dialog parks the canvas as well but leaves it on show
+through its backdrop: there each change shall still draw once, so a change made
+from the dialog reaches the canvas behind it. An export that renders on this
+canvas shall run to the end whichever page covers it.
+
+_(`createInteractiveRenderDriver.ts:52` (`covered`), `:113-120` (`wasCovered`),
+`CanvasViewport.tsx:202` (`covered`), `Flam3.tsx:1294` (`covered`). Guarded by
+`createInteractiveRenderDriver.covered.test.ts:96` "draws nothing while covered,
+however often a change asks it to", `:107` "draws the flame as it is then on the
+first frame after the page goes", `:125` "draws once when the page goes while a
+dialog keeps the canvas parked", `:136` "still draws a change behind a dialog
+once, and then waits", `:146` "draws nothing for a canvas built while covered,
+until the page goes" and `CanvasViewport.wiring.test.tsx:230` "draws nothing
+under Home or the Arcade, and an image export still draws".)_
+
 ---
 
 ## Coverage gaps
