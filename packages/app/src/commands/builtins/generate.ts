@@ -1,20 +1,25 @@
 import { generateSeededRandomFlame, mutateFlameSeeded, MUTATION_PRESETS, } from '@/flame/randomize'
 import { isFlameGraphWithinLimits, isSafeFlameEntityId, MAX_FLAME_TRANSFORMS, tryValidateFlame, } from '@/flame/schema/flameSchema'
 import { isVariationTypeFor, randomFlameVariationTypes, } from '@/flame/variationRegistry'
+import { recorderStream } from '@/recorder/recorder'
+import { snapshotOrigin, snapshotOriginLabel } from '@/recorder/snapshotOrigin'
+import { DEFAULT_SEAT } from '@/seats/seatId'
 import { deepClone } from '@/utils/clone'
 import { registerCommand } from '../registry'
 import type { CommandContext } from '../types'
 import type { GenerateRandomFlameConfig, MutateFlameOptions, } from '@/flame/randomize'
+import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 import type { Dims } from '@/flame/variationRegistry'
 
 /**
  * Deterministic primitives behind Generate/Mutate. normalizeArgs pins a
- * concrete seed AND the full config into the args, so a recorded action
- * carries everything replay needs — the log stays reproducible even if these
- * defaults change later. The workspace's Generate/Mutate handlers add
- * UI-owned behavior on top (randomizer thumbnail history, per-field render-
- * settings randomization, the sidebar's variation-category selection); they
- * route through these commands as part of M3's coverage work.
+ * concrete seed AND the full config into the args, so the command is
+ * deterministic and a take saved with a seeded step still replays. A live run
+ * does not leave the seed in a take, though: see `recordGeneratedFlame`. The
+ * workspace's Generate/Mutate handlers add UI-owned behavior on top
+ * (randomizer thumbnail history, per-field render-settings randomization, the
+ * sidebar's variation-category selection) and record their result the same
+ * way, through `flame.load`.
  */
 
 /** One draw of ambient randomness, pinned into the recorded args. */
@@ -227,6 +232,39 @@ function resolveSeededArgs(
   ]
 }
 
+/**
+ * What a live Randomize or Mutate leaves in a running take: the flame it made,
+ * as a `flame.load` with the origin the desktop card records, so the step
+ * still reads "Randomize Flame" or "Mutate Flame". A seed replays through the
+ * generator of the app that replays it, and a later change to that generator
+ * would rebuild another flame. A run that declined leaves no step at all.
+ *
+ * Once, here, for every caller: the phone rail, the tablet deck, the agent
+ * tools and `execute_command`. The recorder ignores both calls while a replay
+ * or a video runs the command, so a take saved with seeds still replays them.
+ */
+function recordGeneratedFlame(
+  ctx: CommandContext,
+  kind: 'flame.randomize' | 'flame.mutate',
+  flame: FlameDescriptor | undefined,
+): void {
+  const stream = recorderStream(ctx.seatId ?? DEFAULT_SEAT)
+  if (flame === undefined) {
+    stream.retractCurrentRecordedAction(kind)
+    return
+  }
+  const origin = snapshotOrigin(kind)
+  const label = snapshotOriginLabel(origin)
+  // The palette stash is the editor's own, and neither command touches it.
+  const paletteRestoreColors = deepClone(ctx.paletteRestoreColors?.() ?? {})
+  stream.replaceCurrentRecordedAction(
+    'flame.load',
+    [deepClone(flame), label, paletteRestoreColors, origin],
+    label,
+    kind,
+  )
+}
+
 registerCommand({
   id: 'flame.randomize',
   describe: () => 'Randomize the flame',
@@ -256,9 +294,11 @@ registerCommand({
     const generated = tryValidateFlame(generateSeededRandomFlame(cfg, s))
     if (!generated) {
       console.warn('[cmd] flame.randomize: generated flame exceeded limits')
+      recordGeneratedFlame(ctx, 'flame.randomize', undefined)
       return
     }
     ctx.setFlameDescriptor(() => generated, 'Randomize Flame')
+    recordGeneratedFlame(ctx, 'flame.randomize', ctx.flameDescriptor())
   },
 })
 
@@ -299,8 +339,10 @@ registerCommand({
     const validated = tryValidateFlame(mutated)
     if (!validated) {
       console.warn('[cmd] flame.mutate: mutation exceeded renderer limits')
+      recordGeneratedFlame(ctx, 'flame.mutate', undefined)
       return
     }
     ctx.setFlameDescriptor(() => validated, 'Mutate Flame')
+    recordGeneratedFlame(ctx, 'flame.mutate', ctx.flameDescriptor())
   },
 })

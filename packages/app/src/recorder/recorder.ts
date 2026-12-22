@@ -685,12 +685,13 @@ function replaceCurrentRecordedActionIn(
   id: string,
   args: readonly unknown[],
   label?: string,
+  onlyIf?: string,
 ): void {
   const rec = s.active
   const index = s.pendingActionIndex
   if (!rec || index === undefined || suppressDepth > 0) return
   const previous = rec.actions[index]
-  if (!previous) return
+  if (!previous || (onlyIf !== undefined && previous.id !== onlyIf)) return
   const snapshot = snapshotAction(
     s,
     rec,
@@ -716,6 +717,22 @@ function replaceCurrentRecordedActionIn(
     ...previous,
     ...snapshot.action,
   }
+  s.coalesceAnchors = new Map()
+}
+
+/**
+ * Take back the step of the command currently running, when it turned out to
+ * change nothing: a take never holds a step that replays as nothing, or as
+ * something the live run declined. `onlyIf` names the command whose step it
+ * must be, so a command run inside another never takes back the outer step.
+ */
+function retractCurrentRecordedActionIn(s: StreamState, onlyIf: string): void {
+  const rec = s.active
+  const index = s.pendingActionIndex
+  if (!rec || index === undefined || suppressDepth > 0) return
+  if (rec.actions[index]?.id !== onlyIf) return
+  removeAction(s, rec, index)
+  s.pendingActionIndex = undefined
   s.coalesceAnchors = new Map()
 }
 
@@ -1016,8 +1033,11 @@ export function recorderStream(id: SeatId): RecorderStream {
     recordSyntheticAction: (id_, args, label) => {
       recordSyntheticActionIn(s, id_, args, label)
     },
-    replaceCurrentRecordedAction: (id_, args, label) => {
-      replaceCurrentRecordedActionIn(s, id_, args, label)
+    replaceCurrentRecordedAction: (id_, args, label, onlyIf) => {
+      replaceCurrentRecordedActionIn(s, id_, args, label, onlyIf)
+    },
+    retractCurrentRecordedAction: (onlyIf) => {
+      retractCurrentRecordedActionIn(s, onlyIf)
     },
     reportUnreplayable: (reason) => {
       reportUnreplayableIn(s, reason)
