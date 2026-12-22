@@ -140,10 +140,13 @@ describe('the share dialog and the audio wiring', () => {
     const copiedJson = async () => {
       writes.mockClear()
       fireEvent.click(screen.getByRole('button', { name: 'Copy JSON' }))
+      // The dialog also copies its link on its own, at a time of its choosing.
+      const json = () =>
+        writes.mock.calls.find(([text]) => text.startsWith('{'))
       await waitFor(() => {
-        expect(writes).toHaveBeenCalled()
+        expect(json()).toBeDefined()
       })
-      return JSON.parse(writes.mock.calls.at(-1)![0]) as { audio?: unknown }
+      return JSON.parse(json()![0]) as { audio?: unknown }
     }
 
     openShare(wiring)
