@@ -970,4 +970,4 @@ Rated low by the finder and so never put through refutation. Check before acting
 
 **How it fails.** An autosave that falls due during a render replaces the flame's Recents entry with the frame being rendered, and so does the save on closing the tab. After the render the next autosave stores the authored flame again, so what stays wrong is a tab closed or crashed before the render ended.
 
-**Suggested fix.** Draw the export's frames the way live audio is drawn, as an overlay over the document (`packages/app/src/utils/renderedFlame.ts:45` (`createRenderedFlame`)), and leave the document alone.
+**Suggested fix.** Draw the export's frames the way live audio is drawn, as an overlay over the document (`packages/app/src/utils/renderedFlame.ts:48` (`createRenderedFlame`)), and leave the document alone.

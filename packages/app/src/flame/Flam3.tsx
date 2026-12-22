@@ -498,7 +498,7 @@ export function Flam3(props: Flam3Props) {
     'ifsMs',
     'adaptiveFilterMs',
     'colorGradingMs',
-    'frameLimitMs',
+    'brightnessLimitMs',
   ])
 
   // The custom variations' version this renderer's pipeline follows. An
@@ -1037,7 +1037,7 @@ export function Flam3(props: Flam3Props) {
       timestampWrites: {
         adaptiveFilterMs?: GPUComputePassTimestampWrites
         colorGradingMs?: GPURenderPassTimestampWrites
-        frameLimitMs?: GPUComputePassTimestampWrites
+        brightnessLimitMs?: GPUComputePassTimestampWrites
       },
     ): void {
       lastPresentMs = performance.now()
@@ -1063,7 +1063,7 @@ export function Flam3(props: Flam3Props) {
         lastExportRenderedPointCount === accumulatedPointCount_ &&
         (props.accumulationFraction ?? 1) >= 1
       const info = { nowMs: lastPresentMs, final, timelineFrame: timelinePose }
-      const limitWrites = timestampWrites.frameLimitMs
+      const limitWrites = timestampWrites.brightnessLimitMs
       frameBrightnessPass?.record(encoder, info, pipeline, limitWrites)
       const view = context.getCurrentTexture().createView({ label: 'canvas' })
       pipeline.draw(encoder, view, timestampWrites.colorGradingMs)
@@ -1263,8 +1263,8 @@ export function Flam3(props: Flam3Props) {
             props.adaptiveFilterEnabled && !props.stochasticFilterEnabled
               ? timings.adaptiveFilterMs
               : 0,
-          frameLimitMs: frameBrightnessPass?.running()
-            ? timings.frameLimitMs
+          brightnessLimitMs: frameBrightnessPass?.running()
+            ? timings.brightnessLimitMs
             : 0,
         })
       }

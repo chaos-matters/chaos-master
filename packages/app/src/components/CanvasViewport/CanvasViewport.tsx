@@ -212,15 +212,9 @@ export function CanvasViewport(props: CanvasViewportProps) {
 
   // The zoom the picture shows: the camera's, times what the music makes of
   // the flame's own. The readout, the slider and every gesture keep the
-  // authored zoom. While a main-canvas export runs the rendered flame is the
-  // document, so this is the camera's zoom alone. An accessor, read where the
-  // camera reads its zoom.
-  const renderedZoom = () => {
-    const own = props.flameDescriptor.renderSettings.camera.zoom
-    const factor = props.effectiveFlame().renderSettings.camera.zoom / own
-    const shown = props.effectiveZoom()
-    return Number.isFinite(factor) && factor > 0 ? shown * factor : shown
-  }
+  // authored zoom. An accessor, read where the camera reads its zoom.
+  const renderedZoom = () =>
+    props.effectiveZoom() * props.effectiveFlame.zoomFactor()
 
   return (
     // Home and the Arcade cover the editor completely and it stays mounted

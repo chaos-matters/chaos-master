@@ -7,6 +7,7 @@ import { beginDuel } from '@/arcade/duelActions'
 import { acknowledgeInterruption, interruptionAnnouncement, } from '@/arcade/interruptedSession'
 import { pilot, resetPilot } from '@/arcade/pilot'
 import { anySessionRecording, recorderStream } from '@/recorder/recorder'
+import { createRenderedFlame } from '@/utils/renderedFlame'
 import { clearWebMcpContext, getWebMcpTarget, setWebMcpContext, } from '@/webmcp/contextBridge'
 import { wrapTool } from '@/webmcp/registerWebMcp'
 import { createMockCommandContext } from '@/webmcp/testUtils'
@@ -84,22 +85,28 @@ describe('a duel seat that cannot render', () => {
       expect(getWebMcpTarget()).toBe('rival')
 
       // The app's own boundary around the workspace: reaching it is the crash.
-      render(() => (
-        <ErrorBoundary fallback={<p>Something went wrong</p>}>
-          <main data-testid="editor" />
-          <DuelStage
-            ctx={ctx}
-            playerFlame={ctx.flameDescriptor}
-            playerZoom={createSignal(1)}
-            playerPosition={createSignal({ x: 0, y: 0 } as unknown as v2f)}
-            playerCamera3D={{} as never}
-            quality={1}
-            adaptiveFilter={false}
-            stochasticFilter={false}
-            sidebarWidthRem={() => 0}
-          />
-        </ErrorBoundary>
-      ))
+      render(() => {
+        const playerFlame = createRenderedFlame(
+          ctx.flameDescriptor,
+          () => undefined,
+        )
+        return (
+          <ErrorBoundary fallback={<p>Something went wrong</p>}>
+            <main data-testid="editor" />
+            <DuelStage
+              ctx={ctx}
+              playerFlame={playerFlame}
+              playerZoom={createSignal(1)}
+              playerPosition={createSignal({ x: 0, y: 0 } as unknown as v2f)}
+              playerCamera3D={{} as never}
+              quality={1}
+              adaptiveFilter={false}
+              stochasticFilter={false}
+              sidebarWidthRem={() => 0}
+            />
+          </ErrorBoundary>
+        )
+      })
       await vi.waitFor(() => {
         expect(duel().phase).toBe('idle')
       })

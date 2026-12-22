@@ -9,8 +9,30 @@ import { WheelZoomCamera3D } from '@/lib/WheelZoomCamera3D'
 import ui from './DuelStage.module.css'
 import type { Accessor, Signal } from 'solid-js'
 import type { v2f } from 'typegpu/data'
+import type { FrameBrightnessControl } from '@/comfort/frameBrightnessControl'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 import type { Seat3DCamera } from '@/seats/seat'
+
+type StoredPalette = NonNullable<FlameDescriptor['renderSettings']['palette']>
+
+/** Whether two stored palettes hold the same entries under the same name. */
+function samePalette(a?: StoredPalette, b?: StoredPalette): boolean {
+  if (a === undefined || b === undefined) return a === b
+  return (
+    a.id === b.id &&
+    a.name === b.name &&
+    a.entries.length === b.entries.length &&
+    a.entries.every((entry, i) => {
+      const other = b.entries[i]!
+      return (
+        entry.id === other.id &&
+        entry.position === other.position &&
+        entry.a === other.a &&
+        entry.b === other.b
+      )
+    })
+  )
+}
 
 /**
  * One half of the split screen: a live flame with its own camera.
@@ -25,7 +47,11 @@ export function SeatView(props: {
   score: number
   side: 'player' | 'rival'
   flame: Accessor<FlameDescriptor>
+  /** Makes what holds this half's light while music drives the flame. */
+  frameBrightness?: () => FrameBrightnessControl
   zoom: Signal<number>
+  /** The zoom the picture shows, when music moves it; gestures write `zoom`. */
+  viewZoom?: () => number
   position: Signal<v2f>
   /** The same seat's 3D camera, bound when the flame is 3D. */
   camera3D: Seat3DCamera
@@ -50,9 +76,27 @@ export function SeatView(props: {
    *
    * The descriptor stores a palette without the provenance a `Palette`
    * carries, so it is rebuilt rather than cast, exactly as `FlameStill` does.
+   * It is rebuilt only when what is stored in it changes: `Flam3` builds its
+   * colour pipeline for each new palette object, and while music plays the
+   * descriptor is a new copy every frame. The copy read here tracks every
+   * entry, so an edit of one still gets through.
    */
+  const storedPalette = createMemo(
+    () => {
+      const stored = props.flame().renderSettings.palette
+      return (
+        stored && {
+          id: stored.id,
+          name: stored.name,
+          entries: stored.entries.map((entry) => ({ ...entry })),
+        }
+      )
+    },
+    undefined,
+    { equals: samePalette },
+  )
   const seatPalette = createMemo(() => {
-    const stored = props.flame().renderSettings.palette
+    const stored = storedPalette()
     return stored
       ? makePalette(stored.id, stored.name, stored.entries, 'custom')
       : undefined
@@ -74,6 +118,7 @@ export function SeatView(props: {
       stochasticFilterEnabled={props.stochasticFilter}
       animationEnabled={false}
       flameDescriptor={props.flame()}
+      frameBrightness={props.frameBrightness}
       edgeFadeColor={vec4f(0)}
       palette={seatPalette}
     />
@@ -109,6 +154,7 @@ export function SeatView(props: {
             fallback={
               <WheelZoomCamera2D
                 zoom={props.zoom}
+                viewZoom={props.viewZoom}
                 position={props.position}
                 rotation={() =>
                   props.flame().renderSettings.camera.rotation ?? 0

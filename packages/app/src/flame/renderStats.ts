@@ -10,14 +10,14 @@ type RenderTimings = {
   ifsMs: number
   adaptiveFilterMs: number
   colorGradingMs: number
-  frameLimitMs: number
+  brightnessLimitMs: number
 }
 
 export const [renderTimings, setRenderTimings] = createSignal<RenderTimings>({
   ifsMs: 0,
   adaptiveFilterMs: 0,
   colorGradingMs: 0,
-  frameLimitMs: 0,
+  brightnessLimitMs: 0,
 })
 
 const [accumulatedPointCount, setAccumulatedPointCount_] = createSignal(0)
