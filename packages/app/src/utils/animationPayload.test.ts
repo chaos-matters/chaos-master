@@ -92,7 +92,7 @@ describe('readAnimation', () => {
     expect(readAnimation({ tracks: 'none' })).toEqual({ damaged: true })
   })
 
-  // Builds up to 0.9.11 stored whatever the Frames, FPS and Speed boxes held.
+  // Builds before 0.9.13 stored whatever the Frames, FPS and Speed boxes held.
   it('brings settings an older build wrote into range', () => {
     expect(
       readAnimation({
