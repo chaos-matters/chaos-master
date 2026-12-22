@@ -5,6 +5,7 @@ import { agentDriving } from '@/arcade/pilot'
 import { useRequestModal } from '@/components/Modal/ModalContext'
 import { deckRecorderVisible, setDeckRecorderVisible, setRecorderCollapsed, setRecorderVisible, } from '@/components/SessionRecorder/recorderUi'
 import { Eye, EyeOff, Record, Stop } from '@/icons'
+import { setActiveTab } from '@/lib/activeTab'
 import { personTakeRunning, provideTakeStop, startPersonTake, stopAndSavePersonTake, } from '@/recorder/personTake'
 import { cancelSessionRecording, isSessionRecording, recordedActionCount, startSessionRecording, stopSessionRecording, withRecordingSuppressed, } from '@/recorder/recorder'
 import { adoptOrphanedDrafts } from '@/recorder/takeDraft'
@@ -137,6 +138,9 @@ export function useWorkspaceTake(params: UseWorkspaceTakeParams) {
             label: 'Show recorder',
             Icon: Eye,
             run: () => {
+              // The dock is the editor's: over Home or the Arcade hub it
+              // would show behind the page.
+              setActiveTab('workspace')
               setDeckRecorderVisible(true)
             },
           }
