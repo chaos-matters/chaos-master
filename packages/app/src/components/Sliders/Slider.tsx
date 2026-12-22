@@ -7,6 +7,7 @@ import { useCompactMode } from '@/contexts/CompactModeContext'
 import { useKeyframeTarget } from '@/contexts/KeyframeTargetContext'
 import { useTimeline } from '@/contexts/TimelineContext'
 import { keyframeEditedParam } from '@/utils/keyframeOnChange'
+import { createRangeTouchHold } from '@/utils/rangeTouchHold'
 import { scrollIntoViewAndFocusOnChange } from '@/utils/scrollIntoViewOnChange'
 import ui from './Slider.module.css'
 
@@ -36,6 +37,13 @@ export function Slider(props: SliderProps) {
   const { selectedKeyframePath, setTargetedParameter } = useKeyframeTarget()
   const timeline = useTimeline()
   const { isCompact } = useCompactMode()
+  // Under a finger the value is held until the finger taps or drags: a
+  // vertical swipe that starts on the slider scrolls past it and sets
+  // nothing (utils/rangeTouchHold.ts).
+  const touchHold = createRangeTouchHold((next) => {
+    props.onInput(next)
+    keyframeEditedParam(timeline, props.dataParameterPath)
+  })
 
   const highlightedPath = () => selectedKeyframePath()
 
@@ -126,22 +134,26 @@ export function Slider(props: SliderProps) {
             aria-valuetext={formatValue()}
             disabled={props.disabled}
             data-parameter-path={props.dataParameterPath}
-            onPointerDown={() => {
+            onPointerDown={(ev) => {
+              touchHold.onPointerDown(ev)
               history.startPreview(`Edit ${props.label ?? 'slider'}`)
             }}
-            onPointerUp={() => {
+            onPointerUp={(ev) => {
+              // Before the commit, so a tap's value lands in the preview.
+              touchHold.onPointerUp(ev)
               history.commit()
               // End of gesture: the next drag is its own undo step.
               timeline?.breakUndoCoalescing()
             }}
-            onPointerCancel={() => {
+            onPointerCancel={(ev) => {
+              // A scroll took the finger: nothing was applied, so the
+              // preview commits nothing.
+              touchHold.onPointerCancel(ev)
               history.commit()
               timeline?.breakUndoCoalescing()
             }}
-            onInput={(ev) => {
-              props.onInput(ev.target.valueAsNumber)
-              keyframeEditedParam(timeline, props.dataParameterPath)
-            }}
+            onInput={touchHold.onInput}
+            onChange={touchHold.onChange}
             onDblClick={() => {
               if (props.dataParameterPath !== undefined) {
                 setTargetedParameter(props.dataParameterPath)
