@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, onCleanup, Show, } from 'solid-js'
+import { createEffect, createMemo, createSignal, onCleanup, Show, Suspense, } from 'solid-js'
 import { vec2f, vec4f } from 'typegpu/data'
 import { useToast } from '@/contexts/ToastContext'
 import { DEFAULT_POINT_COUNT } from '@/defaults'
@@ -57,15 +57,20 @@ export function ExportJobHost() {
 
   return (
     <div class={ui.host} aria-hidden="true">
-      <Show when={current()} keyed>
-        {(job) =>
-          job.type === 'animation' ? (
-            <OffscreenAnimationRender job={job} />
-          ) : (
-            <OffscreenRender job={job} />
-          )
-        }
-      </Show>
+      {/* A job reads its GPU device as a resource. Without a boundary of its
+          own that suspends the workspace's, which takes every panel off the
+          page and puts it back: scroll positions, focus and open menus go. */}
+      <Suspense>
+        <Show when={current()} keyed>
+          {(job) =>
+            job.type === 'animation' ? (
+              <OffscreenAnimationRender job={job} />
+            ) : (
+              <OffscreenRender job={job} />
+            )
+          }
+        </Show>
+      </Suspense>
     </div>
   )
 }

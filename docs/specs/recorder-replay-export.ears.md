@@ -78,7 +78,7 @@ drive a recording, or the PNG/MP4 chunk formats (`utils/flameInPng.ts`,
 - `packages/app/src/utils/flameInPng.test.ts`, `flameInMp4.test.ts` — the session chunk round-trips out of an exported file
 - `packages/app/src/components/ExportPngDialog/metadataCommit.test.ts` — only changed metadata is committed
 - `packages/app/src/hooks/useWorkspaceBlendPick.test.tsx`, `packages/app/src/components/WorkspaceSidebar/WorkspaceSidebar.gallery.test.tsx` — the blend gallery's picks and every way out of its hover preview
-- _Gap:_ `hooks/useWorkspaceReplay.ts` (beyond its export steps), `components/ExportPngDialog/ExportPngDialog.tsx` (beyond `metadataCommit`), `components/ExportJobs/OffscreenAnimationRender.tsx` (beyond the start of an export with music), `components/ExportJobs/ExportJobHost.tsx` and `utils/exportJobs.ts` have **no** test of their own. See [Coverage gaps](#coverage-gaps) for the requirement IDs this leaves unguarded.
+- _Gap:_ `hooks/useWorkspaceReplay.ts` (beyond its export steps), `components/ExportPngDialog/ExportPngDialog.tsx` (beyond `metadataCommit`), `components/ExportJobs/OffscreenAnimationRender.tsx` (beyond the start of an export with music), `components/ExportJobs/ExportJobHost.tsx` (beyond its boundary and what it files in Recents) and `utils/exportJobs.ts` have **no** test of their own. See [Coverage gaps](#coverage-gaps) for the requirement IDs this leaves unguarded.
 - _Gap:_ `packages/app/src/utils/motionBlur.test.ts` is named for motion blur but imports nothing from `animationExport.ts` — it re-derives the sub-frame arithmetic inline. It cannot go red for any change to the export driver, so it is cited nowhere below.
 
 ---
@@ -570,7 +570,7 @@ file it did not produce.
 
 _(`utils/exportPreferences.ts:17-34` (`setEmbedStepsInExports`),
 `components/ExportPngDialog/ExportPngDialog.tsx:1030` (`sessionSnapshot`), `:1308` (`session`), `:1324` (`sessionSnapshot`),
-`components/ExportJobs/ExportJobHost.tsx:158-163` (`encodedSteps`),
+`components/ExportJobs/ExportJobHost.tsx:163-168` (`encodedSteps`),
 `utils/animationExport.ts:434-444` (`embedMetadata`); guarded by `exportPreferences.test.ts:22`
 "keeps the initiation-time recording after the current session changes", and by
 `flameInPng.test.ts:134` "carries the flame and the session in separate chunks" / `flameInMp4.test.ts:94` "round-trips the flame and the session together" for the round-trip.)_
@@ -644,8 +644,17 @@ description the document has by then.
 _(`utils/animationExport.ts:109` (`authoredForFrame`), `:250` (`applySubFrame`), `:438` (`createMetadataPayload`); guarded by
 `animationExport.test.ts:272` "scales the flame as authored on every frame, not the frame before",
 `:298` "keeps a camera move made while it renders, and only the move, where the user may steer: %s",
-`:338` "draws a row on the final transform, and leaves none behind" and
-`:366` "puts the flame as authored in the file, not its last frame".)_
+`:340` "draws a row on the final transform, and leaves none behind" and
+`:368` "puts the flame as authored in the file, not its last frame".)_
+
+### REQ-RR-054 — A background export leaves the workspace on the page
+
+**While** a background export job runs, whatever the job waits for (its GPU device,
+its track's analysis) shall not take the workspace off the page: the job host shall
+hold a suspense boundary of its own.
+
+_(`components/ExportJobs/ExportJobHost.tsx:63` (`Suspense`); guarded by `ExportJobHost.boundary.test.tsx:28` "leaves the workspace on the page while a job looks up its device" and,
+for the analysis, REQ-TA-039's tests.)_
 
 ### REQ-RR-039 — Capture waits for the final image, and Stop & Save keeps what rendered
 
@@ -661,7 +670,7 @@ dismissing itself, so no zero-frame file is offered.
 
 _(`utils/animationExport.ts:224-237` (`forceAnimationExportNow`), `:269-323` (`ExportInfo`),
 `components/ExportJobs/OffscreenAnimationRender.tsx:358-385` (`actionIndex`), `:416-424` (`encodeFrame`),
-`components/ExportJobs/ExportJobHost.tsx:188-213` (`handleExport`), `utils/exportJobs.ts:267-269` (`requestJobForceExport`),
+`components/ExportJobs/ExportJobHost.tsx:193-218` (`handleExport`), `utils/exportJobs.ts:267-269` (`requestJobForceExport`),
 `:299-306` (`dismissJob`).)_
 
 ### REQ-RR-040 — Play and Pause are steps that pin the frame
