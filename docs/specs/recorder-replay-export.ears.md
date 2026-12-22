@@ -49,11 +49,14 @@ drive a recording, or the PNG/MP4 chunk formats (`utils/flameInPng.ts`,
 - `packages/app/src/utils/exportJobs.ts` — the background job store and `AnimationJobSpec`
 - `packages/app/src/utils/exportPreferences.ts` — the shared embed-steps preference and the export-time session snapshot
 - `packages/app/src/MainWorkspace.tsx` — where the recorder-aware timeline is constructed and handed out
+- `packages/app/src/recorder/personTake.ts`, `packages/app/src/recorder/takeDraft.ts` — a person's take: the one start and stop, and the draft that outlives a page that dies
+- `packages/app/src/routing/pageLinks.ts`, `packages/app/src/arcade/leaveSitePrompt.ts` — the questions before the editor is left while a take records
 
 **Tests:**
 
 - `packages/app/src/recorder/recorder.test.ts` — start feedback, round-trips, gesture coalescing, the unnamed-write ratchet, budgets, serialization, finished-session invalidation
 - `packages/app/src/recorder/recorderStreams.test.ts` — per-seat isolation and a shared time origin
+- `packages/app/src/recorder/takeDraft.test.ts` — the draft of a running take, its adoption and the two-tab rule
 - `packages/app/src/recorder/recorderStateRatchet.test.ts` — no module-level signals in the recorder
 - `packages/app/src/recorder/documentWriteHook.test.ts` — seat routing of document/transport reports
 - `packages/app/src/recorder/narrationMode.test.ts` — sentence-as-step vs sentence-as-caption
@@ -104,7 +107,7 @@ not move the live-workspace mutation stamp, and shall not flag the document
 writes that run under it — so a compound command replays through its own
 implementation, and replay machinery never absorbs itself into a live take.
 
-_(`recorder/recorder.ts:597` (`isTopLevel`), `:604-618` (`isTopLevel`), `:975-982` (`breakRecordingCoalescingIn`); guarded by
+_(`recorder/recorder.ts:582` (`isTopLevel`), `:589-603` (`isTopLevel`), `:960-967` (`breakRecordingCoalescingIn`); guarded by
 `recorder.test.ts:1516` "ignores commands and writes inside
 withRecordingSuppressed".)_
 
@@ -120,7 +123,7 @@ or a recording is already active on that seat, **then** `start` shall return
 `'workspace-not-recordable'` or `'already-recording'` and shall leave no
 recording active.
 
-_(`recorder/startResult.ts:8-15` (`SessionRecordingStartResult`), `recorder/recorder.ts:356-414` (`startIn`),
+_(`recorder/startResult.ts:8-15` (`SessionRecordingStartResult`), `recorder/recorder.ts:341-399` (`startIn`),
 `schema.ts:204-235` (`TransformColorSnapshotSchema`); guarded by `recorder.test.ts:156` "reports a successful start and an already-active race", `:165` "reports a workspace that cannot be serialized", `:178` "reports a workspace outside the bounded session schema", and
 `:1770` "carries timeline, audio, sonification, and view state through a round trip".)_
 
@@ -144,7 +147,7 @@ entry lands, so a second drag of the same control becomes a second action
 matching the second undo step. A timeline undo push arriving while a flame
 command is running shall not clear those anchors.
 
-_(`recorder/recorder.ts:486-521` (`coalesceRecordedAction`), `:552-580` (`recordActiveCommandAction`), `:806-822` (`slider`), `:836-852` (`anchors`); guarded by
+_(`recorder/recorder.ts:471-506` (`coalesceRecordedAction`), `:537-565` (`recordActiveCommandAction`), `:806-822` (`slider`), `:821-837` (`anchors`); guarded by
 `recorder.test.ts:406` "folds one drag into a single action holding the final value", `:427` "keeps two drags of the same control as two actions (two undo steps)", `:446` "keeps distinct controls apart but folds a return to an earlier one".)_
 
 ### REQ-RR-006 — An unclaimed document write raises the honesty counter
@@ -156,7 +159,7 @@ entry, publish the new count, and warn — rather than dropping the mutation
 silently. `unnamedWriteCount` is the log's fidelity marker and 0 is the goal
 state; REQ-RR-041 is what it saves about each one.
 
-_(`recorder/recorder.ts:806-822` (`slider`), `:836-852` (`anchors`), `:942-952` (`named`), `schema.ts:231-236` (`TransformColorSnapshotSchema`);
+_(`recorder/recorder.ts:806-822` (`slider`), `:821-837` (`anchors`), `:927-937` (`named`), `schema.ts:231-236` (`TransformColorSnapshotSchema`);
 guarded by `recorder.test.ts:1357` "attributes command writes, counts direct
 writes as unnamed".)_
 
@@ -171,7 +174,7 @@ seat reporting transport is the seat an Arcade agent is currently driving, no
 marker shall be recorded at all: the tool's own preview is not a claim that the
 session reproduces it.
 
-_(`recorder/recorder.ts:251-260` (`noteSessionBudgetExceeded`), `:762-771` (`reportUnreplayableOnceIn`), `:860-874` (`Direct`); guarded by
+_(`recorder/recorder.ts:251-260` (`noteSessionBudgetExceeded`), `:747-756` (`reportUnreplayableOnceIn`), `:845-859` (`Direct`); guarded by
 `recorder.test.ts:1335` "reports a high-rate unreplayable effect only once per
 take", `recorder.test.ts:2040` "tracks direct timeline seeks without flooding
 the recording" and `uiCoverageRatchet.test.ts:287` "keeps document and transport boundaries honest".)_
@@ -186,7 +189,7 @@ than the take's baseline, **then** the recorder shall retract the action it
 logged, count an unnamed write naming the reason, and clear the coalescing
 anchors.
 
-_(`recorder/recorder.ts:691-728` (`accumulated`), `:742-752` (`claiming`), `:782-793` (`started`); `schema.ts:364-374` (`isSessionJsonLengthValid`)
+_(`recorder/recorder.ts:676-713` (`accumulated`), `:727-737` (`claiming`), `:767-778` (`started`); `schema.ts:364-374` (`isSessionJsonLengthValid`)
 refuses imported `history.undo`/`history.redo`. Guarded by
 `recorder.test.ts:347` "records undo as the resulting snapshot so batched replay
 stays faithful" and `:1247` "flags an undo of an edit made BEFORE recording
@@ -201,7 +204,7 @@ recorder shall drop that action, record a single deduplicated
 pretty-printed persisted form still does not fit at Stop, it shall trim the
 newest actions one at a time until it does, leaving an earlier valid prefix.
 
-_(`recorder/recorder.ts:251-260` (`noteSessionBudgetExceeded`), `:264-325` (`snapshotAction`), `:442-473` (`stopIn`), `schema.ts:26-47` (`MAX_SESSION_JSON_CHARS`);
+_(`recorder/recorder.ts:251-260` (`noteSessionBudgetExceeded`), `:264-325` (`snapshotAction`), `:427-458` (`stopIn`), `schema.ts:26-47` (`MAX_SESSION_JSON_CHARS`);
 guarded by `recorder.test.ts:1555` "keeps at most the schema action limit and reports one fidelity marker", `:1567` "drops schema-oversized actions without letting repeated events flood markers", `:1582` "drops actions after the timestamp limit with one fidelity marker", `:1596` "rejects an action that would exceed the whole-session JSON budget".)_
 
 ### REQ-RR-010 — A finished session detaches when the workspace diverges
@@ -212,7 +215,7 @@ recording is active, the recorder shall clear the last finished session — so a
 export can never embed steps describing a different flame from the one it
 rendered.
 
-_(`recorder/recorder.ts:416-428` (`lastFinishedSessionIn`), `:598-603` (`preservesFinishedSession`), `:654-661` (`commandDepth`), `:816-818` (`fromPreview`), `:847-849` (`commandDepth`);
+_(`recorder/recorder.ts:401-413` (`lastFinishedSessionIn`), `:598-603` (`preservesFinishedSession`), `:654-661` (`commandDepth`), `:801-803` (`fromPreview`), `:847-849` (`commandDepth`);
 guarded by `recorder.test.ts:1996` "finished-session export association".)_
 
 ### REQ-RR-011 — Compound timeline edits record one value-pinned snapshot
@@ -696,8 +699,8 @@ or without it. **When** a replay rebuilds from the baseline, the workspace
 target shall pause first, because every take starts paused. `execute_command`
 shall refuse the step live (`agentCallable: false`).
 
-_(`utils/timeline.ts:1438-1474` (`advanceFrame`), `:1494-1528` (`play`), `recorder/recorder.ts:442-446` (`stopIn`),
-`:883-932` (`Playback`), `recorder/documentWriteHook.ts:89-105` (`playbackProbes`),
+_(`utils/timeline.ts:1437-1473` (`advanceFrame`), `:1493-1527` (`play`), `recorder/recorder.ts:427-431` (`stopIn`),
+`:868-917` (`Playback`), `recorder/documentWriteHook.ts:89-105` (`playbackProbes`),
 `recorder/transportStep.ts:14-29` (`TIMELINE_PLAYBACK_COMMAND_ID`), `commands/builtins/timeline.ts:503-532` (`reportTimelinePlaybackIn`),
 `commands/registry.ts:616-620` (`agentCallable`), `hooks/useWorkspaceReplay.ts:481-485` (`loadInitial`); guarded
 by `timelineActions.test.ts:613` "records Space pressed twice as two steps and
@@ -732,7 +735,7 @@ carries a count but no list, **then** they shall say "Details were not saved by
 the version that recorded it."
 
 _(`recorder/uncapturedSteps.ts:20-74` (`UncapturedLog`), `:94-150` (`summarizeUncapturedSteps`), `recorder/recorder.ts:213` (`uncapturedSessionFields`),
-`:225` (`uncapturedJsonChars`), `:470-471` (`uncaptured`), `:742-752` (`claiming`), `:927-952` (`snapshot`), `recorder/schema.ts:273-286` (`UncapturedStepSchema`),
+`:225` (`uncapturedJsonChars`), `:455-456` (`uncaptured`), `:727-737` (`claiming`), `:912-937` (`snapshot`), `recorder/schema.ts:273-286` (`UncapturedStepSchema`),
 `:338-340` (`uncapturedSteps`), `:435-441` (`unnamedWriteCount`), `commands/builtins/history.ts:81-92` (`unreplayableHistoryReason`),
 `components/SessionRecorder/UncapturedSteps.tsx:19-46` (`session`); guarded by
 `recorder.test.ts:2143` "saves each one with the time it happened and why it was not captured", `:2176` "names an undo that has nothing left to undo", `:2190` "names each one while the take is still recording", `:2203` "logs the named list when the take stops",
@@ -919,7 +922,7 @@ _(`recorder/replayGlideLease.ts`, `recorder/player.ts:306-308` (`glideLease`), `
 `commands/types.ts:315-323` (`glideSwitches`), `:351-361` (`reproduces`), `:369-374` (`presentationSwitch`),
 `commands/registry.ts:555-568` (`beforeCommand`), `:564` (`rejectArgs`), `webmcp/tools/executeCommand.ts:286-295` (`presentationSwitch`),
 `flame/glide/types.ts:181-188` (`GlideDriver`),
-`recorder/recorder.ts:597-603` (`isTopLevel`),
+`recorder/recorder.ts:582-588` (`isTopLevel`),
 `recorder/replayVideo.ts:932-934` (`APART_FROM_LIVE_GLIDE`), `recorder/synthesize/sandbox.ts:125-127` (`APART_FROM_LIVE_GLIDE`),
 `seats/seat.ts:279-280` (`APART_FROM_LIVE_GLIDE`), `components/Home/portalScript.ts:219-220` (`APART_FROM_LIVE_GLIDE`),
 `components/SessionRecorder/SessionReplayPanel.tsx:185-190` (`exportTookReplay`), `:714-729` (`setExportError`),
@@ -1040,6 +1043,54 @@ _(`MainWorkspace.tsx:2626-2627` (`withRecordingSuppressed`); guarded by `MainWor
 `playWindowReplay.test.ts:793` "records the Pause, so the replay stops where the
 take did", `:818` "the raw setter it replaces left the replay playing (the bug)".)_
 
+### REQ-RR-051 — Leaving the editor while a person's take records asks first
+
+**When** a person's take records and the editor is about to be left for a page
+of the app's own (the Benchmark Lab or the explorer, from either menu, or a
+deep-zoom picture dropped on the editor), the app shall ask about the take
+before any other question; **if** the answer to any question is to stay,
+**then** the take shall keep recording; **otherwise** the take shall be
+stopped and saved to Recordings, and the tab shall leave only once that save
+has settled. **While** any take records, a reload, a tab close or a history
+jump shall ask through the browser's own prompt, from one `beforeunload`
+listener for an agent's take and a person's alike.
+
+_(`pageLinks.ts:63` (`guardRunningTake`), `:72-78` (`leaveFor`);
+`leaveSitePrompt.ts:45` (`isSessionRecording`). Guarded by
+`pageLinks.test.ts:157` "saves the take, then leaves, by %s", `:172` "stays,
+with the take recording, when the person answers Stay", `:183` "keeps the take
+recording when a later question is answered with Stay", and
+`leaveSitePrompt.test.ts:76` "asks while a person records, and stops asking
+when the take ends".)_
+
+### REQ-RR-052 — A person's take outlives a page that dies before Stop
+
+**While** a take a person started records, the app shall keep a draft of it in
+the sessions database, written when the take has changed, at most once a
+second and never more often than 25 times the last write took, and written
+and committed at once when the page is hidden or hides. **When** the take is
+stopped, the draft shall go in the transaction that saves the take; **when**
+it is discarded, the draft shall go. **When** the editor starts, every draft no
+tab is recording into shall become a saved take, trimmed to its longest valid
+prefix, with a toast that says so. A tab shall hold a Web Lock named after its
+draft while the take runs, and another tab shall adopt that draft only once the
+lock is free; without Web Locks, only a draft untouched for ten minutes. An
+agent's take keeps no draft.
+
+_(`takeDraft.ts:40` (`MIN_INTERVAL_MS`), `:97` (`writeIfChanged`), `:164`
+(`beginTakeDraft`), `:241` (`savableDraftSession`), `:271`
+(`adoptOrphanedDrafts`); `sessionsDB.ts:115` (`storeSession`), `:146`
+(`putTakeDraftNow`). Guarded by `takeDraft.test.ts:104` "is written while a
+person records and holds its lock", `:112` "is dropped in the save when the take
+is stopped", `:126` "is dropped when the take is discarded", `:137` "is not kept
+for a take that does not start from Record", `:145` "saves a draft nobody
+records into, and says so", `:157` "leaves a take another tab is recording
+alone, and saves it once that tab dies", `:195` "without Web Locks, waits until
+a draft has been left untouched" and `:207` "is the longest prefix of its steps
+that stores as a valid take". Measured in headless Chrome: a write left to
+auto-commit in `pagehide` landed on 0 of 12 navigations, committed on 12 of
+12, and a renderer crash keeps only writes made before it.)_
+
 ---
 
 ## Coverage gaps
@@ -1051,7 +1102,7 @@ unguarded.
 
 | ID         | Why it is unguarded                                                                                                                                                           |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| REQ-RR-007 | The Arcade-pilot exemption for seeks (`recorder.ts:867` (`reportTimelineTransportIn`)) has no test of its own; the same exemption for Play and Pause is guarded (REQ-RR-040). |
+| REQ-RR-007 | The Arcade-pilot exemption for seeks (`recorder.ts:852` (`reportTimelineTransportIn`)) has no test of its own; the same exemption for Play and Pause is guarded (REQ-RR-040). |
 | REQ-RR-011 | The facade is tested; the **MainWorkspace wiring** that decides whether the facade is used at all is not — which is how its deviation (fixed in #90) shipped.                 |
 | REQ-RR-016 | Nothing constructs a prototype-bearing `paletteRestoreColors` and asserts the session is rejected rather than emptied.                                                        |
 | REQ-RR-027 | `focusPreparation.test.ts` covers derivation only. Nothing tests `useWorkspaceReplay.ts:375-445` (`prepareReplayFocus`), which applies it — that hook has no test file.       |

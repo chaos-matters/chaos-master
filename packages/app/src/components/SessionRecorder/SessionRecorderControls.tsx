@@ -2,28 +2,15 @@ import { createSignal, Show } from 'solid-js'
 import { useToast } from '@/contexts/ToastContext'
 import { Book, FolderOpen, Record, Speech } from '@/icons'
 import { narrationAsStep, setNarrationAsStep } from '@/recorder/narrationMode'
-import { cancelSessionRecording, isSessionRecording, recordedActionCount, startSessionRecording, stopSessionRecording, uncapturedSteps, unnamedWriteCount, } from '@/recorder/recorder'
-import { MAX_SESSION_FILE_BYTES, parseSession, serializeSession, sessionFilename, } from '@/recorder/schema'
-import { downloadBlob } from '@/utils/blob'
-import { storeImportedSession, storeSession } from '@/utils/sessionsDB'
+import { discardPersonTake, startPersonTake, stopAndSavePersonTake, } from '@/recorder/personTake'
+import { isSessionRecording, recordedActionCount, uncapturedSteps, unnamedWriteCount, } from '@/recorder/recorder'
+import { MAX_SESSION_FILE_BYTES, parseSession } from '@/recorder/schema'
+import { storeImportedSession } from '@/utils/sessionsDB'
 import styles from './SessionRecorderControls.module.css'
 import { UncapturedSteps } from './UncapturedSteps'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
-import type { SessionRecordingStartFailureReason, SessionStartExtras, } from '@/recorder/recorder'
+import type { SessionStartExtras } from '@/recorder/recorder'
 import type { RecordedSession } from '@/recorder/schema'
-
-function recordingStartFailureMessage(
-  reason: SessionRecordingStartFailureReason,
-): string {
-  switch (reason) {
-    case 'already-recording':
-      return 'A step recording is already in progress'
-    case 'workspace-not-serializable':
-      return 'Recording could not start — this workspace cannot be serialized'
-    case 'workspace-not-recordable':
-      return 'Recording could not start — this workspace cannot be recorded safely'
-  }
-}
 
 /**
  * Record/stop controls for the session recorder
@@ -53,64 +40,26 @@ export function SessionRecorderControls(props: {
   const [importingSession, setImportingSession] = createSignal(false)
   let fileInputRef: HTMLInputElement | undefined
 
+  // The same start and stop as the touch layouts' More menu
+  // (recorder/personTake.ts).
   const startRecording = () => {
-    if (props.blocked) {
-      showToast(
-        'Wait for the animation export to finish before recording',
-        4000,
-      )
-      return
-    }
-    // No clone here: startSessionRecording owns that (and cloning a whole
-    // flame document twice is not free on large flames). Timeline, audio and
-    // sonification state go in alongside it: their commands edit state that
-    // does not live in the flame descriptor.
-    let extras: SessionStartExtras | undefined
-    try {
-      extras = props.startExtras?.()
-    } catch (error) {
-      console.warn('[recorder] could not capture the workspace state', error)
-      showToast(
-        'Recording could not start — the workspace state could not be captured',
-        5000,
-      )
-      return
-    }
-    const result = startSessionRecording(props.flameDescriptor, extras)
-    if (!result.ok) {
-      showToast(recordingStartFailureMessage(result.reason), 5000)
-      return
-    }
-    props.onRecordingStarted?.()
+    startPersonTake({
+      flame: props.flameDescriptor,
+      extras: props.startExtras,
+      onStarted: props.onRecordingStarted,
+      blocked: props.blocked,
+      showToast,
+    })
   }
 
-  /**
-   * Stopping keeps the recording in the browser rather than pushing a file at
-   * the user; the library offers download when they actually want one.
-   */
   const stopAndSave = () => {
-    const session = stopSessionRecording()
-    if (!session) return
-    // A locale timestamp here produced filenames like
-    // "Recording_8_7_2026_6_32_32_PM.steps.json" once the filename sanitiser
-    // replaced its punctuation; a sortable stamp reads better in both places.
-    const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ')
-    const name =
-      props.flameDescriptor.metadata?.name?.trim() || `Recording ${stamp}`
-    void storeSession(session, name)
-      .then(() => {
+    void stopAndSavePersonTake({
+      flameName: props.flameDescriptor.metadata?.name,
+      showToast,
+      onStored: () => {
         props.onSessionStored()
-        showToast(`Saved "${name}" — ${session.actions.length} steps`, 3500)
-      })
-      .catch((err: unknown) => {
-        // Never lose the work to a storage failure: fall back to the file.
-        console.warn('[recorder] could not store session', err)
-        downloadBlob(
-          new Blob([serializeSession(session)], { type: 'application/json' }),
-          sessionFilename(name),
-        )
-        showToast('Could not save locally — downloaded the steps instead', 5000)
-      })
+      },
+    })
   }
 
   const openSessionFile = async (file: File | undefined) => {
@@ -270,11 +219,7 @@ export function SessionRecorderControls(props: {
         <button type="button" class={styles.button} onClick={stopAndSave}>
           Stop &amp; save
         </button>
-        <button
-          type="button"
-          class={styles.button}
-          onClick={cancelSessionRecording}
-        >
+        <button type="button" class={styles.button} onClick={discardPersonTake}>
           Discard
         </button>
       </Show>

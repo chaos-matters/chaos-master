@@ -1,5 +1,6 @@
 /**
- * The leave-site prompt, installed exactly while an agent's take records.
+ * The leave-site prompt, installed exactly while a take records: an agent's,
+ * or one a person started with Record.
  *
  * Each way a take starts puts the `beforeunload` listener on `window`, and
  * each way one ends takes it off again: finished and saved, stopped, a save
@@ -69,6 +70,19 @@ afterEach(() => {
 
 describe('the leave-site prompt', () => {
   it('asks nothing with no take', () => {
+    expect(asks()).toBe(false)
+  })
+
+  it('asks while a person records, and stops asking when the take ends', () => {
+    const flame = createTestFlame()
+    expect(recorderStream('player').start(flame).ok).toBe(true)
+    expect(asks()).toBe(true)
+    recorderStream('player').stop()
+    expect(asks()).toBe(false)
+
+    expect(recorderStream('player').start(flame).ok).toBe(true)
+    expect(asks()).toBe(true)
+    recorderStream('player').cancel()
     expect(asks()).toBe(false)
   })
 

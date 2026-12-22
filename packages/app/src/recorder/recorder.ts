@@ -8,7 +8,7 @@ import { VERSION } from '@/version'
 import { probeTimelinePlayback, setDocumentWriteReporter, setTimelinePlaybackReporter, setTimelineTransportReporter, } from './documentWriteHook'
 import { focusForCommand, focusHintFor } from './focus'
 import { NARRATION_COMMAND_ID, narrationAsStep } from './narrationMode'
-import { MAX_ACTION_TIMESTAMP_MS, MAX_SESSION_ACTIONS, MAX_SESSION_FILE_BYTES, MAX_SESSION_JSON_CHARS, serializeSession, SESSION_FORMAT_VERSION, validateRecordedAction, validateSession, } from './schema'
+import { MAX_ACTION_TIMESTAMP_MS, MAX_SESSION_ACTIONS, MAX_SESSION_JSON_CHARS, persistedSession, SESSION_FORMAT_VERSION, validateRecordedAction, } from './schema'
 import { describeTimelinePlayback, TIMELINE_PLAYBACK_COMMAND_ID, } from './transportStep'
 import { createUncapturedLog, describeUnrecordedCommand, describeUnroutedEdit, noteUncapturedStep, uncapturedJsonChars, uncapturedSessionFields, uncapturedStopMessage, } from './uncapturedSteps'
 import type { Accessor, Setter } from 'solid-js'
@@ -333,21 +333,6 @@ function removeAction(
   const [removedChars = 0] = rec.actionJsonChars.splice(index, 1)
   rec.actionJsonCharsTotal -= removedChars
   s.setActionCount(rec.actions.length)
-}
-
-function persistedSession(
-  session: RecordedSession,
-): RecordedSession | undefined {
-  const validated = validateSession(session)
-  if (validated === undefined) return undefined
-  const serialized = serializeSession(validated)
-  if (serialized.length > MAX_SESSION_JSON_CHARS) return undefined
-  if (
-    new TextEncoder().encode(serialized).byteLength > MAX_SESSION_FILE_BYTES
-  ) {
-    return undefined
-  }
-  return validated
 }
 
 /** Begin recording. Everything passed is cloned, never held — pass the full
@@ -1093,6 +1078,21 @@ export const uncapturedSteps = (): readonly UncapturedStep[] =>
 export function getLiveWorkspaceMutationGeneration(): number {
   return player().liveWorkspaceMutationGeneration()
 }
+
+/**
+ * The workspace's running take as it stands, or undefined. For the draft kept
+ * against a page that dies before Stop (SessionRecorder/takeDraft.ts). The
+ * action list is its own copy; the actions in it are shared, because a step
+ * is replaced when it changes, never edited in place.
+ */
+export function runningSessionSnapshot(): RecordedSession | undefined {
+  const rec = streamState(DEFAULT_SEAT).active
+  return rec && { ...sessionFrom(rec), actions: rec.actions.slice() }
+}
+
+/** Which take is running: its `createdAt`, or undefined with none. */
+export const runningTakeId = (): string | undefined =>
+  streamState(DEFAULT_SEAT).active?.createdAt
 
 export function startSessionRecording(
   initial: FlameDescriptor,
