@@ -71,8 +71,8 @@ subsequent click retries the import instead of silently doing nothing.
 > (and `:76-98` (`showHelp`) for Help) — there is no `.catch` and no reset of
 > `instancePromise`, so the rejected promise is cached for the life of the page
 > and every later click resolves to the same rejection. The call sites discard
-> it: `packages/app/src/MainWorkspace.tsx:4380` is `void showDocumentation()`
-> and `:4383` is `void showHelp()`, neither wrapped. The button appears inert
+> it: `packages/app/src/MainWorkspace.tsx:4374` is `void showDocumentation()`
+> and `:4377` is `void showHelp()`, neither wrapped. The button appears inert
 > and only a full reload recovers. Tracked in
 > [docs/agent/BUGS.md](../agent/BUGS.md).
 
