@@ -1,7 +1,8 @@
 // Pins what the canvas's brightness limit learns from the rendered flame: a
 // new frame of music is limited, an edit under a standing overlay rebases, a
 // paused overlay rebases, no overlay is off, and a main-canvas export without
-// music switches the limit off for its frames.
+// music switches the limit off for its frames. And the zoom factor the
+// cameras draw at.
 import { createRoot, createSignal } from 'solid-js'
 import { createStore } from 'solid-js/store'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -126,5 +127,39 @@ describe('the rendered flame tells the brightness limit', () => {
     setExportFrameBrightness(exporting)
     expect(t.draw()).toBe('hold')
     t.dispose()
+  })
+})
+
+describe('the zoom the music makes of the flame', () => {
+  const zoomAt = (value: number): AudioTargetValue[] => [
+    { target: { kind: 'renderSetting', param: 'zoom' }, value },
+  ]
+
+  it('is a factor on the flame own zoom, and 1 without a zoom row', () => {
+    createRoot((dispose) => {
+      const flame = deepClone(examples.initExample)
+      const own = flame.renderSettings.camera.zoom
+      const [values, setValues] = createSignal<AudioTargetValue[]>()
+      const rendered = createRenderedFlame(() => flame, values)
+      expect(rendered.zoomFactor()).toBe(1)
+      setValues(exposureAt(0.3))
+      expect(rendered.zoomFactor()).toBe(1)
+      setValues(zoomAt(own * 1.25))
+      expect(rendered.zoomFactor()).toBeCloseTo(1.25, 12)
+      dispose()
+    })
+  })
+
+  it('is 1 while a main-canvas export draws its own frames', () => {
+    createRoot((dispose) => {
+      const flame = deepClone(examples.initExample)
+      const [values] = createSignal(
+        zoomAt(flame.renderSettings.camera.zoom * 1.25),
+      )
+      const rendered = createRenderedFlame(() => flame, values)
+      setAnimationExportRunning(true)
+      expect(rendered.zoomFactor()).toBe(1)
+      dispose()
+    })
   })
 })

@@ -16,8 +16,8 @@ import { SeatView } from './SeatView'
 import type { Accessor, Signal } from 'solid-js'
 import type { v2f } from 'typegpu/data'
 import type { CommandContext } from '@/commands/types'
-import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 import type { Seat3DCamera } from '@/seats/seat'
+import type { RenderedFlame } from '@/utils/renderedFlame'
 
 /**
  * The split screen.
@@ -32,7 +32,7 @@ import type { Seat3DCamera } from '@/seats/seat'
  */
 export function DuelStage(props: {
   ctx: CommandContext
-  playerFlame: Accessor<FlameDescriptor>
+  playerFlame: RenderedFlame
   playerZoom: Signal<number>
   playerPosition: Signal<v2f>
   /** The workspace's own 3D camera, bound when the duel is on a 3D flame. */
@@ -126,7 +126,11 @@ export function DuelStage(props: {
                 score={model().playerScore}
                 side="player"
                 flame={props.playerFlame}
+                frameBrightness={props.playerFlame.frameBrightness}
                 zoom={props.playerZoom}
+                viewZoom={() =>
+                  props.playerZoom[0]() * props.playerFlame.zoomFactor()
+                }
                 position={props.playerPosition}
                 camera3D={props.playerCamera3D}
                 quality={props.quality}

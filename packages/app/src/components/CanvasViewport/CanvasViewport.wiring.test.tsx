@@ -96,6 +96,7 @@ function mountViewport(
   effectiveFlame: typeof flat = flat,
   capture?: ExportImageType,
   railInset: number | (() => number) = 0,
+  zoomFactor = 1,
 ) {
   const props = {
     railInset: typeof railInset === 'function' ? railInset : () => railInset,
@@ -104,7 +105,9 @@ function mountViewport(
     onCanvasClick: () => {},
     onToggleMobileSidebar: () => {},
     flameDescriptor: flat,
-    effectiveFlame: () => effectiveFlame,
+    effectiveFlame: Object.assign(() => effectiveFlame, {
+      zoomFactor: () => zoomFactor,
+    }),
     effectiveZoom: () => flat.renderSettings.camera.zoom,
     setFlameZoom: (zoom: number) => zoom,
     hoveredVariationType: () => null,
@@ -135,14 +138,7 @@ afterEach(() => {
 describe('the 2D camera', () => {
   it('shows the zoom the music makes of the flame, and gestures keep the authored one', () => {
     const own = flat.renderSettings.camera.zoom
-    const swayed = {
-      ...flat,
-      renderSettings: {
-        ...flat.renderSettings,
-        camera: { ...flat.renderSettings.camera, zoom: own * 1.25 },
-      },
-    }
-    mountViewport(swayed)
+    mountViewport(flat, undefined, 0, 1.25)
     expect(seen.camera2D?.viewZoom?.()).toBeCloseTo(own * 1.25, 12)
     expect(seen.camera2D?.zoom?.[0]()).toBe(own)
   })

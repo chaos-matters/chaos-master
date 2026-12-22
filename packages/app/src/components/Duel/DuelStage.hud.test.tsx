@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { duelActive, startDuel, stopDuel } from '@/arcade/duel'
 import { duelJudge, scoreSheetJudge } from '@/arcade/duelJudge'
 import { resetPilot } from '@/arcade/pilot'
+import { createRenderedFlame } from '@/utils/renderedFlame'
 import { createMockCommandContext, createTestFlame } from '@/webmcp/testUtils'
 import { DuelStage } from './DuelStage'
 import type { v2f } from 'typegpu/data'
@@ -48,19 +49,25 @@ describe('DuelStage live score', () => {
       expected.playerScore,
     )
 
-    render(() => (
-      <DuelStage
-        ctx={createMockCommandContext()}
-        playerFlame={() => player}
-        playerZoom={createSignal(1)}
-        playerPosition={createSignal({ x: 0, y: 0 } as unknown as v2f)}
-        playerCamera3D={{} as never}
-        quality={1}
-        adaptiveFilter={false}
-        stochasticFilter={false}
-        sidebarWidthRem={() => 0}
-      />
-    ))
+    render(() => {
+      const playerFlame = createRenderedFlame(
+        () => player,
+        () => undefined,
+      )
+      return (
+        <DuelStage
+          ctx={createMockCommandContext()}
+          playerFlame={playerFlame}
+          playerZoom={createSignal(1)}
+          playerPosition={createSignal({ x: 0, y: 0 } as unknown as v2f)}
+          playerCamera3D={{} as never}
+          quality={1}
+          adaptiveFilter={false}
+          stochasticFilter={false}
+          sidebarWidthRem={() => 0}
+        />
+      )
+    })
 
     expect(Number(screen.getByTestId('seat-player').textContent)).toBe(
       expected.playerScore,
