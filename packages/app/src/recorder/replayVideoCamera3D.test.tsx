@@ -188,24 +188,33 @@ describe('the artwork video of a 3D take', () => {
     expect(end.exposure).toBeCloseTo(ZOOMED_EXPOSURE, 10)
   })
 
-  it('follows Auto exposure on the flame the take starts from, as the editor does', () => {
-    const session = session3D(ZOOM.slice(4))
-    Object.assign(session.initial.renderSettings, {
+  it('starts on the exposure the take started with, and follows once the distance moves', () => {
+    const flame = deepClone(examples.example34)
+    Object.assign(flame.renderSettings, {
       autoExposure3D: true,
       autoExposure3DBase: 0.5,
       autoExposure3DStrength: 1,
       autoExposure3DRefRadius: 2,
     })
-    const driver = createReplayVideoDriver(session)
-    const editor = mountEditor(driver.session.initial)
+    const live = mountEditor(flame)
+    // An agent's exposure. The slider would move the rule's base with it.
+    const initial = live.apply(
+      step(0, 'flame.setRenderSetting', 'exposure', 1.25),
+    )
+    const actions = [
+      step(400, 'flame.setRenderSetting', 'gamma', 3.19),
+      step(800, 'flame.setRenderSetting', 'camera3D.radius', NEAR_RADIUS),
+    ]
+    const driver = createReplayVideoDriver({ ...session3D(actions), initial })
 
-    const start = driver.reset().flame
-    expect(start).toEqual(editor.shown())
-    expect(start.renderSettings.exposure).toBeCloseTo(
-      0.5 + Math.log(driver.session.initial.renderSettings.camera3D.radius / 2),
+    expect(driver.reset().flame.renderSettings.exposure).toBe(1.25)
+    actions.forEach((action, index) => {
+      expect(driver.advanceTo(index).flame).toEqual(live.apply(action))
+    })
+    expect(driver.advanceTo(1).flame.renderSettings.exposure).toBeCloseTo(
+      0.5 + Math.log(NEAR_RADIUS / 2),
       10,
     )
-    expect(driver.advanceTo(0).flame).toEqual(editor.apply(session.actions[0]!))
   })
 
   it('shows the flame the editor replay shows after every step', () => {
