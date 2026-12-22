@@ -228,6 +228,17 @@ the library, where each entry can be replayed, renamed (click the name),
 downloaded as `.steps.json`, or deleted. A storage failure falls back to downloading the file, so a
 recording is never lost to a full or unavailable database.
 
+A take is kept even when the page goes before Stop. Leaving for the explorer
+or the Benchmark Lab while a take records asks first, and going saves the take
+to Recordings before the tab leaves; Stay keeps it recording. A reload, a tab
+close or a history jump asks through the browser's own prompt. If the page goes
+anyway, or dies without asking (a crash, a phone killing the app), the draft
+the app keeps of a running take (`chaos-master-sessions`, table `drafts`,
+written at most once a second while the take changes and when the page is
+hidden) becomes a saved take the next time the editor starts, and a toast says
+so. A take another open tab is still recording is left to that tab. An
+agent's take keeps no draft.
+
 Three ways to bring a session back:
 
 - the **Recordings** library,
