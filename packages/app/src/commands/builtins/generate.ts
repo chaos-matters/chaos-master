@@ -253,7 +253,15 @@ registerCommand({
     const [s, cfg] = resolveSeededArgs(ctx, seed, config)
     // Built OUTSIDE the setter: the setter must stay pure (it runs once
     // under produceWithPatches, but purity is the contract).
-    const generated = tryValidateFlame(generateSeededRandomFlame(cfg, s))
+    // The seeded generator is the benchmark's, and its description says so.
+    // The benchmark hashes the flame with it, so it is dropped here, where
+    // the flame becomes the person's: their share card, the phone's flame
+    // card and a Discord showcase all read it.
+    const seeded = generateSeededRandomFlame(cfg, s)
+    const generated = tryValidateFlame({
+      ...seeded,
+      metadata: { ...seeded.metadata, description: '' },
+    })
     if (!generated) {
       console.warn('[cmd] flame.randomize: generated flame exceeded limits')
       return
