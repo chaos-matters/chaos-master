@@ -21,7 +21,7 @@ export const CAPSULE_OPEN_MS = 3000
 export interface ShellBarProps {
   /** `capsule` is Create: the bar collapses so the editor keeps its canvas. */
   mode: 'full' | 'capsule'
-  current: Accessor<ShellDestination>
+  current: Accessor<ShellDestination | undefined>
   onSelect: (destination: ShellDestination) => void
   /** Absent where there is nothing to put in it: the capsule offers no More,
    *  because the editor's top bar already carries the same list. */

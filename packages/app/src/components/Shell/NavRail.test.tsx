@@ -5,6 +5,7 @@ import { activeTab, setActiveTab } from '@/lib/activeTab'
 import { backDepth, popBack } from '@/lib/backStack'
 import { haptic } from '@/lib/haptics'
 import { openDuel } from '@/test/openDuel'
+import { goToDestination, shellDestination } from './destinations'
 import { NavRail } from './NavRail'
 import { ShellBar } from './ShellBar'
 import type { MoreMenuHandlers } from './moreMenuItems'
@@ -79,6 +80,29 @@ describe('NavRail', () => {
     expect(settings.getAttribute('aria-current')).toBeNull()
     settings.click()
     expect(onOpenSettings).toHaveBeenCalledTimes(1)
+  })
+
+  it('marks no destination in the Arcade, and Create leads out of it', () => {
+    // The hub leaves the rail on screen, and it is neither of the two.
+    setActiveTab('arcade')
+    render(() => (
+      <NavRail
+        current={shellDestination}
+        onSelect={goToDestination}
+        onOpenSettings={vi.fn()}
+      />
+    ))
+    const marked = () =>
+      screen
+        .getAllByRole('button')
+        .filter((button) => button.getAttribute('aria-current') === 'page')
+        .map((button) => button.textContent)
+    expect(marked()).toEqual([])
+
+    screen.getByRole('button', { name: 'Create' }).click()
+    expect(activeTab()).toBe('workspace')
+    expect(selectionChanged).toHaveBeenCalledTimes(1)
+    expect(marked()).toEqual(['Create'])
   })
 
   it('stays live beside Home and the hub, and leaves the tab order under a duel', () => {

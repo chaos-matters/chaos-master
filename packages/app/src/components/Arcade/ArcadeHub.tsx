@@ -1,6 +1,7 @@
 import { createEffect, createSignal, For, onCleanup, onMount, Show, } from 'solid-js'
 import { Book, ChevronLeft, Film, Lineage, MusicNote, Swords, Zap, } from '@/icons'
 import { arcadeMode, setActiveTab } from '@/lib/activeTab'
+import { deckFits } from '@/stores/workspaceLayoutStore'
 import ui from './ArcadeHub.module.css'
 import { ArcadeModePanel } from './ArcadeModePanel'
 import { WebMcpStatusPill } from './WebMcpStatusPill'
@@ -92,7 +93,11 @@ export function ArcadeHub(props: {
     })
   })
   return (
-    <section class={ui.hub} aria-label="Lumen Arcade">
+    <section
+      class={ui.hub}
+      classList={{ [ui.deck!]: deckFits() }}
+      aria-label="Lumen Arcade"
+    >
       {/* The way out, pinned. The footer carries the same action, but it is
           below the whole card grid: on a touch device leaving meant scrolling
           past every card, and the Esc that covers this for a keyboard is not
