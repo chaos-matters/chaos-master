@@ -8,10 +8,10 @@
  * functions the editor runs:
  *
  *  - Auto exposure on zoom (hooks/useWorkspaceCamera.ts) follows the camera's
- *    distance whenever the target moves: on the flame the take starts from
- *    and after every step. The document's distance only, never the timeline's
- *    pose of it, since the editor keeps the exposure while its timeline moves
- *    the camera.
+ *    distance whenever a step moves the target. The flame the take starts from
+ *    keeps its exposure: that is the one the person saw as they pressed
+ *    Record. The document's distance only, never the timeline's pose of it,
+ *    since the editor keeps the exposure while its timeline moves the camera.
  *  - Leaving fly mode levels the roll (lib/WheelZoomCamera3D.tsx), through the
  *    same command, and only on a 3D flame: the editor mounts its 3D camera
  *    only then.
@@ -37,7 +37,7 @@ export type ReplayVideoView = {
   commands: NonNullable<CommandContext['view']>
   /** Run Auto exposure after a step, as the editor's camera hook would. */
   followAutoExposure: () => void
-  /** Back to the flame the take starts from, which the rule follows too. */
+  /** Back to the flame the take starts from, on its own exposure. */
   restart: () => void
 }
 
@@ -85,8 +85,7 @@ export function createReplayVideoView(
   }
 
   function restart(): void {
-    exposureTarget = undefined
-    followAutoExposure()
+    exposureTarget = autoExposure3D(world.flame().renderSettings)
   }
 
   restart()

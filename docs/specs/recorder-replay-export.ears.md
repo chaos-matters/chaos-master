@@ -525,28 +525,28 @@ _(`recorder/replayVideo.ts:37-42` (`landscape`), `:611-1071` (`createReplayVideo
 in an isolated world without mutating input", `:114` "preserves timeline write-through and renders the held frame", `:181` "builds a detached landscape MP4 without cropping the editor framing",
 `replayVideoPlayWindows.test.ts:124` "renders the same frame for the same moment, in any order" and `replayGlideSwitches.test.ts:179` (`advanceTimersByTime`).)_
 
-### REQ-RR-055 — A 3D artwork video follows the editor's camera rules
+### REQ-RR-057 — A 3D artwork video follows the editor's camera rules
 
 **While** an artwork replay renders a 3D take, the driver shall run the two rules
 the editor runs around a take's steps, and run them through the same functions:
-**when** the flame the take starts from or a step moves the Auto exposure target
-(the camera's distance, or one of the rule's own settings), the exposure shall
-follow it, and an exposure set by hand shall stay while the target holds; **when** a step ends fly mode on a 3D
-flame, the camera's roll shall be levelled through the same command the editor's
-camera uses. The driver shall follow the document's distance only, never the
+**when** a step moves the Auto exposure target (the camera's distance, or one of
+the rule's own settings), the exposure shall follow it, and until then the take's
+starting exposure, or one set by hand, shall stay; **when** a step ends fly mode
+on a 3D flame, the camera's roll shall be levelled through the same command the
+editor's camera uses. The driver shall follow the document's distance only, never the
 timeline's pose of it, as the editor does. A take records neither rule as a step,
-so every step and the frames between steps show the flame the editor's own replay
-shows. A glide refuses a 3D flame, so no glide moves a 3D distance.
+so every step and the frames between steps show the flame the editor shows for the
+same steps. A glide refuses a 3D flame, so no glide moves a 3D distance.
 
-_(`recorder/replayVideo.ts:667` (`createReplayVideoView`), `recorder/replayVideoView.ts:50` (`followAutoExposure`), `:74` (`rollAfterFlyModeChange`),
+_(`recorder/replayVideo.ts:667` (`createReplayVideoView`), `recorder/replayVideoView.ts:51` (`followAutoExposure`), `:77` (`rollAfterFlyModeChange`),
 `flame/autoExposure3D.ts:37` (`followAutoExposure3D`), `lib/flyModeRoll.ts:10` (`rollAfterFlyModeChange`),
 `hooks/useWorkspaceCamera.ts:77` (`followAutoExposure3D`), `lib/WheelZoomCamera3D.tsx:643` (`rollAfterFlyModeChange`); guarded by
 `replayVideoCamera3D.test.tsx:172` "ends on the exposure the editor ends on",
 `:180` "ends on the level horizon the editor ends on, after a flight",
-`:191` "follows Auto exposure on the flame the take starts from, as the editor does",
-`:211` "shows the flame the editor replay shows after every step",
-`:226` "shows the settled flame on every glide frame, as the editor does" and
-`:251` "keeps an exposure set by hand while the distance holds, as the editor does".)_
+`:191` "starts on the exposure the take started with, and follows once the distance moves",
+`:220` "shows the flame the editor replay shows after every step",
+`:235` "shows the settled flame on every glide frame, as the editor does" and
+`:260` "keeps an exposure set by hand while the distance holds, as the editor does".)_
 
 ### REQ-RR-031 — Caption-only steps reuse the accumulated artwork frame
 
