@@ -46,11 +46,11 @@ fn rotl(x: u32, k: u32) -> u32 {
 }
 
 fn next() -> u32 {
-  let s0 = randomState[0i];
-  var s1 = randomState[1i];
+  let s0 = randomState.x;
+  var s1 = randomState.y;
   s1 ^= s0;
-  randomState[0i] = ((rotl(s0, 26u) ^ s1) ^ (s1 << 9u));
-  randomState[1i] = rotl(s1, 13u);
+  randomState.x = ((rotl(s0, 26u) ^ s1) ^ (s1 << 9u));
+  randomState.y = rotl(s1, 13u);
   return (rotl((s0 * 2654435771u), 5u) * 5u);
 }
 
