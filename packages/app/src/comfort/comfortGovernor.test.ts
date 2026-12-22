@@ -329,7 +329,7 @@ describe('the schema range', () => {
 describe('the zoom window', () => {
   // The old Drift row: mids mapped onto zoom [0.85, 1.22], on a flame
   // authored at 1.1. Breathing at 0.1-0.5 Hz is the zoom most likely to make
-  // a viewer sick, and Calm allows no beat pulse at all.
+  // a viewer sick, and Subtle allows no beat pulse at all.
   const rowZoom = (level: number) => 0.85 + level * (1.22 - 0.85)
   const inputs = {
     'a 0.3 Hz sinusoid': (t: number) =>
@@ -390,8 +390,8 @@ describe('the zoom window', () => {
     },
   )
 
-  it('holds zoom at its authored value in Calm', () => {
-    const governor = createComfortGovernor('calm')
+  it('holds zoom at its authored value in Subtle', () => {
+    const governor = createComfortGovernor('subtle')
     const out: number[] = []
     for (let frame = 0; frame < 30 * 20; frame++) {
       const asked = rowZoom(inputs['a 2 Hz square wave'](frame / 30))
@@ -449,15 +449,15 @@ describe('slew caps', () => {
   })
 
   it('moves an affine coefficient by at most its angular rate', () => {
-    const governor = createComfortGovernor('calm')
-    const step = COMFORT_CAPS.calm.affineLinearRate / 30
+    const governor = createComfortGovernor('subtle')
+    const step = COMFORT_CAPS.subtle.affineLinearRate / 30
     expect(
       governor.step(affineA, 'tx.0.preAffine.a', 2, 1 / 30, () => 1),
     ).toBeCloseTo(1 + step, 12)
   })
 
   it('leaves skipIters free', () => {
-    const governor = createComfortGovernor('calm')
+    const governor = createComfortGovernor('subtle')
     expect(
       governor.step(skipIters, 'render.skipIters', 40, 1 / 30, () => 20),
     ).toBe(40)
@@ -473,7 +473,7 @@ describe('state', () => {
   })
 
   it('passes the first value through when there is no authored value', () => {
-    const governor = createComfortGovernor('calm')
+    const governor = createComfortGovernor('subtle')
     expect(governor.step(exposure, 'render.exposure', 3, 1 / 30)).toBe(3)
     expect(
       governor.step(exposure, 'render.exposure', 3, 1 / 30, () => 1),
@@ -486,10 +486,13 @@ describe('state', () => {
     for (let frame = 0; frame < 30; frame++) {
       out = governor.step(affineA, 'tx.0.preAffine.a', 50, 1 / 30, () => 1)
     }
-    governor.setPreset('calm')
-    expect(governor.preset()).toBe('calm')
+    governor.setPreset('subtle')
+    expect(governor.preset()).toBe('subtle')
     const next = governor.step(affineA, 'tx.0.preAffine.a', 50, 1 / 30)
-    expect(next - out).toBeCloseTo(COMFORT_CAPS.calm.affineLinearRate / 30, 12)
+    expect(next - out).toBeCloseTo(
+      COMFORT_CAPS.subtle.affineLinearRate / 30,
+      12,
+    )
   })
 
   it('moves at most one capped step after a stall', () => {
@@ -509,7 +512,7 @@ describe('state', () => {
   })
 
   it('forgets every target on reset', () => {
-    const governor = createComfortGovernor('calm')
+    const governor = createComfortGovernor('subtle')
     governor.step(zoom, 'render.zoom', 1, 1 / 30)
     governor.reset()
     expect(governor.step(zoom, 'render.zoom', 8, 1 / 30)).toBe(8)

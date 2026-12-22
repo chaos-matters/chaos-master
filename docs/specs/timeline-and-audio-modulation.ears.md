@@ -787,11 +787,11 @@ _(`AudioWiringModal.tsx:863-923` (`isEditableTarget`).)_
 ### REQ-TA-039 — Audio-driven motion is held to a comfort preset
 
 **When** a mapping drives a target, the value shown shall pass the comfort
-governor of the active preset, `calm`, `standard` or `intense`, in the units the
+governor of the active preset, `subtle`, `standard` or `intense`, in the units the
 renderer shows it in:
 
 - zoom shall move no faster than 0.15 / 0.35 / 0.7 e-folds per second and span no
-  more than 0 / 0.02 / 0.05 e-folds inside any 5 s, so on `calm` audio holds zoom
+  more than 0 / 0.02 / 0.05 e-folds inside any 5 s, so on `subtle` audio holds zoom
   still;
 - `palettePhase` shall turn no faster than 15 / 45 / 120 degrees per second the
   shorter way round;
@@ -826,8 +826,8 @@ release included. The overlay shall stay up, with nothing on it if nothing else
 is, until no target is on its way home or resting there, and only then come
 down. One the flame no longer carries shall leave at once. Only the overlay
 coming down — audio off, a mic restart, a replay taking the document — or a
-release the preset holds still, zoom on `calm`, may cut to the authored value in
-one frame, and the governor shall start over for what it cut. The `calm` cut is
+release the preset holds still, zoom on `subtle`, may cut to the authored value in
+one frame, and the governor shall start over for what it cut. The `subtle` cut is
 as large as the zoom the row built up before the switch, up to the row's whole
 span. A preset change shall apply from the current values
 without a jump: each window keeps the outputs already in it and holds them to
@@ -840,7 +840,7 @@ _(`comfortGovernor.ts:342-401` (`createComfortGovernor`), `:240-279` (`advance`)
 `audioModulator.ts:82-211` (`createAudioModulator`), `:93-149` (`release`), `:202-204` (`idle`), `useAudioReactive.ts:133-139` (`settleModulation`); guarded by `comfortGovernor.test.ts:57` "holds a slow square wave inside the window range on %s at %i fps",
 `:81` "holds a 12 Hz square wave on exposure inside the window range", `:231` "holds %s %s to the window range across its domain",
 `:302` "holds %s at its schema bound %d and turns back the next frame",
-`:346` "holds %s zoom under %s at %i fps to its range inside any 5 s", `:393` "holds zoom at its authored value in Calm",
+`:346` "holds %s zoom under %s at %i fps to its range inside any 5 s", `:393` "holds zoom at its authored value in Subtle",
 `:422` "never turns palettePhase faster than the hue cap", `:495` "moves at most one capped step after a stall",
 `:518` "starts the next step from a tracked value, which the window holds like an output",
 `:582` "shows the authored value for a first value of %d, then eases in from it", `:616` "keeps the window through a switch to a wider preset",
@@ -848,7 +848,7 @@ _(`comfortGovernor.ts:342-401` (`createComfortGovernor`), `:240-279` (`advance`)
 `:197` "governs a departing target back to its authored value", `:222` "eases a target back in when its mapping returns",
 `:241` "keeps the window of a target home from its release when it returns, on %s %i frames after",
 `:276` "keeps the 5 s zoom window of a target home from its release, on %s %i frames after",
-`:310` "ends a zoom release on Calm, which holds zoom still, by cutting to the authored zoom",
+`:310` "ends a zoom release on Subtle, which holds zoom still, by cutting to the authored zoom",
 `:341` "ends a probability release when the authored weight is under the writer's floor",
 `:367` "ends the release of a value authored past the schema at the bound",
 `:404` "returns on %s from the screen when the authored value moves %i a second through the rest, %i frames after arrival",
@@ -876,12 +876,12 @@ _(`useAudioReactive.ts:261-292` (`analyzerFrameRate`), `exportAudioModulation.ts
 `exportAudioWiring.test.ts:45` "carries the eased, governed values, not the mapped ones".)_
 
 The preset shall be chosen in the Audio Reactive panel's Comfort control and
-remembered across sessions. With no choice made it shall be `calm` when the
+remembered across sessions. With no choice made it shall be `subtle` when the
 system asks for reduced motion and `standard` otherwise. A preset chosen while
 audio drives the flame shall apply from the next frame.
 
 _(`comfortPreference.ts:22-27` (`initialComfortPreset`), `:44-47` (`setComfortPreset`); guarded by
-`comfortPreference.test.ts:40` "is calm when the system asks for reduced motion", `:46` "remembers a choice, which wins over the system" and
+`comfortPreference.test.ts:40` "is subtle when the system asks for reduced motion", `:46` "remembers a choice, which wins over the system" and
 `useAudioReactive.test.ts:282` "follows a preset chosen while the overlay runs".)_
 
 ### REQ-TA-040 — A target keeps pointing at what it was wired to

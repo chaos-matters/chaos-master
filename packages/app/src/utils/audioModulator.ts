@@ -132,7 +132,7 @@ export function createAudioModulator(preset: ComfortPreset): AudioModulator {
       return { changed: true }
     }
     if (governor.window(target)?.range === 0) {
-      // The preset holds this target still (Calm, zoom) and so can never
+      // The preset holds this target still (Subtle, zoom) and so can never
       // govern it home: it cuts to the flame's own value, and a return
       // starts over from there.
       forget(key)

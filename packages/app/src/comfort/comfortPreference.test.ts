@@ -37,10 +37,10 @@ describe('the comfort preset', () => {
     expect(comfortPreset()).toBe('standard')
   })
 
-  it('is calm when the system asks for reduced motion', () => {
+  it('is subtle when the system asks for reduced motion', () => {
     prefersReducedMotion(true)
     reloadComfortPreset()
-    expect(comfortPreset()).toBe('calm')
+    expect(comfortPreset()).toBe('subtle')
   })
 
   it('remembers a choice, which wins over the system', () => {

@@ -168,7 +168,7 @@ describe('createAudioModulator', () => {
 
   it('applies a preset change on the next step', () => {
     const modulator = createAudioModulator('intense')
-    modulator.setPreset('calm')
+    modulator.setPreset('subtle')
     const { values } = modulator.step(loud, [rmsToExposure], 1 / 30, authored)
     expect(values[0]!.value).toBeCloseTo(0.21, 12)
   })
@@ -307,9 +307,9 @@ describe('createAudioModulator', () => {
     },
   )
 
-  it('ends a zoom release on Calm, which holds zoom still, by cutting to the authored zoom', () => {
-    // A hand-made row moves zoom on Standard, the preset switches to Calm
-    // and the row is removed. Calm allows zoom no swing at all, so it could
+  it('ends a zoom release on Subtle, which holds zoom still, by cutting to the authored zoom', () => {
+    // A hand-made row moves zoom on Standard, the preset switches to Subtle
+    // and the row is removed. Subtle allows zoom no swing at all, so it could
     // never be governed home: the release never ended, and the moved zoom
     // stayed on screen for good. It now cuts home on its first step, and a
     // return starts over from there.
@@ -324,7 +324,7 @@ describe('createAudioModulator', () => {
     for (let frame = 0; frame < 30 * 12; frame++) {
       modulator.step(loud, [row], 1 / 30, flame)
     }
-    modulator.setPreset('calm')
+    modulator.setPreset('subtle')
     const { values: moved } = modulator.step(loud, [row], 1 / 30, flame)
     let frames = 0
     let values: AudioTargetValue[] = []
