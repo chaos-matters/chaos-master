@@ -265,6 +265,32 @@ function recordGeneratedFlame(
   )
 }
 
+/** The flame `seed` and `config` generate, or undefined when it does not
+ *  validate (a graph past the renderer limits). */
+function randomizedFlame(
+  ctx: CommandContext,
+  seed: unknown,
+  config: unknown,
+): FlameDescriptor | undefined {
+  const [s, cfg] = resolveSeededArgs(ctx, seed, config)
+  return tryValidateFlame(generateSeededRandomFlame(cfg, s))
+}
+
+/** The current flame mutated by `seed`, or undefined when the result does
+ *  not validate. */
+function mutatedFlame(
+  ctx: CommandContext,
+  seed: unknown,
+  config: unknown,
+  options: unknown,
+): FlameDescriptor | undefined {
+  const [s, cfg] = resolveSeededArgs(ctx, seed, config)
+  const opts = asMutationOptions(options) ?? MUTATE_DEFAULTS
+  return tryValidateFlame(
+    mutateFlameSeeded(deepClone(ctx.flameDescriptor()), cfg, opts, s),
+  )
+}
+
 registerCommand({
   id: 'flame.randomize',
   describe: () => 'Randomize the flame',
@@ -287,13 +313,17 @@ registerCommand({
   normalizeArgs(ctx, [seed, config]) {
     return resolveSeededArgs(ctx, seed, config)
   },
+  // Generating is cheap (about 1.5 ms for twelve transforms), so the flame a
+  // seed makes is built once to refuse and again to apply.
+  rejectArgs: (ctx, [seed, config]) =>
+    randomizedFlame(ctx, seed, config)
+      ? undefined
+      : 'the generated flame would exceed the renderer limits',
   execute(ctx, seed?: unknown, config?: unknown) {
-    const [s, cfg] = resolveSeededArgs(ctx, seed, config)
     // Built OUTSIDE the setter: the setter must stay pure (it runs once
     // under produceWithPatches, but purity is the contract).
-    const generated = tryValidateFlame(generateSeededRandomFlame(cfg, s))
+    const generated = randomizedFlame(ctx, seed, config)
     if (!generated) {
-      console.warn('[cmd] flame.randomize: generated flame exceeded limits')
       recordGeneratedFlame(ctx, 'flame.randomize', undefined)
       return
     }
@@ -327,18 +357,13 @@ registerCommand({
   normalizeArgs(ctx, [seed, config, options]) {
     return [...resolveSeededArgs(ctx, seed, config), options ?? MUTATE_DEFAULTS]
   },
+  rejectArgs: (ctx, [seed, config, options]) =>
+    mutatedFlame(ctx, seed, config, options)
+      ? undefined
+      : 'the mutation would take the flame past the renderer limits',
   execute(ctx, seed?: unknown, config?: unknown, options?: unknown) {
-    const [s, cfg] = resolveSeededArgs(ctx, seed, config)
-    const opts = asMutationOptions(options) ?? MUTATE_DEFAULTS
-    const mutated = mutateFlameSeeded(
-      deepClone(ctx.flameDescriptor()),
-      cfg,
-      opts,
-      s,
-    )
-    const validated = tryValidateFlame(mutated)
+    const validated = mutatedFlame(ctx, seed, config, options)
     if (!validated) {
-      console.warn('[cmd] flame.mutate: mutation exceeded renderer limits')
       recordGeneratedFlame(ctx, 'flame.mutate', undefined)
       return
     }

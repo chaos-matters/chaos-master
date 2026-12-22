@@ -147,11 +147,9 @@ registerCommand({
     // descriptor by transform index and key on every audio frame, so a
     // hand-edited session could otherwise scribble over the document 30
     // times a second.
+    // `rejectArgs` has refused anything the schema does not take.
     const parsed = v.safeParse(AudioMapping, value)
-    if (!parsed.success) {
-      console.warn('[cmd] audio.setMapping: rejected', value)
-      return
-    }
+    if (!parsed.success) return
     // Legacy mapping-only actions carry no file identity. They remain
     // importable, but cannot keep an unrelated resource running.
     const audio = ctx.audio

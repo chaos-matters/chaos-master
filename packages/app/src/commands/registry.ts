@@ -637,9 +637,13 @@ export function preflightLiveCommand(
     }
   }
   const policyError = replayArgBudgetError(normalized) ?? validator(normalized)
-  return policyError === undefined
+  if (policyError !== undefined) return { error: policyError }
+  // What the editor would refuse, the agent hears about before anything runs:
+  // no step is spent, nothing is recorded, and the reason comes back.
+  const refusal = cmd.rejectArgs?.(ctx, normalized)
+  return refusal === undefined
     ? { args: normalized }
-    : { error: policyError }
+    : { error: `${cmd.label} refused: ${refusal}` }
 }
 
 /**

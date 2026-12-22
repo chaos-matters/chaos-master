@@ -190,7 +190,7 @@ or it is a timeline entry older than the take while the workspace offers no
 timeline snapshot, **then** the recorder shall retract the action it logged,
 count an unnamed write naming the reason, and clear the coalescing anchors.
 
-_(`commands/builtins/history.ts:103` (`recordableHistoryTarget`); `schema.ts:364-374` (`isSessionJsonLengthValid`)
+_(`commands/builtins/history.ts:102` (`recordableHistoryTarget`); `schema.ts:364-374` (`isSessionJsonLengthValid`)
 refuses imported `history.undo`/`history.redo`. Guarded by
 `recorder.test.ts:348` "records undo as the resulting snapshot so batched replay
 stays faithful", `:1274` "records the flame an undo of an edit made BEFORE
@@ -740,7 +740,7 @@ the version that recorded it."
 
 _(`recorder/uncapturedSteps.ts:20-74` (`UncapturedLog`), `:94-150` (`summarizeUncapturedSteps`), `recorder/streamState.ts:140` (`uncapturedSessionFields`),
 `:152` (`uncapturedJsonChars`), `recorder/recorder.ts:297-298` (`uncaptured`), `:583-592` (`claiming`), `:817-842` (`snapshot`), `recorder/schema.ts:273-286` (`UncapturedStepSchema`),
-`:338-340` (`uncapturedSteps`), `:435-441` (`unnamedWriteCount`), `commands/builtins/history.ts:82-93` (`unreplayableHistoryReason`),
+`:338-340` (`uncapturedSteps`), `:435-441` (`unnamedWriteCount`), `commands/builtins/history.ts:81-92` (`unreplayableHistoryReason`),
 `components/SessionRecorder/UncapturedSteps.tsx:19-46` (`session`); guarded by
 `recorder.test.ts:2250` "saves each one with the time it happened and why it was not captured", `:2282` "names an undo that has nothing left to undo", `:2296` "names each one while the take is still recording", `:2309` "logs the named list when the take stops",
 `uncapturedSteps.test.ts`, `SessionRecorderControls.test.tsx:307` "names each uncaptured step while the take records",
@@ -796,7 +796,7 @@ a partner saved without a weight is rebuilt at 0, without a snap. The weight is
 the edited flame's share of the blend: 0 draws the partner alone.
 
 _(`flame/blend.ts:17` (`DEFAULT_BLEND_WEIGHT`), `hooks/useWorkspaceBlendPick.ts:200-300` (`FlameDescriptor`),
-`commands/builtins/flame/coreCommands.ts:36-75` (`history`), `commands/registry.ts:288-296` (`setBlendFlame`),
+`commands/builtins/flame/coreCommands.ts:36-76` (`history`), `commands/registry.ts:288-296` (`setBlendFlame`),
 `recorder/synthesize/atoms.ts:523-556` (`blendFlame`), `canonical.ts:19-56` (`comparable`),
 `MainWorkspace.tsx:1328-1333` (`setupMorph`), `components/BlendFlameGallery/BlendFlameGallery.tsx`,
 `components/WorkspaceSidebar/WorkspaceSidebar.tsx` `onSelect`; guarded by
@@ -924,7 +924,7 @@ _(`recorder/replayGlideLease.ts`, `recorder/player.ts:306-308` (`glideLease`), `
 `:461-476` (`runStep`), `:554-559` (`reset`), `:614-621` (`finish`), `:732-739` (`stop`),
 `commands/builtins/glide.ts:14-17` (`context`), `:44-46` (`preservesFinishedSession`), `:50` (`setGlideEnabled`), `:61-62` (`preservesFinishedSession`), `:65` (`setGlideQualityPreference`), `:98` (`runtime`),
 `commands/types.ts:315-323` (`glideSwitches`), `:351-361` (`reproduces`), `:369-374` (`presentationSwitch`),
-`commands/registry.ts:555-568` (`beforeCommand`), `:564` (`rejectArgs`), `webmcp/tools/executeCommand.ts:286-295` (`presentationSwitch`),
+`commands/registry.ts:555-568` (`beforeCommand`), `:564` (`rejectArgs`), `webmcp/tools/executeCommand.ts:297-306` (`presentationSwitch`),
 `flame/glide/types.ts:181-188` (`GlideDriver`),
 `recorder/recorder.ts:425-431` (`isTopLevel`),
 `recorder/replayVideo.ts:932-934` (`APART_FROM_LIVE_GLIDE`), `recorder/synthesize/sandbox.ts:125-127` (`APART_FROM_LIVE_GLIDE`),
@@ -1023,7 +1023,7 @@ another's frame for its target.
 
 _(`flame/glide/runtime.ts:220-225` (`landInFlight`), `:280-301` (`landInFlight`), `flame/glide/types.ts:188-193` (`plannedDurationMs`),
 `commands/types.ts:326-332` (`SelfGlide`), `:375-388` (`glidesItself`), `commands/builtins/glide.ts:78-94` (`glidesItself`),
-`webmcp/tools/executeCommand.ts:137-162` (`withCallGlideMs`), `:236-306` (`withCallGlideMs`), `recorder/glide.ts:53-75` (`glideMsForAction`),
+`webmcp/tools/executeCommand.ts:137-168` (`withCallGlideMs`), `:247-317` (`withCallGlideMs`), `recorder/glide.ts:53-75` (`glideMsForAction`),
 `recorder/player.ts:458-478` (`runStep`), `:503-518` (`selfGlideOf`), `:566-581` (`runStep`); guarded by
 `runtime.test.ts:260` "finishes the replaced glide, so its caller hears back",
 `:275` "reads its target from the settled document, not from a frame", `:289` "glideTo also lands the replaced glide before reading its start", `:304` "leaves no deadline armed to cut the next glide short",
@@ -1110,7 +1110,9 @@ whoever ran it (the desktop card's handlers aside, which record through
 a `flame.load` of that flame with the palette stash the editor holds and the
 origin `flame.randomize` or `flame.mutate`, so it reads "Randomize Flame" or
 "Mutate Flame" and never holds a seed. **If** the generator declines (the flame
-is over the renderer's limits), **then** the step shall be taken back. **When** a
+is over the renderer's limits), **then** the command shall refuse before it runs
+(REQ-RR-058): nothing is recorded, and `randomize_flame` and `mutate_flame` answer
+with an error naming the seed. **When** a
 replay or a video runs a seeded step from a take saved before this, it shall
 still run it through the generator.
 
@@ -1119,7 +1121,10 @@ _(`commands/builtins/generate.ts:246` (`recordGeneratedFlame`); `recorder/record
 `:183` "from the tablet deck", `:215` "from the randomize_flame and mutate_flame tools, which still
 answer with the seed", `:235` "from execute_command", `:267` "leaves no step behind when the
 generator declines", `:342` "still replays on the canvas to the flame its seeds make" and `:360`
-"still replays in a video to the flame its seeds make".)_
+"still replays in a video to the flame its seeds make"; the refusal in
+`commands/builtins/generate.ts:318` (`rejectArgs`), guarded by `generatorRefusals.test.ts:24`
+"randomize_flame says so and leaves the flame" and `:37` "mutate_flame says so and leaves the
+flame".)_
 
 ### REQ-RR-056 — A glide a person cuts short ends its step where the document stopped
 
@@ -1141,6 +1146,22 @@ it stopped at", `:205` "lands for the next agent command, and two Mutates stay t
 `recorder/personTake.ts:77` (`startTakeRecording`), guarded by `cutShortGlide.test.ts:330` "starts
 the take from the flame the glide lands on" and `useWorkspaceTake.test.tsx:343` "lands a glide in
 flight before it reads its first flame".)_
+
+### REQ-RR-058 — A refused command says why and leaves no step
+
+**When** a command refuses its arguments (`rejectArgs`: a value of the wrong type,
+a setting that does not exist, a flame or timeline that fails its schema, an add
+past the renderer's limits), **then** nothing shall run and nothing shall be
+recorded: `executeCommand` returns false, and `execute_command` answers with
+`<label> refused: <reason>` instead of a success, spending no step of an Arcade
+budget. A built-in command shall refuse only this way, never by a console warning
+and a return, which reads as a success to every caller.
+
+_(`commands/registry.ts:643` (`rejectArgs`), `webmcp/tools/executeCommand.ts:157`
+(`executeCommand`). Guarded by `executeCommandRefusals.test.ts:22` "answers with the reason and
+records nothing", `:38` "spends no step of an Arcade budget", `:62` "returns false and leaves no
+step in the take" and `refusals.test.ts:32` "refuse through rejectArgs, not a console warning and
+a return".)_
 
 ---
 
