@@ -13,6 +13,7 @@
 import { createReadStream, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, normalize, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const CONTENT_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -124,4 +125,5 @@ function main() {
   process.stdin.resume()
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main()
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1])
+  main()

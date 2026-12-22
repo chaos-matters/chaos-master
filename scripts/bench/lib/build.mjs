@@ -142,8 +142,11 @@ export function runCommand(command, args, { deadlineAt, ...options }, log) {
   return result
 }
 
+/** Writes the ref's files to `srcDir`, which is there only once complete. */
 function exportSource(repoRoot, sha, srcDir, log) {
-  mkdirSync(srcDir, { recursive: true })
+  const partial = `${srcDir}.partial`
+  rmSync(partial, { recursive: true, force: true })
+  mkdirSync(partial, { recursive: true })
   log(`  exporting ${sha.slice(0, 8)} with git archive`)
   const archive = spawnSync(
     'git',
@@ -155,12 +158,13 @@ function exportSource(repoRoot, sha, srcDir, log) {
   if (archive.status !== 0) {
     throw new Error(`git archive ${sha} failed: ${archive.stderr}`)
   }
-  const untar = spawnSync('tar', ['-x', '-C', srcDir], {
+  const untar = spawnSync('tar', ['-x', '-C', partial], {
     input: archive.stdout,
   })
   if (untar.status !== 0) {
-    throw new Error(`tar -x into ${srcDir} failed: ${untar.stderr}`)
+    throw new Error(`tar -x into ${partial} failed: ${untar.stderr}`)
   }
+  renameSync(partial, srcDir)
 }
 
 function install(srcDir, sha, deadlineAt, log) {
@@ -220,12 +224,10 @@ export function buildRef({
   }
 
   const srcDir = join(cacheDir, 'src', side.sha)
-  if (!existsSync(join(srcDir, 'package.json'))) {
-    rmSync(srcDir, { recursive: true, force: true })
-    exportSource(repoRoot, side.sha, srcDir, log)
-  }
-  if (!existsSync(join(srcDir, 'node_modules')))
-    install(srcDir, side.sha, deadlineAt, log)
+  if (!existsSync(srcDir)) exportSource(repoRoot, side.sha, srcDir, log)
+  // Every time: an install that was cut off leaves a node_modules too, and
+  // pnpm is done in a second when there is nothing left to do.
+  install(srcDir, side.sha, deadlineAt, log)
 
   const appDir = join(srcDir, 'packages', 'app')
   const appDist = join(appDir, 'dist')

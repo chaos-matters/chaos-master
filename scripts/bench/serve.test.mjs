@@ -3,11 +3,12 @@
 // `node --test scripts/bench/*.test.mjs` (part of `pnpm test:scripts`).
 
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { after, describe, it } from 'node:test'
-import { measureBundle } from './lib/bundle.mjs'
+import { describe, it } from 'node:test'
+import { chunkName, measureBundle } from './lib/bundle.mjs'
 import { resolveRequestPath } from './lib/serve.mjs'
 
 const root = mkdtempSync(join(tmpdir(), 'bench-serve-'))
@@ -23,7 +24,8 @@ writeFileSync(
   'console.log(1)\n'.repeat(50),
 )
 writeFileSync(join(root, 'assets', 'index-ZyXwVu98.css'), 'body{}')
-after(() => {
+// Not in a file-level after(): that can run before the last suite here starts.
+process.once('exit', () => {
   rmSync(root, { recursive: true, force: true })
 })
 
@@ -64,6 +66,38 @@ await describe('resolveRequestPath', async () => {
         `${path} -> ${file}`,
       )
     }
+  })
+})
+
+await describe('serve.mjs as a script', async () => {
+  await it('runs from a folder whose name a URL would escape', () => {
+    const folder = join(root, 'my repo')
+    mkdirSync(folder)
+    const script = join(folder, 'serve.mjs')
+    cpSync(join(import.meta.dirname, 'lib', 'serve.mjs'), script)
+    // Without arguments it says how to use it, if it runs at all.
+    const result = spawnSync(process.execPath, [script], { encoding: 'utf8' })
+    assert.match(result.stderr, /usage: serve\.mjs/)
+    assert.equal(result.status, 2)
+  })
+})
+
+await describe('chunkName', async () => {
+  await it('takes off the hash and nothing else', () => {
+    for (const [file, name] of [
+      ['assets/index-Bx12abCD.js', 'assets/index.js'],
+      ['assets/deep-zoom-Czkb0iYF.js', 'assets/deep-zoom.js'],
+      [
+        'assets/import-wrapper-prod-CmaD5now.js',
+        'assets/import-wrapper-prod.js',
+      ],
+      // A hash can hold the separator, first and last included.
+      ['assets/tex-svg--idGuyYu.js', 'assets/tex-svg.js'],
+      ['assets/Modal-_-qbDa0l.js', 'assets/Modal.js'],
+      ['assets/ClashApp-C87AT35-.css', 'assets/ClashApp.css'],
+      ['registerSW.js', 'registerSW.js'],
+    ])
+      assert.equal(chunkName(file), name)
   })
 })
 

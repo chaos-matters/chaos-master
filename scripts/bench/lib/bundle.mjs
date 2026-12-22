@@ -8,7 +8,8 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, relative } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
-const HASH_SUFFIX = /-[\w-]{8,}$/
+/** Vite's content hash: 8 characters, which can be the separator too. */
+const HASH_SUFFIX = /-[\w-]{8}$/
 
 /** `assets/index-Bx12abCD.js` -> `assets/index.js`. */
 export function chunkName(relativePath) {
