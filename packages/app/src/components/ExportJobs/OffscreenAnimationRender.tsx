@@ -1,4 +1,4 @@
-import { batch, createEffect, createMemo, createResource, createSignal, on, onCleanup, Show, } from 'solid-js'
+import { batch, createSignal, onCleanup, Show } from 'solid-js'
 import { vec2f, vec4f } from 'typegpu/data'
 import { comfortPreset } from '@/comfort/comfortPreference'
 import { DEFAULT_POINT_COUNT } from '@/defaults'
@@ -24,6 +24,8 @@ import type { Vec3 } from 'wgpu-matrix'
 import type { ExportImageType } from '@/flame/exportImageType'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 import type { ReplayVideoStateAt } from '@/recorder/replayVideo'
+import type { AudioMappingEntry } from '@/utils/audioMapping'
+import type { ExportAudioModulation } from '@/utils/exportAudioModulation'
 import type { AnimationJob } from '@/utils/exportJobs'
 
 const PROGRESS_THROTTLE_MS = 100
@@ -113,31 +115,11 @@ export function OffscreenAnimationRender(props: { job: AnimationJob }) {
   const [subFraction, setSubFraction] = createSignal(1 / blurSamples)
   const fractionProp = () => (blurSamples > 1 ? subFraction() : undefined)
 
-  const [audioAnalyzer] = createResource(
-    () =>
-      !replaySchedule && job.audioBuffer && job.audioMapping?.length
-        ? ({ buf: job.audioBuffer, fps: job.fps } as const)
-        : null,
-    async (src) => {
-      if (!src) return undefined
-      return await createAudioAnalyzer(src.buf, src.fps)
-    },
-  )
-
   // Read once: a preset changed mid-export must not change the export.
   const exportPreset = comfortPreset()
-  // Fresh per export and stepped at the export's frame rate, as live.
-  const audioModulation = createMemo(() => {
-    const analyzer = audioAnalyzer()
-    return analyzer && job.audioMapping
-      ? createExportAudioModulation(
-          analyzer,
-          job.audioMapping,
-          job.fps,
-          exportPreset,
-        )
-      : undefined
-  })
+  // Fresh per export and stepped at the export's frame rate, as live. Set by
+  // analyseTrack below.
+  let audioModulation: ExportAudioModulation | undefined
 
   /** The flame at timeline `frame`, fractional for a motion blur sub-frame.
    *  Audio follows the output frame, `outputFrame`, and stays on the whole
@@ -145,7 +127,7 @@ export function OffscreenAnimationRender(props: { job: AnimationJob }) {
   function frameFlame(frame: number, outputFrame: number): FlameDescriptor {
     const clone = deepClone(job.flame)
     applyTracksToFlame(job.tracks, clone, frame, loopOpts)
-    audioModulation()?.applyTo(clone, outputFrame)
+    audioModulation?.applyTo(clone, outputFrame)
     return clone
   }
 
@@ -209,6 +191,7 @@ export function OffscreenAnimationRender(props: { job: AnimationJob }) {
   let capturing = false
   let finishing = false
   let disposed = false
+  let analysing = false
   let lastProgressMs = 0
   let accumulated = 0
   let limitAccessor: () => number = () => 0
@@ -258,6 +241,35 @@ export function OffscreenAnimationRender(props: { job: AnimationJob }) {
       setJobError(job.id, err instanceof Error ? err.message : String(err))
     }
   })()
+
+  /**
+   * Work out the track's music, which takes seconds for a long one, then start
+   * the first frame again with it: the renderer has shown it without.
+   *
+   * Not a resource. One read in this component suspends the boundary the whole
+   * workspace sits under: the loading screen replaced the workspace until the
+   * analysis was done, and effects in here did not run until then.
+   */
+  async function analyseTrack(buffer: AudioBuffer, rows: AudioMappingEntry[]) {
+    analysing = true
+    try {
+      const analyzer = await createAudioAnalyzer(buffer, job.fps)
+      if (disposed) return
+      audioModulation = createExportAudioModulation(
+        analyzer,
+        rows,
+        job.fps,
+        exportPreset,
+      )
+      analysing = false
+      startFrame()
+    } catch (err) {
+      setJobError(job.id, err instanceof Error ? err.message : String(err))
+    }
+  }
+  if (!replaySchedule && job.audioBuffer && job.audioMapping?.length) {
+    void analyseTrack(job.audioBuffer, job.audioMapping)
+  }
 
   async function finish() {
     if (!encoder || finishing) return
@@ -415,16 +427,20 @@ export function OffscreenAnimationRender(props: { job: AnimationJob }) {
     }
     // Advancing the flame changes Flam3's accumulationFingerprint, which resets
     // accumulation so the next frame renders fresh.
-    if (!replaySchedule) {
-      subFrameIndex = 0
-      // The count Flam3 reports next is for the fresh buffer; do not let the
-      // previous frame's total skip this frame's first sub-frame.
-      accumulated = 0
-      batch(() => {
-        setExportFrameKey((key) => key + 1)
-        showSubFrame(0)
-      })
-    }
+    if (!replaySchedule) startFrame()
+  }
+
+  /** Show the current output frame from its first sub-frame, on an empty
+   *  buffer. */
+  function startFrame() {
+    subFrameIndex = 0
+    // The count Flam3 reports next is for the fresh buffer; do not let the
+    // previous frame's total skip this frame's first sub-frame.
+    accumulated = 0
+    batch(() => {
+      setExportFrameKey((key) => key + 1)
+      showSubFrame(0)
+    })
   }
 
   /** Point the renderer at sub-frame `subIndex` of the current output frame. */
@@ -436,21 +452,10 @@ export function OffscreenAnimationRender(props: { job: AnimationJob }) {
     setPerFrameBlendWeight(blendWeightAtFrame(t))
   }
 
-  // The first frame was shown before the analysis finished: show it again
-  // with the modulation. Nothing is captured while the analysis runs.
-  createEffect(
-    on(
-      audioModulation,
-      () => {
-        if (!replaySchedule && frameIndex === 0) showSubFrame(0)
-      },
-      { defer: true },
-    ),
-  )
-
   const handleExport: ExportImageType = (canvas, info) => {
     if (disposed || capturing || finishing || !encoder) return
-    if (audioAnalyzer.loading) return
+    // Nothing is captured before the first frame has its music.
+    if (analysing) return
 
     // Per-frame point progress, so a long single frame still shows movement.
     const now = globalThis.performance.now()
