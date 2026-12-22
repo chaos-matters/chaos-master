@@ -56,6 +56,7 @@ export interface MoreMenuItem {
 export function buildMoreMenu(
   handlers: MoreMenuHandlers,
 ): readonly MoreMenuItem[] {
+  const { onOpenDrawer } = handlers
   const table: readonly {
     label: string
     Icon: Component<{ class?: string }>
@@ -68,7 +69,18 @@ export function buildMoreMenu(
       run: handlers.onOpenExportModal,
     },
     { label: 'Share link', Icon: Share, run: handlers.onShare },
-    { label: 'Advanced tools', Icon: SidebarPanel, run: handlers.onOpenDrawer },
+    {
+      label: 'Advanced tools',
+      Icon: SidebarPanel,
+      // The drawer is part of the editor's layout: opened from Home or the
+      // Arcade hub, beside the tablet's rail, it would lie behind the page.
+      run:
+        onOpenDrawer &&
+        (() => {
+          setActiveTab('workspace')
+          onOpenDrawer()
+        }),
+    },
     {
       label: 'Lumen Arcade',
       Icon: Zap,
