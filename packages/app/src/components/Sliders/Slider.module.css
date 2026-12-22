@@ -196,6 +196,22 @@
   }
 }
 
+/* Under a finger the input is the token tall, centred on its 20px row, so
+   the row and the drawn track stay as they are. pan-y hands a vertical swipe
+   that starts on it to the page or panel, which a 44px band of none would
+   swallow; a sideways drag still moves the thumb. */
+@media (pointer: coarse) {
+  .slider {
+    height: var(--la-tap);
+    margin-block: calc((20px - var(--la-tap)) / 2);
+    touch-action: pan-y;
+
+    &::-webkit-slider-thumb {
+      margin-top: calc((var(--la-tap) - 14px) / 2);
+    }
+  }
+}
+
 .label.compact {
   display: inline-flex;
   align-items: center;
@@ -230,4 +246,16 @@
 
 .label.compact .labelRow {
   padding-right: 0;
+}
+
+/* The compact row is 16px: the same token, centred on that. */
+@media (pointer: coarse) {
+  .label.compact .slider {
+    height: var(--la-tap);
+    margin-block: calc((16px - var(--la-tap)) / 2);
+  }
+
+  .label.compact .slider::-webkit-slider-thumb {
+    margin-top: calc((var(--la-tap) - 14px) / 2);
+  }
 }
