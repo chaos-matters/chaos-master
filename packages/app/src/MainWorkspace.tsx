@@ -16,6 +16,7 @@ import { replaceOpenDocument } from '@/lib/documentLoad'
 import { hapticsEnabled, setHapticsEnabled } from '@/lib/haptics'
 import { trackAppInit } from '@/lib/telemetry'
 import { onHandoffSeeded } from '@/lib/workspaceHandoff'
+import { ANIMATION_DAMAGED_MESSAGE } from '@/utils/animationPayload'
 import { recordEntries, recordKeys } from '@/utils/record'
 import ui from './App.module.css'
 import { duelShowing, duelSidebarOpen } from './arcade/duel'
@@ -155,7 +156,7 @@ import type { AnimationExportConfig } from './utils/animationExport'
 import type { AudioAnalyzer, AudioTargetValue } from './utils/audioAnalysis'
 import type { AudioMapping } from './utils/audioMappingTypes'
 import type { HardwareTier } from './utils/hardwareTier'
-import type { SharePayload } from './utils/jsonQueryParam'
+import type { DecodedSharePayload } from './utils/jsonQueryParam'
 import type { RandomizerHistoryEntry } from './utils/randomizerHistoryDB'
 import type { SonificationConfig } from './utils/sonification'
 import type { EasingCurve, KeyframeInterpolation, TimelineConfig, TimelineTrack, } from './utils/timeline'
@@ -174,7 +175,7 @@ export type AppProps = {
    * re-validated and registered transiently (offered to save via the consent
    * prompt), and the ones whose code already matches the user's saved library.
    */
-  flameFromQuery?: SharePayload & {
+  flameFromQuery?: DecodedSharePayload & {
     importedCustomVariations?: CustomVariationDef[]
     alreadyOwnedCustomVariations?: CustomVariationDef[]
   }
@@ -2902,6 +2903,7 @@ export function MainWorkspace(props: AppProps) {
     if (!data || queryApplied) return
     queryApplied = true
 
+    let opened = false
     try {
       const validated = tryValidateFlame(data.flame)
       if (!validated) {
@@ -2915,15 +2917,9 @@ export function MainWorkspace(props: AppProps) {
 
       if (IS_DEV) console.info('[share] applying flame from shared URL')
       history.replace(deepClone(validated))
+      opened = true
 
       if (data.animation && data.animation.tracks.length > 0) {
-        if (IS_DEV) {
-          console.info(
-            '[anim] loading shared animation:',
-            data.animation.tracks.length,
-            'tracks',
-          )
-        }
         timeline.loadTracks(data.animation.tracks)
         timeline.setAnimationEnabled(true)
         setAnimationEnabled(true)
@@ -2935,16 +2931,20 @@ export function MainWorkspace(props: AppProps) {
         timeline.play()
       }
       restoreLoadedAudioWiring(cmdContext, data.audio)
-      // A shared link is a fresh starting point for dirty tracking.
-      markLoadedBaseline()
     } catch (err) {
       console.error('Failed to open shared flame:', err)
-      showToast(
-        'The shared flame could not be opened because it contains invalid data. Reverting to default flame.',
-        6000,
-      )
-      return
+      // A flame already on screen was opened: claiming a revert would be false.
+      if (!opened) {
+        showToast(
+          'The shared flame could not be opened because it contains invalid data. Reverting to default flame.',
+          6000,
+        )
+        return
+      }
     }
+    if (data.animationDamaged) showToast(ANIMATION_DAMAGED_MESSAGE, 6000)
+    // A shared link is a fresh starting point for dirty tracking.
+    markLoadedBaseline()
 
     // Offer to save any custom variations the link brought in. They are already
     // registered (transiently) so the flame renders; this only asks which to

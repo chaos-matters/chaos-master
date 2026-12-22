@@ -2,7 +2,7 @@ import { isFlameXmlContent, parseFlameXmlWithReport } from '@/flame/flameXml'
 import { extractFlameFromPng } from '@/utils/flameInPng'
 import { createBenchmarkFlameSource } from './flameSources'
 import type { BenchmarkFlameSourceDescriptor } from './flameSources'
-import type { SharePayload } from '@/utils/jsonQueryParam'
+import type { ReadFlamePayload } from '@/utils/jsonQueryParam'
 
 export const MAX_BENCHMARK_UPLOAD_SIZE = 500 * 1024 * 1024
 
@@ -42,7 +42,7 @@ export interface BenchmarkFlameUploadResult {
   readonly format: 'flame-xml' | 'png'
   readonly source: BenchmarkFlameSourceDescriptor
   readonly warnings: readonly string[]
-  readonly animation?: SharePayload['animation']
+  readonly animation?: ReadFlamePayload['animation']
 }
 
 function hasPngSignature(bytes: Uint8Array): boolean {

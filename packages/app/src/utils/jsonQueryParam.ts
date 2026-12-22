@@ -1,8 +1,10 @@
 import { validateFlame } from '@/flame/schema/flameSchema'
+import { readAnimation } from './animationPayload'
 import { parseAudioWiring } from './audioWiringParse'
 import { decodeBase64, encodeBase64 } from './base64'
 import { recordKeys } from './record'
 import { sum } from './sum'
+import type { LoadedAnimation } from './animationPayload'
 import type { AudioMapping } from '@/flame/schema/audioWiring'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 import type { CustomVariationDef } from '@/flame/variations/custom'
@@ -118,11 +120,28 @@ export async function decompressJsonValue(
   return JSON.parse(new TextDecoder().decode(rawBytes))
 }
 
-/** Validate a decoded payload as a bare FlameDescriptor or SharePayload. */
-export function coerceFlamePayload(value: unknown): {
+/**
+ * A flame payload as it is read back: the flame, and its animation when it
+ * carried one that fits the timeline schema. `animationDamaged` says the
+ * payload held an animation that did not, which the flame opens without.
+ */
+export type ReadFlamePayload = {
   flame: FlameDescriptor
-  animation?: SharePayload['animation']
-} {
+  animation?: LoadedAnimation
+  animationDamaged?: true
+}
+
+/** The animation half of a payload, read by the one animation reader. */
+function animationPart(
+  raw: unknown,
+): Pick<ReadFlamePayload, 'animation' | 'animationDamaged'> {
+  const { animation, damaged } = readAnimation(raw)
+  if (damaged) return { animationDamaged: true }
+  return animation === undefined ? {} : { animation }
+}
+
+/** Validate a decoded payload as a bare FlameDescriptor or SharePayload. */
+export function coerceFlamePayload(value: unknown): ReadFlamePayload {
   const raw = value as Record<string, unknown>
   if (raw && typeof raw === 'object' && 'transforms' in raw) {
     return { flame: validateFlame(raw) }
@@ -130,7 +149,7 @@ export function coerceFlamePayload(value: unknown): {
   if (raw && typeof raw === 'object' && 'flame' in raw) {
     return {
       flame: validateFlame(raw.flame),
-      animation: (raw.animation ?? undefined) as SharePayload['animation'],
+      ...animationPart(raw.animation),
     }
   }
   throw new Error(
@@ -141,7 +160,7 @@ export function coerceFlamePayload(value: unknown): {
 /** Decompress and parse a JSON payload that may be bare FlameDescriptor or SharePayload format. */
 export async function decompressJsonPayload(
   compressedBytes: Uint8Array<ArrayBuffer>,
-): Promise<{ flame: FlameDescriptor; animation?: SharePayload['animation'] }> {
+): Promise<ReadFlamePayload> {
   return coerceFlamePayload(await decompressJsonValue(compressedBytes))
 }
 
@@ -218,12 +237,16 @@ export async function encodeSharePayload(
   return encodeJsonQueryParam(payload)
 }
 
-export async function decodeSharePayload(param: string): Promise<{
-  flame: FlameDescriptor
-  animation?: SharePayload['animation']
+/** A share link as it is read back: the payload, its animation and wiring
+ *  each checked on its own. */
+export type DecodedSharePayload = ReadFlamePayload & {
   customVariations?: CustomVariationDef[]
   audio?: AudioMapping
-}> {
+}
+
+export async function decodeSharePayload(
+  param: string,
+): Promise<DecodedSharePayload> {
   shareLog('[share:decode] starting decode, param length:', param.length)
   const rawBytes = decodeBase64(param)
   shareLog(
@@ -287,7 +310,7 @@ export async function decodeSharePayload(param: string): Promise<{
     })
     return {
       flame: validated,
-      animation: raw.animation ?? undefined,
+      ...animationPart(raw.animation),
       customVariations: Array.isArray(raw.customVariations)
         ? (raw.customVariations as CustomVariationDef[])
         : undefined,

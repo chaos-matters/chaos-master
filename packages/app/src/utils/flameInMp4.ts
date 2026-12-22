@@ -1,7 +1,7 @@
 import { validateSession } from '@/recorder/schema'
 import { asciiBytes, readAscii, readUint32BE, writeUint32BE, } from './binaryReader'
 import { coerceFlamePayload, compressJsonQueryParam, concatBuffers, decompressJsonValue, MAX_COMPRESSED_JSON_BYTES, } from './jsonQueryParam'
-import type { SharePayload } from './jsonQueryParam'
+import type { ReadFlamePayload, SharePayload } from './jsonQueryParam'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 import type { RecordedSession } from '@/recorder/schema'
 import type { TimelineConfig, TimelineTrack } from '@/utils/timeline'
@@ -177,11 +177,9 @@ export function injectMetadataIntoMp4(
 }
 
 /** Extract flame+animation metadata from an MP4 buffer. */
-export function extractMetadataFromMp4(mp4Buffer: ArrayBuffer): Promise<{
-  flame: FlameDescriptor
-  animation?: SharePayload['animation']
-  session?: RecordedSession
-} | null> {
+export function extractMetadataFromMp4(
+  mp4Buffer: ArrayBuffer,
+): Promise<(ReadFlamePayload & { session?: RecordedSession }) | null> {
   const moov = findBox(mp4Buffer, 'moov')
   if (!moov) {
     console.warn('[flameInMp4] moov box not found')
