@@ -680,6 +680,32 @@ describe('worker — S-3 security headers', () => {
   })
 })
 
+describe('worker — what the policy lets the app load', () => {
+  const directive = async (name: string) =>
+    (
+      (
+        await worker.fetch(new Request('https://x.test/'), makeEnv(), ctx)
+      ).headers.get('Content-Security-Policy') ?? ''
+    )
+      .split(';')
+      .map((d) => d.trim())
+      .find((d) => d.startsWith(`${name} `)) ?? ''
+
+  it('lets the export card play its video from a blob: URL', async () => {
+    // Without media-src, <video src="blob:..."> falls back to default-src
+    // 'self' and is refused: the finished animation's card stayed empty.
+    expect(await directive('media-src')).toBe("media-src 'self' blob:")
+  })
+
+  it("loads MathJax's data: font, and fonts from nowhere else new", async () => {
+    // MathJax's SVG output adds an @font-face for MJX-ZERO (the zero-width
+    // font of its line breaks) as a data: URL.
+    expect(await directive('font-src')).toBe(
+      "font-src 'self' data: https://fonts.gstatic.com",
+    )
+  })
+})
+
 describe('worker — review host is kept out of search', () => {
   const get = (url: string) => new Request(url, { method: 'GET' })
 
