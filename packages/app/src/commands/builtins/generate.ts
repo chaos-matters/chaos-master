@@ -269,7 +269,15 @@ function randomizedFlame(
   config: unknown,
 ): FlameDescriptor | undefined {
   const [s, cfg] = resolveSeededArgs(ctx, seed, config)
-  return tryValidateFlame(generateSeededRandomFlame(cfg, s))
+  // The seeded generator is the benchmark's, and its description says so.
+  // The benchmark hashes the flame with it, so it is dropped here, where the
+  // flame becomes the person's: their share card, the phone's flame card and
+  // a Discord showcase all read it.
+  const seeded = generateSeededRandomFlame(cfg, s)
+  return tryValidateFlame({
+    ...seeded,
+    metadata: { ...seeded.metadata, description: '' },
+  })
 }
 
 /** The current flame mutated by `seed`, or undefined when the result does
