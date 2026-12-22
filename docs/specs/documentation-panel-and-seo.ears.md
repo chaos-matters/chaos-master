@@ -111,14 +111,17 @@ fire on a tab switch as well as on close.)_
 **When** the title-bar close button is pressed or the dialog is cancelled with
 Escape, the modal shall resolve the `requestModal` promise and remove its
 instance from the modal list at once, destroying the whole content subtree,
-without waiting for the browser to render a frame.
+without waiting for the browser to render a frame. **While** another dialog is
+open over it, Escape shall close that one and leave this one open.
 
 _(`Modal.tsx:104-111` (`respond`) resolves, then filters the instance out, in
 the same call. It used to do both inside `document.startViewTransition`'s
 callback, which runs only after a rendered frame, so an answered dialog stayed
 open and modal for as long as frames were late, seconds during an export;
 `:128-131` (`onCancel`) maps the dialog's `cancel` event onto `respond(undefined)`;
-`DocumentationModal.tsx:36` (`ModalTitleBar`) wires the title bar's `onClose` to `respond`. No
+`DocumentationModal.tsx:36` (`ModalTitleBar`) wires the title bar's `onClose` to `respond`. The
+title bar listens on the document, so it asks `TopDialogContext` before it
+answers the key: guarded by `Modal.escape.test.tsx`. No
 backdrop-click dismissal is implemented.)_
 
 ### REQ-DS-007 — Catalog search is fuzzy and score-ordered
