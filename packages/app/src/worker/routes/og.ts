@@ -22,7 +22,8 @@ async function readOgMeta(env: Env, key: string): Promise<OgMeta | undefined> {
   try {
     const raw = (await env.KV_SHORTENER.get(`og:${key}`)) as string | null
     return raw ? (JSON.parse(raw) as OgMeta) : undefined
-  } catch {
+  } catch (err) {
+    console.error('Error reading OG meta:', errMsg(err))
     return undefined
   }
 }
@@ -33,21 +34,12 @@ export async function resolveOgCard(
   origin: string,
   key: string,
 ): Promise<{ title: string; description: string; imageUrl?: string }> {
-  let title = DEFAULT_TITLE
-  let description = DEFAULT_DESCRIPTION
-  let imageUrl: string | undefined = `${origin}${DEFAULT_OG_PATH}`
-  try {
-    const raw = await env.KV_SHORTENER.get(`og:${key}`)
-    if (raw) {
-      const meta = JSON.parse(raw) as OgMeta
-      if (meta.t) title = meta.t
-      if (meta.d) description = meta.d
-      if (meta.img) imageUrl = `${origin}/og/${key}`
-    }
-  } catch (err) {
-    console.error('Error reading OG meta:', errMsg(err))
+  const meta = await readOgMeta(env, key)
+  return {
+    title: meta?.t || DEFAULT_TITLE,
+    description: meta?.d || DEFAULT_DESCRIPTION,
+    imageUrl: `${origin}${meta?.img ? `/og/${key}` : DEFAULT_OG_PATH}`,
   }
-  return { title, description, imageUrl }
 }
 
 export function buildMetaTags(opts: {
