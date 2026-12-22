@@ -2,8 +2,10 @@
 // modulated target slews toward its mapped value no faster than its preset
 // allows; a brightness setting is also held to a peak-to-peak range inside any
 // 500 ms, and zoom to one inside any 5 s. A target measured from the value the
-// flame has moves with it freely: only the audio's part is held. It caps
-// parameters, not the luminance of the rendered frame.
+// flame has moves with it freely: only the audio's part is held. It caps each
+// parameter by itself; several on one beat still add up, so the light of the
+// rendered frame is held after it, by the frame brightness limit
+// (comfort/frameBrightness.ts).
 import { MAX_CAMERA_ZOOM_VALUE, MIN_CAMERA_ZOOM_VALUE, numberDomainOf, RenderSettings, } from '@chaos-master/core'
 import { COMFORT_CAPS } from './comfortPresets'
 import type { ComfortCaps, ComfortPreset } from './comfortPresets'

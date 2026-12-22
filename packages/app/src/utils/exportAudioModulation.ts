@@ -1,12 +1,15 @@
 // Audio modulation for an export: the live modulation step replayed over
 // every analyzer frame from a fresh state, each output frame showing the
 // analyzer frame of its own time and governed on the video's clock, so an
-// export shows the envelopes and comfort caps the preview showed.
+// export shows the envelopes and comfort caps the preview showed, and the
+// frame brightness limit those frames are drawn under.
+import { createExportFrameBrightness } from '@/comfort/frameBrightnessControl'
 import { analyzerFrameRate, createAudioModulator } from './audioModulator'
 import { applyAudioTargetValues } from './audioTargets'
 import type { AudioAnalyzer } from './audioAnalysis'
 import type { AudioMappingEntry, AudioTargetValue } from './audioMapping'
 import type { ComfortPreset } from '@/comfort/comfortPresets'
+import type { FrameBrightnessControl } from '@/comfort/frameBrightnessControl'
 
 export type ExportAudioModulation = {
   /**
@@ -27,6 +30,12 @@ export type ExportAudioModulation = {
    * and sub-frame.
    */
   applyTo(flame: Record<string, unknown>, outputFrame: number): void
+  /**
+   * The frame brightness limit for the frames this music is written into: a
+   * step per output frame at its final image, and a rebase for one whose
+   * flame, before the music, differs from the frame before's.
+   */
+  frameBrightness: FrameBrightnessControl
 }
 
 /**
@@ -46,6 +55,15 @@ export function createExportAudioModulation(
   /** The next analyzer frame to step, counted from the export's start. */
   let next = 0
   let latest: AudioTargetValue[] = []
+  /** The output frame `applyTo` last wrote, and its flame before the music. */
+  let posed = -1
+  let posedKey: string | undefined
+  let authoredChanged = false
+  const frameBrightness = createExportFrameBrightness({
+    fps,
+    preset,
+    frame: () => ({ index: posed, authoredChanged }),
+  })
 
   /** Steps the output frame after `shown`. */
   function stepOutputFrame(baseline?: object): void {
@@ -87,7 +105,16 @@ export function createExportAudioModulation(
   return {
     valuesAt,
     applyTo(flame, outputFrame) {
+      // The first write of a frame sees its flame as the timeline posed it;
+      // motion blur sub-frames write the same frame again.
+      if (outputFrame !== posed) {
+        const key = JSON.stringify(flame)
+        authoredChanged = posedKey !== undefined && key !== posedKey
+        posedKey = key
+        posed = outputFrame
+      }
       applyAudioTargetValues(flame, valuesAt(outputFrame, flame))
     },
+    frameBrightness,
   }
 }

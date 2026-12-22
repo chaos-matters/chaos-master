@@ -532,7 +532,7 @@ accumulated artwork frame with an updated caption and progress bar instead of
 waiting for a GPU re-render that would correctly never arrive.
 
 _(`recorder/replayVideo.ts:109-126` (`stochasticFilter`),
-`components/ExportJobs/OffscreenAnimationRender.tsx:275-363` (`finish`); the fingerprint is
+`components/ExportJobs/OffscreenAnimationRender.tsx:285-373` (`finish`); the fingerprint is
 guarded by `replayVideo.test.ts:159` "distinguishes visual steps from captions
 that can reuse artwork" — the run loop consuming it is not.)_
 
@@ -544,7 +544,7 @@ encoder and fail with a message about offline encoding support — an off-line
 schedule that reuses one frame many times cannot be paced by a real-time
 recorder, and the fallback carries no embedded session metadata.
 
-_(`components/ExportJobs/OffscreenAnimationRender.tsx:191-199` (`frameIndex`), `:213-222` (`audioBuffer`).)_
+_(`components/ExportJobs/OffscreenAnimationRender.tsx:201-209` (`frameIndex`), `:223-232` (`audioBuffer`).)_
 
 ### REQ-RR-033 — Interface capture prompts on the export stack and always cleans up
 
@@ -577,7 +577,7 @@ file it did not produce.
 _(`utils/exportPreferences.ts:17-34` (`setEmbedStepsInExports`),
 `components/ExportPngDialog/ExportPngDialog.tsx:1030` (`sessionSnapshot`), `:1308` (`session`), `:1324` (`sessionSnapshot`),
 `components/ExportJobs/ExportJobHost.tsx:163-168` (`encodedSteps`),
-`utils/animationExport.ts:430-440` (`embedMetadata`); guarded by `exportPreferences.test.ts:22`
+`utils/animationExport.ts:431-441` (`embedMetadata`); guarded by `exportPreferences.test.ts:22`
 "keeps the initiation-time recording after the current session changes", and by
 `flameInPng.test.ts:134` "carries the flame and the session in separate chunks" / `flameInMp4.test.ts:94` "round-trips the flame and the session together" for the round-trip.)_
 
@@ -603,7 +603,7 @@ gating each sub-frame on a cumulative point budget of
 `round(((index + 1) / samples) × limit)` — capturing only once the final
 sub-frame's full budget is reached.
 
-_(`utils/animationExport.ts:213-305` (`motionBlurSamples`).)_
+_(`utils/animationExport.ts:214-306` (`motionBlurSamples`).)_
 
 ### REQ-RR-037 — Motion blur applies to the offscreen animation export too
 
@@ -634,8 +634,8 @@ the first frame, leave the metadata as the user has it by then, and clear the
 export-running, progress, cancel, force-export, export-image and export-quality
 signals — on every one of those exit paths.
 
-_(`utils/animationExport.ts:404-414` (`restoreFlameState`), `:453-462` (`giveBack`), `:464-467` (`cleanup`),
-`:469-472` (`fail`); guarded, for a failure, by `animationExport.test.ts:151` "puts everything back when a frame cannot be $step".)_
+_(`utils/animationExport.ts:405-415` (`restoreFlameState`), `:454-464` (`giveBack`), `:466-469` (`cleanup`),
+`:471-474` (`fail`); guarded, for a failure, by `animationExport.test.ts:151` "puts everything back when a frame cannot be $step".)_
 
 ### REQ-RR-053 — Every main-canvas export frame starts from the flame as authored
 
@@ -648,7 +648,7 @@ camera from the document, less the zoom the music gave the frame before. **When*
 embeds a flame in the file, it shall embed the one it snapshotted, with the name and
 description the document has by then.
 
-_(`utils/animationExport.ts:109` (`authoredForFrame`), `:250` (`applySubFrame`), `:434` (`createMetadataPayload`); guarded by
+_(`utils/animationExport.ts:109` (`authoredForFrame`), `:251` (`applySubFrame`), `:435` (`createMetadataPayload`); guarded by
 `animationExport.test.ts:300` "scales the flame as authored on every frame, not the frame before",
 `:326` "keeps a camera move made while it renders, and only the move, where the user may steer: %s",
 `:368` "draws a row on the final transform, and leaves none behind" and
@@ -675,8 +675,8 @@ report their count — or, **if** no frame has been encoded yet, be treated as a
 cancel, the main-canvas path resolving an empty blob and the offscreen job
 dismissing itself, so no zero-frame file is offered.
 
-_(`utils/animationExport.ts:224-237` (`forceAnimationExportNow`), `:269-323` (`ExportInfo`),
-`components/ExportJobs/OffscreenAnimationRender.tsx:358-385` (`actionIndex`), `:416-424` (`encodeFrame`),
+_(`utils/animationExport.ts:225-238` (`forceAnimationExportNow`), `:270-324` (`ExportInfo`),
+`components/ExportJobs/OffscreenAnimationRender.tsx:368-395` (`actionIndex`), `:426-434` (`encodeFrame`),
 `components/ExportJobs/ExportJobHost.tsx:193-218` (`handleExport`), `utils/exportJobs.ts:267-269` (`requestJobForceExport`),
 `:299-306` (`dismissJob`).)_
 
@@ -853,7 +853,7 @@ _(`recorder/playWindows.ts:83-150` (`planPlayWindows`), `recorder/playWindowPace
 `:294-305` (`createPlayerPlayWindows`), `:339-346` (`preserveBaseline`), `:391-414` (`rejectAction`), `:461-476` (`runStep`), `:554-559` (`reset`), `:614-658` (`finish`),
 `:686-687` (`holdAt`), `:723-725` (`holdAt`), `:732-739` (`stop`), `recorder/timelineActions.ts:161-167` (`togglePlay`),
 `recorder/replayPlayback.ts:13-35` (`timelineReplayPlayback`), `recorder/replay.ts:171-184` (`playback`),
-`hooks/useWorkspaceReplay.ts:461-464` (`replayTarget`), `flame/Flam3.tsx:584-593` (`createEffect`), `:1240-1247` (`isAutoFpsReady`),
+`hooks/useWorkspaceReplay.ts:461-464` (`replayTarget`), `flame/Flam3.tsx:594-603` (`createEffect`), `:1233-1240` (`isAutoFpsReady`),
 `utils/timeline.ts:730-732` (`setIsPlaying`); guarded by `playWindows.test.ts`,
 `playWindowPace.test.ts`, and `playWindowReplay.test.ts:210` "plays five seconds
 as five seconds and lands on the Pause frame with no jump", `:254` "wraps a looping playback as often as the take did", `:290` "reproduces a render loop slower than the configured fps",
@@ -877,7 +877,7 @@ one can take a take past the 300 s limit (REQ-RR-029), which a faster speed
 fits.
 
 _(`recorder/replayVideo.ts:442-539` (`createReplayVideoSchedule`), `:548-610` (`replayStateAtFrame`), `:647-659` (`pacer`), `:987-1049` (`advanceTo`),
-`components/ExportJobs/OffscreenAnimationRender.tsx:69` (`takeMs`), `:319` (`advanceTo`); guarded by
+`components/ExportJobs/OffscreenAnimationRender.tsx:70` (`takeMs`), `:329` (`advanceTo`); guarded by
 `replayVideoPlayWindows.test.ts:77` "gives a play window its real duration, and an edit inside it its recorded time", `:93` "moves the playhead frame by frame through the window onto the Pause frame", `:114` "applies the edit at the frame the take made it on", `:124` "renders the same frame for the same moment, in any order", `:137` "keeps a take that ended still playing moving through the tail", `:149` "leaves a paused take exactly as it was",
 `:164` "refuses a window longer than the video limit, and fits it at a faster speed".)_
 
@@ -965,7 +965,7 @@ schedule.
 _(`recorder/glide.ts:48-50` (`GlideQualityPreference`), `:82-109` (`presetOf`), `recorder/replayVideo.ts:84-86` (`glideMs`),
 `:453-459` (`spec`), `:527-528` (`glideMs`), `:569-577` (`replayFrameQuality`), `:612-615` (`createReplayVideoDriver`), `:1058-1075` (`glidePlanFor`),
 `flame/glide/runtime.ts:232-236` (`planned`),
-`components/ExportJobs/OffscreenAnimationRender.tsx:61` (`createReplayVideoDriver`), `:73-89` (`Quality`), `:321` (`setPerFrameQuality`),
+`components/ExportJobs/OffscreenAnimationRender.tsx:62` (`createReplayVideoDriver`), `:74-90` (`Quality`), `:331` (`setPerFrameQuality`),
 `recorder/player.ts:524-535` (`settled`), `:243` (`viewerGlideSwitches`), `:745` (`viewerGlideSwitches`), `recorder/replayGlideLease.ts:22-24` (`GlideSwitches`),
 `:66-69` (`viewer`), `components/SessionRecorder/SessionReplayPanel.tsx:705-711` (`glide`); guarded
 by `replayGlideQuality.test.ts:175` "glides into each step at the tier in force once it ran, live", `:196` "gives the same glide lengths and
