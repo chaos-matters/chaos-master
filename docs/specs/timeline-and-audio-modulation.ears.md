@@ -800,7 +800,7 @@ refused mapping shall change nothing, so it shall not take the workspace back
 from a timed replay either.
 
 _(`wiringImport.ts:14-33` (`parseWiringImport`), `packages/core/src/schema/audioWiring.ts:128-136` (`validateAudioMappingEntriesWithErrors`),
-`AudioWiringModal.tsx:697-721` (`applyImport`), `commands/builtins/audio.ts:115-120` (`rejectArgs`), `commands/registry.ts:516-520` (`refusal`), `:563-567` (`rejectArgs`); guarded by
+`AudioWiringModal.tsx:697-721` (`applyImport`), `commands/builtins/audio.ts:115-120` (`rejectArgs`), `commands/registry.ts:517-521` (`refusal`), `:564-568` (`rejectArgs`); guarded by
 `AudioWiringModal.import.test.tsx:55` "keeps the panel open and says why when a row does not fit",
 `:67` "keeps the panel open when the workspace refuses the wiring" and
 `commands/builtins/audio.test.ts:224` "is refused before it is recorded, and the caller hears so" and

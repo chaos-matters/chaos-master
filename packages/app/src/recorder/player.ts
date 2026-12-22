@@ -6,6 +6,7 @@ import { createPlayerPlayWindows } from './playerPlayWindows'
 import { getLiveWorkspaceMutationGeneration, isSessionRecording, withRecordingSuppressed, } from './recorder'
 import { loadSessionStart } from './replay'
 import { createReplayGlideLease } from './replayGlideLease'
+import { isReplaySkip } from './replaySkip'
 import type { ReplayGlideOptions } from './glide'
 import type { ReplayTarget } from './replay'
 import type { RecordedAction, RecordedSession } from './schema'
@@ -239,6 +240,9 @@ export type SessionPlayer = {
   readonly isFinished: () => boolean
   /** Human-readable reason the last action was rejected, if any. */
   readonly lastError: () => string | undefined
+  /** The steps applied so far that their command refused, by index, each
+   *  with the reason. A skipped step changed nothing; the replay went on. */
+  readonly skipped: () => ReadonlyMap<number, string>
   /** The viewer's Glide switches, whatever the take has switched meanwhile. */
   readonly viewerGlideSwitches: () => GlideSwitches
   readonly total: number
@@ -276,6 +280,19 @@ export function createSessionPlayer(
   const [isPlaying, setIsPlaying] = createSignal(false)
   const [isFinished, setIsFinished] = createSignal(false)
   const [lastError, setLastError] = createSignal<string>()
+  const [skipped, setSkipped] = createSignal<ReadonlyMap<number, string>>(
+    new Map(),
+  )
+
+  /** Note whether step `index` ran or was skipped, and why. */
+  function markStep(index: number, reason: string | undefined): void {
+    const current = skipped()
+    if (current.get(index) === reason) return
+    const next = new Map(current)
+    if (reason === undefined) next.delete(index)
+    else next.set(index, reason)
+    setSkipped(next)
+  }
   const [actionPublished, setActionPublished] = createSignal(false)
   let timer: ReturnType<typeof setTimeout> | undefined
   let batchOpen = false
@@ -430,7 +447,11 @@ export function createSessionPlayer(
     return true
   }
 
-  type ActionExecution = { ok: true } | { ok: false; error: unknown }
+  /** A step that ran, one its command refused (`skipped`, with why), or one
+   *  that cannot be replayed. */
+  type ActionExecution =
+    | { ok: true; skipped?: string }
+    | { ok: false; error: unknown }
 
   /** Execute without publishing transport state. Replay stays unrecorded. */
   function executeAction(
@@ -444,13 +465,16 @@ export function createSessionPlayer(
       }
     }
     try {
-      const accepted = withRecordingSuppressed(() =>
+      const ran = withRecordingSuppressed(() =>
         withBatchWrite(() => {
           if (prepareUi) options.beforeAction?.(action)
-          return target.execute(action.id, deepClone(action.args)) !== false
+          return target.execute(action.id, deepClone(action.args))
         }),
       )
-      return accepted ? { ok: true } : { ok: false, error: undefined }
+      if (ran === false) return { ok: false, error: undefined }
+      return isReplaySkip(ran)
+        ? { ok: true, skipped: ran.skipped }
+        : { ok: true }
     } catch (error) {
       return { ok: false, error }
     }
@@ -475,7 +499,10 @@ export function createSessionPlayer(
           }
     windows.holdAt(action.t, true)
     const result = glideLease.step(() => executeAction(action, prepareUi))
-    if (result.ok) windows.afterStep(index)
+    if (result.ok) {
+      markStep(index, result.skipped)
+      windows.afterStep(index)
+    }
     return result
   }
 
@@ -550,6 +577,7 @@ export function createSessionPlayer(
     }
     baselineLoaded = true
     setStepIndex(-1)
+    setSkipped(new Map())
     setActionPublished(false)
     // Every take starts paused, and with the Glide switches the viewer had:
     // the steps before the seek point set them again as the take did.
@@ -742,6 +770,7 @@ export function createSessionPlayer(
     isPlaying,
     isFinished,
     lastError,
+    skipped,
     viewerGlideSwitches: glideLease.viewer,
     total: actions.length,
   }
