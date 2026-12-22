@@ -35,7 +35,7 @@ import { AdvancedToolsDrawer, EditorRail, TabletInspectorDeck, TouchHUD, } from 
 import { WorkspaceBottomBar } from './components/WorkspaceBottomBar'
 import { createLazyDiscordShareModal, createLazyImportVariationsModal, createLazyLogoFaviconGenerator, createLazyMigrationModal, createLazyShareLinkModal, createLazyShareVariationLinkModal, createLazyShareVariationLoadModal, createLazyShowBenchmark, createLazyShowCustomVariationEditor, createLazyShowDocumentation, createLazyShowHelp, WorkspaceModalsHost, } from './components/WorkspaceModalsHost'
 import { SIDEBAR_DRAWER_QUERY, WorkspaceSidebar, } from './components/WorkspaceSidebar'
-import { useWorkspaceAnimationGen, useWorkspaceArena, useWorkspaceArtDirector, useWorkspaceAutosave, useWorkspaceBlendPick, useWorkspaceCamera, useWorkspaceCommands, useWorkspaceGlassBusy, useWorkspacePalette, useWorkspaceReplay, useWorkspaceShortcuts, useWorkspaceTimelineBinding, } from './hooks'
+import { useWorkspaceAnimationGen, useWorkspaceArena, useWorkspaceArtDirector, useWorkspaceAutosave, useWorkspaceBlendPick, useWorkspaceCamera, useWorkspaceCommands, useWorkspaceGlassBusy, useWorkspacePalette, useWorkspaceReplay, useWorkspaceShortcuts, useWorkspaceTake, useWorkspaceTimelineBinding, } from './hooks'
 import { createWorkspaceExportStore, createWorkspaceLayoutStore, createWorkspaceSelectionStore, isWideLayout, } from './stores'
 import { deckFits, isTouchDevice } from './stores/workspaceLayoutStore'
 import type { MoreMenuHandlers } from './components/Shell/moreMenuItems'
@@ -3066,6 +3066,11 @@ export function MainWorkspace(props: AppProps) {
       },
     }
   }
+  useWorkspaceTake({
+    flameDescriptor,
+    showToast,
+    onLibraryChanged: () => setExternalSessionLibraryRevision((r) => r + 1),
+  })
 
   const initialStartClash = async (opts?: {
     stance?: string

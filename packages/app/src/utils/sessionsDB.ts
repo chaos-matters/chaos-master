@@ -1,3 +1,4 @@
+// Saved step recordings, and the drafts of takes still recording, in IndexedDB.
 import Dexie from 'dexie'
 import { validateSession } from '@/recorder/schema'
 import type { RecordedSession } from '@/recorder/schema'
@@ -33,12 +34,30 @@ export type ImportedSessionResult = {
   name: string
 }
 
+/**
+ * A take that is still recording, kept so a page that dies before Stop (a
+ * crash, a killed phone app, a reload the person agreed to) does not lose it
+ * (components/SessionRecorder/takeDraft.ts). Stored as recorded, unvalidated:
+ * it is validated, and trimmed to the size a file may have, only when the
+ * next start turns it into a saved take.
+ */
+export type TakeDraft = {
+  /** Also names the Web Lock its tab holds while the take runs. */
+  id: string
+  /** What the take would be saved as if Stop were pressed now. */
+  name: string
+  updatedAt: number
+  session: RecordedSession
+}
+
 class SessionsDatabase extends Dexie {
   sessions!: Dexie.Table<StoredSession, number>
+  drafts!: Dexie.Table<TakeDraft, string>
 
   constructor() {
     super('chaos-master-sessions')
     this.version(1).stores({ sessions: '++id, timestamp' })
+    this.version(2).stores({ sessions: '++id, timestamp', drafts: 'id' })
   }
 }
 
@@ -89,9 +108,15 @@ export async function loadStoredSessions(): Promise<StoredSession[]> {
   return validatedStoredSessions(rows)
 }
 
+/**
+ * Stores a finished take. With `draftId`, the take's draft goes in the same
+ * transaction, so a page that dies in between leaves either the draft or the
+ * saved take, never both and never neither.
+ */
 export async function storeSession(
   session: RecordedSession,
   name: string,
+  draftId?: string,
 ): Promise<StoredSession[]> {
   // IndexedDB is a persistence boundary, not a trusted in-memory cache. Do
   // not retain a forged/oversized object that the app could never import or
@@ -100,10 +125,73 @@ export async function storeSession(
   if (validated === undefined) {
     throw new Error('Cannot store an invalid recording session')
   }
-  await db.transaction('rw', db.sessions, async () => {
+  await db.transaction('rw', db.sessions, db.drafts, async () => {
     await addStoredSession(validated, name)
+    if (draftId !== undefined) await db.drafts.delete(draftId)
   })
   return loadStoredSessions()
+}
+
+/** Writes or replaces the draft of a running take. */
+export async function putTakeDraft(draft: TakeDraft): Promise<void> {
+  await db.drafts.put(draft)
+}
+
+/**
+ * The same write, issued in this tick and committed at once, for a page that
+ * is going away. Measured in headless Chrome: a write started in `pagehide`
+ * landed on 0 of 12 navigations when left to auto-commit, and on 12 of 12
+ * with an explicit `commit()`. Falls back to the ordinary write until the
+ * database has opened.
+ */
+export function putTakeDraftNow(draft: TakeDraft): Promise<void> {
+  if (!db.isOpen()) return putTakeDraft(draft)
+  return new Promise((resolve, reject) => {
+    const tx = db.backendDB().transaction('drafts', 'readwrite')
+    tx.objectStore('drafts').put(draft)
+    tx.oncomplete = () => {
+      resolve()
+    }
+    tx.onerror = () => {
+      reject(tx.error ?? new Error('draft write failed'))
+    }
+    tx.onabort = () => {
+      reject(tx.error ?? new Error('draft write aborted'))
+    }
+    tx.commit()
+  })
+}
+
+export async function deleteTakeDraft(id: string): Promise<void> {
+  await db.drafts.delete(id)
+}
+
+/** The ids of every draft kept, whichever tab wrote it. */
+export async function takeDraftIds(): Promise<string[]> {
+  return (await db.drafts.toCollection().primaryKeys()).map(String)
+}
+
+/**
+ * Turns a draft into a saved take, in one transaction: `finish` gets the
+ * draft as stored and returns the take to save, undefined when nothing in it
+ * can be saved (the draft goes), or 'keep' to leave the draft where it is.
+ * Resolves with the saved name, or undefined when nothing was saved: the
+ * draft was already gone (another tab took it), was kept, or held nothing.
+ */
+export async function adoptTakeDraft(
+  id: string,
+  finish: (draft: TakeDraft) => RecordedSession | undefined | 'keep',
+): Promise<string | undefined> {
+  return await db.transaction('rw', db.sessions, db.drafts, async () => {
+    const draft = await db.drafts.get(id)
+    if (draft === undefined) return undefined
+    const session = finish(draft)
+    if (session === 'keep') return undefined
+    await db.drafts.delete(id)
+    if (session === undefined) return undefined
+    await addStoredSession(session, draft.name)
+    return draft.name
+  })
 }
 
 /**

@@ -6,7 +6,7 @@
 import { DEFAULT_LOCATION, formatExplorerHash } from '@chaos-master/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BENCHMARKS_PATH, EXPLORER_PATH } from './appPath'
-import { askBeforeLeaving, openBenchmarkLab, openExplorer, openExplorerAt, } from './pageLinks'
+import { askBeforeLeaving, guardRunningTake, openBenchmarkLab, openExplorer, openExplorerAt, } from './pageLinks'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -110,5 +110,93 @@ describe('leaving for a page of its own while the editor has a say', () => {
       expect(assign).toHaveBeenCalledTimes(2)
     })
     expect(assign.mock.calls).toEqual([[BENCHMARKS_PATH], [EXPLORER_PATH]])
+  })
+})
+
+/**
+ * A person's take records in the editor: leaving asks about it first, and
+ * the take is saved only once every question has been answered with a yes,
+ * so Stay at any of them leaves it recording.
+ */
+describe('leaving for a page of its own while a take records', () => {
+  const julia = { ...DEFAULT_LOCATION, kind: 'julia' as const }
+  const disposers: (() => void)[] = []
+  afterEach(() => {
+    for (const dispose of disposers.splice(0)) dispose()
+  })
+
+  function world(take: 'none' | 'stay' | 'leave', editor: boolean) {
+    const order: string[] = []
+    const assign = vi.fn(() => order.push('assign'))
+    vi.stubGlobal('location', { assign })
+    const saveTake = vi.fn(async () => {
+      order.push('save take')
+      await Promise.resolve()
+      order.push('take saved')
+    })
+    disposers.push(
+      guardRunningTake((page) => {
+        order.push(`take asked ${page}`)
+        if (take === 'none') return Promise.resolve(undefined)
+        return Promise.resolve(take === 'stay' ? false : saveTake)
+      }),
+    )
+    disposers.push(
+      askBeforeLeaving(() => {
+        order.push('editor asked')
+        return Promise.resolve(editor)
+      }),
+    )
+    return { order, assign, saveTake }
+  }
+
+  it.each([
+    ['the Benchmark Lab link', () => openBenchmarkLab?.(), 'benchmarks'],
+    ['the explorer link', () => openExplorer?.(), 'explorer'],
+    ['a dropped picture', () => openExplorerAt?.(julia), 'explorer'],
+  ])('saves the take, then leaves, by %s', async (_, leave, page) => {
+    const { order, assign } = world('leave', true)
+    await leave()
+    await vi.waitFor(() => {
+      expect(assign).toHaveBeenCalledOnce()
+    })
+    expect(order).toEqual([
+      `take asked ${page}`,
+      'editor asked',
+      'save take',
+      'take saved',
+      'assign',
+    ])
+  })
+
+  it('stays, with the take recording, when the person answers Stay', async () => {
+    const { order, assign, saveTake } = world('stay', true)
+    openExplorer?.()
+    await vi.waitFor(() => {
+      expect(order).toEqual(['take asked explorer'])
+    })
+    await Promise.resolve()
+    expect(saveTake).not.toHaveBeenCalled()
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it('keeps the take recording when a later question is answered with Stay', async () => {
+    const { order, assign, saveTake } = world('leave', false)
+    openExplorer?.()
+    await vi.waitFor(() => {
+      expect(order).toEqual(['take asked explorer', 'editor asked'])
+    })
+    await Promise.resolve()
+    expect(saveTake).not.toHaveBeenCalled()
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it('asks only the editor when no take records', async () => {
+    const { order, assign } = world('none', true)
+    openBenchmarkLab?.()
+    await vi.waitFor(() => {
+      expect(assign).toHaveBeenCalledOnce()
+    })
+    expect(order).toEqual(['take asked benchmarks', 'editor asked', 'assign'])
   })
 })
