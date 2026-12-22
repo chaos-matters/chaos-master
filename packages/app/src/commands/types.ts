@@ -87,6 +87,10 @@ export interface CommandContext {
   setFlameDescriptor: HistorySetter<FlameDescriptor>
   /** Editor-only palette provenance serialized beside replay snapshots. */
   paletteRestoreColors?: Accessor<TransformColorSnapshot>
+  /** Runs a write that replaces the whole flame. The editor empties its
+   *  palette stash with it, in the same undo step. A replay leaves it out:
+   *  the take's own steps say what the stash holds. */
+  withNewFlame?: (description: string, write: () => void) => void
   blendFlame: Accessor<FlameDescriptor | undefined>
   setBlendFlame: (flame: FlameDescriptor | undefined) => void
   blendWeight: Accessor<number>

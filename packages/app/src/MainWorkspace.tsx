@@ -537,6 +537,7 @@ export function MainWorkspace(props: AppProps) {
     prePaletteColors,
     setPrePaletteColors,
     withPaletteRestoreTransition,
+    withNewFlame,
     selectedPalette,
     selectedPaletteId,
   } = useWorkspacePalette({
@@ -3160,6 +3161,7 @@ export function MainWorkspace(props: AppProps) {
     flameDescriptor: () => flameDescriptor,
     setFlameDescriptor,
     paletteRestoreColors: prePaletteColors,
+    withNewFlame,
     blendFlame,
     setBlendFlame,
     blendWeight,
@@ -3848,12 +3850,8 @@ export function MainWorkspace(props: AppProps) {
             <EditorRail
               ctx={cmdContext}
               flame={effectiveFlame}
-              onRandomize={() => {
-                executeCommand('flame.randomize', cmdContext)
-              }}
-              onMutate={() => {
-                executeCommand('flame.mutate', cmdContext)
-              }}
+              onRandomize={() => executeCommand('flame.randomize', cmdContext)}
+              onMutate={() => executeCommand('flame.mutate', cmdContext)}
               onQuickExport={quickExport}
               onOpenExportOptions={() => {
                 executeCommand('export.png', cmdContext)
@@ -3888,12 +3886,8 @@ export function MainWorkspace(props: AppProps) {
               flame={effectiveFlame}
               canUndo={undoRouter.canUndo}
               canRedo={undoRouter.canRedo}
-              onRandomize={() => {
-                executeCommand('flame.randomize', cmdContext)
-              }}
-              onMutate={() => {
-                executeCommand('flame.mutate', cmdContext)
-              }}
+              onRandomize={() => executeCommand('flame.randomize', cmdContext)}
+              onMutate={() => executeCommand('flame.mutate', cmdContext)}
               onUndo={() => {
                 executeCommand('history.undo', cmdContext)
               }}
