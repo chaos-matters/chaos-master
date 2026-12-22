@@ -45,6 +45,15 @@ export function errMsg(err: unknown): string {
   return err instanceof Error ? err.message : String(err)
 }
 
+/**
+ * Whether an id taken from a request has the form every short id was issued
+ * in: eight letters and digits (generateShortId). The store it keys also
+ * holds the card texts and the Discord counters, so nothing else is looked up.
+ */
+export function isShortId(id: string): boolean {
+  return /^[A-Za-z0-9]{8}$/.test(id)
+}
+
 export function generateShortId(): string {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
   let id = ''
