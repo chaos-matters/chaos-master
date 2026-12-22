@@ -668,6 +668,20 @@ the tab order while a page covers the editor" and `SoftwareVersion.test.tsx:257`
 "takes the pill out of the tab order while a page covers it"; the touch layouts
 by `TouchSurface.test.tsx:198` (`inert`).)_
 
+### REQ-TL-044 — On the deck layout, the Arcade hub leaves the navigation rail on screen
+
+**Where** the editor uses the deck layout, the Arcade hub shall start where the
+navigation rail ends, as Home does, so Create, Library, More and Settings stay
+on screen and take a tap while the hub is up, and the hub's pinned back button
+shall sit beside the rail, not over it. On every other layout the hub shall
+cover the whole screen, as before.
+
+_(`ArcadeHub.tsx:98` (`deckFits`), `ArcadeHub.module.css:36,40` (`.deck`) beside
+`HomeTab.module.css:155` (`.deck`). Guarded by `ArcadeHub.deck.test.tsx:25`
+"leaves the rail uncovered on the deck layout only",
+`ArcadeHub.module.test.ts:15` "starts after the navigation rail, as Home
+does" and `:23` "moves its pinned back button off the rail too".)_
+
 ---
 
 ## Coverage gaps

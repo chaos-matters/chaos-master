@@ -2,6 +2,7 @@ import { Create, GridIcon } from '@/icons'
 import { activeTab, setActiveTab } from '@/lib/activeTab'
 import { haptic } from '@/lib/haptics'
 import type { Component } from 'solid-js'
+import type { AppTab } from '@/lib/activeTab'
 
 /** Play is designed but not shown in this phase (DESIGN.md, section 12). */
 export type ShellDestination = 'create' | 'library'
@@ -19,14 +20,21 @@ export const DESTINATIONS: readonly {
   { id: 'library', label: 'Library', Icon: GridIcon },
 ]
 
+const DESTINATION_OF: Record<AppTab, ShellDestination | undefined> = {
+  home: 'library',
+  workspace: 'create',
+  // Opened from the More list, and neither of the two.
+  arcade: undefined,
+}
+
 /**
- * Which destination the app is on. Library is the existing Home tab and
- * Create is the editor (the cut list in DESIGN.md section 12 kept Library
- * from becoming a tab of its own), and that mapping was written out at three
- * call sites before this.
+ * Which destination the app is on, if it is on one. Library is the existing
+ * Home tab and Create is the editor (the cut list in DESIGN.md section 12
+ * kept Library from becoming a tab of its own), and that mapping was written
+ * out at three call sites before this.
  */
-export const shellDestination = (): ShellDestination =>
-  activeTab() === 'home' ? 'library' : 'create'
+export const shellDestination = (): ShellDestination | undefined =>
+  DESTINATION_OF[activeTab()]
 
 /** The same mapping the other way. */
 export function goToDestination(destination: ShellDestination): void {
@@ -39,7 +47,7 @@ export function goToDestination(destination: ShellDestination): void {
  */
 export function tickForDestination(
   next: ShellDestination,
-  current: ShellDestination,
+  current: ShellDestination | undefined,
 ): void {
   if (next !== current) haptic.selectionChanged()
 }

@@ -1,9 +1,10 @@
 .hub {
   position: fixed;
   inset: 0;
-  /* Above the floating version pills (z-index 9999) so the hub covers the
-     workspace chrome completely, including the Arcade pill that opened it. */
-  z-index: 10005;
+  /* Home's layer, for the same reasons (HomeTab.module.css): over all of the
+     editor, whose layout isolates its stacking, and under the shell, so the
+     navigation rail's More list opens over the hub. */
+  z-index: 2000;
   overflow-y: auto;
   /* Top padding clears the pinned back control below, and the notch above it,
      so the wordmark never starts underneath either.
@@ -27,6 +28,18 @@
       rgba(6, 8, 14, 0.92) 60%
     ),
     rgba(6, 8, 14, 0.88);
+}
+
+/* The deck layout keeps the permanent navigation rail, so the hub starts
+   after its column as Home does (HomeTab.module.css): the rail stays the
+   shell, and the hub's own back button is not the only way out. The button
+   is fixed to the screen, so it moves over by the rail itself. */
+.deck {
+  left: var(--la-navrail-w);
+}
+
+.deck .back {
+  left: calc(var(--la-navrail-w) + 12px);
 }
 
 .header {
