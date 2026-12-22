@@ -124,7 +124,7 @@ export function createStoreHistory<T extends object>(
       setStackIndex(p.length - 1)
       return p
     })
-    onEntryPushed?.(compressedItem.description, fromPreview)
+    onEntryPushed?.(compressedItem.description, fromPreview, compressedItem.seq)
   }
 
   function undo() {
