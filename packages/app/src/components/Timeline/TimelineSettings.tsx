@@ -51,6 +51,25 @@ function createSettingScrubber(
   }
 }
 
+/**
+ * `onChange` for a number box. A cleared box keeps the value it had, where
+ * `Number('')` would have sent 0; a number is rounded and held at the box's
+ * `min`, so a Speed of 0.4 is 1 and not a playhead that never moves. The box
+ * then shows what the timeline holds, also when that did not change.
+ */
+function numberBoxChange(
+  min: number,
+  current: () => number,
+  set: (value: number) => void,
+) {
+  return (e: Event & { currentTarget: HTMLInputElement }) => {
+    const text = e.currentTarget.value.trim()
+    const value = Math.round(Number(text))
+    if (text !== '' && Number.isFinite(value)) set(Math.max(min, value))
+    e.currentTarget.value = String(current())
+  }
+}
+
 export function TimelineSettings() {
   const timeline = useTimeline()!
   const config = createMemo(() => timeline.config())
@@ -81,11 +100,13 @@ export function TimelineSettings() {
           min={1}
           max={60}
           step={1}
-          onChange={(e) => {
-            timeline.updateConfigUndoable({
-              fps: Math.round(Number(e.currentTarget.value)),
-            })
-          }}
+          onChange={numberBoxChange(
+            1,
+            () => config().fps,
+            (fps) => {
+              timeline.updateConfigUndoable({ fps })
+            },
+          )}
         />
       </label>
       <label class={ui.settingItem} data-tour-target="timeline-auto-fps">
@@ -144,11 +165,13 @@ export function TimelineSettings() {
           value={config().endFrame}
           min={1}
           step={1}
-          onChange={(e) => {
-            timeline.updateConfigUndoable({
-              endFrame: Math.round(Number(e.currentTarget.value)),
-            })
-          }}
+          onChange={numberBoxChange(
+            1,
+            () => config().endFrame,
+            (endFrame) => {
+              timeline.updateConfigUndoable({ endFrame })
+            },
+          )}
         />
       </label>
       <label
@@ -175,11 +198,13 @@ export function TimelineSettings() {
           min={1}
           max={10}
           step={1}
-          onChange={(e) => {
-            timeline.updateConfigUndoable({
-              timeScale: Math.round(Number(e.currentTarget.value)),
-            })
-          }}
+          onChange={numberBoxChange(
+            1,
+            () => config().timeScale,
+            (timeScale) => {
+              timeline.updateConfigUndoable({ timeScale })
+            },
+          )}
         />
       </label>
       <label class={ui.settingItem} data-tour-target="timeline-loop">
