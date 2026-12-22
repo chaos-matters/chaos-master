@@ -116,6 +116,13 @@
   }
 }
 
+/* A finger gets the full token. */
+@media (pointer: coarse) {
+  .rail-link {
+    min-height: var(--la-tap);
+  }
+}
+
 .rail-link-active {
   color: var(--home-text);
   font-weight: 600;
@@ -439,6 +446,14 @@
     padding-top: var(--space-2);
     border-top: 0;
     border-left: 1px solid var(--home-line);
+  }
+
+  /* The row keeps its height under a finger: the rail gives up the block
+     padding that the taller links fill. */
+  @media (pointer: coarse) {
+    .rail {
+      padding-block: 0;
+    }
   }
 
   .scroll {
