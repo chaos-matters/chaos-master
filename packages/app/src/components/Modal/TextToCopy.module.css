@@ -1,0 +1,22 @@
+.dialog {
+  width: 34rem;
+}
+
+.text {
+  width: 100%;
+  resize: vertical;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--neutral-100);
+  color: var(--neutral-950);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  word-break: break-all;
+
+  [data-theme='dark'] & {
+    background: var(--neutral-900);
+    color: var(--neutral-300);
+  }
+}

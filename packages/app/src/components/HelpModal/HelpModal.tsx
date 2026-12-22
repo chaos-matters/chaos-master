@@ -218,7 +218,7 @@ export function HelpModal(props: HelpModalProps) {
 
   function copyDeviceInfo() {
     const text = gatherFullDeviceInfo(gpuDeviceInfo())
-    void copy(text, { prompt: 'Copy this device info' })
+    void copy(text, { title: 'Copy this device info' })
   }
 
   return (

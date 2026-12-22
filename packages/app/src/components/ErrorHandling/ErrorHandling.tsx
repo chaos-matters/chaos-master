@@ -117,7 +117,7 @@ function DeviceMetadata() {
   function copyMetadata(e: MouseEvent) {
     e.stopPropagation()
     const text = formatMetadataText(entries)
-    void copy(text, { prompt: 'Copy this device info' })
+    void copy(text, { title: 'Copy this device info' })
   }
 
   return (

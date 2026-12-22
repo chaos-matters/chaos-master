@@ -361,7 +361,7 @@ the clipboard has taken it, swap its icon and label to the confirmed state for
 2000 ms before reverting.
 
 _(`CodeBlock.tsx:11-13` (`handleCopy`) and `:27` (`copied`); `SelectedVariationPanel.tsx:40-42` (`handleCopyId`) and
-`:67` (`copiedId`). Both use `createCopyFeedback.ts:12` (`createCopyFeedback`), as every copy
+`:67` (`copiedId`). Both use `createCopyFeedback.ts:23` (`createCopyFeedback`), as every copy
 button in the app does; the Help modal's device-info copy uses it with a 1500 ms
 window — `HelpModal.tsx:219` (`copyDeviceInfo`).)_
 
@@ -372,11 +372,13 @@ insecure context, or a browser that withholds it), **then** the documentation
 copy buttons shall not enter the "Copied" state and shall select the displayed
 payload, so it can be copied by hand.
 
-_(`utils/clipboard.ts:16` (`copyText`) answers `false` in both cases and never throws, and
-`utils/clipboard.ts:37` (`handOverText`) selects the element. `createCopyFeedback.ts:32` (`setCopied`) sets the
-confirmation from that answer alone. Guarded by `DocumentationModal.test.tsx` "selects
-the code and claims no copy when the clipboard refuses" and `clipboard.test.ts` "answers
-no where the browser has no clipboard".)_
+_(`utils/clipboard.ts:15` (`copyText`) answers `false` in both cases and never throws, and
+`utils/clipboard.ts:27` (`selectText`) selects the element. `createCopyFeedback.ts:49` (`setCopied`) sets the
+confirmation from that answer alone. A copy whose text is on no screen opens a
+dialog that holds all of it instead (`useTextToCopy.tsx:12` (`useTextToCopy`)). Guarded by
+`DocumentationModal.test.tsx` "selects the code and claims no copy when the clipboard
+refuses", `clipboard.test.ts` "answers no where the browser has no clipboard" and
+`useTextToCopy.test.tsx`.)_
 
 ### REQ-DS-030 — The help surface reports the device it is actually running on
 

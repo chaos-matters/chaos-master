@@ -193,18 +193,20 @@ describe('the share dialog says what the copy did', () => {
     expect(screen.getByText('Copied to clipboard!')).toBeTruthy()
   })
 
-  it('hands Copy JSON over in a prompt when the clipboard refuses', async () => {
+  it('hands Copy JSON over, all of it, when the clipboard refuses', async () => {
     clipboard(refusing)
     openShare()
     await linkBox()
     await settle()
     fireEvent.click(screen.getByRole('button', { name: 'Copy JSON' }))
-    await waitFor(() => {
-      expect(prompt).toHaveBeenCalledTimes(1)
+    const box = await screen.findByRole<HTMLTextAreaElement>('textbox', {
+      name: 'Copy this JSON',
     })
-    const [, json] = prompt.mock.calls[0] as [string, string]
-    expect(JSON.parse(json)).toHaveProperty('animation')
+    expect(box.value).toBe(writes.at(-1))
+    expect(JSON.parse(box.value)).toHaveProperty('animation')
     expect(screen.queryByText(/Copied/)).toBeNull()
+    // A prompt would do for a short link; Chrome cuts longer text in one.
+    expect(prompt).not.toHaveBeenCalled()
   })
 })
 

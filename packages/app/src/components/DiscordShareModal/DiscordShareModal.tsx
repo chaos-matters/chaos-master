@@ -145,10 +145,10 @@ export function DiscordShareModal(props: DiscordShareModalProps) {
   }
 
   // The link may still be on its way from the shortener, and a browser can
-  // refuse a copy made after that wait: the prompt then hands the link over.
+  // refuse a copy made after that wait: a dialog then hands the link over.
   async function copyLink() {
     const link = await props.getShareLink().catch(() => '')
-    await copy(link, { prompt: 'Copy this link' })
+    await copy(link, { title: 'Copy this link' })
   }
 
   // Manual share options (download the embedded PNG / copy a link / open
