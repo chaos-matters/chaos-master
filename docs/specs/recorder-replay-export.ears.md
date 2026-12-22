@@ -978,7 +978,7 @@ _(`recorder/replayGlideLease.ts`, `recorder/player.ts:306-308` (`glideLease`), `
 `recorder/replayVideo.ts:925-927` (`APART_FROM_LIVE_GLIDE`), `recorder/synthesize/sandbox.ts:125-127` (`APART_FROM_LIVE_GLIDE`),
 `seats/seat.ts:279-280` (`APART_FROM_LIVE_GLIDE`), `components/Home/portalScript.ts:219-220` (`APART_FROM_LIVE_GLIDE`),
 `components/SessionRecorder/SessionReplayPanel.tsx:185-190` (`exportTookReplay`), `:714-729` (`setExportError`),
-`flame/glide/runtime.ts:410-433` (`captureGlideSwitches`); guarded by `replayGlideSwitches.test.ts:98` "follows the take while it plays and hands them back when it finishes",
+`flame/glide/runtime.ts:423-446` (`captureGlideSwitches`); guarded by `replayGlideSwitches.test.ts:98` "follows the take while it plays and hands them back when it finishes",
 `:111` "hands them back when the replay is closed midway", `:122` "hands them back when a step fails", `:136` "hands them back when the viewer takes the document over", `:160` (`isFinished`), `:166` "keeps a switch the viewer flips while paused, though the take flips it again", `:187` "resumes a paused replay where
 it paused after a live glide.setQuality", `:212` "seeks forward from a paused replay after a live flip without a rebuild", `:230` "keeps the last finished take on the document it describes", `:261` "still rebuilds a paused replay after a live edit", `:281` "keeps the switch the viewer flips and puts back the one they left", `:301` "keeps the viewer's flip through a seek that rebuilds the take",
 `:330` "plays on through a live glide.setQuality, and keeps the flip", `:351`
@@ -1090,7 +1090,7 @@ the load's own writes out of the take, so the take records the Pause (REQ-RR-040
 ahead of the load's timeline snapshot, and its replay shall stop the timeline
 there and run the rest of the take on the stopped playhead, as the viewer saw it.
 
-_(`MainWorkspace.tsx:2633-2634` (`withRecordingSuppressed`); guarded by `MainWorkspace.plainLoad.test.ts:17`
+_(`MainWorkspace.tsx:2631-2632` (`withRecordingSuppressed`); guarded by `MainWorkspace.plainLoad.test.ts:17`
 "stops playback through pause(), before the unrecorded block", `:23` "never stops it through the raw setter, which reports nothing", and
 `playWindowReplay.test.ts:793` "records the Pause, so the replay stops where the
 take did", `:818` "the raw setter it replaces left the replay playing (the bug)".)_
@@ -1116,7 +1116,7 @@ then leaves, by %s", `:172` "stays, with the take recording, when the
 person answers Stay", `:183` "keeps the take recording when a later question is
 answered with Stay", `leaveSitePrompt.test.ts:77` "asks while the editor says a
 take records, for as long as the editor is there" and
-`useWorkspaceTake.test.tsx:235` "asks through the browser while a take a person
+`useWorkspaceTake.test.tsx:237` "asks through the browser while a take a person
 started records".)_
 
 ### REQ-RR-052 — A person's take outlives a page that dies before Stop
@@ -1177,13 +1177,18 @@ command pushed that entry shall be rewritten, at that moment and only then, to a
 `flame.load` of the flame the document kept, keeping its time, caption and
 focus; a step that already was a `flame.load` keeps its label, palette stash and
 origin. A glide that lands instead (its deadline, the next agent command, an
-undo) leaves its step as it was.
+undo) leaves its step as it was. **When** a take starts, a person's or an
+agent's, while a glide runs, the glide shall land first, so the take's first
+flame is the one the change arrives at.
 
 _(`recorder/cutShortGlide.ts:26` (`glideEntryHooks`), `recorder/recorder.ts:690`
 (`amendStepForEntryIn`). Guarded by `cutShortGlide.test.ts:123` "replays to the flame the document
 kept, with the step saying what the agent did", `:148` "keeps a Mutate step a Mutate, on the flame
 it stopped at", `:205` "lands for the next agent command, and two Mutates stay two steps" and
-`:225` "lands before an undo, and the take follows the undo".)_
+`:225` "lands before an undo, and the take follows the undo"; the start in
+`recorder/personTake.ts:77` (`startTakeRecording`), guarded by `cutShortGlide.test.ts:330` "starts
+the take from the flame the glide lands on" and `useWorkspaceTake.test.tsx:343` "lands a glide in
+flight before it reads its first flame".)_
 
 ---
 
