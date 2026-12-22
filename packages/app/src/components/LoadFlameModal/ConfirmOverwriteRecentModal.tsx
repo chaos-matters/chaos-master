@@ -1,7 +1,6 @@
 import { Show } from 'solid-js'
 import { MAX_RECENT_FLAMES } from '../../utils/recentFlames'
-import { Button } from '../Button/Button'
-import { ModalTitleBar } from '../Modal/ModalTitleBar'
+import { ConfirmDialog } from '../Modal/ConfirmDialog'
 import type { LeavingFor } from '@/routing/pageLinks'
 
 /**
@@ -42,58 +41,39 @@ export function ConfirmOverwriteRecentModal(
   }
 
   return (
-    <>
-      <ModalTitleBar onClose={handleCancel}>
-        {leaving() ? 'Recents is full' : 'Save Limit Reached'}
-      </ModalTitleBar>
-      <div
-        style={{
-          padding: 'var(--space-3)',
-          display: 'flex',
-          'flex-direction': 'column',
-          gap: 'var(--space-4)',
-        }}
-      >
-        <p style={{ margin: 0, 'font-size': '0.95rem', 'line-height': '1.4' }}>
-          <Show
-            when={leavingFor()}
-            fallback={
-              <>
-                You have reached the limit of {MAX_RECENT_FLAMES} saved flames.
-                Would you like to overwrite the oldest saved flame (
-                <strong>{props.oldestName}</strong>)?
-              </>
-            }
-          >
-            {(page) => (
-              <>
-                {PAGE_NAME[page()]} opens in this tab, and the flame you're
-                editing goes to Recents on the way out. Recents holds{' '}
-                {MAX_RECENT_FLAMES} flames, so making room deletes the oldest:{' '}
-                <strong>{props.oldestName}</strong>.
-              </>
-            )}
-          </Show>
-        </p>
-        <div
-          style={{
-            display: 'flex',
-            'justify-content': 'flex-end',
-            gap: 'var(--space-2)',
-            'margin-top': 'var(--space-2)',
-          }}
+    <ConfirmDialog
+      title={leaving() ? 'Recents is full' : 'Save Limit Reached'}
+      onClose={handleCancel}
+      other={{
+        label: leaving() ? 'Stay in the editor' : 'Cancel',
+        run: handleCancel,
+      }}
+      main={{
+        label: leaving() ? 'Replace and open' : 'Replace Oldest',
+        run: handleConfirm,
+      }}
+    >
+      <p>
+        <Show
+          when={leavingFor()}
+          fallback={
+            <>
+              You have reached the limit of {MAX_RECENT_FLAMES} saved flames.
+              Would you like to overwrite the oldest saved flame (
+              <strong>{props.oldestName}</strong>)?
+            </>
+          }
         >
-          <Button onClick={handleCancel}>
-            {leaving() ? 'Stay in the editor' : 'Cancel'}
-          </Button>
-          <Button
-            style={{ 'background-color': '#4f46e5', color: 'white' }}
-            onClick={handleConfirm}
-          >
-            {leaving() ? 'Replace and open' : 'Replace Oldest'}
-          </Button>
-        </div>
-      </div>
-    </>
+          {(page) => (
+            <>
+              {PAGE_NAME[page()]} opens in this tab, and the flame you're
+              editing goes to Recents on the way out. Recents holds{' '}
+              {MAX_RECENT_FLAMES} flames, so making room deletes the oldest:{' '}
+              <strong>{props.oldestName}</strong>.
+            </>
+          )}
+        </Show>
+      </p>
+    </ConfirmDialog>
   )
 }
