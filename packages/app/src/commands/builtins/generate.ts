@@ -251,7 +251,7 @@ function recordGeneratedFlame(
 ): void {
   const origin = snapshotOrigin(kind)
   const label = snapshotOriginLabel(origin)
-  // The palette stash is the editor's own, and neither command touches it.
+  // The palette stash as the command left it: empty in the editor.
   const paletteRestoreColors = deepClone(ctx.paletteRestoreColors?.() ?? {})
   recorderStream(ctx.seatId ?? DEFAULT_SEAT).replaceCurrentRecordedAction(
     'flame.load',
@@ -259,6 +259,21 @@ function recordGeneratedFlame(
     label,
     kind,
   )
+}
+
+/** Puts `flame` in place of the current one. In the editor the palette
+ *  stash empties with it, as it does for the desktop card's Randomize: the
+ *  colours from before the old flame's palette are not the new flame's. */
+function replaceFlame(
+  ctx: CommandContext,
+  flame: FlameDescriptor,
+  description: string,
+): void {
+  const write = () => {
+    ctx.setFlameDescriptor(() => flame, description)
+  }
+  if (ctx.withNewFlame) ctx.withNewFlame(description, write)
+  else write()
 }
 
 /** The flame `seed` and `config` generate, or undefined when it does not
@@ -326,7 +341,7 @@ registerCommand({
     // under produceWithPatches, but purity is the contract).
     const generated = randomizedFlame(ctx, seed, config)
     if (!generated) return
-    ctx.setFlameDescriptor(() => generated, 'Randomize Flame')
+    replaceFlame(ctx, generated, 'Randomize Flame')
     recordGeneratedFlame(ctx, 'flame.randomize', ctx.flameDescriptor())
   },
 })
@@ -361,7 +376,7 @@ registerCommand({
   execute(ctx, seed?: unknown, config?: unknown, options?: unknown) {
     const validated = mutatedFlame(ctx, seed, config, options)
     if (!validated) return
-    ctx.setFlameDescriptor(() => validated, 'Mutate Flame')
+    replaceFlame(ctx, validated, 'Mutate Flame')
     recordGeneratedFlame(ctx, 'flame.mutate', ctx.flameDescriptor())
   },
 })

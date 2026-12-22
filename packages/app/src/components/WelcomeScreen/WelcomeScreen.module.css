@@ -164,9 +164,12 @@
   font-size: 0.6rem;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.85);
-  white-space: nowrap;
+  /* Two lines before an ellipsis: the example names run to four words. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
   flex-shrink: 1;
   min-width: 0;
 }

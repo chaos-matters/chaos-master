@@ -456,6 +456,7 @@ export function useWorkspaceReplay(params: UseWorkspaceReplayParams) {
    */
   const replayContext = (): CommandContext => ({
     ...cmdContext,
+    withNewFlame: undefined,
     modal: { open: () => {} },
     exportJobs: replayRunsExports() ? cmdContext.exportJobs : undefined,
   })

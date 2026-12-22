@@ -346,9 +346,9 @@ export type TimelineConfig = {
  */
 export function clampTimelineConfig(config: TimelineConfig): TimelineConfig {
   // A field that is not a number at all takes the default rather than the low
-  // end of its range: clearing the Frames or Speed box sends
-  // `Math.round(Number(''))`, which is NaN, and the low end of a speed is a
-  // timeline frozen at zero - indistinguishable from the app hanging.
+  // end of its range: NaN reaches here as null, from the JSON of a draft, a
+  // link or a file, and the low end of a speed is a timeline frozen at zero -
+  // indistinguishable from the app hanging.
   const fallback = defaultConfig()
   const inRange = (value: number, min: number, max: number, orElse: number) =>
     Number.isFinite(value) ? clamp(value, min, max) : orElse

@@ -8,6 +8,7 @@ import { ColorPicker } from '@/components/ColorPicker/ColorPicker'
 import { Card } from '@/components/ControlCard/ControlCard'
 import { Slider } from '@/components/Sliders/Slider'
 import { KeyframeDiamond } from '@/components/Timeline/KeyframeDiamond'
+import { autoExposureBaseAt } from '@/flame/autoExposureBase'
 import { colorInitModeToImplFn } from '@/flame/colorInitMode'
 import { drawModeToImplFn } from '@/flame/drawMode'
 import { pointInitModeToImplFn } from '@/flame/pointInitMode'
@@ -121,18 +122,7 @@ export function RenderSettingsSection(props: RenderSettingsSectionProps) {
                 max={8}
                 step={0.001}
                 onInput={(newExp) => {
-                  const rs = flameDescriptor.renderSettings
-                  const rebasing =
-                    rs.autoExposure3D && (rs.dimensions ?? 2) === 3
-                  setRenderSettings(
-                    rebasing
-                      ? {
-                          exposure: newExp,
-                          autoExposure3DBase: newExp,
-                          autoExposure3DRefRadius: rs.camera3D?.radius ?? 5,
-                        }
-                      : { exposure: newExp },
-                  )
+                  setRenderSettings({ exposure: newExp })
                 }}
                 formatValue={(value) => value.toFixed(2)}
                 dataParameterPath="exposure"
@@ -160,8 +150,7 @@ export function RenderSettingsSection(props: RenderSettingsSectionProps) {
                       checked
                         ? {
                             autoExposure3D: true,
-                            autoExposure3DRefRadius: rs.camera3D?.radius ?? 5,
-                            autoExposure3DBase: rs.exposure,
+                            ...autoExposureBaseAt(rs, rs.exposure),
                           }
                         : { autoExposure3D: false },
                     )

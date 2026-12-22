@@ -482,6 +482,7 @@ export function TransformsSection(props: TransformsSectionProps) {
                       </button>
                       <button
                         class={ui.deleteVariationButton}
+                        title="Delete variation"
                         onClick={() => {
                           executeCommand(
                             'flame.deleteVariation',

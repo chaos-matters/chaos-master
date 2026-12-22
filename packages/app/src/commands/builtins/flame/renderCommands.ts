@@ -1,3 +1,4 @@
+import { autoExposureRebase, tryAutoExposureBase, } from '@/flame/autoExposureBase'
 import { applyColorMapToFlame } from '@/flame/colorMap'
 import { MAX_SKIP_ITERS_VALUE, tryValidateFlame, } from '@/flame/schema/flameSchema'
 import { tryValidateTransformColorSnapshot } from '@/recorder/schema'
@@ -73,6 +74,20 @@ registerCommand({
     isPlainRecord(settings)
       ? `${typeof origin === 'string' ? origin : 'legacy'}:${Object.keys(settings).sort().join(',')}`
       : undefined,
+  // A patch that sets the exposure under Auto exposure moves the rule's base
+  // too, unless it names one: the sidebar's slider relies on it. The take
+  // records the whole patch, as it always did for the slider.
+  normalizeArgs(ctx, [settings, ...origin]) {
+    if (!isPlainRecord(settings) || 'autoExposure3DBase' in settings) {
+      return [settings, ...origin]
+    }
+    const after = mergeRenderSettingsPatch(
+      ctx.flameDescriptor().renderSettings,
+      settings,
+    ) as FlameDescriptor['renderSettings']
+    const base = autoExposureRebase(after, settings.exposure)
+    return [base ? { ...settings, ...base } : settings, ...origin]
+  },
   rejectArgs: (ctx, [settings]) =>
     settings === null ||
     typeof settings !== 'object' ||
@@ -110,11 +125,19 @@ registerCommand({
   },
   label: 'Set Exposure',
   description: 'Set the flame exposure value',
-  normalizeArgs: heldFirstArg('exposure'),
-  execute(ctx, value?: unknown) {
+  // Under Auto exposure the take records the base the edit moved to, so it
+  // replays as it ran. A take made before holds no base and keeps its own.
+  normalizeArgs: (ctx, args) => {
+    const [value] = heldFirstArg('exposure')(ctx, args)
+    const base = autoExposureRebase(ctx.flameDescriptor().renderSettings, value)
+    return base ? [value, base] : [value]
+  },
+  execute(ctx, value?: unknown, recordedBase?: unknown) {
     const v = heldSetting(ctx, 'exposure', value, 0.25)
+    const base = tryAutoExposureBase(recordedBase)
     ctx.setFlameDescriptor((draft) => {
       draft.renderSettings.exposure = v
+      if (base) Object.assign(draft.renderSettings, base)
     })
   },
 })

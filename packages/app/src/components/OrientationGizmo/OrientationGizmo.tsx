@@ -77,6 +77,11 @@ export function OrientationGizmo(props: OrientationGizmoProps) {
   function snapTo(targetTheta: number, targetPhi: number) {
     const startTheta = props.theta[0]()
     const startPhi = props.phi[0]()
+    // Theta is an angle and orbiting leaves it unbounded: turn the shorter
+    // way round, at most half a turn, and land on the axis value itself.
+    const TAU = 2 * Math.PI
+    const thetaTurn =
+      ((((targetTheta - startTheta + Math.PI) % TAU) + TAU) % TAU) - Math.PI
     const startTime = globalThis.performance.now()
     setAnimating(true)
     history.startPreview('Orient camera')
@@ -86,7 +91,7 @@ export function OrientationGizmo(props: OrientationGizmoProps) {
       const t = Math.min(1, elapsed / SNAP_DURATION)
       // Ease out cubic
       const e = 1 - (1 - t) ** 3
-      props.theta[1](startTheta + (targetTheta - startTheta) * e)
+      props.theta[1](t < 1 ? startTheta + thetaTurn * e : targetTheta)
       props.phi[1](startPhi + (targetPhi - startPhi) * e)
       if (t < 1) {
         requestAnimationFrame(tick)

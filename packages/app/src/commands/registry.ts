@@ -1,3 +1,4 @@
+import { tryAutoExposureBase } from '@/flame/autoExposureBase'
 import { isSafeFlameEntityId, renderSettingsDefault, } from '@/flame/schema/flameSchema'
 import { recorderStream } from '@/recorder/recorder'
 import { DEFAULT_SEAT } from '@/seats/seatId'
@@ -159,7 +160,23 @@ function defaultAtPath(path: string): unknown {
   return node
 }
 
+/** The base an exposure edit under Auto exposure records beside it. */
+function isAutoExposureBase(value: unknown): boolean {
+  return (
+    isPlainRecord(value) &&
+    tryAutoExposureBase(value) !== undefined &&
+    Object.values(value).every(isBoundedNumber)
+  )
+}
+
 function renderSettingArgs(args: readonly unknown[]): string | undefined {
+  if (
+    args.length === 3 &&
+    args[0] === 'exposure' &&
+    isAutoExposureBase(args[2])
+  ) {
+    return renderSettingArgs(args.slice(0, 2))
+  }
   if (args.length !== 2 || !isSafePath(args[0])) {
     return 'render setting expects a safe path and value'
   }
@@ -329,7 +346,10 @@ const REPLAY_ARG_POLICIES: Readonly<Record<string, ReplayArgsValidator>> = {
         value === 'reset',
     ),
   ),
-  'flame.setExposure': oneNumber,
+  'flame.setExposure': oneOfSignatures(
+    oneNumber,
+    signature(isBoundedNumber, isAutoExposureBase),
+  ),
   'flame.setVibrancy': oneNumber,
   'flame.setGamma': oneNumber,
   'flame.setContrast': oneNumber,
