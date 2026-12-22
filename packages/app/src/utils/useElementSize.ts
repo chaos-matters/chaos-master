@@ -1,3 +1,7 @@
+// The measured size of an element, from a ResizeObserver: the first size
+// with an area on the next task, every later change once it settles.
+// AutoCanvas sizes its canvas with it and CanvasViewport frames the flame
+// with it.
 import { createEffect, createSignal, onCleanup } from 'solid-js'
 import { CANVAS_RESIZE_DEBOUNCE_MS } from '@/defaults'
 import type { Accessor } from 'solid-js'
@@ -11,6 +15,11 @@ export type ElementSize = {
   widthPX: number
   /** height of the element rectangle in physical pixels (integer) */
   heightPX: number
+}
+
+/** Whether a size has anything to draw into. */
+function hasArea(size: ElementSize | undefined): size is ElementSize {
+  return size !== undefined && size.width > 0 && size.height > 0
 }
 
 export function useElementSize(
@@ -55,7 +64,23 @@ export function useElementSize(
         heightPX: pixelContentBox.blockSize,
       }
 
-      // Debounce the canvas resizing.
+      // The first size with an area is committed on the next task (a 0 ms
+      // timer). Until then a canvas has nothing to draw into: it waits on
+      // this size to allocate its buffers and start rendering, so debouncing
+      // it held every canvas blank for the whole debounce at startup. A box
+      // that was committed with no area (hidden, or not laid out yet) counts
+      // as having no size yet, and a size with no area waits like a resize,
+      // so a real size that follows within the debounce replaces it and the
+      // canvas is not allocated twice.
+      // Never inside this callback: AutoCanvas writes the canvas size in the
+      // same call stack, and a box whose height follows its canvas then
+      // changes during its own delivery. Chrome skipped that notification and
+      // fired "ResizeObserver loop completed with undelivered notifications"
+      // each time the sidebar's editor cards remounted.
+      const first = !hasArea(size()) && hasArea(newSize)
+      const delay = first ? 0 : CANVAS_RESIZE_DEBOUNCE_MS
+
+      // Every later change is debounced.
       // Resizing a browser window triggers this at 60fps.
       // Every trigger causes AutoCanvas to change the HTMLCanvasElement resolution,
       // which cascades into Flam3 instantly reallocating all WebGPU buffers for
@@ -86,7 +111,7 @@ export function useElementSize(
         }
         onChange?.(newSize)
         setSize(newSize)
-      }, CANVAS_RESIZE_DEBOUNCE_MS)
+      }, delay)
     })
     observer.observe(t)
     onCleanup(() => {
