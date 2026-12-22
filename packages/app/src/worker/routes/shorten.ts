@@ -1,5 +1,6 @@
-import { MAX_SHORTEN_PAYLOAD, SHORTEN_TTL } from '../types'
-import { errMsg, generateShortId, json } from '../utils'
+import { BODY_TOO_LARGE, readJsonBody } from '../readJsonBody'
+import { MAX_SHORTEN_BODY, MAX_SHORTEN_PAYLOAD, SHORTEN_TTL } from '../types'
+import { errMsg, generateShortId, isShortId, json } from '../utils'
 import type { Env } from '../types'
 
 /**
@@ -10,11 +11,16 @@ export async function handleShortenPost(
   env: Env,
 ): Promise<Response> {
   try {
-    const { payload } = (await request.json()) as { payload?: unknown }
+    const parsed = await readJsonBody(request, MAX_SHORTEN_BODY)
+    if (parsed === BODY_TOO_LARGE) {
+      return json({ error: 'Payload too large' }, 413)
+    }
+    const { payload } = parsed as { payload?: unknown }
     if (typeof payload !== 'string' || payload.length === 0) {
       return json({ error: 'Invalid payload' }, 400)
     }
-    // Bound the stored value checking the parsed string length, not the spoofable content-length header.
+    // The stored value is capped by its characters; the body bound above is
+    // only there so an oversized request is not read whole.
     if (payload.length > MAX_SHORTEN_PAYLOAD) {
       return json({ error: 'Payload too large' }, 413)
     }
@@ -38,6 +44,9 @@ export async function handleShortenGet(
 ): Promise<Response> {
   const shortId = pathname.split('/').pop()
   if (!shortId) return json({ error: 'Missing ID' }, 400)
+  // Anything that is not a short id is an unknown link, the same 404 the app
+  // already explains as a link that could not be found or has expired.
+  if (!isShortId(shortId)) return json({ error: 'Not found' }, 404)
   try {
     const payload = await env.KV_SHORTENER.get(shortId)
     if (!payload) return json({ error: 'Not found' }, 404)

@@ -1,5 +1,6 @@
+import { BODY_TOO_LARGE, readJsonBody } from '../readJsonBody'
 import { DEFAULT_DESCRIPTION, DEFAULT_OG_PATH, DEFAULT_TITLE, MAX_OG_UPLOAD, SHORTEN_TTL, SITE_NAME, } from '../types'
-import { base64ToBytes, errMsg, escapeHtml, json } from '../utils'
+import { base64ToBytes, errMsg, escapeHtml, isShortId, json } from '../utils'
 import type { Env, OgMeta } from '../types'
 
 /**
@@ -86,18 +87,18 @@ export async function injectMeta(
   const assetRes = await env.ASSETS.fetch(`${origin}/`)
   let html = await assetRes.text()
 
-  html = html.replace(
-    /<title>[\s\S]*?<\/title>/,
-    `<title>${escapeHtml(title)}</title>`,
-  )
+  // Every replacement goes in as a function: a replacement string reads $$,
+  // $& and $` as patterns, and a card's text is whatever its flame is named.
+  const titleTag = `<title>${escapeHtml(title)}</title>`
+  html = html.replace(/<title>[\s\S]*?<\/title>/, () => titleTag)
   const swapped = html.replace(
     /<!-- og:default:start -->[\s\S]*?<!-- og:default:end -->/,
-    metaHtml,
+    () => metaHtml,
   )
   html =
     swapped !== html
       ? swapped
-      : html.replace('</head>', `    ${metaHtml}\n  </head>`)
+      : html.replace('</head>', () => `    ${metaHtml}\n  </head>`)
 
   return new Response(html, {
     status: 200,
@@ -120,20 +121,19 @@ export async function handleOgPost(
   if (!key || !/^[0-9a-f]{32}$/.test(key)) {
     return json({ error: 'Invalid key' }, 400)
   }
-  if (Number(request.headers.get('content-length') ?? 0) > MAX_OG_UPLOAD) {
-    return json({ error: 'Image too large' }, 413)
-  }
   try {
-    const body = (await request.json()) as {
+    // The cap counts the body's bytes, so it also holds the image's base64.
+    const parsed = await readJsonBody(request, MAX_OG_UPLOAD)
+    if (parsed === BODY_TOO_LARGE) {
+      return json({ error: 'Image too large' }, 413)
+    }
+    const body = parsed as {
       image?: string
       title?: string
       description?: string
     }
     if (!body.image || typeof body.image !== 'string') {
       return json({ error: 'Missing image' }, 400)
-    }
-    if (body.image.length > MAX_OG_UPLOAD) {
-      return json({ error: 'Image too large' }, 413)
     }
     if (!body.image.startsWith('iVBORw0KGgo')) {
       return json({ error: 'Not a PNG image' }, 415)
@@ -211,7 +211,11 @@ export async function handleMetaInject(
       imageUrl: `${url.origin}${DEFAULT_OG_PATH}`,
     } as { title: string; description: string; imageUrl?: string }
     try {
-      const payload = await env.KV_SHORTENER.get(shortId)
+      // A link with anything but a short id gets the default card, as an
+      // unknown one does, and the app says it could not be found.
+      const payload = isShortId(shortId)
+        ? await env.KV_SHORTENER.get(shortId)
+        : null
       if (payload) {
         card = await resolveOgCard(env, url.origin, await ogKey(payload))
       }

@@ -1169,7 +1169,7 @@ _(`commands/builtins/generate.ts:247` (`recordGeneratedFlame`). Guarded by `gene
 answer with the seed", `:235` "from execute_command", `:267` "leaves no step behind when the
 generator declines", `:342` "still replays on the canvas to the flame its seeds make" and `:360`
 "still replays in a video to the flame its seeds make"; the refusal in
-`commands/builtins/generate.ts:314` (`rejectArgs`), guarded by `generatorRefusals.test.ts:24`
+`commands/builtins/generate.ts:322` (`rejectArgs`), guarded by `generatorRefusals.test.ts:24`
 "randomize_flame says so and leaves the flame" and `:38` "mutate_flame says so and leaves the
 flame".)_
 

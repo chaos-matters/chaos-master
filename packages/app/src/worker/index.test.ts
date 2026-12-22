@@ -3,7 +3,7 @@ import { example1 } from '@/flame/examples/example1'
 import { SHOWCASE_CONSENT_VERSION } from '@/lib/communityShowcase'
 import worker from './index'
 import { resolveOgCard } from './routes/og'
-import { MAX_OG_UPLOAD, SHORTEN_TTL } from './types'
+import { MAX_DISCORD_UPLOAD, MAX_OG_UPLOAD, MAX_SHORTEN_BODY, MAX_SHORTEN_PAYLOAD, SHORTEN_TTL, } from './types'
 import type { Env } from './index'
 
 // ── Hand-mocked bindings (no Miniflare needed) ──────────────────────────────
@@ -79,6 +79,49 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+/**
+ * A POST whose JSON body arrives as a stream with no content-length:
+ * `{"<field>":"<value>","pad":"<spaces>"}` with the pad cut into 64 KiB
+ * chunks until the body holds about `bytes` bytes. Counts the chunks pulled
+ * and whether the reader cancelled it.
+ */
+function streamedPost(
+  url: string,
+  fields: Record<string, string>,
+  bytes: number,
+) {
+  const seen = { pulled: 0, cancelled: false }
+  const encoder = new TextEncoder()
+  const head = encoder.encode(`${JSON.stringify(fields).slice(0, -1)},"pad":"`)
+  const pad = new Uint8Array(64 * 1024).fill(0x20)
+  const padChunks = Math.ceil(bytes / pad.byteLength)
+  const chunks = [
+    head,
+    ...Array.from({ length: padChunks }, () => pad),
+    encoder.encode('"}'),
+  ]
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      const next = chunks[seen.pulled]
+      if (!next) {
+        controller.close()
+        return
+      }
+      seen.pulled += 1
+      controller.enqueue(next)
+    },
+    cancel() {
+      seen.cancelled = true
+    },
+  })
+  const request = new Request(url, {
+    method: 'POST',
+    body,
+    duplex: 'half',
+  } as RequestInit)
+  return { request, seen, chunks: chunks.length }
+}
+
 // Mirror of the Worker's `ogKey` so a test can address the same content key.
 async function ogKey(encoded: string): Promise<string> {
   const digest = await globalThis.crypto.subtle.digest(
@@ -146,6 +189,23 @@ describe('worker /api/og — S-1 OG integrity', () => {
       ctx,
     )
     expect(res.status).toBe(413)
+    expect(
+      (env.OG_IMAGES as ReturnType<typeof makeR2>).put,
+    ).not.toHaveBeenCalled()
+  })
+
+  it('stops reading a body over the cap that has no content-length', async () => {
+    const env = makeEnv()
+    const { request, seen, chunks } = streamedPost(
+      `https://x.test/api/og/${KEY}`,
+      { image: PNG, title: 'Fern' },
+      2 * MAX_OG_UPLOAD,
+    )
+    const res = await worker.fetch(request, env, ctx)
+    expect(res.status).toBe(413)
+    expect(await res.json()).toEqual({ error: 'Image too large' })
+    expect(seen.cancelled).toBe(true)
+    expect(seen.pulled).toBeLessThan(chunks / 2 + 3)
     expect(
       (env.OG_IMAGES as ReturnType<typeof makeR2>).put,
     ).not.toHaveBeenCalled()
@@ -254,6 +314,39 @@ describe('worker /api/shorten — S-2 payload cap', () => {
     expect(res.status).toBe(413)
   })
 
+  it('stops reading a body over the cap that has no content-length', async () => {
+    const env = makeEnv()
+    const kv = env.KV_SHORTENER as ReturnType<typeof makeKv>
+    const { request, seen, chunks } = streamedPost(
+      'https://x.test/api/shorten',
+      { payload: 'abc' },
+      4 * MAX_SHORTEN_BODY,
+    )
+    const res = await worker.fetch(request, env, ctx)
+    expect(res.status).toBe(413)
+    expect(await res.json()).toEqual({ error: 'Payload too large' })
+    expect(seen.cancelled).toBe(true)
+    expect(seen.pulled).toBeLessThan(chunks / 4 + 3)
+    expect(kv.put).not.toHaveBeenCalled()
+  })
+
+  // The cap counts characters of the payload; a body counts bytes. A payload
+  // at the cap is accepted however many bytes its characters take in JSON.
+  it.each([
+    ['ASCII', 'x'],
+    ['three-byte', '€'],
+    ['escaped control', '\u0001'],
+  ])('accepts a payload of 256 KiB %s characters', async (_, char) => {
+    const res = await worker.fetch(
+      post('https://x.test/api/shorten', {
+        payload: char.repeat(MAX_SHORTEN_PAYLOAD),
+      }),
+      makeEnv(),
+      ctx,
+    )
+    expect(res.status).toBe(200)
+  })
+
   it('rejects an empty payload with 400', async () => {
     const res = await worker.fetch(
       post('https://x.test/api/shorten', { payload: '' }),
@@ -277,6 +370,83 @@ describe('worker /api/shorten — S-2 payload cap', () => {
       ctx,
     )
     expect(res.status).toBe(200)
+  })
+})
+
+describe('worker short links — only a short id reaches the store', () => {
+  // The store also holds the card texts (og:<key>) and the Discord counters
+  // (dshare:<ip>:<day>). Every id ever issued is eight letters and digits.
+  const notIds = [
+    'og:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    'dshare:203.0.113.9:2026-12-22',
+    'Ab3dE6g',
+    'Ab3dE6gH9',
+    'Ab3d-6gH',
+  ]
+
+  it.each(notIds)(
+    'answers /api/shorten/%s as an unknown link, unread',
+    async (id) => {
+      const env = makeEnv()
+      const kv = env.KV_SHORTENER as ReturnType<typeof makeKv>
+      kv.store.set(id, 'secret')
+      const res = await worker.fetch(
+        // The colons go in as they are: a path keeps them unescaped.
+        new Request(`https://x.test/api/shorten/${id}`),
+        env,
+        ctx,
+      )
+      expect(res.status).toBe(404)
+      expect(await res.json()).toEqual({ error: 'Not found' })
+      expect(kv.get).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each(notIds)(
+    'serves ?s=%s as the app with the default card, unread',
+    async (id) => {
+      const env = makeEnv()
+      const kv = env.KV_SHORTENER as ReturnType<typeof makeKv>
+      const res = await worker.fetch(
+        new Request(`https://x.test/?s=${encodeURIComponent(id)}`),
+        env,
+        ctx,
+      )
+      expect(res.status).toBe(200)
+      const html = await res.text()
+      expect(html).toContain('<title>Fractal Flame — Lumen Apeiron</title>')
+      expect(html).toContain('content="https://x.test/og-cover.jpg"')
+      expect(kv.get).not.toHaveBeenCalled()
+    },
+  )
+
+  it('still opens an issued short link, by the API and by ?s=', async () => {
+    const env = makeEnv()
+    const kv = env.KV_SHORTENER as ReturnType<typeof makeKv>
+    const made = await worker.fetch(
+      post('https://x.test/api/shorten', { payload: 'payload-short' }),
+      env,
+      ctx,
+    )
+    const { id } = (await made.json()) as { id: string }
+    kv.store.set(
+      `og:${await ogKey('payload-short')}`,
+      JSON.stringify({ t: 'Fern', d: 'Four transforms', img: 1 }),
+    )
+
+    const api = await worker.fetch(
+      new Request(`https://x.test/api/shorten/${id}`),
+      env,
+      ctx,
+    )
+    expect(await api.json()).toEqual({ payload: 'payload-short' })
+
+    const page = await worker.fetch(
+      new Request(`https://x.test/?s=${id}`),
+      env,
+      ctx,
+    )
+    expect(await page.text()).toContain('<title>Fern</title>')
   })
 })
 
@@ -331,6 +501,26 @@ describe('worker /api/share-discord — community showcase staging', () => {
     expect(r2.put.mock.calls[0]?.[0]).toMatch(
       /^gallery\/community\/community-shared-flame-[a-f0-9]{8}\.png$/,
     )
+  })
+
+  it('stops reading a body over the cap that has no content-length', async () => {
+    const discord = successfulDiscord()
+    vi.stubGlobal('fetch', discord)
+    const { request, seen, chunks } = streamedPost(
+      'https://x.test/api/share-discord',
+      { image: SHOWCASE_PNG, title: 'Shared Flame', author: 'Ada Artist' },
+      2 * MAX_DISCORD_UPLOAD,
+    )
+    const res = await worker.fetch(
+      request,
+      makeEnv({ DISCORD_WEBHOOK_URL: 'https://discord.test/webhook' }),
+      ctx,
+    )
+    expect(res.status).toBe(413)
+    expect(await res.json()).toEqual({ error: 'Image too large' })
+    expect(seen.cancelled).toBe(true)
+    expect(seen.pulled).toBeLessThan(chunks / 2 + 3)
+    expect(discord).not.toHaveBeenCalled()
   })
 
   it('does not touch gallery storage without explicit consent', async () => {
@@ -488,6 +678,46 @@ describe('worker — S-3 security headers', () => {
       expect(pp).toContain(`${denied}=()`)
     }
   })
+
+  it('names only features the browsers still know', async () => {
+    // Chrome removed the Topics API and its browsing-topics feature, and
+    // logged "Unrecognized feature: 'browsing-topics'" on every page load.
+    // Safari and Firefox never had it.
+    const res = await worker.fetch(
+      new Request('https://x.test/'),
+      makeEnv(),
+      ctx,
+    )
+    expect(res.headers.get('Permissions-Policy')).toBe(
+      'accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(self), payment=(), usb=()',
+    )
+  })
+})
+
+describe('worker — what the policy lets the app load', () => {
+  const directive = async (name: string) =>
+    (
+      (
+        await worker.fetch(new Request('https://x.test/'), makeEnv(), ctx)
+      ).headers.get('Content-Security-Policy') ?? ''
+    )
+      .split(';')
+      .map((d) => d.trim())
+      .find((d) => d.startsWith(`${name} `)) ?? ''
+
+  it('lets the export card play its video from a blob: URL', async () => {
+    // Without media-src, <video src="blob:..."> falls back to default-src
+    // 'self' and is refused: the finished animation's card stayed empty.
+    expect(await directive('media-src')).toBe("media-src 'self' blob:")
+  })
+
+  it("loads MathJax's data: font, and fonts from nowhere else new", async () => {
+    // MathJax's SVG output adds an @font-face for MJX-ZERO (the zero-width
+    // font of its line breaks) as a data: URL.
+    expect(await directive('font-src')).toBe(
+      "font-src 'self' data: https://fonts.gstatic.com",
+    )
+  })
 })
 
 describe('worker — review host is kept out of search', () => {
@@ -614,6 +844,57 @@ describe('worker OG meta injection — XSS escaping guard', () => {
     expect(html).not.toContain('<script>alert(1)</script>')
     expect(html).toContain('&lt;script&gt;')
   })
+
+  // String.replace reads $$, $&, $` and $' in a replacement string as
+  // patterns, so a flame named "Cash $$$" lost a sign and "A $& B" pulled the
+  // replaced text into its own card.
+  const pageWithDefaults =
+    '<html><head><title>old</title>\n' +
+    '    <!-- og:default:start -->\n' +
+    '    <meta property="og:title" content="default" />\n' +
+    '    <!-- og:default:end -->\n' +
+    '  </head><body></body></html>'
+  const pageWithoutDefaults =
+    '<html><head><title>old</title></head><body></body></html>'
+
+  it.each([
+    ['with the default tags', pageWithDefaults],
+    ['without them', pageWithoutDefaults],
+  ])(
+    'keeps dollar signs in a card title and description, %s',
+    async (_, page) => {
+      const env = makeEnv({
+        ASSETS: {
+          fetch: () =>
+            Promise.resolve(
+              new Response(page, { headers: { 'Content-Type': 'text/html' } }),
+            ),
+        },
+      })
+      const kv = env.KV_SHORTENER as ReturnType<typeof makeKv>
+      const flame = 'payload-dollars'
+      kv.store.set(
+        `og:${await ogKey(flame)}`,
+        JSON.stringify({ t: "Cash $$$ $' $`", d: 'A $& B', img: 0 }),
+      )
+      const res = await worker.fetch(
+        new Request(`https://x.test/?flame=${flame}`),
+        env,
+        ctx,
+      )
+      const html = await res.text()
+      expect(html).toContain('<title>Cash $$$ $&#39; $`</title>')
+      expect(html).toContain(
+        '<meta property="og:title" content="Cash $$$ $&#39; $`" />',
+      )
+      expect(html).toContain(
+        '<meta property="og:description" content="A $&amp; B" />',
+      )
+      expect(html).not.toContain('content="default"')
+      expect(html.match(/<title>/g)).toHaveLength(1)
+      expect(html.match(/og:title/g)).toHaveLength(1)
+    },
+  )
 })
 
 // ── Home gallery content (D1) ───────────────────────────────────────────────

@@ -29,6 +29,10 @@ export interface Env {
 
 export const SHORTEN_TTL = 60 * 24 * 60 * 60 // 60 days in seconds
 export const MAX_SHORTEN_PAYLOAD = 256 * 1024 // 256 KB
+// The cap above counts the payload's characters; a request body counts bytes.
+// JSON writes one character as at most six (a \u0001 escape), so a body this
+// size holds any payload the cap accepts, with room for the envelope.
+export const MAX_SHORTEN_BODY = 6 * MAX_SHORTEN_PAYLOAD + 1024
 export const MAX_OG_UPLOAD = 4 * 1024 * 1024 // ~4 MB
 export const MAX_DISCORD_UPLOAD = 12 * 1024 * 1024 // ~12 MB request (~9 MB image)
 export const MAX_SHOWCASE_DESCRIPTOR = 512 * 1024
