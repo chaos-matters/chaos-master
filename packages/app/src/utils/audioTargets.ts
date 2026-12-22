@@ -3,6 +3,7 @@
 // the flame schema gives it. Never the open document.
 
 import { projectFlameValue } from '@chaos-master/core'
+import { identityFinalTransform } from '@/flame/identityFinalTransform'
 import { carriedTo } from './audioRelativeRows'
 import type { AudioTargetValue, FlameTarget, RenderSettingKey, TransformPropertyKey, TransformTarget, } from './audioMapping'
 
@@ -14,9 +15,9 @@ import type { AudioTargetValue, FlameTarget, RenderSettingKey, TransformProperty
  * everything downstream: breeding it, exporting it, opening the ancestry tree.
  * Observed in the wild as `palettePhase: Expected <=1 but received 1.589`,
  * back when modulation wrote the open document and left that flame unable to
- * be bred again. The live path is a render-time overlay now, but an export
- * still embeds the modulated flame in the file it writes, so an out-of-range
- * value would ship inside it.
+ * be bred again. The live path is a render-time overlay now, but an image
+ * export still embeds the modulated flame in the file it writes, so an
+ * out-of-range value would ship inside it.
  *
  * A range is authored by hand in the wiring editor and shipped in presets, so
  * neither can be trusted to respect a bound it never sees. The projection is
@@ -55,6 +56,16 @@ function asRecord(value: unknown): Record<string, unknown> | undefined {
   return typeof value === 'object' && value !== null
     ? (value as Record<string, unknown>)
     : undefined
+}
+
+/** The flame's final transform, or the identity it renders with. */
+function finalTransformOf(flame: object): Record<string, number> {
+  const { finalTransform, renderSettings } = flame as Record<string, unknown>
+  return (finalTransform ??
+    identityFinalTransform(asRecord(renderSettings)?.dimensions)) as Record<
+    string,
+    number
+  >
 }
 
 /**
@@ -152,8 +163,7 @@ export function readTargetValue(
         targetVariation(targetTransform(flame, target), target)?.weight,
       )
     case 'finalAffine': {
-      const final = asRecord((flame as Record<string, unknown>).finalTransform)
-      return finiteNumber(final?.[target.param])
+      return finiteNumber(finalTransformOf(flame)[target.param])
     }
   }
 }
@@ -251,7 +261,7 @@ function applyFinalAffineTarget(
 ): void {
   // As for a transform's own affine: keep the authored coefficient.
   if (!Number.isFinite(val)) return
-  const fin = (flame.finalTransform as Record<string, number> | undefined) ?? {}
+  const fin = finalTransformOf(flame)
   fin[tgt.param] = val
   flame.finalTransform = fin
 }
