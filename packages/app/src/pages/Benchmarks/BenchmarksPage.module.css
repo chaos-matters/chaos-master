@@ -2027,4 +2027,23 @@
     min-block-size: var(--la-tap);
     min-inline-size: var(--la-tap);
   }
+
+  /* The section rail's steps, 34px, and the selects and number fields. */
+  .railItem,
+  .select,
+  .numberInput {
+    min-height: var(--la-tap);
+  }
+
+  /* The dial's pills, 29px, keep their look: what a tap hits is the token,
+     centred on each, clear of the other two and of the core. */
+  .dialOption::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--la-tap));
+    height: var(--la-tap);
+    transform: translate(-50%, -50%);
+  }
 }
