@@ -448,7 +448,7 @@ The shared touch control surface shall keep its own active tab, initialised from
 defined value it shall adopt that tab. **Where** a `tab` accessor is passed (the
 editor rail passes one), that accessor owns the tab instead.
 
-_(`TouchControlSurface.tsx:70-77` (`TouchTab`), `:79-82` (`controlled`); guarded by `TouchSurface.test.tsx:276-306` "renders transform pills, tabs, and switches views"
+_(`TouchControlSurface.tsx:71-78` (`TouchTab`), `:80-83` (`controlled`); guarded by `TouchSurface.test.tsx:276-306` "renders transform pills, tabs, and switches views"
 for the tab switch, though not for the `initialTab` effect.)_
 
 ### REQ-TL-026 — Variation previews render only near the viewport
@@ -476,7 +476,7 @@ The transform strip shall list every transform as a `T<n>` pill with the active
 one marked `aria-pressed`, shall always offer Add Transform, and shall offer
 Delete Transform **only where** more than one transform exists.
 
-_(`TouchControlSurface.tsx:155-200` (`transformNav`); the delete button is wrapped in
+_(`TouchControlSurface.tsx:171-216` (`transformNav`); the delete button is wrapped in
 `<Show when={transformIds().length > 1}>` at `:202`.)_
 
 ### REQ-TL-029 — The weight slider writes through a command
@@ -506,7 +506,7 @@ first palette in each — falling back to the remaining chromatic palettes if
 fewer than 14 buckets are occupied — plus sliders for the transform's colour
 coordinate and colour speed.
 
-_(`TouchControlSurface.tsx:43-61` (`TOUCH_PALETTES`), `:506-568` (`colour`).)_
+_(`TouchControlSurface.tsx:44-62` (`TOUCH_PALETTES`), `:534-591` (`colour`).)_
 
 ### REQ-TL-032 — Wheel scrolls the rails horizontally
 
@@ -516,7 +516,7 @@ variation carousel), the helper shall add the dominant axis delta to
 pans the strip instead of scrolling the page.
 
 _(`createHorizontalScrollDrag.ts:38-46` (`handleWheel`), wired at `ViewControls.tsx:79` (`createHorizontalScrollDrag`) and
-`TouchControlSurface.tsx:97-99` (`createHorizontalScrollDrag`); guarded by
+`TouchControlSurface.tsx:98-100` (`createHorizontalScrollDrag`); guarded by
 `createHorizontalScrollDrag.test.ts:6-32` "translates vertical wheel scrolling to horizontal scrollLeft".)_
 
 ### REQ-TL-033 — Touch pointers are left to the browser
@@ -692,7 +692,7 @@ shall take the viewer there, from Home as well. The rail shall mark neither
 destination as the current one, since the hub is neither. On every other layout
 the hub shall cover the whole screen, as before.
 
-_(`ArcadeHub.tsx:98` (`deckFits`), `ArcadeHub.module.css:36,40` (`.deck`) beside
+_(`ArcadeHub.tsx:98` (`deckFits`), `ArcadeHub.module.css:37,41` (`.deck`) beside
 `HomeTab.module.css:169` (`.deck`), `ArcadeHub.module.css:7` (`z-index`) under
 `NavRail.module.css:76` (`z-index`), `destinations.ts:36` (`shellDestination`),
 `moreMenuItems.ts:78` (`onOpenDrawer`) and `useWorkspaceTake.tsx:143`
@@ -780,7 +780,7 @@ requirement's substance:
 - **REQ-TL-001** — `workspaceLayoutStore.test.ts:101-107` "keeps the width rules for a fine pointer"
   asserts the 1024 / 1025 edge but not the 679 / 680 one.
 - **REQ-TL-025** — the tab switch is covered; the `initialTab` `createEffect`
-  (`TouchControlSurface.tsx:73-77`) is not.
+  (`TouchControlSurface.tsx:74-78`) is not.
 - **REQ-TL-028** — the `T1` pill is asserted; Add Transform and the
   single-transform delete guard are not.
 
