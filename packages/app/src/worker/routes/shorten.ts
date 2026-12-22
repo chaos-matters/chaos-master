@@ -1,5 +1,5 @@
 import { MAX_SHORTEN_PAYLOAD, SHORTEN_TTL } from '../types'
-import { errMsg, generateShortId, json } from '../utils'
+import { errMsg, generateShortId, isShortId, json } from '../utils'
 import type { Env } from '../types'
 
 /**
@@ -38,6 +38,9 @@ export async function handleShortenGet(
 ): Promise<Response> {
   const shortId = pathname.split('/').pop()
   if (!shortId) return json({ error: 'Missing ID' }, 400)
+  // Anything that is not a short id is an unknown link, the same 404 the app
+  // already explains as a link that could not be found or has expired.
+  if (!isShortId(shortId)) return json({ error: 'Not found' }, 404)
   try {
     const payload = await env.KV_SHORTENER.get(shortId)
     if (!payload) return json({ error: 'Not found' }, 404)

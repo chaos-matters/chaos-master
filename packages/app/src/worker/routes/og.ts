@@ -1,5 +1,5 @@
 import { DEFAULT_DESCRIPTION, DEFAULT_OG_PATH, DEFAULT_TITLE, MAX_OG_UPLOAD, SHORTEN_TTL, SITE_NAME, } from '../types'
-import { base64ToBytes, errMsg, escapeHtml, json } from '../utils'
+import { base64ToBytes, errMsg, escapeHtml, isShortId, json } from '../utils'
 import type { Env, OgMeta } from '../types'
 
 /**
@@ -212,7 +212,11 @@ export async function handleMetaInject(
       imageUrl: `${url.origin}${DEFAULT_OG_PATH}`,
     } as { title: string; description: string; imageUrl?: string }
     try {
-      const payload = await env.KV_SHORTENER.get(shortId)
+      // A link with anything but a short id gets the default card, as an
+      // unknown one does, and the app says it could not be found.
+      const payload = isShortId(shortId)
+        ? await env.KV_SHORTENER.get(shortId)
+        : null
       if (payload) {
         card = await resolveOgCard(env, url.origin, await ogKey(payload))
       }

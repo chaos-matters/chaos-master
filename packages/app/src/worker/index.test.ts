@@ -280,6 +280,83 @@ describe('worker /api/shorten — S-2 payload cap', () => {
   })
 })
 
+describe('worker short links — only a short id reaches the store', () => {
+  // The store also holds the card texts (og:<key>) and the Discord counters
+  // (dshare:<ip>:<day>). Every id ever issued is eight letters and digits.
+  const notIds = [
+    'og:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    'dshare:203.0.113.9:2026-12-22',
+    'Ab3dE6g',
+    'Ab3dE6gH9',
+    'Ab3d-6gH',
+  ]
+
+  it.each(notIds)(
+    'answers /api/shorten/%s as an unknown link, unread',
+    async (id) => {
+      const env = makeEnv()
+      const kv = env.KV_SHORTENER as ReturnType<typeof makeKv>
+      kv.store.set(id, 'secret')
+      const res = await worker.fetch(
+        // The colons go in as they are: a path keeps them unescaped.
+        new Request(`https://x.test/api/shorten/${id}`),
+        env,
+        ctx,
+      )
+      expect(res.status).toBe(404)
+      expect(await res.json()).toEqual({ error: 'Not found' })
+      expect(kv.get).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each(notIds)(
+    'serves ?s=%s as the app with the default card, unread',
+    async (id) => {
+      const env = makeEnv()
+      const kv = env.KV_SHORTENER as ReturnType<typeof makeKv>
+      const res = await worker.fetch(
+        new Request(`https://x.test/?s=${encodeURIComponent(id)}`),
+        env,
+        ctx,
+      )
+      expect(res.status).toBe(200)
+      const html = await res.text()
+      expect(html).toContain('<title>Fractal Flame — Lumen Apeiron</title>')
+      expect(html).toContain('content="https://x.test/og-cover.jpg"')
+      expect(kv.get).not.toHaveBeenCalled()
+    },
+  )
+
+  it('still opens an issued short link, by the API and by ?s=', async () => {
+    const env = makeEnv()
+    const kv = env.KV_SHORTENER as ReturnType<typeof makeKv>
+    const made = await worker.fetch(
+      post('https://x.test/api/shorten', { payload: 'payload-short' }),
+      env,
+      ctx,
+    )
+    const { id } = (await made.json()) as { id: string }
+    kv.store.set(
+      `og:${await ogKey('payload-short')}`,
+      JSON.stringify({ t: 'Fern', d: 'Four transforms', img: 1 }),
+    )
+
+    const api = await worker.fetch(
+      new Request(`https://x.test/api/shorten/${id}`),
+      env,
+      ctx,
+    )
+    expect(await api.json()).toEqual({ payload: 'payload-short' })
+
+    const page = await worker.fetch(
+      new Request(`https://x.test/?s=${id}`),
+      env,
+      ctx,
+    )
+    expect(await page.text()).toContain('<title>Fern</title>')
+  })
+})
+
 describe('worker /api/share-discord — community showcase staging', () => {
   function discordBody(showcase?: unknown) {
     return {
