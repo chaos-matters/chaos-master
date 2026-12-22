@@ -252,11 +252,11 @@ describe('preset ranges stay inside the flame schema', () => {
   })
 })
 
-// The live view takes its zoom from the flame and the timeline alone, so a zoom
-// row shows in an export and not on screen. No built-in or randomized wiring
-// drives zoom until the two agree.
+// A zoom row shows on the canvas and in an export alike, and every change of
+// the zoom on show starts the canvas's accumulation over. No built-in or
+// randomized wiring drives zoom.
 describe('zoom targets', () => {
-  it('no preset drives zoom, which the live view does not show', () => {
+  it('no preset drives zoom', () => {
     const rows = [
       ...RENDER_PRESET_IDS.flatMap((id) => buildPreset(id, [])),
       ...FLAME_PRESET_IDS.flatMap((id) => buildFlamePreset(id, transforms(4))),
