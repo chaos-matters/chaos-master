@@ -24,6 +24,24 @@ describe('the editor rail stylesheet', () => {
     expect(chip).toMatch(/height:\s*var\(--la-tap\)/)
   })
 
+  it('lets a narrow phone give "Variations" the room its label needs', () => {
+    // At 320 four equal chips were 43.5px each and "Variations" is 48, so the
+    // label stood 2px out of its chip on each side. Below 375 the chips start
+    // from their labels instead; from 375 they stay equal.
+    expect(declarations('.chip')).toMatch(/flex:\s*1 1 0;/)
+    expect(css).toMatch(
+      /@media \(max-width: 374px\)\s*\{\s*\.chip\s*\{\s*flex-basis:\s*auto;\s*\}/,
+    )
+  })
+
+  it('hides the chips while the shell bar is open over them', () => {
+    // The open bar ends part-way into a chip at most widths ("Shape" was cut
+    // in half at 320), so the chips step aside as a row while it is open.
+    expect(
+      declarations(".peekRow:has(> .leading [aria-expanded='true']) .chips"),
+    ).toMatch(/visibility:\s*hidden;/)
+  })
+
   it('fills the controls on the glass sheet as the floating deck does', () => {
     // With the Glass panels setting on, the open sheet is glass. The control
     // tokens (lumen.css) default to translucent washes, which darken and

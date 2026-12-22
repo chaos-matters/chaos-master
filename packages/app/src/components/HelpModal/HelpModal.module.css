@@ -616,7 +616,11 @@
    invisible ::after, as ModalTitleBar's close does. Two such areas meet
    without overlapping only when the gap between the icons is at least the
    7px each one reaches out on both sides, so the row's gap rises from 6.4px
-   to --la-s-4 here. */
+   to --la-s-4 here.
+
+   An absolute box's inset counts from its parent's padding edge, 1px inside
+   the border, so the ::after reaches out one border width more than the
+   30px box alone suggests. Without it the area was 42px. */
 @media (pointer: coarse) {
   .hero-section {
     padding-right: calc(var(--la-tap) + var(--la-s-4));
@@ -633,7 +637,7 @@
     &::after {
       content: '';
       position: absolute;
-      inset: calc((30px - var(--la-tap)) / 2);
+      inset: calc((30px - var(--la-tap)) / 2 - 1px);
     }
   }
 

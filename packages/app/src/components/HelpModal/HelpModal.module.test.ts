@@ -49,7 +49,9 @@ describe('Settings and more on a coarse pointer', () => {
     expect(always(help, '.icon-link')).toMatch(/width: 30px;/)
     const area = coarse(help, '.icon-link::after')
     expect(area).toMatch(/position: absolute;/)
-    expect(area).toMatch(/inset: calc\(\(30px - var\(--la-tap\)\) \/ 2\);/)
+    expect(area).toMatch(
+      /inset: calc\(\(30px - var\(--la-tap\)\) \/ 2 - 1px\);/,
+    )
     expect(coarse(help, '.icon-btn::after')).toBe(area)
     expect(coarse(help, '.icon-link')).toMatch(/position: relative;/)
   })
