@@ -40,6 +40,9 @@
   --space-8: calc(var(--spacing) * 8);
   --round: 100vh;
 
+  /* The fixed header's height: a page without a hero starts below it. */
+  --nav-h: 68px;
+
   --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
 }
@@ -81,6 +84,23 @@ a {
 section {
   position: relative;
   padding-block: clamp(80px, 11vw, 150px);
+}
+
+/* The Privacy and Help pages open with a link, not a hero. With the clamp alone
+   it began 56px down on a phone, half under the fixed header, and a tap on its
+   middle did nothing. */
+.legal-shell {
+  padding-block: max(
+      clamp(3.5rem, 8vw, 7rem),
+      calc(var(--nav-h) + var(--space-4))
+    )
+    clamp(4rem, 9vw, 8rem);
+}
+.legal__back {
+  display: inline-block;
+  margin-bottom: 2.25rem;
+  color: var(--cyan);
+  font-weight: 600;
 }
 
 h1,
