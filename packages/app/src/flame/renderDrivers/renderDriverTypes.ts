@@ -26,6 +26,12 @@ export type CompletedPointCountInfo = {
 export interface InteractiveRenderDriverOptions {
   renderTick: (frameId: number) => RenderTickResult
   renderInterval: () => number
+  /**
+   * A page covers the canvas (Home, the Arcade hub, a duel): draw nothing,
+   * whatever asks for a redraw, until it goes. Never set while an export uses
+   * this canvas.
+   */
+  covered?: () => boolean
   continueRendering: () => boolean
   hasAccumulatedPoints?: () => boolean
   latestQueueFence?: () => Promise<void> | undefined

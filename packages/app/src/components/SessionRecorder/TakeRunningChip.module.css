@@ -1,4 +1,4 @@
-/* Over Home and the Arcade hub (z-index 10005), centred at the top so it
+/* Over Home and the Arcade hub (z-index 2000), centred at the top so it
    lands on neither the shell bar at the bottom nor the hub's own controls. */
 .chip {
   composes: chrome from '@/styles/designSystem/glass.module.css';

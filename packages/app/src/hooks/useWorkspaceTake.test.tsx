@@ -18,7 +18,7 @@ import { buildMoreMenu } from '@/components/Shell/moreMenuItems'
 import { ToastProvider } from '@/contexts/ToastContext'
 import { examples } from '@/flame/examples'
 import { setGlideRuntime } from '@/flame/glide/runtime'
-import { setActiveTab } from '@/lib/activeTab'
+import { activeTab, setActiveTab } from '@/lib/activeTab'
 import { personTakeRunning } from '@/recorder/personTake'
 import { cancelSessionRecording, isSessionRecording, startSessionRecording, } from '@/recorder/recorder'
 import { closeTakeDraft } from '@/recorder/takeDraft'
@@ -178,6 +178,23 @@ describe('the More menu on the tablet deck', () => {
     expect(deckRecorderVisible()).toBe(false)
     // The desktop window's choice is untouched either way.
     expect(recorderVisible()).toBe(true)
+  })
+
+  it('shows the recorder in the editor, whichever page is in front', () => {
+    const { take } = mountTake()
+    const run = () =>
+      buildMoreMenu({ recorderItem: take().recorderItem })[0]?.run()
+    // The rail stays beside Home and the hub, and the dock is the editor's:
+    // shown from there, it opened behind the page.
+    setActiveTab('home')
+    run()
+    expect(deckRecorderVisible()).toBe(true)
+    expect(activeTab()).toBe('workspace')
+    // Hiding it needs no trip.
+    setActiveTab('home')
+    run()
+    expect(deckRecorderVisible()).toBe(false)
+    expect(activeTab()).toBe('home')
   })
 })
 

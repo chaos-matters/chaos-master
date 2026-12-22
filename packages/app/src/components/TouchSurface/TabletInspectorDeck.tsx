@@ -1,7 +1,7 @@
 import { createEffect, createSignal, onCleanup, Show } from 'solid-js'
+import { pageOverEditor } from '@/arcade/editorCover'
 import { executeCommand } from '@/commands/registry'
 import { CameraIcon, GridIcon, Redo, SidebarPanel, Undo } from '@/icons'
-import { workspaceIsVisible } from '@/lib/activeTab'
 import { setDeckResizing, setTrailingCover } from '@/lib/canvasFraming'
 import { glassAllowed } from '@/lib/glass'
 import { haptic } from '@/lib/haptics'
@@ -129,8 +129,8 @@ export function TabletInspectorDeck(props: TabletInspectorDeckProps) {
   }
 
   return (
-    // Home and the Arcade cover this layout the way they cover the phone's,
-    // and the deck stays mounted underneath them - so the same attribute on
+    // A page over the editor covers this layout the way it covers the phone's,
+    // and the deck stays mounted underneath it - so the same attribute on
     // the same condition (EditorRail.tsx). It matters more here: the rail the
     // phone marks inert is not mounted on this layout at all, and the deck is
     // expanded under Home with its header, its chips and every variation tile
@@ -146,7 +146,7 @@ export function TabletInspectorDeck(props: TabletInspectorDeckProps) {
           // through its fill today.
           classList={{ [glass.chrome!]: floating() }}
           aria-label="Show inspector"
-          inert={!workspaceIsVisible()}
+          inert={pageOverEditor()}
           onClick={toggleCollapsed}
         >
           <SidebarPanel class={ui.iconButtonIcon} />
@@ -161,7 +161,7 @@ export function TabletInspectorDeck(props: TabletInspectorDeckProps) {
           [glass.panel!]: floating(),
         }}
         aria-label="Tablet Touch Inspector"
-        inert={!workspaceIsVisible()}
+        inert={pageOverEditor()}
         style={{ width: `${width()}px` }}
       >
         <div

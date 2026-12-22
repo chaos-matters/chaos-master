@@ -11,10 +11,13 @@
 import { cleanup, render } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { closeDuelView, setDuelSidebarOpen } from '@/arcade/duel'
 import { examples } from '@/flame/examples'
 import { setExportFrame } from '@/flame/renderStats'
+import { setActiveTab } from '@/lib/activeTab'
 import { setLeadingCover, setTrailingCover } from '@/lib/canvasFraming'
 import { setGlassPanels } from '@/lib/glass'
+import { openDuel } from '@/test/openDuel'
 import { CanvasViewport, EDGE_FADE_COLOR } from './CanvasViewport'
 import type { JSXElement } from 'solid-js'
 import type { CanvasViewportProps } from './CanvasViewport'
@@ -41,6 +44,7 @@ interface Seen {
   camera2D?: CameraProps
   camera3D?: CameraProps
   flam3?: {
+    covered?: boolean
     onExportImage?: ExportImageType
     edgeFadeColor: { x: number; y: number; z: number; w: number }
   }
@@ -143,6 +147,8 @@ function mountViewport(
 
 afterEach(() => {
   setExportFrame(undefined)
+  closeDuelView()
+  setActiveTab('workspace')
   setTrailingCover(0)
   setLeadingCover(0)
   setGlassPanels(true)
@@ -310,6 +316,36 @@ describe.each([
     setTrailingCover(380)
     const fade = seen.flam3?.edgeFadeColor
     expect([fade?.x, fade?.y, fade?.z, fade?.w]).toEqual([0, 0, 0, 0])
+  })
+
+  it('draws nothing under Home or the Arcade, and an image export still draws', () => {
+    mountViewport(flame)
+    expect(seen.flam3?.covered).toBe(false)
+    setActiveTab('home')
+    expect(seen.flam3?.covered).toBe(true)
+    setActiveTab('arcade')
+    expect(seen.flam3?.covered).toBe(true)
+    setActiveTab('workspace')
+    expect(seen.flam3?.covered).toBe(false)
+
+    cleanup()
+    mountViewport(flame, vi.fn<ExportImageType>())
+    setActiveTab('home')
+    expect(seen.flam3?.covered).toBe(false)
+  })
+
+  it('draws nothing under a duel, until the sidebar is raised over it', () => {
+    mountViewport(flame)
+    openDuel()
+    expect(seen.flam3?.covered).toBe(true)
+    // The sidebar's randomizer keeps a picture of this canvas for every flame
+    // in its history: stopped, it handed over the flame from before the duel.
+    setDuelSidebarOpen(true)
+    expect(seen.flam3?.covered).toBe(false)
+    setDuelSidebarOpen(false)
+    expect(seen.flam3?.covered).toBe(true)
+    closeDuelView()
+    expect(seen.flam3?.covered).toBe(false)
   })
 
   it("does not fade it while the rail's glass sheet covers the canvas's foot", () => {

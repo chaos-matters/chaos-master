@@ -1,5 +1,6 @@
 import { createSignal, For, Show } from 'solid-js'
 import { Portal } from 'solid-js/web'
+import { duelFillsScreen } from '@/arcade/editorCover'
 import { LumenMark, MoreDots, Settings } from '@/icons'
 import { DESTINATIONS, tickForDestination } from './destinations'
 import { MoreMenu } from './MoreMenu'
@@ -10,7 +11,7 @@ import type { ShellDestination } from './destinations'
 import type { MoreMenuHandlers } from './moreMenuItems'
 
 export interface NavRailProps {
-  current: Accessor<ShellDestination>
+  current: Accessor<ShellDestination | undefined>
   onSelect: (destination: ShellDestination) => void
   onOpenSettings: () => void
   /** The same list every other surface offers (moreMenuItems.ts). */
@@ -47,7 +48,9 @@ export function NavRail(props: NavRailProps) {
 
   return (
     <>
-      <nav class={ui.rail} aria-label="Destinations">
+      {/* Home and the Arcade hub start beside the rail; a duel's stage is the
+          one page that covers it. */}
+      <nav class={ui.rail} aria-label="Destinations" inert={duelFillsScreen()}>
         {/* The mark carries its own two inks and is never tinted. */}
         <LumenMark class={ui.mark} />
         <For each={DESTINATIONS}>

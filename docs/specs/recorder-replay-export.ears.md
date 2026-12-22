@@ -686,7 +686,7 @@ snapshotted, as a background export does.
 
 _(`utils/exportedFlame.ts:34` (`forFrame`), `:51` (`followCamera`), `utils/animationExport.ts:246` (`applySubFrame`), `:391` (`createMetadataPayload`),
 `flame/renderStats.ts:116` (`exportFrame`), `utils/renderedFlame.ts:71` (`rendered`), `:101` (`cameraShown`),
-`components/CanvasViewport/CanvasViewport.tsx:219` (`renderedZoom`), `flame/Flam3.tsx:568` (`enabled`); guarded by
+`components/CanvasViewport/CanvasViewport.tsx:227` (`renderedZoom`), `flame/Flam3.tsx:569` (`enabled`); guarded by
 `animationExport.test.ts:311` "scales the flame as authored on every frame, not the frame before",
 `:335` "keeps a camera move made while it renders, and only the move, where the user may steer: %s",
 `:398` "draws a row on the final transform, and leaves none behind",
@@ -700,7 +700,7 @@ _(`utils/exportedFlame.ts:34` (`forFrame`), `:51` (`followCamera`), `utils/anima
 `:256` "brings no frame back to the canvas after a cancel",
 `exportedFlame.test.ts:47` "exposes for the distance where Auto exposure is on",
 `Flam3.exportFrame.test.tsx:186` "draws the frame a main-canvas export gives it, keyframe and music, as it is" and
-`CanvasViewport.wiring.test.tsx:169` "shows a main-canvas export's frame through that frame's camera, and gestures keep the document's".)_
+`CanvasViewport.wiring.test.tsx:175` "shows a main-canvas export's frame through that frame's camera, and gestures keep the document's".)_
 
 ### REQ-RR-054 — A background export leaves the workspace on the page
 
@@ -901,7 +901,7 @@ _(`recorder/playWindows.ts:83-150` (`planPlayWindows`), `recorder/playWindowPace
 `:303-314` (`createPlayerPlayWindows`), `:348-355` (`preserveBaseline`), `:400-423` (`rejectAction`), `:477-492` (`runStep`), `:574-579` (`reset`), `:634-678` (`finish`),
 `:706-707` (`holdAt`), `:743-745` (`holdAt`), `:752-759` (`stop`), `recorder/timelineActions.ts:161-167` (`togglePlay`),
 `recorder/replayPlayback.ts:13-35` (`timelineReplayPlayback`), `recorder/replay.ts:189-202` (`playback`),
-`hooks/useWorkspaceReplay.ts:461-464` (`replayTarget`), `flame/Flam3.tsx:594-603` (`createEffect`), `:1233-1240` (`isAutoFpsReady`),
+`hooks/useWorkspaceReplay.ts:461-464` (`replayTarget`), `flame/Flam3.tsx:595-604` (`createEffect`), `:1234-1241` (`isAutoFpsReady`),
 `utils/timeline.ts:730-732` (`setIsPlaying`); guarded by `playWindows.test.ts`,
 `playWindowPace.test.ts`, and `playWindowReplay.test.ts:210` "plays five seconds
 as five seconds and lands on the Pause frame with no jump", `:254` "wraps a looping playback as often as the take did", `:290` "reproduces a render loop slower than the configured fps",
@@ -1108,7 +1108,7 @@ jump shall ask through the browser's own prompt, from one `beforeunload`
 listener for an agent's take and a person's alike.
 
 _(`pageLinks.ts:63` (`guardRunningTake`), `:72-78` (`leaveFor`);
-`leaveSitePrompt.ts:46` (`alsoAskWhile`), called in `useWorkspaceTake.tsx:88`
+`leaveSitePrompt.ts:46` (`alsoAskWhile`), called in `useWorkspaceTake.tsx:89`
 (`personTakeRunning`). The prompt does not import the recorder, because the app
 entry loads it on every route: `lazyBoundaries.test.ts:281` "keeps the recorder, the renderer and
 the UI out of the entry". Guarded by `pageLinks.test.ts:157` "saves the take,
@@ -1116,7 +1116,7 @@ then leaves, by %s", `:172` "stays, with the take recording, when the
 person answers Stay", `:183` "keeps the take recording when a later question is
 answered with Stay", `leaveSitePrompt.test.ts:77` "asks while the editor says a
 take records, for as long as the editor is there" and
-`useWorkspaceTake.test.tsx:237` "asks through the browser while a take a person
+`useWorkspaceTake.test.tsx:254` "asks through the browser while a take a person
 started records".)_
 
 ### REQ-RR-052 — A person's take outlives a page that dies before Stop
@@ -1191,7 +1191,7 @@ kept, with the step saying what the agent did", `:148` "keeps a Mutate step a Mu
 it stopped at", `:205` "lands for the next agent command, and two Mutates stay two steps" and
 `:225` "lands before an undo, and the take follows the undo"; the start in
 `recorder/personTake.ts:77` (`startTakeRecording`), guarded by `cutShortGlide.test.ts:330` "starts
-the take from the flame the glide lands on" and `useWorkspaceTake.test.tsx:343` "lands a glide in
+the take from the flame the glide lands on" and `useWorkspaceTake.test.tsx:360` "lands a glide in
 flight before it reads its first flame".)_
 
 ### REQ-RR-058 — A refused command says why and leaves no step

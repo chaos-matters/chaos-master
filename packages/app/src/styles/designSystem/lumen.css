@@ -260,10 +260,10 @@
   --la-shell-h-material: 64px;
   --la-capsule: 56px; /* the collapsed shell, docked in the rail's peek row */
 
-  /* The shell is chrome over every destination, so it paints above Home
-     (2000) and above the editor the Arcade covers; below the version pill
-     (9999), the debug panel (10000) and the Arcade hub (10005), and far below
-     the toast region (100000), which stays on top of everything. */
+  /* The shell is chrome over every destination, so it paints above Home and
+     the Arcade hub (2000 both); below the version pill (9999) and the debug
+     panel (10000) in the editor, and far below the toast region (100000),
+     which stays on top of everything. */
   --la-z-shell: 2100;
 
   /* Tablet chrome (see components.md section 9) */

@@ -1,4 +1,5 @@
 import { createSignal, Show } from 'solid-js'
+import { pageOverEditor } from '@/arcade/editorCover'
 import { IS_DEV } from '@/defaults'
 import { accumulatedPointCount, iterationSpeedPointPerSec, qualityPointCountLimit, renderTimings, } from '@/flame/renderStats'
 import { useKeyboardShortcuts } from '@/utils/useKeyboardShortcuts'
@@ -28,7 +29,7 @@ export function DebugPanel() {
 
   return (
     <Show when={showDebugPanel()}>
-      <div class={ui.wrapper}>
+      <div class={ui.wrapper} inert={pageOverEditor()}>
         {/* Toggle tab -- vertically centered on the left edge */}
         <button
           class={ui.toggleTab}
