@@ -565,16 +565,16 @@ export function Flam3(props: Flam3Props) {
     }
     const _tids = Object.keys(props.flameDescriptor.transforms)
     const flame = deepClone(props.flameDescriptor)
-    const enabled = props.animationEnabled
+    const enabled = props.animationEnabled && !animationExportRunning()
     const hasTracks = timeline ? timeline.tracks().length : 0
     // Read currentFrame in the reactive scope so scrubbing/seeking triggers a
     // re-run (isDrivingView itself doesn't depend on the frame number).
     const _frame = timeline?.currentFrame() ?? 0
     // Drive the rendered flame whenever the timeline owns the view — playing,
     // scrubbing, OR holding a seeked/stepped frame (clicking the playhead).
-    // Using the narrower isPlaying||isScrubbing left a clicked/held frame's
-    // transforms unapplied (only the camera, which already uses isDrivingView,
-    // moved), so the canvas didn't match the frame counter.
+    // The narrower isPlaying||isScrubbing left a held frame's transforms
+    // unapplied. Never a main-canvas export's frame: it has its keyframes and
+    // its music, and posing it again took the music off a keyframed setting.
     const isActive = timeline?.isDrivingView() ?? false
     const posing = enabled && hasTracks > 0 && isActive ? timeline : undefined
     if (posing) applyTimelineToFlame(posing, flame)

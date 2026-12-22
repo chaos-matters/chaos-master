@@ -91,6 +91,19 @@ function rotationOfEnclosing2DCamera(
   return undefined
 }
 
+/** The initializer of a `const` called `name`, as written. */
+function constText(source: ts.SourceFile, name: string): string | undefined {
+  let text: string | undefined
+  const visit = (node: ts.Node): void => {
+    if (ts.isVariableDeclaration(node) && node.name.getText(source) === name) {
+      text = node.initializer?.getText(source)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(source)
+  return text
+}
+
 /** The source text of a named top-level or nested function declaration. */
 function functionText(source: ts.SourceFile, name: string): string | undefined {
   let text: string | undefined
@@ -118,8 +131,13 @@ describe('the canvas a share capture photographs', () => {
 
     // Not a literal zero, and not any rotation of its own: the memo the
     // workspace builds, which prefers a `camera.rotation` keyframe while the
-    // timeline drives the view and falls back to the descriptor's own value.
-    expect(under2D[0]).toContain('effectiveRotation')
+    // timeline drives the view and falls back to the descriptor's own value,
+    // or the frame a main-canvas export draws while one runs.
+    const local = /^\{(\w+)\}$/.exec(under2D[0] ?? '')?.[1]
+    const rotation =
+      local === undefined ? under2D[0] : constText(viewport, local)
+    expect(rotation).toContain('effectiveRotation')
+    expect(rotation).toContain('cameraShown')
   })
 })
 

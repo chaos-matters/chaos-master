@@ -498,7 +498,7 @@ untracked camera keeps the frame held, its `camera.rotation` included.
 
 _(`commands/builtins/renderSettings.ts:98-111` (`tracksDriveAny`), `:142-148` (`camera3D`), `:170-176` (`camera`), `:235-240` (`setPreviewHeld`);
 `utils/timeline.ts:1438-1506` (`advanceFrame`), `:1711-1712` (`clearAllTracks`), `:1756-1757` (`loadTracks`);
-`useSeekScrubber.ts:11-17` (`finishSeek`), `:33-36` (`finishSeek`), `:68-70` (`onCleanup`); `MainWorkspace.tsx:2326-2332` (`pause`).)_
+`useSeekScrubber.ts:11-17` (`finishSeek`), `:33-36` (`finishSeek`), `:68-70` (`onCleanup`); `MainWorkspace.tsx:2324-2330` (`pause`).)_
 
 ### REQ-TA-026 — Playback advances at the configured rate, or on quality with Auto FPS
 
@@ -982,10 +982,10 @@ _(`comfort/frameBrightness.ts:230` (`limitFrame`), `:279` (`nearerScale`), `:129
 `flame/frameBrightnessPass.ts:198` (`createFrameBrightnessPass`), `:49` (`createFrameMeasure`),
 `:91` (`limitEntry`), `:155` (`solveEntry`), `:274` (`holding`),
 `flame/colorGrading.ts:176` (`gradeTexel`), `:457` (`fragment`),
-`utils/renderedFlame.ts:60` (`lastValues`), `:70` (`frameBrightness`),
+`utils/renderedFlame.ts:61` (`lastValues`), `:72` (`frameBrightness`),
 `utils/exportAudioModulation.ts:62` (`frameBrightness`),
 `flame/Flam3.tsx:1067` (`frameBrightnessPass`), `:1111` (`holding`), `:581` (`timelinePose`),
-`utils/animationExport.ts:191` (`setExportFrameBrightness`),
+`utils/animationExport.ts:175` (`setExportFrameBrightness`),
 `components/ExportJobs/OffscreenAnimationRender.tsx:127` (`frameBrightness`); guarded by
 `frameBrightness.test.ts:138` "holds a slow square wave of 0.2 to 0.4 inside the %s range at %i fps",
 `:104` "holds a picture on white by dimming it: more light never means a darker frame",
@@ -1023,8 +1023,9 @@ point under it stays where the picture shows it. The zoom slider and readout, th
 pinch and pan, the camera commands, history, autosave and a recording shall keep the
 authored zoom: a wheel step while the music plays shall multiply the authored zoom by
 exactly that step. A frame of music that leaves the zoom where it was shall not move the
-camera. **While** a main-canvas export runs, the canvas shall draw the export's own frames,
-which carry the music of their time (REQ-RR-053), with no live factor on top. The player's
+camera. **While** a main-canvas export runs, the canvas shall draw the export's own frames
+through their own camera, which carry the keyframes and the music of their time (REQ-RR-053),
+with no live factor on top, a playhead held after a seek included. The player's
 half of a duel shall draw at the same zoom. A 3D flame's orbit takes no zoom row, live or in
 an export.
 
@@ -1033,14 +1034,14 @@ does. At the 30 a second a zoom row can make, a frame on screen holds a median o
 the points a still frame stops at, and under a tenth of them for a sixth to a fifth of the
 time, so the picture is grainier while the zoom moves.
 
-_(`utils/renderedFlame.ts:82` (`zoomFactor`), `components/Duel/SeatView.tsx:54` (`viewZoom`),
-`components/CanvasViewport/CanvasViewport.tsx:217` (`renderedZoom`), `:321` (`viewZoom`),
+_(`utils/renderedFlame.ts:84` (`zoomFactor`), `components/Duel/SeatView.tsx:54` (`viewZoom`),
+`components/CanvasViewport/CanvasViewport.tsx:218` (`renderedZoom`), `:347` (`viewZoom`),
 `lib/WheelZoomCamera2D.tsx:110` (`viewZoom`), `:27` (`viewZoom`); guarded by
 `WheelZoomCamera2D.viewZoom.test.tsx:106` "shows the view zoom and writes the authored zoom by exactly the wheel step",
 `:114` "leaves the camera alone when a frame of music keeps the zoom where it was",
 `:127` "keeps the point under the pointer where the picture shows it" and
 `renderedFlame.test.ts:138` "is a factor on the flame own zoom, and 1 without a zoom row" and
-`CanvasViewport.wiring.test.tsx:139` "shows the zoom the music makes of the flame, and gestures keep the authored one".)_
+`CanvasViewport.wiring.test.tsx:157` "shows the zoom the music makes of the flame, and gestures keep the authored one".)_
 
 ### REQ-TA-040 — A target keeps pointing at what it was wired to
 
@@ -1171,7 +1172,7 @@ by name without calling it a steps session.
 
 _(`jsonQueryParam.ts:174-191` (`buildSharePayload`), `:294` (`parseAudioWiring`),
 `audioWiringParse.ts:8-14` (`parseAudioWiring`), `lib/audioWiringLoad.ts:13-19` (`restoreLoadedAudioWiring`),
-`MainWorkspace.tsx:2930` (`restoreLoadedAudioWiring`), `utils/shareLink.ts:33-41` (`userAudioWiring`), `ShareLinkModal.tsx:58-62` (`sharedAudioWiring`); guarded by
+`MainWorkspace.tsx:2928` (`restoreLoadedAudioWiring`), `utils/shareLink.ts:33-41` (`userAudioWiring`), `ShareLinkModal.tsx:58-62` (`sharedAudioWiring`); guarded by
 `jsonQueryParam.test.ts:50` "travels with the flame",
 `:58` "is dropped on its own when it does not fit, and the flame still opens",
 `:70` "is absent from a link made before links carried it",
@@ -1182,7 +1183,7 @@ _(`jsonQueryParam.ts:174-191` (`buildSharePayload`), `:294` (`parseAudioWiring`)
 `lib/audioWiringLoad.test.ts:47` "puts the rows back and leaves audio off".)_
 
 _(`recentFlames.ts:128-140` (`readStoredEntry`), `useWorkspaceAutosave.ts:144` (`getAudioMapping`),
-`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2703` (`restoreLoadedAudioWiring`),
+`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2701` (`restoreLoadedAudioWiring`),
 `:806` (`restoreLoadedAudioWiring`), `pauseSave.ts:246` (`audio`), `ExportJobHost.tsx:88-94` (`saveImageJobToRecents`),
 `ExportPngDialog.tsx:1103` (`getAudioMapping`), `:1307` (`getAudioMapping`); guarded by
 `recentFlames.test.ts:764` "comes back with the entry Save for Later stored it in",

@@ -1,13 +1,13 @@
 import { untrack } from 'solid-js'
 import { comfortPreset } from '@/comfort/comfortPreference'
 import { DEBUG_MODE } from '@/defaults'
-import { accumulatedPointCount, animationExportProgress, animationExportRunning, cameraDuringExportEnabled, forceAnimationExportNow, qualityPointCountLimit, setAnimationExportCancel, setAnimationExportProgress, setAnimationExportRunning, setExportAccumulationFraction, setExportFrameBrightness, setExportQuality, setForceAnimationExportNow, } from '@/flame/renderStats'
+import { accumulatedPointCount, animationExportProgress, animationExportRunning, forceAnimationExportNow, qualityPointCountLimit, setAnimationExportCancel, setAnimationExportProgress, setAnimationExportRunning, setExportAccumulationFraction, setExportFrame, setExportFrameBrightness, setExportQuality, setForceAnimationExportNow, } from '@/flame/renderStats'
 import { DEFAULT_SHUTTER_ANGLE, subFrameLimit, subFrameOffsets, } from '@/utils/motionBlur'
 import { createAudioAnalyzer } from './audioAnalysis'
 import { createAudioVideoEncoder } from './audioExport'
 import { snapshotCanvas } from './canvasSnapshot'
-import { deepClone } from './clone'
 import { createExportAudioModulation } from './exportAudioModulation'
+import { createExportedFlame } from './exportedFlame'
 import { createMetadataPayload, injectMetadataIntoMp4 } from './flameInMp4'
 import { formatPointCount } from './formatPointCount'
 import { logTime } from './logTime'
@@ -74,6 +74,14 @@ function estimatePointCount(
   return Math.round(bucketInv / denom)
 }
 
+/**
+ * Renders `baseFlame`, the open document, into a video on the workspace's
+ * canvas. Each frame goes to `exportFrame`, which only what draws that canvas
+ * reads; the document is never written, so autosave, history and everything
+ * else that reads it meanwhile see the flame the user is editing.
+ * `setFlameDescriptor` writes the document's camera back after a steered
+ * export (see `createExportedFlame`), and nothing else.
+ */
 export function createAnimationExport(
   config: AnimationExportConfig,
   canvas: HTMLCanvasElement,
@@ -91,37 +99,13 @@ export function createAnimationExport(
 ): { cancel: () => void; promise: Promise<Blob> } {
   let cancelled = false
 
-  // The flame as authored: what every frame is built from, and what goes back
-  // into the document when the export ends (see restoreFlameState). baseFlame
-  // is the document, a reactive store proxy the per-frame writes below
-  // overwrite — deep-clone to a plain object.
-  const baseFlameSnapshot = deepClone(baseFlame)
-  /** What the music made of the zoom in the last frame written, as a factor. */
-  let audioZoom = 1
+  const shown = createExportedFlame(baseFlame, setFlameDescriptor)
 
-  /**
-   * The flame the next frame starts from. Not the document: that holds the
-   * frame before, and a wiring row that scales the flame's own value would
-   * scale it again on every frame. Where the user may steer the camera while
-   * the export runs, their moves are in there: it is read, less the zoom the
-   * music gave it.
-   */
-  function authoredForFrame(): FlameDescriptor {
-    const flame = deepClone(baseFlameSnapshot)
-    if (!cameraDuringExportEnabled()) return flame
-    const { camera, camera3D } = baseFlame.renderSettings
-    flame.renderSettings.camera = deepClone(camera)
-    flame.renderSettings.camera.zoom /= audioZoom
-    if (camera3D) flame.renderSettings.camera3D = deepClone(camera3D)
-    return flame
-  }
-
-  // The playhead is the other thing the per-frame setup writes, and with
-  // motion blur it writes sub-frames: frame + offset. Left there when the
-  // export ended or was cancelled, the next auto-keyframe landed on a
-  // fractional frame, which the schema rejects, so saving the flame to a file
-  // and loading it back dropped every track. It goes back to a whole frame,
-  // the one the user was on.
+  // The per-frame setup moves the playhead too, and with motion blur to
+  // sub-frames: frame + offset. Left there when the export ended or was
+  // cancelled, the next auto-keyframe landed on a fractional frame, which the
+  // schema rejects, so saving the flame to a file and loading it back dropped
+  // every track. It goes back to a whole frame, the one the user was on.
   const playheadBefore = Math.round(timeline.currentFrame())
   const restorePlayhead = () => {
     timeline.setCurrentFrame(playheadBefore)
@@ -192,6 +176,17 @@ export function createAnimationExport(
       const startedAt = performance.now()
       let lastProgressUpdateMs = 0
       let frameAccumStartMs = performance.now()
+      /** What renders now: the output frame, and where on the timeline. */
+      let rendering = { frame: 0, at: config.frameStart }
+
+      /** Draws the frame that renders now: its keyframes, then its music. */
+      function drawFrame() {
+        const posed = shown.forFrame()
+        applyTimelineToFlameAtFrame(timeline, posed, rendering.at)
+        // Audio stays on the whole output frame, sub-frames included.
+        audioModulation?.applyTo(posed, rendering.frame)
+        setExportFrame(posed)
+      }
 
       function updateProgress(currentPointCount: number, targetPoints: number) {
         // The export driver ticks every few milliseconds — throttle the store
@@ -260,22 +255,8 @@ export function createAnimationExport(
 
           // Advance the playhead so anything resolved from currentFrame tracks this subFrame.
           timeline.setCurrentFrame(subFrame)
-
-          // Clone flame and apply timeline for this subFrame
-          const flameClone = authoredForFrame()
-          applyTimelineToFlameAtFrame(timeline, flameClone, subFrame)
-
-          // Audio stays on the whole output frame, sub-frames included.
-          const ownZoom = flameClone.renderSettings.camera.zoom
-          audioModulation?.applyTo(flameClone, frameIndex)
-          audioZoom = flameClone.renderSettings.camera.zoom / ownZoom
-
-          // Set flame descriptor to the per-frame clone so Flam3 picks it up
-          setFlameDescriptor((draft) => {
-            draft.renderSettings = flameClone.renderSettings
-            draft.transforms = flameClone.transforms
-            draft.finalTransform = flameClone.finalTransform
-          })
+          rendering = { frame: frameIndex, at: subFrame }
+          drawFrame()
         }
 
         applySubFrame(0)
@@ -390,29 +371,6 @@ export function createAnimationExport(
         )
       }
 
-      /**
-       * Put back exactly what the export overwrote, and nothing else.
-       *
-       * The per-frame setup above writes `renderSettings`, `transforms` and
-       * `finalTransform` for every frame it renders, so those are the
-       * export's to return.
-       * `metadata` is not: nothing here ever writes it, and restoring it
-       * reverted a name or a description typed while the export ran. A
-       * main-canvas animation export takes minutes and the editor stays
-       * usable throughout, so that is a real edit being silently undone at
-       * the moment the export happens to finish.
-       */
-      function restoreFlameState() {
-        setFlameDescriptor((draft) => {
-          draft.renderSettings = baseFlameSnapshot.renderSettings
-          draft.transforms = baseFlameSnapshot.transforms
-          const { finalTransform } = baseFlameSnapshot
-          if (finalTransform) draft.finalTransform = finalTransform
-          else delete draft.finalTransform
-        })
-        restorePlayhead()
-      }
-
       async function finishExport() {
         if (DEBUG_MODE) {
           console.info(
@@ -430,10 +388,8 @@ export function createAnimationExport(
 
           if (config.embedMetadata && !result.usedFallback) {
             const mp4Buffer = await result.blob.arrayBuffer()
-            // The document still holds the last frame. Its name and
-            // description are the user's, the rest is as authored.
             const payload = await createMetadataPayload(
-              { ...baseFlameSnapshot, metadata: deepClone(baseFlame.metadata) },
+              shown.authored,
               timeline.tracks(),
               timeline.config(),
               config.session,
@@ -450,8 +406,10 @@ export function createAnimationExport(
         }
       }
 
-      /** Gives back all the export took over, the flame included. */
+      /** Gives back all the export took over, the canvas and the playhead included. */
       function giveBack() {
+        shown.stopFollowing()
+        setExportFrame(undefined)
         setExportFrameBrightness(undefined)
         setAnimationExportCancel(undefined)
         setAnimationExportRunning(false)
@@ -460,7 +418,8 @@ export function createAnimationExport(
         setOnExportImage(undefined)
         setExportQuality(undefined)
         setExportAccumulationFraction(undefined)
-        restoreFlameState()
+        shown.putCameraBack()
+        restorePlayhead()
       }
 
       function cleanup() {
@@ -475,6 +434,7 @@ export function createAnimationExport(
 
       setAnimationExportRunning(true)
       updateProgress(0, targetPointsPerFrame)
+      shown.followCamera(drawFrame)
       processNextFrame()
     })
   })()
@@ -484,8 +444,11 @@ export function createAnimationExport(
     // Clear the blur cap now, not when the loop next notices the cancel: if no
     // export callback fires again, a stale fraction would cap the live view.
     setExportAccumulationFraction(undefined)
-    // Likewise the playhead: the progress that would have pinned it back to a
-    // whole frame is cleared here, and cleanup() may never run.
+    // Likewise the canvas and the playhead: the progress that would have
+    // pinned it back to a whole frame is cleared here, and cleanup() may
+    // never run.
+    shown.stopFollowing()
+    setExportFrame(undefined)
     restorePlayhead()
     setAnimationExportRunning(false)
     setAnimationExportCancel(undefined)
