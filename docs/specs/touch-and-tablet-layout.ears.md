@@ -613,10 +613,10 @@ Record and Stop shall be the same start and stop the dock uses
 (`recorder/personTake.ts`). **While** an agent's take runs, More shall offer
 neither.
 
-_(`useWorkspaceTake.tsx:111` (`recorderItem`), `moreMenuItems.ts:102`
+_(`useWorkspaceTake.tsx:115` (`recorderItem`), `moreMenuItems.ts:102`
 (`recorderItem`), `TouchHUD.tsx:169` (`personTakeRunning`). Guarded by
-`useWorkspaceTake.test.tsx:118` "offers Record, then Stop and save while the take
-runs", `:137` "offers nothing while an agent takes the recorder",
+`useWorkspaceTake.test.tsx:119` "offers Record, then Stop and save while the take
+runs", `:138` "offers nothing while an agent takes the recorder",
 `moreMenuItems.test.ts:109` "puts the recorder row right after Save for later,
 and nothing when it has none" and `TouchHUD.test.tsx:59` "marks More while a
 take a person started records, since its Stop is there".)_
@@ -633,10 +633,10 @@ bottom bar's does. The dock sits in the canvas's bottom leading corner, beside
 the navigation rail.
 
 _(`WorkspaceRecorderDock.tsx:79` (`DeckRecorder`), `recorderUi.ts:51`
-(`deck-visible`). Guarded by `useWorkspaceTake.test.tsx:168` "shows and hides
-the recorder on its own preference", `:248` "is hidden until shown, and up
-while a take runs whatever the choice", `:262` "hides to its own preference,
-not the desktop one" and `:271` "stays down while an agent records".)_
+(`deck-visible`). Guarded by `useWorkspaceTake.test.tsx:169` "shows and hides
+the recorder on its own preference", `:274` "is hidden until shown, and up
+while a take runs whatever the choice", `:288` "hides to its own preference,
+not the desktop one" and `:297` "stays down while an agent records".)_
 
 ### REQ-TL-042 — A take behind Home or the Arcade keeps a Stop on screen
 
@@ -645,8 +645,8 @@ the editor, in any layout, a Recording chip with Stop and save shall show over
 it, saving the take as the editor does; on the editor itself it shall not show.
 
 _(`TakeRunningChip.tsx:18` (`personTakeRunning`), mounted at `App.tsx:439`
-(`TakeRunningChip`). Guarded by `useWorkspaceTake.test.tsx:288` "shows only
-while a person records behind them, and stops the take" and `:303` "stays off
+(`TakeRunningChip`). Guarded by `useWorkspaceTake.test.tsx:314` "shows only
+while a person records behind them, and stops the take" and `:329` "stays off
 the editor itself".)_
 
 ---

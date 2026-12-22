@@ -1,6 +1,6 @@
 /**
  * The leave-site prompt, installed exactly while a take records: an agent's,
- * or one a person started with Record.
+ * or one the editor says a person started (hooks/useWorkspaceTake.test.tsx).
  *
  * Each way a take starts puts the `beforeunload` listener on `window`, and
  * each way one ends takes it off again: finished and saved, stopped, a save
@@ -8,13 +8,14 @@
  * no take there is no listener at all.
  */
 import '@/commands/builtins'
+import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { recorderStream } from '@/recorder/recorder'
 import { clearWebMcpContext, setWebMcpTarget } from '@/webmcp/contextBridge'
 import { createMockCommandContext, createTestFlame } from '@/webmcp/testUtils'
 import { duelActive, startDuel, stopDuel } from './duel'
 import { finishDuel } from './duelActions'
-import { installLeaveSitePrompt } from './leaveSitePrompt'
+import { alsoAskWhile, installLeaveSitePrompt } from './leaveSitePrompt'
 import { endPilot, pilot, resetPilot, startPilot } from './pilot'
 import { finishPilot } from './pilotActions'
 import type { RecordedSession } from '@/recorder/schema'
@@ -73,16 +74,17 @@ describe('the leave-site prompt', () => {
     expect(asks()).toBe(false)
   })
 
-  it('asks while a person records, and stops asking when the take ends', () => {
-    const flame = createTestFlame()
-    expect(recorderStream('player').start(flame).ok).toBe(true)
+  it('asks while the editor says a take records, for as long as the editor is there', () => {
+    const [recording, setRecording] = createSignal(false)
+    const editorGone = alsoAskWhile(recording)
+    expect(asks()).toBe(false)
+    setRecording(true)
     expect(asks()).toBe(true)
-    recorderStream('player').stop()
+    setRecording(false)
     expect(asks()).toBe(false)
 
-    expect(recorderStream('player').start(flame).ok).toBe(true)
-    expect(asks()).toBe(true)
-    recorderStream('player').cancel()
+    setRecording(true)
+    editorGone()
     expect(asks()).toBe(false)
   })
 

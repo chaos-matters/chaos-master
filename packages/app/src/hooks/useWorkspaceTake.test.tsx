@@ -7,7 +7,8 @@
  */
 import '@/commands/builtins'
 import { cleanup, fireEvent, render, screen, waitFor, } from '@solidjs/testing-library'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi, } from 'vitest'
+import { installLeaveSitePrompt } from '@/arcade/leaveSitePrompt'
 import { resetPilot, startPilot } from '@/arcade/pilot'
 import { ModalContext } from '@/components/Modal/ModalContext'
 import { deckRecorderVisible, recorderVisible, setDeckRecorderVisible, setRecorderVisible, } from '@/components/SessionRecorder/recorderUi'
@@ -220,6 +221,31 @@ describe('leaving the editor for a page of its own', () => {
       expect(assign).toHaveBeenCalledOnce()
     })
     expect(asked).toEqual([])
+  })
+})
+
+describe('reloading or closing the tab', () => {
+  /** Would leaving now ask first? */
+  function asks(): boolean {
+    const ev = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(ev)
+    return ev.defaultPrevented
+  }
+
+  it('asks through the browser while a take a person started records', async () => {
+    onTestFinished(installLeaveSitePrompt())
+    resizeTo(412, 915)
+    const { take } = mountTake()
+    expect(asks()).toBe(false)
+
+    buildMoreMenu({ recorderItem: take().recorderItem })[0]?.run()
+    expect(asks()).toBe(true)
+
+    buildMoreMenu({ recorderItem: take().recorderItem })[0]?.run()
+    await waitFor(() => {
+      expect(storeSessionMock).toHaveBeenCalledOnce()
+    })
+    expect(asks()).toBe(false)
   })
 })
 

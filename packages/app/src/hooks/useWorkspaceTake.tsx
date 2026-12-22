@@ -1,5 +1,6 @@
 // The editor's side of a take: Record and Stop for the More menu, the question before leaving, the recovery of a take a closed page left behind, and the recorder as the Arcade drives it.
 import { lazy, onCleanup, onMount, Suspense } from 'solid-js'
+import { alsoAskWhile } from '@/arcade/leaveSitePrompt'
 import { agentDriving } from '@/arcade/pilot'
 import { useRequestModal } from '@/components/Modal/ModalContext'
 import { deckRecorderVisible, setDeckRecorderVisible, setRecorderCollapsed, setRecorderVisible, } from '@/components/SessionRecorder/recorderUi'
@@ -46,7 +47,9 @@ export interface UseWorkspaceTakeParams {
  *    tablet deck, which has room for the dock, Show or Hide recorder. Never
  *    while an agent's take runs: that take is the pilot's to stop.
  *  - Leaving for a page of the app's own asks first while a take runs, and
- *    a yes saves the take before the tab goes (routing/pageLinks.ts).
+ *    a yes saves the take before the tab goes (routing/pageLinks.ts). A
+ *    reload or a closed tab asks through the browser's own prompt
+ *    (arcade/leaveSitePrompt.ts).
  *  - A take a closed or crashed page left behind is saved to Recordings
  *    when the editor starts, with a toast that says so (recorder/takeDraft.ts).
  *  - Surfaces that cover the editor can stop the take as the editor would
@@ -82,6 +85,7 @@ export function useWorkspaceTake(params: UseWorkspaceTakeParams) {
     })
 
   onCleanup(provideTakeStop(stopAndSave))
+  onCleanup(alsoAskWhile(personTakeRunning))
 
   onCleanup(
     guardRunningTake(async (page) => {

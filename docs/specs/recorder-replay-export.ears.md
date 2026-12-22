@@ -1060,12 +1060,16 @@ jump shall ask through the browser's own prompt, from one `beforeunload`
 listener for an agent's take and a person's alike.
 
 _(`pageLinks.ts:63` (`guardRunningTake`), `:72-78` (`leaveFor`);
-`leaveSitePrompt.ts:45` (`isSessionRecording`). Guarded by
-`pageLinks.test.ts:157` "saves the take, then leaves, by %s", `:172` "stays,
-with the take recording, when the person answers Stay", `:183` "keeps the take
-recording when a later question is answered with Stay", and
-`leaveSitePrompt.test.ts:76` "asks while a person records, and stops asking
-when the take ends".)_
+`leaveSitePrompt.ts:46` (`alsoAskWhile`), called in `useWorkspaceTake.tsx:88`
+(`personTakeRunning`). The prompt does not import the recorder, because the app
+entry loads it on every route: `lazyBoundaries.test.ts:281` "keeps the recorder, the renderer and
+the UI out of the entry". Guarded by `pageLinks.test.ts:157` "saves the take,
+then leaves, by %s", `:172` "stays, with the take recording, when the
+person answers Stay", `:183` "keeps the take recording when a later question is
+answered with Stay", `leaveSitePrompt.test.ts:77` "asks while the editor says a
+take records, for as long as the editor is there" and
+`useWorkspaceTake.test.tsx:235` "asks through the browser while a take a person
+started records".)_
 
 ### REQ-RR-052 — A person's take outlives a page that dies before Stop
 
@@ -1091,8 +1095,8 @@ is stopped", `:142` "is dropped when the take is discarded", `:153` "is not kept
 for a take that does not start from Record", `:161` "saves a draft nobody
 records into, and says so", `:173` "lists a recovered take under the time it
 was recorded, not the time it was found", `:185` "leaves a take another tab is
-recording alone, and saves it once that tab dies", `:223` "without Web Locks,
-waits until a draft has been left untouched" and `:235` "is the longest prefix of its steps
+recording alone, and saves it once that tab dies", `:223` "without Web Locks, waits until
+a draft has been left untouched" and `:235` "is the longest prefix of its steps
 that stores as a valid take". Measured in headless Chrome: a write left to
 auto-commit in `pagehide` landed on 0 of 12 navigations, committed on 12 of
 12, and a renderer crash keeps only writes made before it.)_
