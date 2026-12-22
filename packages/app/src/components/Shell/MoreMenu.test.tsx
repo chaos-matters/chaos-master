@@ -7,9 +7,15 @@
 import { cleanup, render, screen } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Info } from '@/icons'
+import { Eye, EyeOff, Info } from '@/icons'
 import { popBack } from '@/lib/backStack'
 import { MoreMenu } from './MoreMenu'
+import type { JSX } from 'solid-js'
+
+/** An icon that names itself, as eye.svg once did ("Visible"). */
+const LabelledIcon = (props: JSX.SvgSVGAttributes<SVGSVGElement>) => (
+  <svg role="img" aria-label="Visible" {...props} />
+)
 
 type KeyListener = (event: KeyboardEvent) => void
 
@@ -129,5 +135,27 @@ describe('the More menu, closed from the keyboard or back', () => {
     item.focus()
     item.click()
     expect(document.activeElement).not.toBe(trigger())
+  })
+
+  it('names each row by its words alone, whatever its icon says', () => {
+    render(() => (
+      <MoreMenu
+        items={[
+          { label: 'Show recorder', Icon: Eye, run: () => {} },
+          { label: 'Hide recorder', Icon: EyeOff, run: () => {} },
+          // An icon with a label of its own, which the row must not read.
+          { label: 'Preview', Icon: LabelledIcon, run: () => {} },
+        ]}
+        open
+        onClose={() => {}}
+        menuClass=""
+      />
+    ))
+    expect(
+      screen.getAllByRole('menuitem').map((row) => row.textContent),
+    ).toEqual(['Show recorder', 'Hide recorder', 'Preview'])
+    expect(screen.getByRole('menuitem', { name: 'Show recorder' })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: 'Hide recorder' })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: 'Preview' })).toBeTruthy()
   })
 })

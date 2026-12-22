@@ -194,3 +194,18 @@ describe('FloatingActions timeline toggle while no frame has been drawn', () => 
     unmount()
   })
 })
+
+describe('FloatingActions icon buttons', () => {
+  it('names the adaptive filter by its title, not by its eye icon', () => {
+    const { unmount } = renderFloatingActions()
+    const button = document.querySelector<HTMLElement>(
+      '[data-tour-target="adaptive-filter"]',
+    )!
+    expect(
+      screen.getByRole('button', {
+        name: 'Adaptive density-estimation blur (smooths sparse regions)',
+      }),
+    ).toBe(button)
+    unmount()
+  })
+})

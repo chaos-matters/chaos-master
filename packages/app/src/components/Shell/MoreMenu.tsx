@@ -98,7 +98,8 @@ export function MoreMenu(props: MoreMenuProps) {
                 item.run()
               }}
             >
-              <item.Icon class={ui.icon} />
+              {/* Beside the words an icon names nothing: a row is its label. */}
+              <item.Icon class={ui.icon} aria-hidden="true" />
               <span>{item.label}</span>
             </button>
           )}
