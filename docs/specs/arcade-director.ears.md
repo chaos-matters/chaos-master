@@ -32,7 +32,8 @@ Arcade modes.
 - `packages/app/src/arcade/topics.test.ts:191-206` "director" — the Director presets and the prompt card's tool names
 - `packages/app/src/flame/breedFlame.test.ts:59,257` — `breedFlames` honours `count` and returns `[]` rather than throwing on mismatched dimensions, which is what REQ-AD-033 rests on
 - `packages/app/src/webmcp/tools/toolCount.test.ts` — every registered tool is named in the `docs/webmcp.md` table
-- _Gap:_ `DirectorOverlay.tsx` and `useWorkspaceArtDirector.tsx` have **no test file at all**. Every requirement covering the modal, the session lifecycle and the evolve buttons (REQ-AD-003, 004, 005, 011, 012, 013, 014, 015, 032, 033, 034, 035, 036) is unguarded.
+- `packages/app/src/hooks/useWorkspaceArtDirector.test.ts` — Load Candidate: the workspace loads the candidate as the schema reads it, under the origin `flame.director` and `Candidate <N>`, records `selectedIndex`, and leaves the document alone for a candidate the schema rejects (REQ-AD-015)
+- _Gap:_ `DirectorOverlay.tsx` has **no test file at all**, and the hook's test covers Load Candidate only. Every other requirement covering the modal, the session lifecycle and the evolve buttons (REQ-AD-003, 004, 005, 011, 012, 013, 014, 032, 033, 034, 035, 036) is unguarded.
 - `tests/webmcp.ci.spec.ts` — runs in PR CI (the `chromium-ci` project) since #93, which replaced the stale `tests/webmcp.spec.ts`. `tests/webmcp.ci.spec.ts:14` "registers webmcp on window and opens Art Director overlay on executeTool" opens the modal through `open_art_director`, checks the generation and fitness labels, clicks a Like reaction and loads a candidate; `:74` "opens Art Director from toolbar Genetics menu and populates candidates" opens it from the toolbar with four candidates and closes it. Neither asserts a stored rating, a tag, or a breed or mutate result.
 - Full list of unguarded IDs in [Coverage gaps](#coverage-gaps).
 
@@ -466,18 +467,18 @@ separately, so a candidate loaded via REQ-AD-015 does survive a reload.)_
 
 Requirements with **no test that goes red when they are violated**:
 
-| ID                             | What is unguarded                                                                     | Why                                                                                                                          |
-| ------------------------------ | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| REQ-AD-003, 004, 005           | Modal lifecycle, the open-signal effect, generation-1 seeding                         | `useWorkspaceArtDirector.tsx` has no test file                                                                               |
-| REQ-AD-011, 012, 013, 014, 015 | Rating capture, tag vocabulary, the flame-less guard, Load Candidate                  | `DirectorOverlay.tsx` has no test file                                                                                       |
-| REQ-AD-032, 033, 034, 035      | Breed Selected, the empty-generation case, Mutate Best's scoring, no-rating-on-evolve | same                                                                                                                         |
-| REQ-AD-036                     | Session state is not persisted                                                        | same                                                                                                                         |
-| REQ-AD-008, 009                | Candidate repair and the flame-less fallback                                          | `arcadeDirector.test.ts` only ever passes well-formed flames from `createTestFlame`                                          |
-| REQ-AD-017, 018, 019           | Storage read failure, write failure, the 100-record cap                               | `tasteStore.test.ts` never throws from storage and never stores more than two records                                        |
-| REQ-AD-023, 024                | Palette hue bands and the margin of two; the implicit-`visible` deviation             | `tasteStore.test.ts:20` (`paletteTemperature`) only asserts the value is one of the three literals                           |
-| REQ-AD-026, 027, 029           | Category ordering, liked-only averages, summary composition                           | `tasteStore.test.ts:114-118` (`profile`) asserts totals and a `'likes symmetry'` substring; no ordering or numeric assertion |
-| REQ-AD-002 (partial)           | The Launch Art Director Overlay button                                                | `topics.test.ts` covers the presets and prompt card, not the panel                                                           |
-| REQ-AD-001 (partial)           | `readOnlyHint` on the two read tools                                                  | `toolCount.test.ts` checks names against the docs table, not annotations                                                     |
+| ID                        | What is unguarded                                                                     | Why                                                                                                                          |
+| ------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| REQ-AD-003, 004, 005      | Modal lifecycle, the open-signal effect, generation-1 seeding                         | `useWorkspaceArtDirector.test.ts` tests Load Candidate only                                                                  |
+| REQ-AD-011, 012, 013, 014 | Rating capture, tag vocabulary, the flame-less guard                                  | `DirectorOverlay.tsx` has no test file                                                                                       |
+| REQ-AD-032, 033, 034, 035 | Breed Selected, the empty-generation case, Mutate Best's scoring, no-rating-on-evolve | same                                                                                                                         |
+| REQ-AD-036                | Session state is not persisted                                                        | same                                                                                                                         |
+| REQ-AD-008, 009           | Candidate repair and the flame-less fallback                                          | `arcadeDirector.test.ts` only ever passes well-formed flames from `createTestFlame`                                          |
+| REQ-AD-017, 018, 019      | Storage read failure, write failure, the 100-record cap                               | `tasteStore.test.ts` never throws from storage and never stores more than two records                                        |
+| REQ-AD-023, 024           | Palette hue bands and the margin of two; the implicit-`visible` deviation             | `tasteStore.test.ts:20` (`paletteTemperature`) only asserts the value is one of the three literals                           |
+| REQ-AD-026, 027, 029      | Category ordering, liked-only averages, summary composition                           | `tasteStore.test.ts:114-118` (`profile`) asserts totals and a `'likes symmetry'` substring; no ordering or numeric assertion |
+| REQ-AD-002 (partial)      | The Launch Art Director Overlay button                                                | `topics.test.ts` covers the presets and prompt card, not the panel                                                           |
+| REQ-AD-001 (partial)      | `readOnlyHint` on the two read tools                                                  | `toolCount.test.ts` checks names against the docs table, not annotations                                                     |
 
 Partially guarded, and worth knowing how thinly:
 
