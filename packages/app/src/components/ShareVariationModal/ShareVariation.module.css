@@ -34,11 +34,17 @@
   padding: 0.5rem 0.8rem;
   border: 1px solid var(--border-color, #444);
   border-radius: 8px;
-  background: var(--bg-input, #1a1a1a);
-  color: var(--text-color, #eee);
+  /* The text box colours of the copy dialog, in both themes. */
+  background: var(--neutral-100);
+  color: var(--neutral-950);
   line-height: 1.4;
   word-break: break-all;
   cursor: pointer;
+
+  [data-theme='dark'] & {
+    background: var(--neutral-900);
+    color: var(--neutral-300);
+  }
 }
 
 .textarea:hover {
