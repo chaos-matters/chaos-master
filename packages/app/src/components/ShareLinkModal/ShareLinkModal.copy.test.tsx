@@ -18,10 +18,18 @@ type Pending = { encoded: string; resolve: (url: string) => void }
 const net = vi.hoisted<{
   shortened: string[]
   cards: string[]
+  /** Card uploads that will fail, counted down. */
+  cardsToFail: number
   /** When set, the next shorten request waits here instead of answering. */
   holdNext: boolean
   held: Pending[]
-}>(() => ({ shortened: [], cards: [], holdNext: false, held: [] }))
+}>(() => ({
+  shortened: [],
+  cards: [],
+  cardsToFail: 0,
+  holdNext: false,
+  held: [],
+}))
 
 vi.mock('@/utils/shareLink', async (importOriginal) => ({
   ...(await importOriginal<typeof ShareLink>()),
@@ -41,7 +49,7 @@ vi.mock('@/utils/shareLink', async (importOriginal) => ({
   },
   uploadOgPreview: (opts: { encoded: string }) => {
     net.cards.push(opts.encoded)
-    return Promise.resolve()
+    return Promise.resolve(net.cardsToFail-- <= 0)
   },
 }))
 
@@ -62,12 +70,16 @@ const tracks: TimelineTrack[] = [
   },
 ]
 
+const card = () => new Blob(['card'], { type: 'image/png' })
+/** What the workspace's canvas gives for a card, when it gives one. */
+let captureCard: () => Promise<Blob | null>
+
 function Host(props: { onReady: (show: () => void) => void }) {
   const { showShareLinkModal } = createShareLinkModal(
     examples.example1,
     () => tracks,
     () => config,
-    () => Promise.resolve(new Blob(['card'], { type: 'image/png' })),
+    () => captureCard(),
   )
   props.onReady(() => void showShareLinkModal())
   return null
@@ -134,6 +146,8 @@ beforeEach(() => {
   net.cards.length = 0
   net.held.length = 0
   net.holdNext = false
+  net.cardsToFail = 0
+  captureCard = () => Promise.resolve(card())
   writes = []
   prompt = vi.fn(() => null)
   vi.stubGlobal('prompt', prompt)
@@ -228,6 +242,67 @@ describe('the share dialog asks once per payload', () => {
     // the animation, the one minted for the second payload.
     expect(animationBox().checked).toBe(false)
     expect((await linkBox()).value).toBe('https://short.test/?s=2')
+  })
+
+  it.each([
+    [
+      'the canvas had no picture to give',
+      () => {
+        captureCard = vi
+          .fn<() => Promise<Blob | null>>()
+          .mockResolvedValueOnce(null)
+          .mockImplementation(() => Promise.resolve(card()))
+        return { sentAtFirst: 0 }
+      },
+    ],
+    [
+      'the upload failed',
+      () => {
+        net.cardsToFail = 1
+        return { sentAtFirst: 1 }
+      },
+    ],
+  ])('tries a card again on a later toggle when %s', async (_, arrange) => {
+    clipboard(working)
+    const { sentAtFirst } = arrange()
+    openShare()
+    await linkBox()
+    await settle()
+    expect(net.cards).toHaveLength(sentAtFirst)
+    fireEvent.click(animationBox())
+    await settle()
+    fireEvent.click(animationBox())
+    await settle()
+    expect(net.cards.slice(sentAtFirst)).toEqual([
+      net.shortened[1],
+      net.shortened[0],
+    ])
+    expect(net.shortened).toHaveLength(2)
+  })
+
+  // The canvas has room for one capture: a second one started over the first
+  // takes its frame, and the first ends with nothing.
+  it('takes one picture for all its cards, however quick the toggles', async () => {
+    clipboard(working)
+    let give!: (blob: Blob) => void
+    const capture = vi.fn(
+      () =>
+        new Promise<Blob | null>((resolve) => {
+          give = resolve
+        }),
+    )
+    captureCard = capture
+    openShare()
+    await linkBox()
+    fireEvent.click(animationBox())
+    await settle()
+    fireEvent.click(animationBox())
+    await settle()
+    give(card())
+    await settle()
+    expect(capture).toHaveBeenCalledOnce()
+    expect(net.cards).toEqual(net.shortened)
+    expect(net.cards).toHaveLength(2)
   })
 
   it('keeps the current link when an old answer lands late', async () => {

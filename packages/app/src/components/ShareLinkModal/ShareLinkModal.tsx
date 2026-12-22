@@ -100,16 +100,29 @@ function ShareLinkModal(props: ShareLinkModalProps) {
     return request
   }
 
+  // One picture for every card: the toggles change what a link carries, not
+  // what the canvas shows, and the canvas has room for one capture at a time
+  // (captureFinalFrame). None came: the next card asks again.
+  let picture: Promise<Blob | null> | undefined
+
+  async function cardPicture() {
+    const taken = (picture ??= props.captureOgImage?.())
+    const blob = await taken
+    if (!blob && picture === taken) picture = undefined
+    return blob
+  }
+
   // Upload the preview keyed by content hash, whether or not the shortener
   // answers, so the ?flame= fallback link gets the same card.
-  function uploadCardFor(encoded: string) {
+  async function uploadCardFor(encoded: string) {
     if (cards.has(encoded) || !props.captureOgImage) return
     cards.add(encoded)
-    void props.captureOgImage().then((blob) => {
-      if (!blob) return
-      const { title, description } = deriveOgMeta(props.flameDescriptor)
-      void uploadOgPreview({ encoded, blob, title, description })
-    })
+    const { title, description } = deriveOgMeta(props.flameDescriptor)
+    const blob = await cardPicture()
+    const sent =
+      blob && (await uploadOgPreview({ encoded, blob, title, description }))
+    // No card was made, so a later toggle may try again.
+    if (!sent) cards.delete(encoded)
   }
 
   createEffect(() => {
@@ -135,7 +148,7 @@ function ShareLinkModal(props: ShareLinkModalProps) {
       setShortUrl('')
 
       const short = shortLinkFor(encoded)
-      uploadCardFor(encoded)
+      void uploadCardFor(encoded)
       const answer = await short
       if (run !== currentRun) return
       setShortUrl(answer)
