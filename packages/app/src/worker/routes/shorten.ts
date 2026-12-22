@@ -1,4 +1,5 @@
-import { MAX_SHORTEN_PAYLOAD, SHORTEN_TTL } from '../types'
+import { BODY_TOO_LARGE, readJsonBody } from '../readJsonBody'
+import { MAX_SHORTEN_BODY, MAX_SHORTEN_PAYLOAD, SHORTEN_TTL } from '../types'
 import { errMsg, generateShortId, isShortId, json } from '../utils'
 import type { Env } from '../types'
 
@@ -10,11 +11,16 @@ export async function handleShortenPost(
   env: Env,
 ): Promise<Response> {
   try {
-    const { payload } = (await request.json()) as { payload?: unknown }
+    const parsed = await readJsonBody(request, MAX_SHORTEN_BODY)
+    if (parsed === BODY_TOO_LARGE) {
+      return json({ error: 'Payload too large' }, 413)
+    }
+    const { payload } = parsed as { payload?: unknown }
     if (typeof payload !== 'string' || payload.length === 0) {
       return json({ error: 'Invalid payload' }, 400)
     }
-    // Bound the stored value checking the parsed string length, not the spoofable content-length header.
+    // The stored value is capped by its characters; the body bound above is
+    // only there so an oversized request is not read whole.
     if (payload.length > MAX_SHORTEN_PAYLOAD) {
       return json({ error: 'Payload too large' }, 413)
     }

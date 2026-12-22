@@ -2,6 +2,7 @@ import { tryValidateFlame, tryValidateTimelineSnapshot, } from '@chaos-master/co
 import { SHOWCASE_CONSENT_VERSION } from '@/lib/communityShowcase'
 import { checkDiscordDailyCap, checkDiscordRateLimit, } from '../middleware/rateLimit'
 import { verifyTurnstile } from '../middleware/turnstile'
+import { BODY_TOO_LARGE, readJsonBody } from '../readJsonBody'
 import { MAX_DISCORD_UPLOAD, MAX_SHOWCASE_DESCRIPTOR } from '../types'
 import { base64ToBytes, errMsg, isPlainRecord, json, pngDimensions, slugWord, } from '../utils'
 import type { FlameDescriptor } from '@chaos-master/core'
@@ -210,9 +211,6 @@ export async function handleShareDiscord(
   env: Env,
   url: URL,
 ): Promise<Response> {
-  if (Number(request.headers.get('content-length') ?? 0) > MAX_DISCORD_UPLOAD) {
-    return json({ error: 'Image too large' }, 413)
-  }
   let body: {
     image?: string
     title?: string
@@ -221,7 +219,12 @@ export async function handleShareDiscord(
     showcase?: unknown
   }
   try {
-    body = (await request.json()) as typeof body
+    // The cap counts the body's bytes, so it also holds the image's base64.
+    const parsed = await readJsonBody(request, MAX_DISCORD_UPLOAD)
+    if (parsed === BODY_TOO_LARGE) {
+      return json({ error: 'Image too large' }, 413)
+    }
+    body = parsed as typeof body
   } catch {
     return json({ error: 'Bad request' }, 400)
   }
@@ -231,9 +234,6 @@ export async function handleShareDiscord(
   const title = typeof body.title === 'string' ? body.title.trim() : undefined
   if (!image || typeof image !== 'string') {
     return json({ error: 'Missing image' }, 400)
-  }
-  if (image.length > MAX_DISCORD_UPLOAD) {
-    return json({ error: 'Image too large' }, 413)
   }
   if (!image.startsWith('iVBORw0KGgo')) {
     return json({ error: 'Not a PNG image' }, 415)
