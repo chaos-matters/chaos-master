@@ -343,7 +343,7 @@ having changed nothing (the video driver throwing with the 1-based step number).
 **If** a session recording is active, **then** replay shall refuse outright and
 close any batch it had opened.
 
-_(`recorder/replay.ts:199-203` (`isSessionRecording`), `recorder/player.ts:405-431` (`rejectBeforeStart`),
+_(`recorder/replay.ts:199-203` (`isSessionRecording`), `recorder/player.ts:422-448` (`rejectBeforeStart`),
 `recorder/replayVideo.ts:620-625` (`validatedSession`); guarded by
 `player.test.ts:1142` "preflights every action before opening a batch or loading
 state", `replayVideo.test.ts:150` "rejects an imported action before touching replay state", `recorder.test.ts:1619` "refuses to replay while a recording is active" and
@@ -489,7 +489,7 @@ shall still advance at least one output frame between them, and the total frame
 count shall always be large enough to represent the last authored action even
 when the caller asks for no tail.
 
-_(`recorder/replayVideo.ts:424-539` (`buildScheduleSpec`), `recorder/player.ts:140-221` (`closingHoldMs`); guarded by
+_(`recorder/replayVideo.ts:424-539` (`buildScheduleSpec`), `recorder/player.ts:141-222` (`closingHoldMs`); guarded by
 `replayVideo.test.ts:21` "matches replay timestamp clamping, authored holds, and speed", `:56` "gives simultaneous authored actions distinct video frames", `:70` "keeps the final step when an internal caller requests no tail", `:306` "always covers the hold the live player will take", `replayVideoPlayWindows.test.ts:77` "gives a play window its real duration, and an edit inside it its recorded time"
 and `playWindowReplay.test.ts:710` "gives the interface capture the same window the player plays".)_
 
@@ -753,7 +753,7 @@ shall refuse the step live (`agentCallable: false`).
 _(`utils/timeline.ts:1438-1474` (`advanceFrame`), `:1494-1528` (`play`), `recorder/recorder.ts:269-273` (`stopIn`),
 `:773-822` (`Playback`), `recorder/documentWriteHook.ts:89-105` (`playbackProbes`),
 `recorder/transportStep.ts:14-29` (`TIMELINE_PLAYBACK_COMMAND_ID`), `commands/builtins/timeline.ts:503-532` (`reportTimelinePlaybackIn`),
-`commands/registry.ts:616-620` (`agentCallable`), `hooks/useWorkspaceReplay.ts:481-485` (`loadInitial`); guarded
+`commands/registry.ts:617-621` (`agentCallable`), `hooks/useWorkspaceReplay.ts:481-485` (`loadInitial`); guarded
 by `timelineActions.test.ts:613` "records Space pressed twice as two steps and
 replays to the paused frame", `:659` "pins the frame a playback stops on when
 it reaches the end by itself", `:694` "records a pause that a workspace flow
@@ -808,7 +808,7 @@ started. Both export paths shall then run the take the way the in-app replay
 does: the uncaptured steps are not in `actions`, so there is nothing to apply
 for them, and the embedded session keeps their count and names.
 
-_(`components/SessionRecorder/SessionReplayPanel.tsx:681-688` (`unnamedWriteCount`), `:782-790` (`confirmingSkips`),
+_(`components/SessionRecorder/SessionReplayPanel.tsx:677-684` (`unnamedWriteCount`), `:778-786` (`confirmingSkips`),
 `components/SessionRecorder/UncapturedSteps.tsx:53-82` (`ExportSkipNotice`),
 `recorder/uncapturedSteps.ts:159-172` (`describeExportSkips`), `recorder/replayVideo.ts:1094` (`uncaptured`),
 `recorder/replayInterfaceVideo.ts:324` (`uncaptured`); guarded by `replayVideo.test.ts:214` "publishes a take with uncaptured steps by skipping them, as replay does",
@@ -844,7 +844,7 @@ a partner saved without a weight is rebuilt at 0, without a snap. The weight is
 the edited flame's share of the blend: 0 draws the partner alone.
 
 _(`flame/blend.ts:17` (`DEFAULT_BLEND_WEIGHT`), `hooks/useWorkspaceBlendPick.ts:200-300` (`FlameDescriptor`),
-`commands/builtins/flame/coreCommands.ts:36-76` (`history`), `commands/registry.ts:288-296` (`setBlendFlame`),
+`commands/builtins/flame/coreCommands.ts:36-76` (`history`), `commands/registry.ts:289-297` (`setBlendFlame`),
 `recorder/synthesize/atoms.ts:523-556` (`blendFlame`), `canonical.ts:19-56` (`comparable`),
 `MainWorkspace.tsx:1328-1333` (`setupMorph`), `components/BlendFlameGallery/BlendFlameGallery.tsx`,
 `components/WorkspaceSidebar/WorkspaceSidebar.tsx` `onSelect`; guarded by
@@ -897,9 +897,9 @@ took the replay over there shall leave it paused, as the press meant. A hold, a 
 window is not waited for.
 
 _(`recorder/playWindows.ts:83-150` (`planPlayWindows`), `recorder/playWindowPace.ts:18-178` (`nominalFramesPerMs`),
-`recorder/playerPlayWindows.ts:34-138` (`createPlayerPlayWindows`), `recorder/player.ts:185-193` (`stepGapMs`),
-`:294-305` (`createPlayerPlayWindows`), `:339-346` (`preserveBaseline`), `:391-414` (`rejectAction`), `:461-476` (`runStep`), `:554-559` (`reset`), `:614-658` (`finish`),
-`:686-687` (`holdAt`), `:723-725` (`holdAt`), `:732-739` (`stop`), `recorder/timelineActions.ts:161-167` (`togglePlay`),
+`recorder/playerPlayWindows.ts:34-138` (`createPlayerPlayWindows`), `recorder/player.ts:186-194` (`stepGapMs`),
+`:311-322` (`createPlayerPlayWindows`), `:356-363` (`preserveBaseline`), `:408-431` (`rejectAction`), `:485-500` (`runStep`), `:582-587` (`reset`), `:642-686` (`finish`),
+`:714-715` (`holdAt`), `:751-753` (`holdAt`), `:760-767` (`stop`), `recorder/timelineActions.ts:161-167` (`togglePlay`),
 `recorder/replayPlayback.ts:13-35` (`timelineReplayPlayback`), `recorder/replay.ts:171-184` (`playback`),
 `hooks/useWorkspaceReplay.ts:461-464` (`replayTarget`), `flame/Flam3.tsx:594-603` (`createEffect`), `:1233-1240` (`isAutoFpsReady`),
 `utils/timeline.ts:730-732` (`setIsPlaying`); guarded by `playWindows.test.ts`,
@@ -968,16 +968,16 @@ glides it on its own plans (REQ-RR-045). A seat and the portal have canvases of
 their own but no glide of their own: a duel refuses transitions, and the
 portal's tours animate through their own `animateValue`.
 
-_(`recorder/replayGlideLease.ts`, `recorder/player.ts:306-308` (`glideLease`), `:361-373` (`openBatch`),
-`:461-476` (`runStep`), `:554-559` (`reset`), `:614-621` (`finish`), `:732-739` (`stop`),
+_(`recorder/replayGlideLease.ts`, `recorder/player.ts:323-325` (`glideLease`), `:378-390` (`openBatch`),
+`:485-500` (`runStep`), `:582-587` (`reset`), `:642-649` (`finish`), `:760-767` (`stop`),
 `commands/builtins/glide.ts:14-17` (`context`), `:44-46` (`preservesFinishedSession`), `:50` (`setGlideEnabled`), `:61-62` (`preservesFinishedSession`), `:65` (`setGlideQualityPreference`), `:98` (`runtime`),
 `commands/types.ts:315-323` (`glideSwitches`), `:351-361` (`reproduces`), `:369-374` (`presentationSwitch`),
-`commands/registry.ts:555-568` (`beforeCommand`), `:564` (`rejectArgs`), `webmcp/tools/executeCommand.ts:297-306` (`presentationSwitch`),
+`commands/registry.ts:556-569` (`beforeCommand`), `:565` (`rejectArgs`), `webmcp/tools/executeCommand.ts:297-306` (`presentationSwitch`),
 `flame/glide/types.ts:181-188` (`GlideDriver`),
 `recorder/recorder.ts:425-431` (`isTopLevel`),
 `recorder/replayVideo.ts:925-927` (`APART_FROM_LIVE_GLIDE`), `recorder/synthesize/sandbox.ts:125-127` (`APART_FROM_LIVE_GLIDE`),
 `seats/seat.ts:279-280` (`APART_FROM_LIVE_GLIDE`), `components/Home/portalScript.ts:219-220` (`APART_FROM_LIVE_GLIDE`),
-`components/SessionRecorder/SessionReplayPanel.tsx:185-190` (`exportTookReplay`), `:714-729` (`setExportError`),
+`components/SessionRecorder/SessionReplayPanel.tsx:186-191` (`exportTookReplay`), `:710-725` (`setExportError`),
 `flame/glide/runtime.ts:423-446` (`captureGlideSwitches`); guarded by `replayGlideSwitches.test.ts:98` "follows the take while it plays and hands them back when it finishes",
 `:111` "hands them back when the replay is closed midway", `:122` "hands them back when a step fails", `:136` "hands them back when the viewer takes the document over", `:160` (`isFinished`), `:166` "keeps a switch the viewer flips while paused, though the take flips it again", `:187` "resumes a paused replay where
 it paused after a live glide.setQuality", `:212` "seeks forward from a paused replay after a live flip without a rebuild", `:230` "keeps the last finished take on the document it describes", `:261` "still rebuilds a paused replay after a live edit", `:281` "keeps the switch the viewer flips and puts back the one they left", `:301` "keeps the viewer's flip through a seek that rebuilds the take",
@@ -1014,8 +1014,8 @@ _(`recorder/glide.ts:48-50` (`GlideQualityPreference`), `:82-109` (`presetOf`), 
 `:453-459` (`spec`), `:527-528` (`glideMs`), `:569-577` (`replayFrameQuality`), `:612-615` (`createReplayVideoDriver`), `:1052-1069` (`glidePlanFor`),
 `flame/glide/runtime.ts:232-236` (`planned`),
 `components/ExportJobs/OffscreenAnimationRender.tsx:62` (`createReplayVideoDriver`), `:74-90` (`Quality`), `:331` (`setPerFrameQuality`),
-`recorder/player.ts:524-535` (`settled`), `:243` (`viewerGlideSwitches`), `:745` (`viewerGlideSwitches`), `recorder/replayGlideLease.ts:22-24` (`GlideSwitches`),
-`:66-69` (`viewer`), `components/SessionRecorder/SessionReplayPanel.tsx:705-711` (`glide`); guarded
+`recorder/player.ts:551-562` (`settled`), `:247` (`viewerGlideSwitches`), `:774` (`viewerGlideSwitches`), `recorder/replayGlideLease.ts:22-24` (`GlideSwitches`),
+`:66-69` (`viewer`), `components/SessionRecorder/SessionReplayPanel.tsx:701-707` (`glide`); guarded
 by `replayGlideQuality.test.ts:175` "glides into each step at the tier in force once it ran, live", `:196` "gives the same glide lengths and
 step times as the live replay", `:207` "plans each glide with the inputs the
 live replay plans it with", `:226` "renders each glide frame at its step's tier and each settle at full", `:252` "makes two exports of one take identical, whatever the switches do after", `recorder/glide.test.ts:114` "starts from the viewer's switch and follows the take's", `:129` (`reads`),
@@ -1072,7 +1072,7 @@ another's frame for its target.
 _(`flame/glide/runtime.ts:220-225` (`landInFlight`), `:280-301` (`landInFlight`), `flame/glide/types.ts:188-193` (`plannedDurationMs`),
 `commands/types.ts:326-332` (`SelfGlide`), `:375-388` (`glidesItself`), `commands/builtins/glide.ts:78-94` (`glidesItself`),
 `webmcp/tools/executeCommand.ts:137-168` (`withCallGlideMs`), `:247-317` (`withCallGlideMs`), `recorder/glide.ts:53-75` (`glideMsForAction`),
-`recorder/player.ts:458-478` (`runStep`), `:503-518` (`selfGlideOf`), `:566-581` (`runStep`); guarded by
+`recorder/player.ts:482-507` (`runStep`), `:530-545` (`selfGlideOf`), `:594-609` (`runStep`); guarded by
 `runtime.test.ts:260` "finishes the replaced glide, so its caller hears back",
 `:275` "reads its target from the settled document, not from a frame", `:289` "glideTo also lands the replaced glide before reading its start", `:304` "leaves no deadline armed to cut the next glide short",
 `runtimeReplaceExamples.test.ts:48` "lands every pair on its target", `executeCommandSelfGlide.test.ts:71`
@@ -1205,11 +1205,30 @@ recorded: `executeCommand` returns false, and `execute_command` answers with
 budget. A built-in command shall refuse only this way, never by a console warning
 and a return, which reads as a success to every caller.
 
-_(`commands/registry.ts:643` (`rejectArgs`), `webmcp/tools/executeCommand.ts:157`
+_(`commands/registry.ts:644` (`rejectArgs`), `webmcp/tools/executeCommand.ts:157`
 (`executeCommand`). Guarded by `executeCommandRefusals.test.ts:22` "answers with the reason and
 records nothing", `:38` "spends no step of an Arcade budget", `:62` "returns false and leaves no
 step in the take" and `refusals.test.ts:32` "refuse through rejectArgs, not a console warning and
 a return".)_
+
+### REQ-RR-059 — A replay skips a refused step and says so
+
+**When** a replayed step's command refuses its recorded arguments in the state the
+replay reached (REQ-RR-058), the step shall be skipped rather than stop the
+replay: it changes nothing, the step list marks it "Skipped" with the reason, and
+a replay that reaches its last step ends "Replay finished, 1 step skipped." in
+place of "Replay complete.". An unknown command, arguments no replay policy
+accepts and a command that throws shall still stop the replay (REQ-RR-018). A take
+saved before this, which played on past such a step while the command returned
+without a change, shall still play on to the same flame; the video export and
+the synthesize sandbox play on past it without a message.
+
+_(`commands/registry.ts:678` (`rejectArgs`), `recorder/player.ts:288` (`markStep`),
+`components/SessionRecorder/ReplaySkips.tsx:12` (`replayEndText`), `:32` (`SkippedStep`). Guarded by
+`replaySkip.test.tsx:83` "skips a step its command refuses, with the reason", `:90` "still fails an
+unknown command and a throw", `:107` "plays on past it, marks it skipped and ends saying so",
+`:134` "forgets a skip when a seek rebuilds before it", `:147` "still stops at an unknown command"
+and `:169` "says why a step was skipped, and how the replay ended".)_
 
 ---
 
