@@ -709,22 +709,22 @@ export function HomeTab(props: HomeTabProps) {
       }}
     >
       <nav class={ui.rail} aria-label="Home sections">
-        <span class={ui.railBrand}>Lumen Apeiron</span>
-        <For each={SECTIONS}>
-          {(section) => (
-            <Show when={section.id !== 'community' || community().length > 0}>
-              <button
-                type="button"
-                class={ui.railLink}
-                onClick={() => {
-                  scrollTo(section.id)
-                }}
-              >
-                {section.label}
-              </button>
-            </Show>
-          )}
-        </For>
+        <div class={ui.railLinks}>
+          <span class={ui.railBrand}>Lumen Apeiron</span>
+          <For each={SECTIONS}>
+            {(section) => (
+              <Show when={section.id !== 'community' || community().length > 0}>
+                <button
+                  type="button"
+                  class={ui.railLink}
+                  onClick={[scrollTo, section.id]}
+                >
+                  {section.label}
+                </button>
+              </Show>
+            )}
+          </For>
+        </div>
         <button
           type="button"
           class={`${ui.railLink} ${ui.railBack}`}

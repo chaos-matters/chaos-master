@@ -70,6 +70,13 @@
   background: rgba(8, 10, 14, 0.55);
 }
 
+/* The sections' box: in the column it is no box at all, so the rail lays out
+   its own children as before. On a phone it is the part of the row that
+   scrolls (the 600px layout below). */
+.rail-links {
+  display: contents;
+}
+
 .rail-brand {
   font-size: 0.68rem;
   font-weight: 600;
@@ -393,11 +400,26 @@
     max-width: 100vw;
     flex-direction: row;
     align-items: center;
-    padding: var(--space-2);
+    padding: var(--space-1) var(--space-2);
     border-right: 0;
     border-bottom: 1px solid var(--home-line);
+  }
+
+  /* Only the sections scroll, so Back to the editor stays in view at the
+     row's end. pan-y lets a vertical swipe that starts here still scroll the
+     page; overflow-y stops a 1px overhang from rubber-banding the row. The
+     block padding, the rail's own before, keeps a focus ring unclipped. */
+  .rail-links {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    padding-block: var(--space-1);
     overflow-x: auto;
     overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pan-y;
   }
 
   .rail-brand,
@@ -411,6 +433,7 @@
   }
 
   .rail .rail-back {
+    flex: none;
     margin-top: 0;
     margin-left: auto;
     padding-top: var(--space-2);
