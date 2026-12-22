@@ -11,7 +11,7 @@ import type { ShellDestination } from './destinations'
 import type { MoreMenuHandlers } from './moreMenuItems'
 
 export interface NavRailProps {
-  current: Accessor<ShellDestination>
+  current: Accessor<ShellDestination | undefined>
   onSelect: (destination: ShellDestination) => void
   onOpenSettings: () => void
   /** The same list every other surface offers (moreMenuItems.ts). */
