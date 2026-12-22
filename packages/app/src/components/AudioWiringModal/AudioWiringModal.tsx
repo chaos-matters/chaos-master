@@ -652,7 +652,7 @@ export function AudioWiringModal(props: {
 
   function exportJSON() {
     const json = JSON.stringify(props.mappings, null, 2)
-    void copyExport(json, { prompt: 'Copy this JSON' })
+    void copyExport(json, { title: 'Copy this JSON' })
   }
 
   const [importPanel, setImportPanel] = createSignal<{

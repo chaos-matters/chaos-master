@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { Modal } from '../Modal/Modal'
 import { DiscordShareModal } from './DiscordShareModal'
 import type { DiscordShareMeta } from './DiscordShareModal'
 import type { DiscordShareResult } from '@/lib/communityShowcase'
@@ -23,20 +24,22 @@ function renderModal(options: {
   const respond = vi.fn()
   const onShare = vi.fn(options.onShare ?? (() => Promise.resolve(shared)))
   const result = render(() => (
-    <DiscordShareModal
-      previewUrl="data:image/png;base64,iVBORw0KGgo="
-      respond={respond}
-      initialMetadata={{ author: 'Ada Artist', name: 'First light' }}
-      onShare={(meta) => onShare(meta)}
-      showcaseEligible={options.eligible ?? true}
-      showcaseUnavailableReason="Custom variations are not portable yet."
-      onDownload={vi.fn()}
-      getShareLink={
-        options.getShareLink ??
-        (() => Promise.resolve('https://example.test/?s=abc'))
-      }
-      discordUrl="https://discord.test/invite"
-    />
+    <Modal>
+      <DiscordShareModal
+        previewUrl="data:image/png;base64,iVBORw0KGgo="
+        respond={respond}
+        initialMetadata={{ author: 'Ada Artist', name: 'First light' }}
+        onShare={(meta) => onShare(meta)}
+        showcaseEligible={options.eligible ?? true}
+        showcaseUnavailableReason="Custom variations are not portable yet."
+        onDownload={vi.fn()}
+        getShareLink={
+          options.getShareLink ??
+          (() => Promise.resolve('https://example.test/?s=abc'))
+        }
+        discordUrl="https://discord.test/invite"
+      />
+    </Modal>
   ))
   return { ...result, onShare, respond }
 }
@@ -134,20 +137,16 @@ describe('Discord copy share link', () => {
     unmount()
   })
 
-  it('hands the link over in a prompt when the clipboard refuses', async () => {
+  it('hands the link over when the clipboard refuses', async () => {
     vi.spyOn(globalThis.navigator.clipboard, 'writeText').mockRejectedValue(
       new DOMException('Document is not focused.', 'NotAllowedError'),
     )
-    const prompt = vi.fn(() => null)
-    vi.stubGlobal('prompt', prompt)
     const { unmount } = renderModal({})
     fireEvent.click(screen.getByRole('button', { name: /Copy share link/ }))
-    await waitFor(() => {
-      expect(prompt).toHaveBeenCalledExactlyOnceWith(
-        'Copy this link',
-        'https://example.test/?s=abc',
-      )
+    const box = await screen.findByRole<HTMLTextAreaElement>('textbox', {
+      name: 'Copy this link',
     })
+    expect(box.value).toBe('https://example.test/?s=abc')
     expect(screen.queryByText('Link copied')).toBeNull()
     unmount()
   })

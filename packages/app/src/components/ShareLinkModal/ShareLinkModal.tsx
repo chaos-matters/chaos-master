@@ -12,7 +12,7 @@ import { ModalTitleBar } from '../Modal/ModalTitleBar'
 import ui from './ShareLink.module.css'
 import type { AudioMapping } from '@/flame/schema/audioWiring'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
-import type { HandOver } from '@/utils/clipboard'
+import type { HandOver } from '@/utils/createCopyFeedback'
 import type { TimelineConfig, TimelineTrack } from '@/utils/timeline'
 
 /**
@@ -140,7 +140,7 @@ function ShareLinkModal(props: ShareLinkModalProps) {
       if (run !== currentRun) return
       setShortUrl(answer)
 
-      // Nobody tapped for this copy: a refusal selects the link, no prompt.
+      // Nobody tapped for this copy: a refusal only selects the link.
       await copyToClipboard(primaryUrl(), { select: linkBox, auto: true })
     })()
   })
@@ -233,7 +233,7 @@ function ShareLinkModal(props: ShareLinkModalProps) {
         <Show when={hasShortLink()}>
           <Button
             onClick={() =>
-              void copyToClipboard(longUrl(), { prompt: 'Copy this link' })
+              void copyToClipboard(longUrl(), { title: 'Copy this link' })
             }
           >
             Copy full link
@@ -253,7 +253,7 @@ function ShareLinkModal(props: ShareLinkModalProps) {
             const bare = Object.keys(payload).length === 1
             await copyToClipboard(
               JSON.stringify(bare ? payload.flame : payload),
-              { prompt: 'Copy this JSON' },
+              { title: 'Copy this JSON' },
             )
           }}
         >
@@ -272,7 +272,7 @@ function ShareLinkModal(props: ShareLinkModalProps) {
                   props.flameDescriptor,
                   props.flameDescriptor.metadata?.name,
                 ),
-                { prompt: 'Copy this flam3 XML' },
+                { title: 'Copy this flam3 XML' },
               )
               // Custom variations can't be represented in .flame — let the user
               // know they were left out of the export.

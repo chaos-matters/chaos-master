@@ -324,7 +324,7 @@ function BenchmarkModal(props: { respond: () => void; autoStart?: boolean }) {
 
   function copyBenchmarkLog() {
     const text = gatherBenchmarkLog(finalBps(), totalPoints(), gpuDeviceInfo())
-    void copy(text, { prompt: 'Copy this log' })
+    void copy(text, { title: 'Copy this log' })
   }
 
   function drawCardBackground(
