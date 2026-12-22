@@ -100,6 +100,8 @@ over the floor as a hint, not a result.
 - A headed window runs at the display's rate only while it is visible. A run
   more than 10% off the median rate is left out of the rAF-paced and
   main-thread rows.
+- A run whose page threw or reported a WebGPU error still counts, and a side
+  that fails can look fast. The errors are listed under "Notes".
 - Without a terminal on standard input (a script or CI), pass `--headless`,
   `--headed` or `--window-class <name>`: the runner will not open a window
   nobody asked for.

@@ -62,27 +62,8 @@ export function sum(values) {
   return values.reduce((total, value) => total + value, 0)
 }
 
-export function medianOf(values) {
-  const xs = values
-    .filter((value) => Number.isFinite(value))
-    .sort((a, b) => a - b)
-  if (xs.length === 0) return undefined
-  const middle = (xs.length - 1) / 2
-  return (xs[Math.floor(middle)] + xs[Math.ceil(middle)]) / 2
-}
-
-export function quantileOf(values, q) {
-  const xs = values
-    .filter((value) => Number.isFinite(value))
-    .sort((a, b) => a - b)
-  if (xs.length === 0) return undefined
-  const position = (xs.length - 1) * q
-  const low = Math.floor(position)
-  return xs[low] + (xs[Math.ceil(position)] - xs[low]) * (position - low)
-}
-
-export function metric(id, label, unit, direction, pacing, extract, group) {
-  return { id, label, unit, direction, pacing, extract, group }
+export function metric(id, label, unit, direction, pacing, extract) {
+  return { id, label, unit, direction, pacing, extract }
 }
 
 /**

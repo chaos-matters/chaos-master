@@ -3,7 +3,8 @@
 // perf build), which are shown for information only (see PANEL_NOTE).
 /* global performance, requestAnimationFrame, setTimeout, setInterval, clearInterval -- used only inside functions that run in the page */
 import { newBenchContext } from '../browser.mjs'
-import { informationOnly, medianOf, metric, quantileOf, waitForMainFrame, } from './common.mjs'
+import { median, quantile } from '../stats.mjs'
+import { informationOnly, metric, readBench, waitForMainFrame, } from './common.mjs'
 
 const GPU_SIZES = [
   { id: '1440p', width: 2560, height: 1440 },
@@ -76,6 +77,10 @@ export async function run({ browser, origin, log }) {
     const viewport = { width: size.width, height: size.height }
     const context = await newBenchContext(browser, { viewport })
     const page = await context.newPage()
+    const pageErrors = []
+    page.on('pageerror', (error) =>
+      pageErrors.push(String(error).slice(0, 300)),
+    )
     try {
       await page.goto(`${origin}/`, { waitUntil: 'load', timeout: 60_000 })
       let frame
@@ -83,7 +88,7 @@ export async function run({ browser, origin, log }) {
         frame = await waitForMainFrame(page, viewport, 45_000)
       } catch {
         log(`    gpu ${size.id}: no flame frame`)
-        out[size.id] = { ok: false }
+        out[size.id] = { ok: false, pageErrors }
         continue
       }
       // The debug panel is hidden in production builds; Ctrl+M shows it.
@@ -102,10 +107,13 @@ export async function run({ browser, origin, log }) {
         windowMs: GPU_SAMPLE_WINDOW_MS,
         mainId: frame.id,
       })
+      const { errors } = await page.evaluate(readBench)
       out[size.id] = {
         ok: sample.panel.some((entry) => entry.ifsMs !== undefined),
         canvas: { width: frame.width, height: frame.height },
         ...sample,
+        bench: { errors },
+        pageErrors,
       }
     } finally {
       await context.close()
@@ -124,7 +132,7 @@ export function metrics(runs) {
     const panelMedian = (key) => (run) => {
       const sample = ok(run)
       if (!sample) return undefined
-      return medianOf(
+      return median(
         sample.panel
           .map((entry) => entry[key])
           .filter((value) => value !== undefined && value > 0),
@@ -195,7 +203,7 @@ export function metrics(runs) {
         'raf',
         (run) => {
           const sample = ok(run)
-          return sample ? quantileOf(sample.rafIntervals, 0.95) : undefined
+          return sample ? quantile(sample.rafIntervals, 0.95) : undefined
         },
       ),
     )

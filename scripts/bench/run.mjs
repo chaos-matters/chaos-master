@@ -9,7 +9,7 @@
 // and prints the comparison table. Everything stops at --deadline-min
 // (default 120 minutes): the browser, the servers and any build step.
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createConnection } from 'node:net'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -20,9 +20,9 @@ import { adapterName, adapterProblems, driverShaderCache, launchOptions, measure
 import { buildRef, dropSource, resolveSide } from './lib/build.mjs'
 import { measureBundle } from './lib/bundle.mjs'
 import { metricsFor } from './lib/metrics.mjs'
-import { analyze, bundleRows, consoleTable, floorPlan, floorWarning, legacyNoiseApplies, markdownReport, MIN_RUNS_AT_RATE, noiseFromRows, noiseKey, RATE_TOLERANCE, splitByRate, } from './lib/report.mjs'
+import { analyze, bundleRows, consoleTable, errorNotes, floorPlan, floorWarning, markdownReport, MIN_RUNS_AT_RATE, noiseFromRows, noiseKey, RATE_TOLERANCE, splitByRate, } from './lib/report.mjs'
 import { median } from './lib/stats.mjs'
-import { BROWSER_SUITES } from './lib/suites/index.mjs'
+import { BROWSER_SUITES, errorsOf } from './lib/suites/index.mjs'
 import { formatTable } from './lib/table.mjs'
 import { collectShaders, writeShaderReport } from './lib/wgslReport.mjs'
 
@@ -49,6 +49,16 @@ const modeProblem = options.suites.some((suite) => suite !== 'bundle')
 if (modeProblem) {
   console.error(`bench: ${modeProblem}`)
   process.exit(2)
+}
+
+let givenNoise
+if (options.noise) {
+  try {
+    givenNoise = readNoise(resolve(options.noise))
+  } catch (error) {
+    console.error(`bench: --noise: ${error.message}`)
+    process.exit(2)
+  }
 }
 
 const startedAt = new Date()
@@ -194,12 +204,9 @@ function environmentProblems(run) {
 
 /** Problems with what the suites measured. */
 function suiteProblems(run) {
-  const problems = []
-  for (const { name } of BROWSER_SUITES) {
-    const errors = run[name]?.bench?.errors ?? []
-    for (const error of errors.filter((text) => /device lost/i.test(text)))
-      problems.push(`${name}: ${error}`)
-  }
+  const problems = errorsOf(run)
+    .filter(({ text }) => /device lost/i.test(text))
+    .map(({ suite, text }) => `${suite}: ${text}`)
   if (run.startup?.ok === false) problems.push('startup: no flame frame')
   if (run.compile?.ok === false)
     problems.push('compile: no Dawn pipeline events in the trace')
@@ -354,6 +361,9 @@ async function measureAll(sides, browserSuites) {
   )
   const runs = []
   for (const [position, entry] of schedule.entries()) {
+    // The deadline or a signal closed the browser under the last run: wait for
+    // shutdown to end the process rather than open the next one.
+    if (stopping) await new Promise(() => {})
     const started = Date.now()
     const run = await measureOneRun(chromium, entry, sides[entry.side])
     run.elapsedMs = Date.now() - started
@@ -369,40 +379,36 @@ async function measureAll(sides, browserSuites) {
   return runs
 }
 
-/** A stored noise floor (see saveNoise), or nothing when there is none. */
-function loadNoise(file) {
-  let loaded
-  try {
-    loaded = JSON.parse(readFileSync(file, 'utf8'))
-  } catch {
-    return {}
+/** The noise floor in a file saveNoise wrote, or in an A-versus-A report.json. */
+function readNoise(file) {
+  const { meta, noise, sources } = JSON.parse(readFileSync(file, 'utf8'))
+  if (Object.keys(noise ?? {}).length === 0) {
+    throw new Error(
+      `${file} has no noise floor. Give the report.json of a run with the same ref as A and B.`,
+    )
   }
-  // Files from before `sources` existed name only their last run, in `meta`.
-  const sources = loaded.sources ?? [noiseRunText(loaded.meta ?? {})]
+  // A report is one run; a stored floor lists the runs it was made from.
+  const from = sources ?? [noiseRunText(meta ?? {})]
   return {
-    meta: loaded.meta,
-    noise: loaded.noise ?? {},
-    sources,
-    noiseSource: `A-versus-A runs ${sources.join('; ')}, from ${file}`,
+    noise,
+    sources: from,
+    noiseSource: `A-versus-A runs ${from.join('; ')}, from ${file}`,
   }
 }
 
-/**
- * Where the noise floor for this browser mode and frame rate is read from and
- * stored: noise/<mode>-<Hz>.json. Floors stored before they were keyed by rate
- * sit in noise/<mode>.json and are read while their runs' rate rounds to the
- * same and no keyed file exists yet; the next A-versus-A run moves them over.
- */
-function noiseFiles(rateHz) {
+/** The stored floor at `file`, or nothing when there is none to read. */
+function storedNoise(file) {
+  try {
+    return file ? readNoise(file) : {}
+  } catch {
+    return {}
+  }
+}
+
+/** Where the noise floor for this browser mode and frame rate is kept. */
+function noiseFile(rateHz) {
   const key = noiseKey(options.browser, rateHz)
-  if (!key) return {}
-  const target = join(cacheDir, 'noise', `${key}.json`)
-  const legacy = join(cacheDir, 'noise', `${options.browser}.json`)
-  const useLegacy =
-    !existsSync(target) &&
-    existsSync(legacy) &&
-    legacyNoiseApplies(loadNoise(legacy).meta, options.browser, rateHz)
-  return { source: useLegacy ? legacy : target, target }
+  return key ? join(cacheDir, 'noise', `${key}.json`) : undefined
 }
 
 /** One A-versus-A run, as the noise floor's source lists it. */
@@ -497,10 +503,10 @@ function analyzeRuns({ runs, twoSided, sameBuild }) {
   const split = splitByRate(valid, (run) => rafOf(run)?.hz)
   // The set's rate: the median of the runs at it.
   const rate = median(split.onRate.map((run) => rafOf(run)?.hz))
-  const files = noiseFiles(rate)
-  const noiseFile = options.noise ? resolve(options.noise) : files.source
-  let { noise, noiseSource } =
-    sameBuild || !noiseFile ? {} : loadNoise(noiseFile)
+  const noiseStore = noiseFile(rate)
+  let { noise, noiseSource } = sameBuild
+    ? {}
+    : (givenNoise ?? storedNoise(noiseStore))
   const rows =
     runsA.length > 0
       ? analyze({
@@ -525,8 +531,7 @@ function analyzeRuns({ runs, twoSided, sameBuild }) {
     rows,
     noise,
     noiseSource,
-    noiseFrom: files.source,
-    noiseTarget: files.target,
+    noiseStore,
     rate,
     medianRate: split.rate,
     offRate: split.offRate,
@@ -677,7 +682,7 @@ function saveNoise({ meta, analysis, notes }) {
     )
     return
   }
-  if (!analysis.noiseTarget) {
+  if (!analysis.noiseStore) {
     notes.push('Noise floor not saved: no run measured its frame rate.')
     return
   }
@@ -686,17 +691,17 @@ function saveNoise({ meta, analysis, notes }) {
     return
   }
   // A run of some suites replaces only their metrics' floors.
-  const earlier = loadNoise(analysis.noiseFrom)
+  const earlier = storedNoise(analysis.noiseStore)
   const stored = {
     meta,
     // The last five runs, newest last.
     sources: [...(earlier.sources ?? []), noiseRunText(meta)].slice(-5),
     noise: { ...earlier.noise, ...analysis.noise },
   }
-  mkdirSync(dirname(analysis.noiseTarget), { recursive: true })
-  writeFileSync(analysis.noiseTarget, `${JSON.stringify(stored, null, 2)}\n`)
+  mkdirSync(dirname(analysis.noiseStore), { recursive: true })
+  writeFileSync(analysis.noiseStore, `${JSON.stringify(stored, null, 2)}\n`)
   notes.push(
-    `Noise floor saved to ${analysis.noiseTarget}; later comparisons in ${options.browser} mode at ${rateText} show it.`,
+    `Noise floor saved to ${analysis.noiseStore}; later comparisons in ${options.browser} mode at ${rateText} show it.`,
   )
   if (plan.mixedRates) {
     notes.push(
@@ -731,7 +736,7 @@ async function main() {
   const analysis = analyzeRuns({ runs, twoSided, sameBuild })
   const wgsl = shadersOf(runs, twoSided)
   const meta = runMeta({ sides, sameBuild, runs, analysis })
-  notes.push(...rateNotes(analysis))
+  notes.push(...rateNotes(analysis), ...errorNotes(runs))
   if (analysis.refusedA)
     notes.push(
       'Every measured run of A was left out, so nothing is reported. See "Runs left out".',

@@ -2,6 +2,7 @@
 // picker and browser, Home and back) with input-to-next-frame latency.
 /* global performance, requestAnimationFrame, MessageChannel -- used only inside functions that run in the page */
 import { newBenchContext } from '../browser.mjs'
+import { quantile } from '../stats.mjs'
 import { metric, readBench, readShaders, waitForMainFrame } from './common.mjs'
 
 /**
@@ -86,17 +87,8 @@ function timeUntilVisible({ selector, timeoutMs }) {
 
 function summarizeInputs(records, type) {
   const picked = records.filter((record) => record.type === type)
-  const sortedBy = (key) =>
-    picked
-      .map((record) => record[key])
-      .filter((value) => Number.isFinite(value))
-      .sort((a, b) => a - b)
-  const quantile = (xs, q) =>
-    xs.length === 0
-      ? undefined
-      : xs[Math.min(xs.length - 1, Math.floor(q * xs.length))]
-  const frame = sortedBy('frameMs')
-  const handler = sortedBy('handlerMs')
+  const frame = picked.map((record) => record.frameMs)
+  const handler = picked.map((record) => record.handlerMs)
   return {
     n: picked.length,
     p50: quantile(frame, 0.5),

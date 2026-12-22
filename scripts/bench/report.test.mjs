@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { analyze, floorPlan, floorWarning, legacyNoiseApplies, markdownReport, MIN_RUNS_AT_RATE, noiseFromRows, noiseKey, splitByRate, tableRows, } from './lib/report.mjs'
+import { analyze, errorNotes, floorPlan, floorWarning, markdownReport, MIN_RUNS_AT_RATE, noiseFromRows, noiseKey, splitByRate, tableRows, } from './lib/report.mjs'
 import { sameBuildNoise } from './lib/stats.mjs'
 
 const throughput = {
@@ -283,16 +283,36 @@ await describe('noise floor keys', async () => {
     assert.equal(noiseKey('headless', 59.94), 'headless-60')
     assert.equal(noiseKey('headless', undefined), undefined)
   })
+})
 
-  await it('reads a floor stored by mode alone only at its own rate', () => {
-    assert.equal(legacyNoiseApplies({ rafHz: 60.02 }, 'headless', 60.1), true)
-    assert.equal(legacyNoiseApplies(undefined, 'headless', 60), true)
-    assert.equal(legacyNoiseApplies({ rafHz: 60 }, 'headed', 165.1), false)
-    assert.equal(legacyNoiseApplies(undefined, 'headed', 165.1), false)
-    assert.equal(
-      legacyNoiseApplies({ rafHz: 60 }, 'headless', undefined),
-      false,
+await describe('errorNotes', async () => {
+  const run = (side, startup, gpu) => ({ side, startup, gpu })
+  const threw = 'TypeError: x is undefined'
+  const invalid = 'uncaptured: Binding size is too small'
+
+  await it('says nothing when no page failed', () => {
+    const clean = { pageErrors: [], bench: { errors: [] } }
+    assert.deepEqual(errorNotes([run('a', clean), run('b', clean)]), [])
+    assert.deepEqual(errorNotes([{ side: 'a' }]), [])
+  })
+
+  await it('names each error once per side, with the runs that had it', () => {
+    const bad = { pageErrors: [threw, threw], bench: { errors: [] } }
+    const at4k = { '4k': { pageErrors: [], bench: { errors: [invalid] } } }
+    assert.deepEqual(
+      errorNotes([run('a'), run('b', bad), run('b', bad, at4k), run('a')]),
+      [
+        `Error on side B in 2 of 2 runs, startup: ${threw}`,
+        `Error on side B in 1 of 2 runs, gpu: ${invalid}`,
+      ],
     )
+  })
+
+  await it('keeps the list short', () => {
+    const many = Array.from({ length: 14 }, (_, index) => `error ${index}`)
+    const notes = errorNotes([run('a', { pageErrors: many })])
+    assert.equal(notes.length, 11)
+    assert.equal(notes.at(-1), '4 more errors are in report.json.')
   })
 })
 
