@@ -170,6 +170,18 @@ describe('the next start', () => {
     expect(saved.map((entry) => entry.name)).toEqual(['Take orphan'])
   })
 
+  it('lists a recovered take under the time it was recorded, not the time it was found', async () => {
+    const threeDaysAgo = Date.now() - 3 * 24 * 60 * 60 * 1000
+    await putTakeDraft(draftOf('orphan', threeDaysAgo))
+    const adopted = vi.fn()
+    await adoptOrphanedDrafts(adopted)
+    await vi.waitFor(() => {
+      expect(adopted).toHaveBeenCalled()
+    })
+    const [saved] = await loadStoredSessions()
+    expect(saved?.timestamp).toBe(threeDaysAgo)
+  })
+
   it('leaves a take another tab is recording alone, and saves it once that tab dies', async () => {
     await putTakeDraft(draftOf('live'))
     let otherTabDies!: () => void

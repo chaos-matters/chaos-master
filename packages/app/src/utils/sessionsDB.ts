@@ -87,10 +87,14 @@ async function pruneStoredSessions() {
   }
 }
 
-async function addStoredSession(session: RecordedSession, name: string) {
+async function addStoredSession(
+  session: RecordedSession,
+  name: string,
+  timestamp = Date.now(),
+) {
   await db.sessions.add({
     name,
-    timestamp: Date.now(),
+    timestamp,
     actionCount: session.actions.length,
     unnamedWriteCount: session.unnamedWriteCount,
     session,
@@ -189,7 +193,8 @@ export async function adoptTakeDraft(
     if (session === 'keep') return undefined
     await db.drafts.delete(id)
     if (session === undefined) return undefined
-    await addStoredSession(session, draft.name)
+    // Under the time of its last step, not of the start that found it.
+    await addStoredSession(session, draft.name, draft.updatedAt)
     return draft.name
   })
 }
