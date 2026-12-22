@@ -4,8 +4,6 @@
 import '@/commands/builtins'
 import { vec2f } from 'typegpu/data'
 import { executeReplayCommand, preflightReplayCommand, } from '@/commands/registry'
-import { qualityPresets } from '@/components/Quality/QualityPresets'
-import { autoExposure3D, followAutoExposure3D } from '@/flame/autoExposure3D'
 import { planGlide } from '@/flame/glide/plan'
 import { glideFrameQuality, resolveGlideQuality } from '@/flame/glide/quality'
 import { APART_FROM_LIVE_GLIDE } from '@/flame/glide/runtime'
@@ -13,7 +11,6 @@ import { sampleGlide } from '@/flame/glide/sample'
 import { isGlideRefusal } from '@/flame/glide/types'
 import { tryValidateFlame } from '@/flame/schema/flameSchema'
 import { defaultTimelineConfig } from '@/flame/schema/timeline'
-import { rollAfterFlyModeChange } from '@/lib/flyModeRoll'
 import { deepClone } from '@/utils/clone'
 import { applyTracksToFlame, getUserEndFrame, loopOptsFromConfig, resolveLoopValue, } from '@/utils/timeline'
 import { glideMsForAction, glideOptionsByStep } from './glide'
@@ -21,6 +18,7 @@ import { closingHoldMs, stepGapMs } from './player'
 import { createPlayheadPacer } from './playWindowPace'
 import { planPlayWindows } from './playWindows'
 import { paletteRestoreColorsAfterReplayCommand } from './replayPaletteState'
+import { createReplayVideoView } from './replayVideoView'
 import { validateSession } from './schema'
 import type { ReplayGlideOptions } from './glide'
 import type { RecordedAction, RecordedSession, SessionViewSnapshot, TransformColorSnapshot, } from './schema'
@@ -665,27 +663,14 @@ export function createReplayVideoDriver(
     flame = deepClone(replacement ?? draft)
   }
 
-  /**
-   * The Auto exposure target the editor's camera hook last saw. The take holds
-   * no step for what the rule writes: the editor writes it around the steps,
-   * once the camera's distance or a setting of the rule moves the target, so
-   * the video follows it at the same moments (hooks/useWorkspaceCamera.ts).
-   * The document's distance, never the timeline's pose: the editor keeps the
-   * exposure while its timeline moves the camera.
-   */
-  let exposureTarget: number | undefined
-
-  function followAutoExposure(): void {
-    const target = autoExposure3D(flame.renderSettings)
-    if (target === exposureTarget) return
-    exposureTarget = target
-    const exposure = followAutoExposure3D(target, flame.renderSettings.exposure)
-    if (exposure === undefined) return
-    setFlameDescriptor((draft) => {
-      draft.renderSettings.exposure = exposure
-    })
-  }
-  followAutoExposure()
+  // The view, and the editor's 3D camera rules a take does not record.
+  const worldView = createReplayVideoView({
+    view: () => view,
+    flame: () => flame,
+    setFlameDescriptor,
+    setRenderSetting: (path, value) =>
+      executeReplayCommand('flame.setRenderSetting', context, path, value),
+  })
 
   const context: CommandContext = {
     flameDescriptor: () => flame,
@@ -926,37 +911,7 @@ export function createReplayVideoDriver(
         if (sonification) sonification.enabled = enabled
       },
     },
-    view: {
-      setQualityPreset: (key) => {
-        if (key in qualityPresets) view.qualityPreset = key
-      },
-      setAdaptiveFilter: (enabled) => {
-        view.adaptiveFilter = enabled
-      },
-      setStochasticFilter: (enabled) => {
-        view.stochasticFilter = enabled
-      },
-      setFlyMode: (enabled) => {
-        // The editor's 3D camera levels the roll as fly mode ends, through the
-        // same command, and it is mounted only while the flame is 3D.
-        const roll =
-          flame.renderSettings.dimensions === 3
-            ? rollAfterFlyModeChange(view.flyMode, enabled)
-            : undefined
-        view.flyMode = enabled
-        if (roll !== undefined) {
-          executeReplayCommand(
-            'flame.setRenderSetting',
-            context,
-            'camera3D.roll',
-            roll,
-          )
-        }
-      },
-      setShowTimeline: (shown) => {
-        view.showTimeline = shown
-      },
-    },
+    view: worldView.commands,
     camera: {
       center: () => {
         setFlameDescriptor((draft) => {
@@ -1013,8 +968,7 @@ export function createReplayVideoDriver(
         : deepClone(session.initialSonification)
     paletteRestoreColors = deepClone(view.paletteRestoreColors ?? {})
     sidebarOpen = view.sidebarOpen
-    exposureTarget = undefined
-    followAutoExposure()
+    worldView.restart()
     lastApplied = -1
     glideSources.clear()
     glidePlans.clear()
@@ -1062,7 +1016,7 @@ export function createReplayVideoDriver(
       ) {
         throw new Error(`Step ${actionIndex + 1} could not be replayed`)
       }
-      followAutoExposure()
+      worldView.followAutoExposure()
       paletteRestoreColors = deepClone(nextPaletteRestoreColors)
       glideSources.set(actionIndex, before)
       lastApplied = actionIndex
