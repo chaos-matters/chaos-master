@@ -14,7 +14,7 @@ import { adoptTakeDraft, loadStoredSessions, putTakeDraft, takeDraftIds, } from 
 import { discardPersonTake, personTakeRunning, startPersonTake, stopAndSavePersonTake, } from './personTake'
 import { cancelSessionRecording, recordSyntheticAction, startSessionRecording, } from './recorder'
 import { SESSION_FORMAT_VERSION } from './schema'
-import { adoptOrphanedDrafts, closeTakeDraft, keepingTakeDraft, savableDraftSession, UNLOCKED_STALE_MS, } from './takeDraft'
+import { adoptOrphanedDrafts, closeTakeDraft, keepingTakeDraft, MIN_INTERVAL_MS, savableDraftSession, UNLOCKED_STALE_MS, } from './takeDraft'
 import type { RecordedSession } from './schema'
 import type { TakeDraft } from '@/utils/sessionsDB'
 
@@ -83,6 +83,7 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
+  vi.useRealTimers()
   cancelSessionRecording()
   await closeTakeDraft()
   const raw = new Dexie('chaos-master-sessions')
@@ -107,6 +108,21 @@ describe('a draft of the running take', () => {
     await hidePage()
     const [id] = await takeDraftIds()
     expect(locks.held(`chaos-master:take-draft:${id}`)).toBe(true)
+  })
+
+  it('is committed at once when the page goes, even with a timed write of it in flight', async () => {
+    await takeDraftIds() // Opens the database.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const commit = vi.spyOn(IDBTransaction.prototype, 'commit')
+    startTake()
+    recordSyntheticAction('flame.setGamma', [3], 'Set gamma')
+    await vi.advanceTimersByTimeAsync(0) // Its lock comes.
+    vi.advanceTimersByTime(MIN_INTERVAL_MS) // The timed write starts,
+    window.dispatchEvent(new Event('pagehide')) // and the page goes.
+    expect(commit).toHaveBeenCalledTimes(1)
+    // A write already committed is not made a second time.
+    window.dispatchEvent(new Event('pagehide'))
+    expect(commit).toHaveBeenCalledTimes(1)
   })
 
   it('is dropped in the save when the take is stopped', async () => {

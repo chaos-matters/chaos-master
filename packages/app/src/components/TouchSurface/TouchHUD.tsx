@@ -161,7 +161,7 @@ export function TouchHUD(props: TouchHUDProps) {
           </button>
 
           {/* While a person's take records, More is where its Stop is, so
-              the button says a take is running (hooks/useWorkspaceTake.ts). */}
+              the button says a take is running (hooks/useWorkspaceTake.tsx). */}
           <button
             type="button"
             class={ui.hudButton}

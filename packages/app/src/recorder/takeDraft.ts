@@ -46,7 +46,13 @@ export const UNLOCKED_STALE_MS = 10 * 60_000
 
 const LOCK_PREFIX = 'chaos-master:take-draft:'
 
-type Written = { actions: readonly RecordedAction[]; unnamed: number }
+type Written = {
+  actions: readonly RecordedAction[]
+  unnamed: number
+  /** It landed, or was committed as it was made, so a page that goes now
+   *  cannot lose it. */
+  safe: boolean
+}
 
 type LiveDraft = {
   readonly id: string
@@ -92,18 +98,22 @@ function unchanged(w: Written | undefined, s: RecordedSession): boolean {
  * Writes the draft when the take changed since the last write. `leaving`: the
  * page is going away, so the write is issued in this tick and committed at
  * once rather than queued behind one still in flight (IndexedDB runs the two
- * in the order they were made either way).
+ * in the order they were made either way). A timed write still in flight may
+ * not land then, so the same take is written again.
  */
 function writeIfChanged(draft: LiveDraft, leaving = false): Promise<void> {
   if (!draft.owned || runningTakeId() !== draft.takeId) return draft.writing
   const session = runningSessionSnapshot()
-  if (session === undefined || unchanged(draft.written, session)) {
+  if (session === undefined) return draft.writing
+  if (unchanged(draft.written, session) && (!leaving || draft.written?.safe)) {
     return draft.writing
   }
-  draft.written = {
+  const written: Written = {
     actions: session.actions,
     unnamed: session.unnamedWriteCount,
+    safe: leaving,
   }
+  draft.written = written
   const record: TakeDraft = {
     id: draft.id,
     name: draft.name(),
@@ -116,6 +126,7 @@ function writeIfChanged(draft: LiveDraft, leaving = false): Promise<void> {
     : draft.writing.then(() => putTakeDraft(record))
   draft.writing = write
     .then(() => {
+      written.safe = true
       draft.lastWriteMs = globalThis.performance.now() - started
     })
     .catch((error: unknown) => {

@@ -3345,7 +3345,7 @@ export function MainWorkspace(props: AppProps) {
       peekUndoTarget: undoRouter.peekUndoTarget,
       peekRedoTarget: undoRouter.peekRedoTarget,
     },
-    // The recorder as the Arcade pilot drives it (hooks/useWorkspaceTake.ts).
+    // The recorder as the Arcade pilot drives it (hooks/useWorkspaceTake.tsx).
     recorder: take.agentRecorder,
     // Background export with no dialog, for a script or an agent driving
     // through `execute_command`. Everything ambient an export job snapshots —
