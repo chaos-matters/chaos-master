@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { parseFlameXml } from '@/flame/flameXml'
-import { setAccumulatedPointCountGlobal, setAnimationExportProgress, setAnimationExportRunning, setCameraDuringExportEnabled, setQualityPointCountLimit, } from '@/flame/renderStats'
+import { animationExportRunning, setAccumulatedPointCountGlobal, setAnimationExportProgress, setAnimationExportRunning, setCameraDuringExportEnabled, setQualityPointCountLimit, } from '@/flame/renderStats'
 import { createAnimationExport, holdPlayheadOnExportFrame, } from './animationExport'
 import { createAudioAnalyzer } from './audioAnalysis'
 import { audioBuffer, noise, TEST_SAMPLE_RATE } from './audioAnalysis.testUtils'
@@ -139,6 +139,34 @@ describe('cancelling an animation export', () => {
     // And when it does, the cleanup it runs keeps it there.
     running.renderTick()
     await expect(running.promise).resolves.toBeInstanceOf(Blob)
+    expect(timeline.currentFrame()).toBe(7)
+    expect(encoder.cancel).toHaveBeenCalledOnce()
+  })
+})
+
+describe('an animation export that fails', () => {
+  it.each([
+    { step: 'captured', broken: snapshot.canvasSnapshot },
+    { step: 'encoded', broken: encoder.encodeFrame },
+  ])('puts everything back when a frame cannot be $step', async (row) => {
+    // The app only says that the export failed. What it left behind stayed:
+    // the frame in the open flame, the shortcuts off, the music undrawn.
+    const timeline = createTimelineState()
+    timeline.addKeyframe('exposure', 10, 3)
+    timeline.setCurrentFrame(7)
+    const running = startExport(timeline, { motionBlurSamples: 1 })
+    await settle()
+    expect(animationExportRunning()).toBe(true)
+    expect(running.document.renderSettings.exposure).toBe(3)
+
+    row.broken.mockRejectedValueOnce(new Error('Device lost'))
+    setQualityPointCountLimit(() => () => 1000)
+    setAccumulatedPointCountGlobal(1000)
+    running.renderTick({ finalImageReady: true })
+
+    await expect(running.promise).rejects.toThrow('Device lost')
+    expect(animationExportRunning()).toBe(false)
+    expect(running.document).toEqual(deepClone(flame))
     expect(timeline.currentFrame()).toBe(7)
     expect(encoder.cancel).toHaveBeenCalledOnce()
   })

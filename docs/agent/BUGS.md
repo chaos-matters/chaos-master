@@ -966,7 +966,7 @@ Rated low by the finder and so never put through refutation. Check before acting
 
 **Now:** open. See [Status on main](#status-on-main).
 
-**Evidence.** The export puts every frame it renders into the open document, so the canvas draws it, and puts the authored flame back when it ends (`packages/app/src/utils/animationExport.ts:408` (`restoreFlameState`)). Autosave keeps polling meanwhile (`packages/app/src/hooks/useWorkspaceAutosave.ts:480` (`autosavePoll`)) and stores what the document holds. In a repro with autosave on, a flame authored at exposure 0.25, with a frame at 3.33 in the document, went to Recents as 3.33.
+**Evidence.** The export puts every frame it renders into the open document, so the canvas draws it, and puts the authored flame back when it ends (`packages/app/src/utils/animationExport.ts:404` (`restoreFlameState`)). Autosave keeps polling meanwhile (`packages/app/src/hooks/useWorkspaceAutosave.ts:480` (`autosavePoll`)) and stores what the document holds. In a repro with autosave on, a flame authored at exposure 0.25, with a frame at 3.33 in the document, went to Recents as 3.33.
 
 **How it fails.** An autosave that falls due during a render replaces the flame's Recents entry with the frame being rendered, and so does the save on closing the tab. After the render the next autosave stores the authored flame again, so what stays wrong is a tab closed or crashed before the render ended.
 
