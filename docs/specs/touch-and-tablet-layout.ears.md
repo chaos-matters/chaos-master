@@ -682,6 +682,18 @@ _(`ArcadeHub.tsx:98` (`deckFits`), `ArcadeHub.module.css:36,40` (`.deck`) beside
 `ArcadeHub.module.test.ts:15` "starts after the navigation rail, as Home
 does" and `:23` "moves its pinned back button off the rail too".)_
 
+### REQ-TL-045 — Home's way back to the editor sits above the floating shell bar
+
+**Where** the shell bar floats over the bottom of Home (a touch layout without
+the deck's navigation rail) and Home's section rail is a column, the rail's
+last button, Back to the editor, shall sit above the bar, clear of it by what
+the page's own scroll clears it by, so a tap on it reaches it. On a phone the
+section rail is a row along the top and keeps its padding.
+
+_(`HomeTab.module.css:171` (`.rail`), for `HomeTab.tsx:733` "Back to the
+editor". Guarded by `HomeTab.module.test.ts:24` "clears the bar by what the
+page clears it by, where the rail is a column".)_
+
 ---
 
 ## Coverage gaps
