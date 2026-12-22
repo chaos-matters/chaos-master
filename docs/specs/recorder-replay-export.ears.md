@@ -78,7 +78,7 @@ drive a recording, or the PNG/MP4 chunk formats (`utils/flameInPng.ts`,
 - `packages/app/src/utils/flameInPng.test.ts`, `flameInMp4.test.ts` — the session chunk round-trips out of an exported file
 - `packages/app/src/components/ExportPngDialog/metadataCommit.test.ts` — only changed metadata is committed
 - `packages/app/src/hooks/useWorkspaceBlendPick.test.tsx`, `packages/app/src/components/WorkspaceSidebar/WorkspaceSidebar.gallery.test.tsx` — the blend gallery's picks and every way out of its hover preview
-- _Gap:_ `hooks/useWorkspaceReplay.ts` (beyond its export steps), `components/ExportPngDialog/ExportPngDialog.tsx` (beyond `metadataCommit`), `components/ExportJobs/OffscreenAnimationRender.tsx`, `components/ExportJobs/ExportJobHost.tsx` and `utils/exportJobs.ts` have **no** test of their own. See [Coverage gaps](#coverage-gaps) for the requirement IDs this leaves unguarded.
+- _Gap:_ `hooks/useWorkspaceReplay.ts` (beyond its export steps), `components/ExportPngDialog/ExportPngDialog.tsx` (beyond `metadataCommit`), `components/ExportJobs/OffscreenAnimationRender.tsx` (beyond the start of an export with music), `components/ExportJobs/ExportJobHost.tsx` and `utils/exportJobs.ts` have **no** test of their own. See [Coverage gaps](#coverage-gaps) for the requirement IDs this leaves unguarded.
 - _Gap:_ `packages/app/src/utils/motionBlur.test.ts` is named for motion blur but imports nothing from `animationExport.ts` — it re-derives the sub-frame arithmetic inline. It cannot go red for any change to the export driver, so it is cited nowhere below.
 
 ---
@@ -526,7 +526,7 @@ accumulated artwork frame with an updated caption and progress bar instead of
 waiting for a GPU re-render that would correctly never arrive.
 
 _(`recorder/replayVideo.ts:109-126` (`stochasticFilter`),
-`components/ExportJobs/OffscreenAnimationRender.tsx:263-351` (`finish`); the fingerprint is
+`components/ExportJobs/OffscreenAnimationRender.tsx:275-363` (`finish`); the fingerprint is
 guarded by `replayVideo.test.ts:159` "distinguishes visual steps from captions
 that can reuse artwork" — the run loop consuming it is not.)_
 
@@ -538,7 +538,7 @@ encoder and fail with a message about offline encoding support — an off-line
 schedule that reuses one frame many times cannot be paced by a real-time
 recorder, and the fallback carries no embedded session metadata.
 
-_(`components/ExportJobs/OffscreenAnimationRender.tsx:209-216` (`frameIndex`), `:230-239` (`audioBuffer`).)_
+_(`components/ExportJobs/OffscreenAnimationRender.tsx:191-199` (`frameIndex`), `:213-222` (`audioBuffer`).)_
 
 ### REQ-RR-033 — Interface capture prompts on the export stack and always cleans up
 
@@ -660,7 +660,7 @@ cancel, the main-canvas path resolving an empty blob and the offscreen job
 dismissing itself, so no zero-frame file is offered.
 
 _(`utils/animationExport.ts:224-237` (`forceAnimationExportNow`), `:269-323` (`ExportInfo`),
-`components/ExportJobs/OffscreenAnimationRender.tsx:346-373` (`actionIndex`), `:404-412` (`encodeFrame`),
+`components/ExportJobs/OffscreenAnimationRender.tsx:358-385` (`actionIndex`), `:416-424` (`encodeFrame`),
 `components/ExportJobs/ExportJobHost.tsx:188-213` (`handleExport`), `utils/exportJobs.ts:267-269` (`requestJobForceExport`),
 `:299-306` (`dismissJob`).)_
 
@@ -860,7 +860,7 @@ one can take a take past the 300 s limit (REQ-RR-029), which a faster speed
 fits.
 
 _(`recorder/replayVideo.ts:442-539` (`createReplayVideoSchedule`), `:548-610` (`replayStateAtFrame`), `:647-659` (`pacer`), `:987-1049` (`advanceTo`),
-`components/ExportJobs/OffscreenAnimationRender.tsx:67` (`takeMs`), `:307` (`advanceTo`); guarded by
+`components/ExportJobs/OffscreenAnimationRender.tsx:69` (`takeMs`), `:319` (`advanceTo`); guarded by
 `replayVideoPlayWindows.test.ts:77` "gives a play window its real duration, and an edit inside it its recorded time", `:93` "moves the playhead frame by frame through the window onto the Pause frame", `:114` "applies the edit at the frame the take made it on", `:124` "renders the same frame for the same moment, in any order", `:137` "keeps a take that ended still playing moving through the tail", `:149` "leaves a paused take exactly as it was",
 `:164` "refuses a window longer than the video limit, and fits it at a faster speed".)_
 
@@ -948,7 +948,7 @@ schedule.
 _(`recorder/glide.ts:48-50` (`GlideQualityPreference`), `:82-109` (`presetOf`), `recorder/replayVideo.ts:84-86` (`glideMs`),
 `:453-459` (`spec`), `:527-528` (`glideMs`), `:569-577` (`replayFrameQuality`), `:612-615` (`createReplayVideoDriver`), `:1058-1075` (`glidePlanFor`),
 `flame/glide/runtime.ts:232-236` (`planned`),
-`components/ExportJobs/OffscreenAnimationRender.tsx:59` (`createReplayVideoDriver`), `:71-87` (`Quality`), `:309` (`setPerFrameQuality`),
+`components/ExportJobs/OffscreenAnimationRender.tsx:61` (`createReplayVideoDriver`), `:73-89` (`Quality`), `:321` (`setPerFrameQuality`),
 `recorder/player.ts:524-535` (`settled`), `:243` (`viewerGlideSwitches`), `:745` (`viewerGlideSwitches`), `recorder/replayGlideLease.ts:22-24` (`GlideSwitches`),
 `:66-69` (`viewer`), `components/SessionRecorder/SessionReplayPanel.tsx:705-711` (`glide`); guarded
 by `replayGlideQuality.test.ts:175` "glides into each step at the tier in force once it ran, live", `:196` "gives the same glide lengths and
@@ -1046,7 +1046,7 @@ unguarded.
 | REQ-RR-016 | Nothing constructs a prototype-bearing `paletteRestoreColors` and asserts the session is rejected rather than emptied.                                                        |
 | REQ-RR-027 | `focusPreparation.test.ts` covers derivation only. Nothing tests `useWorkspaceReplay.ts:375-445` (`prepareReplayFocus`), which applies it — that hook has no test file.       |
 | REQ-RR-031 | The fingerprint is tested; the state-run loop in `OffscreenAnimationRender.tsx` that consumes it is not.                                                                      |
-| REQ-RR-032 | No test file for `OffscreenAnimationRender.tsx`.                                                                                                                              |
+| REQ-RR-032 | `OffscreenAnimationRender.audio.test.tsx` covers the start of an export with music only; the MediaRecorder refusal is not tested.                                             |
 | REQ-RR-036 | `utils/motionBlur.test.ts` re-derives the arithmetic inline and imports nothing from `animationExport.ts`; it stays green for any change to the export driver.                |
 | REQ-RR-037 | `utils/motionBlur.test.ts` pins the sub-frame rule; blur itself is verified by measurement only (#91).                                                                        |
 | REQ-RR-038 | The finish and the cancel are tested (`animationExport.test.ts`); a failed export and the signals it clears are not.                                                          |
@@ -1065,7 +1065,7 @@ thinly tested at best.** Measured with `wc -l` on 2026-09-23:
 (`useWorkspaceReplay.exportStep.test.ts`);
 `components/ExportPngDialog/ExportPngDialog.tsx` (1457 lines) only through
 `quickExport.test.tsx` and its 28-line `metadataCommit.ts` helper; the
-`components/ExportJobs/*.tsx` components (1199 lines) have no tests of their
-drivers. `utils/animationExport.ts` has: its frames, its cancel and its playhead
+`components/ExportJobs/*.tsx` components (1199 lines) only for the
+start of a video with music. `utils/animationExport.ts` has: its frames, its cancel and its playhead
 (REQ-RR-053, REQ-RR-038). Both deviations this spec recorded lived in that band —
 REQ-RR-011's, fixed in #90, and REQ-RR-037's, resolved in #91 — and none is open.

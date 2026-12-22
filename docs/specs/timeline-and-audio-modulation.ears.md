@@ -109,6 +109,9 @@ not a gap.
 - `packages/app/src/utils/exportAudioModulation.test.ts` and `exportAudioWiring.test.ts` —
   an export's modulation against the live step, frames read by time, the comfort windows
   held in the video's time, and what an export frame carries (REQ-TA-039)
+- `packages/app/src/components/ExportJobs/OffscreenAnimationRender.audio.test.tsx` — the
+  start of a background export with music, before and after its track is analysed
+  (REQ-TA-039)
 - `packages/app/src/utils/audioTargets.test.ts` — the writers, by id, and the value they
   keep for one that is not finite (REQ-TA-032)
 - `packages/app/src/components/AudioReactivePanel/AudioReactivePanel.test.tsx` —
@@ -877,15 +880,23 @@ and the frames one output frame steps shall share its 1 / fps, so governed time 
 the video's own: every comfort window holds in the time the video plays in, a
 preview and an export of the same track agree, and no beat between two frames is
 lost. **While** an export draws on the main canvas, the live overlay shall stay off
-it: those frames carry the audio of their own time (REQ-RR-053).
+it: those frames carry the audio of their own time (REQ-RR-053). **While** a
+background export analyses its track, the workspace shall stay on screen and no
+frame shall be captured; **when** the analysis is done, the export shall start its
+first frame again on an empty buffer, with the music of that frame. **If** the
+analysis fails, **then** the job shall end with its error.
 
 _(`useAudioReactive.ts:261-292` (`analyzerFrameRate`), `exportAudioModulation.ts:36-93` (`createExportAudioModulation`),
-`audioModulator.ts:47-59` (`analyzerFrameRate`); guarded by `useAudioReactive.test.ts:431` "still delivers a beat that sits on the frame the tick skipped",
+`audioModulator.ts:47-59` (`analyzerFrameRate`), `components/ExportJobs/OffscreenAnimationRender.tsx:253` (`analyseTrack`); guarded by `useAudioReactive.test.ts:431` "still delivers a beat that sits on the frame the tick skipped",
 `exportAudioModulation.test.ts:140-140` "steps every analyzer frame up to the one at each output frame's time, at %i fps from %i Hz",
 `:185` "holds the %s windows in video time at %i fps from %i Hz",
 `:233` "hears a real analyzer's music at the output frame of its time" and
-`exportAudioWiring.test.ts:45` "carries the eased, governed values, not the mapped ones" and
-`audioModulationOverlay.test.ts:242` "stays off the frames a main-canvas export draws".)_
+`exportAudioWiring.test.ts:45` "carries the eased, governed values, not the mapped ones",
+`audioModulationOverlay.test.ts:242` "stays off the frames a main-canvas export draws",
+`OffscreenAnimationRender.audio.test.tsx:164` "leaves the workspace on the page while the track is analysed",
+`:170` "draws the first frame again once it knows the music",
+`:187` "starts that frame on an empty buffer where motion blur holds one" and
+`:196` "puts a failed analysis on the job".)_
 
 The preset shall be chosen in the Audio Reactive panel's Comfort control and
 remembered across sessions. With no choice made it shall be `subtle` when the
