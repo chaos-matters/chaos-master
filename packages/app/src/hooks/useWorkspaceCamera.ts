@@ -1,6 +1,7 @@
 import { createEffect, createMemo, createSignal, untrack } from 'solid-js'
 import { vec2f } from 'typegpu/data'
 import { clamp } from 'typegpu/std'
+import { autoExposure3D, followAutoExposure3D } from '@/flame/autoExposure3D'
 import { MAX_CAMERA_ZOOM_VALUE, MIN_CAMERA_ZOOM_VALUE, } from '@/flame/schema/flameSchema'
 import { persistentSignal } from '@/utils/persistentSignal'
 import type { Setter } from 'solid-js'
@@ -66,26 +67,19 @@ export function useWorkspaceCamera(params: UseWorkspaceCameraParams) {
   const setFlamePhi = makeCamera3DSetter('phi')
   const setFlameRadius = makeCamera3DSetter('radius')
 
-  const autoExposureTarget = createMemo<number | null>(() => {
-    const rs = flameDescriptor.renderSettings
-    if (!rs.autoExposure3D || (rs.dimensions ?? 2) !== 3) return null
-    const radius = rs.camera3D?.radius ?? 0
-    const ref = rs.autoExposure3DRefRadius
-    if (radius <= 0 || ref <= 0) return null
-    return (
-      rs.autoExposure3DBase + rs.autoExposure3DStrength * Math.log(radius / ref)
-    )
-  })
+  const autoExposureTarget = createMemo(() =>
+    autoExposure3D(flameDescriptor.renderSettings),
+  )
 
   createEffect(() => {
     const target = autoExposureTarget()
-    if (target === null) return
-    const current = untrack(() => flameDescriptor.renderSettings.exposure)
-    if (Math.abs(target - current) > 1e-4) {
-      setSilently((draft) => {
-        draft.renderSettings.exposure = target
-      })
-    }
+    const exposure = untrack(() =>
+      followAutoExposure3D(target, flameDescriptor.renderSettings.exposure),
+    )
+    if (exposure === undefined) return
+    setSilently((draft) => {
+      draft.renderSettings.exposure = exposure
+    })
   })
 
   const setFlameTarget3D = (value: Vec3 | ((prev: Vec3) => Vec3)) => {
