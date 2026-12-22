@@ -2,6 +2,7 @@ import { createSignal, Show } from 'solid-js'
 import { ConsoleLog } from '@/components/ConsoleLog/ConsoleLog'
 import { GPUWEB_IMPL_STATUS_URL } from '@/components/ErrorHandling/PreviewPoster'
 import { GitHub } from '@/icons'
+import { createCopyFeedback } from '@/utils/createCopyFeedback'
 import { DISPLAY_VERSION, GIT_SHA, VERSION } from '@/version'
 import ui from './ErrorHandling.module.css'
 
@@ -110,17 +111,13 @@ function formatMetadataText(entries: MetadataEntry[]): string {
 
 function DeviceMetadata() {
   const entries = gatherDeviceMetadata()
-  const [copied, setCopied] = createSignal(false)
+  const { copied, copy } = createCopyFeedback(1500)
   const [open, setOpen] = createSignal(false)
 
   function copyMetadata(e: MouseEvent) {
     e.stopPropagation()
     const text = formatMetadataText(entries)
-    // eslint-disable-next-line no-restricted-globals
-    void navigator.clipboard.writeText(text).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-    })
+    void copy(text, { title: 'Copy this device info' })
   }
 
   return (

@@ -10,6 +10,7 @@ import { Root } from '@/lib/Root'
 import { getWebgpuComponents } from '@/lib/WebgpuAdapter'
 import { WheelZoomCamera2D } from '@/lib/WheelZoomCamera2D'
 import { downloadBlob } from '@/utils/blob'
+import { createCopyFeedback } from '@/utils/createCopyFeedback'
 import { getWebglRenderer } from '@/utils/deviceInfo'
 import { formatBytes } from '@/utils/formatBytes'
 import { GIT_SHA, VERSION } from '@/version'
@@ -258,8 +259,8 @@ function BenchmarkModal(props: { respond: () => void; autoStart?: boolean }) {
   const [liveBps, setLiveBps] = createSignal(0)
   const [progress, setProgress] = createSignal(0)
   const [finalBps, setFinalBps] = createSignal(0)
-  const [copied, setCopied] = createSignal(false)
-  const [imageCopied, setImageCopied] = createSignal(false)
+  const { copied, copy } = createCopyFeedback(1500)
+  const { copied: imageCopied, copy: copyImage } = createCopyFeedback(1500)
   // Default to the standardized "large" benchmark flame (preserves prior
   // behavior and leaderboard comparability).
   const [selectedFlameId, setSelectedFlameId] =
@@ -323,10 +324,7 @@ function BenchmarkModal(props: { respond: () => void; autoStart?: boolean }) {
 
   function copyBenchmarkLog() {
     const text = gatherBenchmarkLog(finalBps(), totalPoints(), gpuDeviceInfo())
-    void globalThis.navigator.clipboard.writeText(text).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-    })
+    void copy(text, { title: 'Copy this log' })
   }
 
   function drawCardBackground(
@@ -533,12 +531,12 @@ function BenchmarkModal(props: { respond: () => void; autoStart?: boolean }) {
         void shareNative(blob, benchmarkImageName())
         return
       }
-      void globalThis.navigator.clipboard
-        .write([new ClipboardItem({ 'image/png': blob })])
-        .then(() => {
-          setImageCopied(true)
-          setTimeout(() => setImageCopied(false), 1500)
-        })
+      // A refused image write claims nothing; Download is beside it.
+      void copyImage(async () => {
+        const item = new ClipboardItem({ 'image/png': blob })
+        await globalThis.navigator.clipboard.write([item])
+        return true
+      })
     }, 'image/png')
   }
 

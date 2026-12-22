@@ -5,6 +5,7 @@ import { CATEGORY_LABELS } from '@/flame/variations/categories'
 import { getVariationDoc } from '@/flame/variations/docs'
 import { getNormalizedVariationName } from '@/flame/variations/utils'
 import { Check, Copy, Info } from '@/icons'
+import { createCopyFeedback } from '@/utils/createCopyFeedback'
 import { resolveVariationWgsl, variationTsSource, } from '@/utils/variationSource'
 import { CodeBlock } from './CodeBlock'
 import ui from './DocumentationModal.module.css'
@@ -28,7 +29,8 @@ export function SelectedVariationPanel(props: {
 }) {
   const [subTab, setSubTab] = createSignal<DetailSubTab>('math')
   const [lang, setLang] = createSignal<CodeLang>('ts')
-  const [copiedId, setCopiedId] = createSignal(false)
+  const { copied: copiedId, copy } = createCopyFeedback()
+  let idEl: HTMLElement | undefined
 
   const doc = () => getVariationDoc(props.type)
   const category = () => categoryOf(props.dims, props.type)
@@ -36,12 +38,7 @@ export function SelectedVariationPanel(props: {
     Object.keys(VARIATIONS[props.type]?.paramDefaults ?? {}).length
 
   const handleCopyId = () => {
-    if (globalThis.navigator?.clipboard) {
-      void globalThis.navigator.clipboard.writeText(props.type).then(() => {
-        setCopiedId(true)
-        setTimeout(() => setCopiedId(false), 2000)
-      })
-    }
+    void copy(props.type, { select: idEl })
   }
 
   // Source typed as `string` via the annotated accessor so the resource generic
@@ -65,7 +62,7 @@ export function SelectedVariationPanel(props: {
               title="Click to copy variation ID"
               onClick={handleCopyId}
             >
-              <code>{props.type}</code>
+              <code ref={idEl}>{props.type}</code>
               <Show
                 when={copiedId()}
                 fallback={<Copy width="13" height="13" class={ui.copyIcon} />}

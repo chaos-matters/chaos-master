@@ -1,18 +1,15 @@
-import { createSignal, Show } from 'solid-js'
+import { Show } from 'solid-js'
 import { Check, Copy } from '@/icons'
+import { createCopyFeedback } from '@/utils/createCopyFeedback'
 import ui from './DocumentationModal.module.css'
 
 /** Read-only, scrollable code display for the doc modal with language badge & copy button. */
 export function CodeBlock(props: { code: string; language?: string }) {
-  const [copied, setCopied] = createSignal(false)
+  const { copied, copy } = createCopyFeedback()
+  let codeEl: HTMLElement | undefined
 
   const handleCopy = () => {
-    if (globalThis.navigator?.clipboard) {
-      void globalThis.navigator.clipboard.writeText(props.code).then(() => {
-        setCopied(true)
-        setTimeout(() => setCopied(false), 2000)
-      })
-    }
+    void copy(props.code, { select: codeEl })
   }
 
   return (
@@ -42,7 +39,7 @@ export function CodeBlock(props: { code: string; language?: string }) {
         </div>
       </div>
       <pre class={ui.codeBlock}>
-        <code>{props.code}</code>
+        <code ref={codeEl}>{props.code}</code>
       </pre>
     </div>
   )

@@ -7,6 +7,7 @@
  * Arcade's screen lock, Escape is the pilot's Esc-twice, which Home leaves be.
  */
 import { pilotOwnsKeyboard } from '@/arcade/pilot'
+import { dialogIsOpen } from '@/lib/openDialog'
 
 export function installHomeEscapeBoundary(
   onExit: () => void,
@@ -21,7 +22,7 @@ export function installHomeEscapeBoundary(
       return
     }
 
-    if (eventRoot.querySelector('dialog[open]') !== null) {
+    if (dialogIsOpen(eventRoot)) {
       // Keep the still-mounted editor from seeing the key, but deliberately do
       // not preventDefault: the browser must remain free to fire the native
       // dialog `cancel` event and close/resolve the nearer layer.

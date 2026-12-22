@@ -71,8 +71,8 @@ subsequent click retries the import instead of silently doing nothing.
 > (and `:76-98` (`showHelp`) for Help) — there is no `.catch` and no reset of
 > `instancePromise`, so the rejected promise is cached for the life of the page
 > and every later click resolves to the same rejection. The call sites discard
-> it: `packages/app/src/MainWorkspace.tsx:4378` is `void showDocumentation()`
-> and `:4381` is `void showHelp()`, neither wrapped. The button appears inert
+> it: `packages/app/src/MainWorkspace.tsx:4370` is `void showDocumentation()`
+> and `:4373` is `void showHelp()`, neither wrapped. The button appears inert
 > and only a full reload recovers. Tracked in
 > [docs/agent/BUGS.md](../agent/BUGS.md).
 
@@ -111,14 +111,17 @@ fire on a tab switch as well as on close.)_
 **When** the title-bar close button is pressed or the dialog is cancelled with
 Escape, the modal shall resolve the `requestModal` promise and remove its
 instance from the modal list at once, destroying the whole content subtree,
-without waiting for the browser to render a frame.
+without waiting for the browser to render a frame. **While** another dialog is
+open over it, Escape shall close that one and leave this one open.
 
 _(`Modal.tsx:104-111` (`respond`) resolves, then filters the instance out, in
 the same call. It used to do both inside `document.startViewTransition`'s
 callback, which runs only after a rendered frame, so an answered dialog stayed
 open and modal for as long as frames were late, seconds during an export;
 `:128-131` (`onCancel`) maps the dialog's `cancel` event onto `respond(undefined)`;
-`DocumentationModal.tsx:36` (`ModalTitleBar`) wires the title bar's `onClose` to `respond`. No
+`DocumentationModal.tsx:36` (`ModalTitleBar`) wires the title bar's `onClose` to `respond`. The
+title bar listens on the document, so it asks `TopDialogContext` before it
+answers the key: guarded by `Modal.escape.test.tsx`. No
 backdrop-click dismissal is implemented.)_
 
 ### REQ-DS-007 — Catalog search is fuzzy and score-ordered
@@ -242,15 +245,15 @@ name, its raw type identifier as a copy button, its category (where one is
 assigned), its dimension, and its parameter count with correct singular/plural
 wording.
 
-_(`SelectedVariationPanel.tsx:56-88` (`detailHeader`); the parameter count comes from
-`paramDefaults` at `:35-36`.)_
+_(`SelectedVariationPanel.tsx:53-85` (`detailHeader`); the parameter count comes from
+`paramDefaults` at `:37-38`.)_
 
 ### REQ-DS-019 — Undocumented prose degrades to a notice, not a blank
 
 **If** the selected variation has no authored `summary`, **then** the summary
 card shall render an informational notice saying documentation is in progress.
 
-_(`SelectedVariationPanel.tsx:90-104` (`summaryCard`).)_
+_(`SelectedVariationPanel.tsx:87-101` (`summaryCard`).)_
 
 ### REQ-DS-020 — Undocumented maths points at the shader instead
 
@@ -258,7 +261,7 @@ _(`SelectedVariationPanel.tsx:90-104` (`summaryCard`).)_
 sub-tab shall render a notice card that names the omission and directs the
 reader to the Shader Code sub-tab, which always has a source.
 
-_(`SelectedVariationPanel.tsx:126-145` (`math`).)_
+_(`SelectedVariationPanel.tsx:123-142` (`math`).)_
 
 ### REQ-DS-021 — TeX is authored so exactly one backslash reaches MathJax
 
@@ -331,9 +334,9 @@ case for the inline-defined 3D registry — **then** it shall say so and display
 the resolved WGSL instead, and only **if** neither resolves shall it report the
 source unavailable.
 
-_(`SelectedVariationPanel.tsx:179-204` (`lang`) for the TS ladder and its loading state,
-`:205-212` (`lang`) for the WGSL view; sources come from `utils/variationSource.ts` via
-`SelectedVariationPanel.tsx:50-52` (`typeId`), where the accessor is annotated `(): string` on purpose to keep the
+_(`SelectedVariationPanel.tsx:176-201` (`lang`) for the TS ladder and its loading state,
+`:202-209` (`lang`) for the WGSL view; sources come from `utils/variationSource.ts` via
+`SelectedVariationPanel.tsx:47-49` (`typeId`), where the accessor is annotated `(): string` on purpose to keep the
 resource generic off the ~600-member variation union.)_
 
 ### REQ-DS-027 — Parameter metadata is derived from the real editor
@@ -353,24 +356,29 @@ a stale probe cannot bleed across selections.)_
 ### REQ-DS-028 — Copy actions confirm, then revert
 
 **When** the code-block copy button, or the variation-ID badge, is activated, the
-component shall write exactly the displayed payload to the clipboard and, on
-success, swap its icon and label to the confirmed state for 2000 ms before
-reverting.
+component shall write exactly the displayed payload to the clipboard and, once
+the clipboard has taken it, swap its icon and label to the confirmed state for
+2000 ms before reverting.
 
-_(`CodeBlock.tsx:9-16` (`handleCopy`) and `:29-40` (`copied`); `SelectedVariationPanel.tsx:38-45` (`handleCopyId`) and
-`:69-74` (`copiedId`). The Help modal's device-info copy uses the same pattern with a 1500 ms
-window — `HelpModal.tsx:216-223` (`copyDeviceInfo`).)_
+_(`CodeBlock.tsx:11-13` (`handleCopy`) and `:27` (`copied`); `SelectedVariationPanel.tsx:40-42` (`handleCopyId`) and
+`:67` (`copiedId`). Both use `createCopyFeedback.ts:23` (`createCopyFeedback`), as every copy
+button in the app does; the Help modal's device-info copy uses it with a 1500 ms
+window — `HelpModal.tsx:219` (`copyDeviceInfo`).)_
 
-### REQ-DS-029 — A missing clipboard is a no-op, not a crash or a lie
+### REQ-DS-029 — A refused or missing clipboard is not a crash or a lie
 
-**If** `navigator.clipboard` is unavailable — an insecure context, or a browser
-that withholds it — **then** the documentation copy buttons shall do nothing and
-shall not enter the "Copied" state.
+**If** the browser refuses the write, or `navigator.clipboard` is unavailable (an
+insecure context, or a browser that withholds it), **then** the documentation
+copy buttons shall not enter the "Copied" state and shall select the displayed
+payload, so it can be copied by hand.
 
-_(`CodeBlock.tsx:10` and `SelectedVariationPanel.tsx:39` (`clipboard`) both guard on
-`globalThis.navigator?.clipboard` before writing, and the confirmation flag is
-set only inside the resolved `.then`. Note `HelpModal.tsx:219` (`clipboard`) does **not** carry
-this guard — it calls `navigator.clipboard.writeText` unconditionally.)_
+_(`utils/clipboard.ts:15` (`copyText`) answers `false` in both cases and never throws, and
+`utils/clipboard.ts:27` (`selectText`) selects the element. `createCopyFeedback.ts:49` (`setCopied`) sets the
+confirmation from that answer alone. A copy whose text is on no screen opens a
+dialog that holds all of it instead (`useTextToCopy.tsx:12` (`useTextToCopy`)). Guarded by
+`DocumentationModal.test.tsx` "selects the code and claims no copy when the clipboard
+refuses", `clipboard.test.ts` "answers no where the browser has no clipboard" and
+`useTextToCopy.test.tsx`.)_
 
 ### REQ-DS-030 — The help surface reports the device it is actually running on
 
@@ -380,8 +388,8 @@ offer the same set plus app version, git SHA, user agent, platform, language,
 screen, viewport, WebGPU support, CPU cores and device RAM as one copyable text
 block.
 
-_(`HelpModal.tsx:103-120` (`getGPUDeviceInformation`) for the query, `:125-174` for `gatherFullDeviceInfo`,
-`:569-638` (`gpuSection`) for the rendered grid. Unchanged in this range — included because it
+_(`HelpModal.tsx:104-121` (`getGPUDeviceInformation`) for the query, `:126-175` for `gatherFullDeviceInfo`,
+`:566-635` (`gpuSection`) for the rendered grid. Unchanged in this range — included because it
 is the help surface named in scope.)_
 
 ### REQ-DS-031 — An empty adapter description falls back to the WebGL renderer
@@ -390,7 +398,7 @@ is the help surface named in scope.)_
 rendered device row and the copied text shall fall back to the WebGL renderer
 string, and shall print "Not exposed by browser" only when that is empty too.
 
-_(`HelpModal.tsx:114-116` (`renderer`), `:158-161` (`deviceName`), `:594-600` (`deviceName`).)_
+_(`HelpModal.tsx:115-117` (`renderer`), `:159-162` (`deviceName`), `:591-597` (`deviceName`).)_
 
 ### REQ-DS-032 — Hardware re-detection is guarded and reported
 
@@ -399,7 +407,7 @@ shall be disabled and labelled "Detecting..."; **when** it settles, the app shal
 toast the detected tier, and **if** detection throws, **then** it shall toast the
 failure and restore the control.
 
-_(`HelpModal.tsx:201-214` (`detectTierAgain`) and `:459-465` (`pickerModeBtn`) — the `finally` block clears the flag on
+_(`HelpModal.tsx:202-215` (`detectTierAgain`) and `:456-462` (`pickerModeBtn`) — the `finally` block clears the flag on
 both paths.)_
 
 ### REQ-DS-033 — The panel collapses to one column on narrow viewports
@@ -556,7 +564,6 @@ nor either `llms.txt` is exercised by anything.
 | REQ-DS-021                         | The TeX escaping rule is a convention held only by review. `docs.coverage.test.ts` checks keys and param names, never that a `tex` string renders.                                                                                                                                                           |
 | REQ-DS-023 – REQ-DS-025            | `DocumentationModal.test.tsx:9-13` mocks `MathSvg` outright, so MathJax's lazy boot, its 10 s startup timeout, and the `fontCache` / `attachSpeech` configuration are untouched by any test.                                                                                                                 |
 | REQ-DS-026                         | The TS→WGSL fallback ladder is untested; the existing `SelectedVariationPanel` test switches to the Shader Code sub-tab but asserts only that the two toggle labels are present.                                                                                                                             |
-| REQ-DS-029                         | Both `DocumentationModal.test.tsx` clipboard tests install a working `navigator.clipboard`; the absent-clipboard branch is never taken.                                                                                                                                                                      |
 | REQ-DS-030 – REQ-DS-032            | `HelpModal.tsx` has no test.                                                                                                                                                                                                                                                                                 |
 | REQ-DS-033                         | Media-query behaviour; no visual or layout test covers it.                                                                                                                                                                                                                                                   |
 | REQ-DS-036                         | No test pins a `*.workers.dev` hostname. The four existing worker tests all pass _with the defect present_ — they assert the named review host and production, and the preview origin is neither.                                                                                                            |

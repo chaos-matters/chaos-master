@@ -498,7 +498,7 @@ untracked camera keeps the frame held, its `camera.rotation` included.
 
 _(`commands/builtins/renderSettings.ts:140-153` (`tracksDriveAny`), `:180-186` (`camera3D`), `:208-214` (`camera`), `:260-265` (`setPreviewHeld`);
 `utils/timeline.ts:1438-1506` (`advanceFrame`), `:1711-1712` (`clearAllTracks`), `:1756-1757` (`loadTracks`);
-`useSeekScrubber.ts:11-17` (`finishSeek`), `:33-36` (`finishSeek`), `:68-70` (`onCleanup`); `MainWorkspace.tsx:2330-2336` (`pause`).)_
+`useSeekScrubber.ts:11-17` (`finishSeek`), `:33-36` (`finishSeek`), `:68-70` (`onCleanup`); `MainWorkspace.tsx:2322-2328` (`pause`).)_
 
 ### REQ-TA-026 — Playback advances at the configured rate, or on quality with Auto FPS
 
@@ -772,7 +772,7 @@ a non-blocking replacement toast naming the displaced source for 2.5 s. **If** t
 target is already wired to that same source, **then** the editor shall select the
 existing wire and change nothing.
 
-_(`AudioWiringModal.tsx:313-337` (`doConnect`).)_
+_(`AudioWiringModal.tsx:315-339` (`doConnect`).)_
 
 ### REQ-TA-036 — A new wire is audible by default
 
@@ -800,21 +800,23 @@ refused mapping shall change nothing, so it shall not take the workspace back
 from a timed replay either.
 
 _(`wiringImport.ts:14-33` (`parseWiringImport`), `packages/core/src/schema/audioWiring.ts:128-136` (`validateAudioMappingEntriesWithErrors`),
-`AudioWiringModal.tsx:697-721` (`applyImport`), `commands/builtins/audio.ts:115-120` (`rejectArgs`), `commands/registry.ts:517-521` (`refusal`), `:564-568` (`rejectArgs`); guarded by
+`AudioWiringModal.tsx:684-708` (`applyImport`), `commands/builtins/audio.ts:115-120` (`rejectArgs`), `commands/registry.ts:517-521` (`refusal`), `:564-568` (`rejectArgs`); guarded by
 `AudioWiringModal.import.test.tsx:55` "keeps the panel open and says why when a row does not fit",
 `:67` "keeps the panel open when the workspace refuses the wiring" and
 `commands/builtins/audio.test.ts:224` "is refused before it is recorded, and the caller hears so" and
 `commands/registry.test.ts:487` "leave a replay preview alone, while an accepted one hands it back". The editor keeps its own
-50-entry undo stack at `AudioWiringModal.tsx:175` (`MAX_UNDO`), `:351-359` (`saveForUndo`), cleared of redo on every mutating operation.)_
+50-entry undo stack at `AudioWiringModal.tsx:177` (`MAX_UNDO`), `:353-361` (`saveForUndo`), cleared of redo on every mutating operation.)_
 
 ### REQ-TA-038 — Editor shortcuts never steal keys from a text field
 
 **If** a keydown originates from an `INPUT`, `TEXTAREA` or `SELECT`, **then** the
 editor shall not handle undo/redo or delete for it. Escape shall unwind exactly
 one layer per press, in the order import panel → pending paste → active drag →
-pending connection → selected wire → close the modal.
+pending connection → selected wire → close the modal. **While** a dialog is open
+over the editor, Escape shall be the dialog's and change nothing in the editor.
 
-_(`AudioWiringModal.tsx:521-579` (`isEditableTarget`).)_
+_(`AudioWiringModal.tsx:521-579` (`isEditableTarget`); the dialog's turn is
+`lib/openDialog.ts:6` (`dialogIsOpen`), guarded by `openDialog.test.tsx`.)_
 
 ### REQ-TA-039 — Audio-driven motion is held to a comfort preset
 
@@ -1104,7 +1106,7 @@ scales and one it sets, it shall start from a new range.
 
 _(`audioRelativeRows.ts:63-75` (`rangeOn`), `:82-104` (`restatedRow`), `:121-130` (`withTarget`), `:136-145` (`carriedTo`), `:47-51` (`relativeRow`),
 `audioModulator.ts:169-173` (`rangeOn`), `comfortGovernor.ts:223-230` (`baseOf`), `:242-249` (`rebase`), `audioTargets.ts:288-307` (`applyAudioTargetValues`), `audioWiringUpgrade.ts:38-52` (`upgradeLegacyWiring`),
-`ParamsPanel.tsx:87-99` (`setRangeEnd`), `AudioReactivePanel.tsx:502-511` (`withTarget`); guarded by
+`ParamsPanel.tsx:87-99` (`setRangeEnd`), `AudioReactivePanel.tsx:500-509` (`withTarget`); guarded by
 `audioRelativeRows.test.ts:23` "reads an exposure range as factors on the brightness the flame has", `:30` "reads a zoom range as factors on the zoom the flame has",
 `:44` "does not scale a target that is not measured in factors, whatever it says", `:63` "plays a saved row on %o at %d over the values it was saved with, %o",
 `:73` "keeps a range far outside what exposure can take one the app can save", `:120` "gives a row moved off exposure a plain range again",
@@ -1128,7 +1130,7 @@ touched. Every row in the audio panel shall show its attack and release.
 
 _(`audioEnvelope.ts:19-27` (`effectiveEnvelope`), `:10` (`ATTACK_MAX_MS`), `:12` (`RELEASE_MAX_MS`),
 `ParamsPanel.tsx:178` (`ATTACK_MAX_MS`), `:202` (`RELEASE_MAX_MS`),
-`AudioReactivePanel.tsx:1128` (`envelopeLabel`); guarded by
+`AudioReactivePanel.tsx:1126` (`envelopeLabel`); guarded by
 `audioEnvelope.test.ts:15` "runs an unset attack at the release, as the envelope does",
 `ParamsPanel.test.tsx:39` "reach a three-second attack and a six-second release",
 `:54` "keep an imported time past their end instead of clamping it" and
@@ -1172,7 +1174,7 @@ by name without calling it a steps session.
 
 _(`jsonQueryParam.ts:193-210` (`buildSharePayload`), `:317` (`parseAudioWiring`),
 `audioWiringParse.ts:8-14` (`parseAudioWiring`), `lib/audioWiringLoad.ts:13-19` (`restoreLoadedAudioWiring`),
-`MainWorkspace.tsx:2929` (`restoreLoadedAudioWiring`), `utils/shareLink.ts:33-41` (`userAudioWiring`), `ShareLinkModal.tsx:58-62` (`sharedAudioWiring`); guarded by
+`MainWorkspace.tsx:2921` (`restoreLoadedAudioWiring`), `utils/shareLink.ts:33-41` (`userAudioWiring`), `ShareLinkModal.tsx:58-62` (`sharedAudioWiring`); guarded by
 `jsonQueryParam.test.ts:50` "travels with the flame",
 `:58` "is dropped on its own when it does not fit, and the flame still opens",
 `:70` "is absent from a link made before links carried it",
@@ -1183,7 +1185,7 @@ _(`jsonQueryParam.ts:193-210` (`buildSharePayload`), `:317` (`parseAudioWiring`)
 `lib/audioWiringLoad.test.ts:47` "puts the rows back and leaves audio off".)_
 
 _(`recentFlames.ts:128-140` (`readStoredEntry`), `useWorkspaceAutosave.ts:144` (`getAudioMapping`),
-`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2707` (`restoreLoadedAudioWiring`),
+`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2699` (`restoreLoadedAudioWiring`),
 `:812` (`restoreLoadedAudioWiring`), `pauseSave.ts:246` (`audio`), `ExportJobHost.tsx:88-94` (`saveImageJobToRecents`),
 `ExportPngDialog.tsx:1103` (`getAudioMapping`), `:1307` (`getAudioMapping`); guarded by
 `recentFlames.test.ts:764` "comes back with the entry Save for Later stored it in",
@@ -1220,7 +1222,7 @@ opened without its animation: the animation data is damaged." A link whose flame
 opened shall not say that it reverted to the default flame.
 
 _(`utils/animationPayload.ts:31` (`readAnimation`), `:76` (`onTimelineFrames`), `:115` (`readConfig`),
-`utils/timeline.ts:347` (`clampTimelineConfig`), `MainWorkspace.tsx:2943` (`ANIMATION_DAMAGED_MESSAGE`),
+`utils/timeline.ts:347` (`clampTimelineConfig`), `MainWorkspace.tsx:2935` (`ANIMATION_DAMAGED_MESSAGE`),
 `useAppDragAndDrop.ts:111` (`animationDamaged`), `LoadFlameModal.tsx:791` (`animationDamaged`). Guarded by
 `animationPayload.test.ts:75` "leaves out an animation with a track that has no keyframes",
 `:96` "brings settings an older build wrote into range",

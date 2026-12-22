@@ -1,7 +1,9 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, Show, } from 'solid-js'
 import { clearDuelResult, setDuelCard, setDuelShareUrl, } from '@/arcade/duelResult'
 import { Check, Cross, Download, Info, Share } from '@/icons'
+import { dialogIsOpen } from '@/lib/openDialog'
 import { downloadBlob } from '@/utils/blob'
+import { createCopyFeedback } from '@/utils/createCopyFeedback'
 import { addFlameDataToPng } from '@/utils/flameInPng'
 import { compressJsonQueryParam } from '@/utils/jsonQueryParam'
 import { createShareLink } from '@/utils/shareLink'
@@ -38,7 +40,7 @@ export function DuelResultCard(props: {
 }) {
   const [stillUrl, setStillUrl] = createSignal<string>()
   const [bitmap, setBitmap] = createSignal<ImageBitmap>()
-  const [copied, setCopied] = createSignal(false)
+  const { copied, copy } = createCopyFeedback(COPIED_MS)
   const [sharing, setSharing] = createSignal(false)
   const [openInfo, setOpenInfo] = createSignal(false)
 
@@ -74,7 +76,7 @@ export function DuelResultCard(props: {
   // nothing to lose: the takes are already in the library.
   createEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
-      if (ev.key !== 'Escape') return
+      if (ev.key !== 'Escape' || dialogIsOpen()) return
       if (openInfo()) {
         // The tooltip is the innermost thing open; it goes first.
         setOpenInfo(false)
@@ -119,19 +121,11 @@ export function DuelResultCard(props: {
         })
         return
       }
-      try {
-        await window.navigator.clipboard.writeText(url)
-      } catch {
-        // No clipboard permission. `prompt` is the one dialog that hands over
-        // a selectable string without putting a 10,000-character URL through
-        // the card's layout.
-        window.prompt('Copy this link', url)
-        return
-      }
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), COPIED_MS)
+      // Refused: a dialog hands the link over, so a 10,000-character URL
+      // never goes through the card's layout.
+      await copy(url, { title: 'Copy this link' })
     } catch {
-      setCopied(false)
+      // No link to copy: nothing was copied, and nothing claims it was.
     } finally {
       setSharing(false)
     }

@@ -1,6 +1,7 @@
 import { createEffect, createMemo, createSignal, For, Index, lazy, onCleanup, Show, Suspense, } from 'solid-js'
 import { Portal } from 'solid-js/web'
 import { Cross, MusicNote } from '@/icons'
+import { dialogIsOpen } from '@/lib/openDialog'
 import { decodeAudioFile, getAudioFeatureNormalized, } from '@/utils/audioAnalysis'
 import { envelopeLabel } from '@/utils/audioEnvelope'
 import { withTarget } from '@/utils/audioRelativeRows'
@@ -450,10 +451,7 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
   }
 
   function handleKey(e: KeyboardEvent) {
-    if (e.key === 'Escape') {
-      closePanel()
-      return
-    }
+    if (e.key === 'Escape' && !dialogIsOpen()) closePanel()
     // Spacebar toggles audio play/pause (not animation).
     // Only when audio is loaded and the user isn't typing in an input.
     if (e.key === ' ' || e.code === 'Space') {

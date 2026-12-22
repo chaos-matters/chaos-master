@@ -5,6 +5,7 @@ import { beginDuel } from '@/arcade/duelActions'
 import { ARENA_ARCHETYPES_LIST, ARENA_STANCES, arenaPromptCard, BEATS_PRESETS, beatsPromptCard, CINEMA_PRESETS, cinemaPromptCard, DIRECTOR_PRESETS, directorPromptCard, duelPromptCard, LESSON_TOPICS, teachPromptCard, TOPIC_IDS, } from '@/arcade/topics'
 import { variationTypesFor } from '@/flame/variationRegistry'
 import { Copy, Cross, Swords } from '@/icons'
+import { createCopyFeedback } from '@/utils/createCopyFeedback'
 import { getWebMcpContext } from '@/webmcp/contextBridge'
 import { generateArchetypeOpponent } from '@/webmcp/tools/arenaArchetypes'
 import ui from './ArcadeHub.module.css'
@@ -41,19 +42,11 @@ const STEPS = [
 ]
 
 function PromptCard(props: { text: string }) {
-  const [copied, setCopied] = createSignal(false)
+  const { copied, copy } = createCopyFeedback()
   let textEl: HTMLPreElement | undefined
-  const copy = async () => {
-    try {
-      await window.navigator.clipboard.writeText(props.text)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 2000)
-    } catch {
-      // No clipboard permission (or an insecure origin): select the text so
-      // the reader can still copy it by hand rather than losing the prompt.
-      if (textEl) window.getSelection()?.selectAllChildren(textEl)
-    }
-  }
+  // Refused (no permission, an insecure origin): the prompt is selected, so
+  // the reader can still copy it by hand.
+  const copyPrompt = () => copy(props.text, { select: textEl })
   return (
     <div class={ui.prompt} data-testid="prompt-card">
       <pre class={ui.promptText} ref={textEl}>
@@ -62,7 +55,7 @@ function PromptCard(props: { text: string }) {
       <button
         type="button"
         class={ui.copy}
-        onClick={() => void copy()}
+        onClick={() => void copyPrompt()}
         aria-label="Copy prompt to clipboard"
       >
         <Copy aria-hidden="true" />
