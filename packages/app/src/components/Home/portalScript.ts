@@ -3,7 +3,7 @@
 // registry is a module-global Map, and an unregistered id is a silent no-op —
 // which would look exactly like a tour step that does nothing.
 import '@/commands/builtins'
-import { createSignal } from 'solid-js'
+import { createSignal, untrack } from 'solid-js'
 import { createStore, produce, reconcile } from 'solid-js/store'
 import { vec2f } from 'typegpu/data'
 import { executeCommand } from '@/commands/registry'
@@ -248,7 +248,11 @@ export function createPortalDriver(start: FlameDescriptor): PortalDriver {
       // active (module-global, so it survives leaving the workspace), the
       // portal's commands must not leak into the user's log.
       withRecordingSuppressed(() => {
-        executeCommand(id, commandContext, ...args)
+        // Untracked: a command reads the flame it changes, so an effect that
+        // plays or seeks would subscribe to its own write and never settle.
+        untrack(() => {
+          executeCommand(id, commandContext, ...args)
+        })
       })
     },
     animateValue: (start_, end, durationMs, onUpdate) => {
