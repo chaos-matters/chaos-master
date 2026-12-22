@@ -1,0 +1,130 @@
+// Pins what the canvas's brightness limit learns from the rendered flame: a
+// new frame of music is limited, an edit under a standing overlay rebases, a
+// paused overlay rebases, no overlay is off, and a main-canvas export without
+// music switches the limit off for its frames.
+import { createRoot, createSignal } from 'solid-js'
+import { createStore } from 'solid-js/store'
+import { afterEach, describe, expect, it } from 'vitest'
+import { FRAME_STEP } from '@/comfort/frameBrightness'
+import { examples } from '@/flame/examples'
+import { setAnimationExportRunning, setExportFrameBrightness, setExportQuality, } from '@/flame/renderStats'
+import { deepClone } from './clone'
+import { createRenderedFlame } from './renderedFlame'
+import type { AudioTargetValue } from './audioMapping'
+import type { FrameBrightnessControl, FrameBrightnessDraw, } from '@/comfort/frameBrightnessControl'
+import type { FlameDescriptor } from '@/flame/schema/flameSchema'
+
+const exposureAt = (value: number): AudioTargetValue[] => [
+  { target: { kind: 'renderSetting', param: 'exposure' }, value },
+]
+
+function setup() {
+  return createRoot((dispose) => {
+    const [flame, setFlame] = createStore<FlameDescriptor>(
+      deepClone(examples.initExample),
+    )
+    const [values, setValues] = createSignal<AudioTargetValue[]>()
+    const [running, setRunning] = createSignal(true)
+    const rendered = createRenderedFlame(() => flame, values)
+    rendered.followRunning(running)
+    let now = 0
+    /** A canvas that draws the flame, 16 ms after whichever drew last. */
+    const canvas = () => {
+      const control = rendered.frameBrightness()
+      return (): FrameBrightnessDraw => {
+        rendered()
+        now += 16
+        return control.draw({
+          nowMs: now,
+          final: false,
+          timelineFrame: undefined,
+        })
+      }
+    }
+    return {
+      setFlame,
+      setValues,
+      setRunning,
+      canvas,
+      draw: canvas(),
+      dispose,
+    }
+  })
+}
+
+const mode = (draw: FrameBrightnessDraw) =>
+  typeof draw === 'string' ? draw : draw.mode
+
+afterEach(() => {
+  setAnimationExportRunning(false)
+  setExportFrameBrightness(undefined)
+  setExportQuality(undefined)
+})
+
+describe('the rendered flame tells the brightness limit', () => {
+  it('to limit each new frame of music, and to rebase an edit under it', () => {
+    const t = setup()
+    expect(t.draw()).toBe('off')
+    t.setValues(exposureAt(0.2))
+    expect(mode(t.draw())).toBe(FRAME_STEP.reset)
+    t.setValues(exposureAt(0.3))
+    expect(mode(t.draw())).toBe(FRAME_STEP.limit)
+    t.setFlame('renderSettings', 'exposure', 1)
+    expect(mode(t.draw())).toBe(FRAME_STEP.rebase)
+    t.setValues(exposureAt(0.4))
+    expect(mode(t.draw())).toBe(FRAME_STEP.limit)
+    t.dispose()
+  })
+
+  it('to rebase while the track is paused, and to switch off with the overlay', () => {
+    const t = setup()
+    t.setValues(exposureAt(0.2))
+    t.draw()
+    t.setRunning(false)
+    expect(mode(t.draw())).toBe(FRAME_STEP.rebase)
+    t.setValues(undefined)
+    expect(t.draw()).toBe('off')
+    t.dispose()
+  })
+
+  it('to hold while a still export takes the canvas', () => {
+    const t = setup()
+    t.setValues(exposureAt(0.2))
+    t.draw()
+    setExportQuality(0.9)
+    expect(t.draw()).toBe('hold')
+    t.dispose()
+  })
+
+  it('of each canvas apart: a duel shows the flame while the canvas under it still draws', () => {
+    const t = setup()
+    const [workspace, seat] = [t.canvas(), t.canvas()]
+    t.setValues(exposureAt(0.2))
+    expect(mode(workspace())).toBe(FRAME_STEP.reset)
+    expect(mode(seat())).toBe(FRAME_STEP.reset)
+    t.setValues(exposureAt(0.3))
+    // Two draws apart, each on its own clock.
+    expect(workspace()).toMatchObject({
+      mode: FRAME_STEP.limit,
+      seconds: 0.032,
+    })
+    expect(seat()).toMatchObject({ mode: FRAME_STEP.limit, seconds: 0.032 })
+    // An edit rebases a frame of both.
+    t.setFlame('renderSettings', 'exposure', 1)
+    expect(mode(workspace())).toBe(FRAME_STEP.rebase)
+    expect(mode(seat())).toBe(FRAME_STEP.rebase)
+    t.dispose()
+  })
+
+  it('to switch off for a main-canvas export without music, and to follow one with', () => {
+    const t = setup()
+    t.setValues(exposureAt(0.2))
+    t.draw()
+    setAnimationExportRunning(true)
+    expect(t.draw()).toBe('off')
+    const exporting: FrameBrightnessControl = { draw: () => 'hold' }
+    setExportFrameBrightness(exporting)
+    expect(t.draw()).toBe('hold')
+    t.dispose()
+  })
+})

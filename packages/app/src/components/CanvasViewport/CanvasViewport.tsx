@@ -35,6 +35,7 @@ import type { TransformVariationType3D } from '@/flame/variations3D'
 import type { BlendIntent } from '@/hooks/useWorkspaceBlendPick'
 import type { Covered } from '@/lib/canvasFraming'
 import type { ExportDimensions } from '@/utils/exportDimensions'
+import type { RenderedFlame } from '@/utils/renderedFlame'
 
 /** The badge over a hovered partner tile, by what the gallery is picking
  *  for. Evolve and Diff preview nothing, so theirs says what a click does. */
@@ -101,7 +102,8 @@ export interface CanvasViewportProps {
 
   // Flame / rendering
   flameDescriptor: FlameDescriptor
-  effectiveFlame: Accessor<FlameDescriptor>
+  /** What the canvas draws, with the limit on its brightness. */
+  effectiveFlame: RenderedFlame
   canvasPixelRatio: Accessor<number>
   exportDimensions: Accessor<ExportDimensions | undefined>
   qualityPreset: Accessor<QualityPreset>
@@ -330,6 +332,7 @@ export function CanvasViewport(props: CanvasViewportProps) {
                     stochasticFilterEnabled={props.stochasticFilterEnabled()}
                     animationEnabled={props.animationEnabled()}
                     flameDescriptor={props.effectiveFlame()}
+                    frameBrightness={props.effectiveFlame.frameBrightness}
                     renderInterval={props.finalRenderInterval()}
                     onExportImage={framing.exportImage()}
                     edgeFadeColor={edgeFade()}
@@ -376,6 +379,7 @@ export function CanvasViewport(props: CanvasViewportProps) {
                   adaptiveFilterEnabled={props.adaptiveFilterEnabled()}
                   animationEnabled={props.animationEnabled()}
                   flameDescriptor={props.effectiveFlame()}
+                  frameBrightness={props.effectiveFlame.frameBrightness}
                   renderInterval={props.finalRenderInterval()}
                   onExportImage={framing.exportImage()}
                   edgeFadeColor={edgeFade()}

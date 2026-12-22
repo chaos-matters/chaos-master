@@ -23,9 +23,9 @@ desktop sidebar, the timeline, the Arena/Arcade overlays, or the export pipeline
 - `packages/app/src/stores/workspaceLayoutStore.ts` — breakpoint constants,
   `classifyLayout`, the `isPhone` / `isTablet` / `isTouchLayout` / `deckFits`
   memos, the persisted `touchLayoutPreference`, and `createWorkspaceLayoutStore`
-- `packages/app/src/MainWorkspace.tsx` — the `railLayout` memo (`:345`
-  (`railLayout`)), the touch-device offer toast (`:1477-1501` (`isTouchDevice`)),
-  the layout class string (`:3702` (`railLayout`)) and every `isPhone()` /
+- `packages/app/src/MainWorkspace.tsx` — the `railLayout` memo (`:338`
+  (`railLayout`)), the touch-device offer toast (`:1474-1498` (`isTouchDevice`)),
+  the layout class string (`:3709` (`railLayout`)) and every `isPhone()` /
   `isTablet()` / `isTouchLayout()` mount gate
 - `packages/app/src/App.module.css` — `.layout`, `.phoneLayout`, `.tabletLayout`,
   the legacy `@media (max-width: 768px)` block, and the touch toast column
@@ -231,7 +231,7 @@ nor `isTablet()` holds, the app shall raise a **sticky** toast offering "Switch
 to Touch" and "Keep Desktop", each of which writes the corresponding preference
 — so the offer cannot recur once either button is pressed.
 
-_(`MainWorkspace.tsx:1477-1501` (`isTouchDevice`), `workspaceLayoutStore.ts:70-82` (`isTouchDevice`). The toast is
+_(`MainWorkspace.tsx:1474-1498` (`isTouchDevice`), `workspaceLayoutStore.ts:70-82` (`isTouchDevice`). The toast is
 sticky rather than timed, so ignoring it leaves the preference `'auto'` and the
 offer returns on the next mount.)_
 
@@ -277,7 +277,7 @@ wraps the whole panel in `<Show when={props.open}>`.)_
 mobile sidebar-toggle button, because the sidebar it opens is not mounted.
 
 _(`MainWorkspace.tsx:3709` passes `hideMobileSidebarToggle={isPhone() ||
-isTablet()}`; `CanvasViewport.tsx:237` (`hideMobileSidebarToggle`) gates the button on
+isTablet()}`; `CanvasViewport.tsx:239` (`hideMobileSidebarToggle`) gates the button on
 `props.isMobile() && !props.hideMobileSidebarToggle`.)_
 
 ### REQ-TL-015 — The phone grid is one full-bleed viewport cell
@@ -343,9 +343,9 @@ that every layout shares, so switching between phone, tablet and desktop changes
 only grid classes and sibling chrome — never the `AutoCanvas` element, its
 device, or its accumulated render.
 
-_(`MainWorkspace.tsx:3701-3828` (`CanvasViewport`) mounts one `CanvasViewport` outside every
-layout gate; `CanvasViewport.tsx:265-394` (`AutoCanvas`) mounts one `AutoCanvas`. The layout
-reads beside it, `MainWorkspace.tsx:3697` (`railLayout`) and `:3704`
+_(`MainWorkspace.tsx:3770-3906` (`CanvasViewport`) mounts one `CanvasViewport` outside every
+layout gate; `CanvasViewport.tsx:253-262` (`AutoCanvas`) mounts one `AutoCanvas`. The layout
+reads beside it, `MainWorkspace.tsx:3709` (`railLayout`) and `:3716`
 (`hideMobileSidebarToggle`), only feed a class string and a boolean prop.)_
 
 ### REQ-TL-019 — Corner overlays move away from the inspector

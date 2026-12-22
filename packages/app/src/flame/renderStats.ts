@@ -2,6 +2,7 @@ import { createSignal } from 'solid-js'
 import { ALLOW_CAMERA_DURING_EXPORT } from '@/defaults'
 import { convertMilliToSeconds } from '@/utils/convertSeconds'
 import type { Accessor } from 'solid-js'
+import type { FrameBrightnessControl } from '@/comfort/frameBrightnessControl'
 
 const { performance } = globalThis
 
@@ -9,12 +10,14 @@ type RenderTimings = {
   ifsMs: number
   adaptiveFilterMs: number
   colorGradingMs: number
+  frameLimitMs: number
 }
 
 export const [renderTimings, setRenderTimings] = createSignal<RenderTimings>({
   ifsMs: 0,
   adaptiveFilterMs: 0,
   colorGradingMs: 0,
+  frameLimitMs: 0,
 })
 
 const [accumulatedPointCount, setAccumulatedPointCount_] = createSignal(0)
@@ -98,6 +101,12 @@ export const [animationExportRunning, setAnimationExportRunning] =
  *  the sub-frame being rendered. Undefined outside a blurred export. */
 export const [exportAccumulationFraction, setExportAccumulationFraction] =
   createSignal<number | undefined>(undefined)
+
+/** The frame brightness limit of a main-canvas export with music: it steps
+ *  once per output frame. Undefined without music, and outside an export. */
+export const [exportFrameBrightness, setExportFrameBrightness] = createSignal<
+  FrameBrightnessControl | undefined
+>(undefined)
 
 export const [animationExportCancel, setAnimationExportCancel] = createSignal<
   (() => void) | undefined

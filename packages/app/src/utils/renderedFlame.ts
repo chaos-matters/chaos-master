@@ -1,12 +1,25 @@
 // What the canvas draws: the flame the editing surfaces see, with this frame
-// of audio modulation laid over it.
+// of audio modulation laid over it, and the limit that holds the light of what
+// it draws while the music moves it.
 import { createMemo } from 'solid-js'
-import { animationExportRunning } from '@/flame/renderStats'
+import { comfortPreset } from '@/comfort/comfortPreference'
+import { createLiveFrameBrightness } from '@/comfort/frameBrightnessControl'
+import { animationExportRunning, exportFrameBrightness, exportQuality, } from '@/flame/renderStats'
 import { applyAudioTargetValues } from './audioTargets'
 import { deepClone } from './clone'
 import type { Accessor } from 'solid-js'
 import type { AudioTargetValue } from './audioMapping'
+import type { FrameBrightnessControl } from '@/comfort/frameBrightnessControl'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
+
+/** The flame the canvas draws, and what makes the brightness limit of each canvas that draws it. */
+export type RenderedFlame = Accessor<FlameDescriptor> & {
+  frameBrightness: () => FrameBrightnessControl
+  /** Whether the overlay moves: a paused track holds it still. Until told, it moves. */
+  followRunning(running: Accessor<boolean>): void
+}
+
+const OFF: FrameBrightnessControl = { draw: () => 'off' }
 
 /**
  * Given only to the renderers, never to the editing surfaces, and that split
@@ -19,22 +32,30 @@ import type { FlameDescriptor } from '@/flame/schema/flameSchema'
  * `deepClone` reads the whole store, so an edit made while the music plays
  * re-runs this and the next frame is modulated from the edited flame. That
  * is the intent: edits during playback are ordinary edits, and the audio
- * goes on to drive the new flame.
+ * goes on to drive the new flame. The frame limit is told so: each new frame
+ * of music comes as a new array, so a re-run with the same one is the flame
+ * under it changing, and that frame shows at once.
  *
  * With nothing modulating this is `flame` itself — the store proxy, when
  * nothing is hovered either — so the renderer keeps its fine-grained tracking
  * and nobody pays for a clone. So it is while a main-canvas export runs: the
- * frames it writes carry the audio of their own time already.
+ * frames it writes carry the audio of their own time already, and the
+ * export's own control steps the limit (`exportFrameBrightness`).
  */
 export function createRenderedFlame(
   flame: Accessor<FlameDescriptor>,
   modulation: Accessor<AudioTargetValue[] | undefined>,
-): Accessor<FlameDescriptor> {
-  return createMemo(() => {
+): RenderedFlame {
+  let running: Accessor<boolean> = () => true
+  let authored = 0
+  let lastValues: AudioTargetValue[] | undefined
+  const rendered = createMemo(() => {
     const base = flame()
     if (animationExportRunning()) return base
     const values = modulation()
     if (values === undefined || values.length === 0) return base
+    if (values === lastValues) authored++
+    lastValues = values
     try {
       const clone: FlameDescriptor = deepClone(base)
       applyAudioTargetValues(clone, values)
@@ -42,5 +63,21 @@ export function createRenderedFlame(
     } catch {
       return base
     }
+  })
+  const frameBrightness = () =>
+    createLiveFrameBrightness({
+      overlay: () => (modulation()?.length ?? 0) > 0,
+      running: () => running(),
+      authored: () => authored,
+      preset: comfortPreset,
+      capturing: () => exportQuality() !== undefined,
+      exporting: () =>
+        animationExportRunning() ? (exportFrameBrightness() ?? OFF) : undefined,
+    })
+  return Object.assign(rendered, {
+    frameBrightness,
+    followRunning: (next: Accessor<boolean>) => {
+      running = next
+    },
   })
 }
