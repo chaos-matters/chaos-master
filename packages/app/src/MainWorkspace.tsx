@@ -100,6 +100,7 @@ import { collectFlameCustomVariations, deleteCustomVariation, duplicateCustomVar
 import { getVariationDefault } from './flame/variations/utils'
 import { installPauseSave, isReopenedFlame } from './lib/pauseSave'
 import { IS_NATIVE } from './lib/platform'
+import { glideEntryHooks } from './recorder/cutShortGlide'
 import { breakRecordingCoalescing, invalidateLastFinishedSession, isSessionRecording, notePreviewStarted, recordSyntheticAction, reportDocumentWrite, reportTimelineTransport, reportUnreplayable, withRecordingSuppressed, } from './recorder/recorder'
 import { canEnableReplayAudio } from './recorder/replay'
 import { captureTransformColors, runPaletteRestoreTransition, } from './recorder/replayPaletteState'
@@ -593,10 +594,7 @@ export function MainWorkspace(props: AppProps) {
       history.replaceSilently(flame)
     },
     qualityPreset: () => qualityPreset(),
-    markDocumentEntry: () => history.peekUndoSeq(),
-    amendDocumentEntry: (mark, recordedEnd) => {
-      history.amendNewestEntry(mark, recordedEnd)
-    },
+    ...glideEntryHooks(history, flameDescriptor, prePaletteColors),
   })
   setGlideRuntime(glideRuntime)
   onCleanup(() => {

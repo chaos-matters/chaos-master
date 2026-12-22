@@ -12,7 +12,7 @@ import { MAX_ACTION_TIMESTAMP_MS, MAX_SESSION_ACTIONS, MAX_SESSION_JSON_CHARS, p
 import { describeTimelinePlayback, TIMELINE_PLAYBACK_COMMAND_ID, } from './transportStep'
 import { createUncapturedLog, describeUnrecordedCommand, describeUnroutedEdit, noteUncapturedStep, uncapturedJsonChars, uncapturedSessionFields, uncapturedStopMessage, } from './uncapturedSteps'
 import type { Accessor, Setter } from 'solid-js'
-import type { RecordedAction, RecordedSession, SessionViewSnapshot, UncapturedStep, } from './schema'
+import type { RecordedAction, RecordedSession, SessionViewSnapshot, TransformColorSnapshot, UncapturedStep, } from './schema'
 import type { SonificationSnapshot } from './sonificationState'
 import type { UncapturedLog } from './uncapturedSteps'
 import type { FlameCommand } from '@/commands/types'
@@ -66,6 +66,10 @@ type ActiveRecording = {
    * session budget without serializing the initial flame after every click. */
   actionJsonChars: number[]
   actionJsonCharsTotal: number
+  /** Beside `actions`: the journal stamp of the newest flame history entry
+   *  each step's command pushed, so a step can be found again from its entry
+   *  once the command is long done (see `amendStepForEntryIn`). */
+  actionEntrySeqs: (number | undefined)[]
   /** Compact size of this session with an empty action list and nothing
    * uncaptured. Action and uncaptured-step deltas are added to this baseline. */
   baseJsonChars: number
@@ -330,6 +334,7 @@ function removeAction(
   index: number,
 ): void {
   rec.actions.splice(index, 1)
+  rec.actionEntrySeqs.splice(index, 1)
   const [removedChars = 0] = rec.actionJsonChars.splice(index, 1)
   rec.actionJsonCharsTotal -= removedChars
   s.setActionCount(rec.actions.length)
@@ -368,6 +373,7 @@ function startIn(
       actions: [],
       actionJsonChars: [],
       actionJsonCharsTotal: 0,
+      actionEntrySeqs: [],
       baseJsonChars: 0,
       uncaptured: createUncapturedLog(),
       unreplayableKeys: new Set(),
@@ -524,6 +530,7 @@ function appendRecordedAction(
   })
   if (snapshot !== undefined) {
     rec.actions.push(snapshot.action)
+    rec.actionEntrySeqs.push(undefined)
     rec.actionJsonChars.push(snapshot.jsonChars)
     rec.actionJsonCharsTotal += snapshot.jsonChars
     s.pendingActionIndex = rec.actions.length - 1
@@ -665,6 +672,7 @@ function recordSyntheticActionIn(
   })
   if (snapshot === undefined) return
   rec.actions.push(snapshot.action)
+  rec.actionEntrySeqs.push(undefined)
   rec.actionJsonChars.push(snapshot.jsonChars)
   rec.actionJsonCharsTotal += snapshot.jsonChars
   s.setActionCount(rec.actions.length)
@@ -816,6 +824,7 @@ function reportDocumentWriteIn(
   s: StreamState,
   description?: string,
   fromPreview = false,
+  seq?: number,
 ): void {
   const rec = s.active
   const claimed = commandDepth > 0 || (fromPreview && s.gestureClaimed)
@@ -826,8 +835,57 @@ function reportDocumentWriteIn(
     invalidateLastFinishedSessionIn(s)
     return
   }
-  if (claimed || suppressDepth > 0) return
+  if (suppressDepth > 0) return
+  if (claimed) {
+    if (commandDepth > 0 && s.pendingActionIndex !== undefined) {
+      rec.actionEntrySeqs[s.pendingActionIndex] = seq
+    }
+    return
+  }
   noteUnnamedWrite(s, rec, describeUnroutedEdit(description))
+}
+
+/**
+ * A glide a person's edit cut short: the undo entry it was presenting now
+ * ends on the frame the document kept (recorder/cutShortGlide.ts), and so
+ * does the step whose command made that entry. Otherwise the replay ends on
+ * the glide's target, a flame the person stopped before it was reached.
+ *
+ * The step becomes a `flame.load` of the kept flame. A glide moves every
+ * channel it plans, and the frame it stopped on carries their in-between
+ * values, so no other step could say that flame exactly. It keeps its time,
+ * its caption and its focus, so it still reads as what the agent did; a step
+ * that already was a load keeps its label, palette stash and origin.
+ */
+function amendStepForEntryIn(
+  s: StreamState,
+  seq: number | null,
+  kept: FlameDescriptor,
+  paletteRestoreColors: TransformColorSnapshot,
+): void {
+  const rec = s.active
+  if (!rec || suppressDepth > 0 || seq === null) return
+  const index = rec.actionEntrySeqs.lastIndexOf(seq)
+  const previous = rec.actions[index]
+  if (index < 0 || previous === undefined) return
+  const args =
+    previous.id === 'flame.load'
+      ? [kept, ...previous.args.slice(1)]
+      : [kept, previous.label ?? 'Load Flame', paletteRestoreColors]
+  const snapshot = snapshotAction(
+    s,
+    rec,
+    { ...previous, id: 'flame.load', args },
+    index,
+  )
+  if (snapshot === undefined) {
+    removeAction(s, rec, index)
+    return
+  }
+  rec.actionJsonCharsTotal +=
+    snapshot.jsonChars - (rec.actionJsonChars[index] ?? 0)
+  rec.actionJsonChars[index] = snapshot.jsonChars
+  rec.actions[index] = snapshot.action
 }
 
 /**
@@ -1045,8 +1103,11 @@ export function recorderStream(id: SeatId): RecorderStream {
     reportUnreplayableOnce: (key, reason) => {
       reportUnreplayableOnceIn(s, key, reason)
     },
-    reportDocumentWrite: (description, fromPreview) => {
-      reportDocumentWriteIn(s, description, fromPreview)
+    reportDocumentWrite: (description, fromPreview, seq) => {
+      reportDocumentWriteIn(s, description, fromPreview, seq)
+    },
+    amendStepForEntry: (seq, kept, paletteRestoreColors) => {
+      amendStepForEntryIn(s, seq, kept, paletteRestoreColors)
     },
     reportTimelineWrite: (description) => {
       reportTimelineWriteIn(s, description)
@@ -1183,8 +1244,17 @@ export function isUndoTargetWithinRecording(
 export function reportDocumentWrite(
   description?: string,
   fromPreview = false,
+  seq?: number,
 ): void {
-  player().reportDocumentWrite(description, fromPreview)
+  player().reportDocumentWrite(description, fromPreview, seq)
+}
+
+export function amendStepForEntry(
+  seq: number | null,
+  kept: FlameDescriptor,
+  paletteRestoreColors: TransformColorSnapshot,
+): void {
+  player().amendStepForEntry(seq, kept, paletteRestoreColors)
 }
 
 export function reportTimelineWrite(description?: string): void {

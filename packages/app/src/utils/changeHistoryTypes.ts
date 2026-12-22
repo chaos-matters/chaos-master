@@ -112,12 +112,14 @@ export type CreateStoreHistoryOptions = {
    *  exactly once per undoable edit, after no-op elision, and never for
    *  undo/redo/setSilently. `fromPreview` marks the entry a gesture produced,
    *  whose writes arrived during the preview rather than under the call that
-   *  pushes it. The session recorder hooks the main flame history here to
-   *  detect writes that did not arrive through a registered command (see
+   *  pushes it. `seq` is the entry's journal stamp, on a journaled history.
+   *  The session recorder hooks the main flame history here to detect writes
+   *  that did not arrive through a registered command (see
    *  recorder/recorder.ts). */
   onEntryPushed?: (
     description: string | undefined,
     fromPreview: boolean,
+    seq?: number,
   ) => void
   /** Called when a gesture opens (`startPreview`). Bounds the window in which
    *  the recorder coalesces a drag's repeated commands into one action. */
