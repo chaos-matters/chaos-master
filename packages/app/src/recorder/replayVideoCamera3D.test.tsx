@@ -1,10 +1,11 @@
 /**
  * A 3D take's artwork video against the editor's own replay of it.
  *
- * Auto exposure on zoom writes the open flame around a take's steps instead
- * of inside them: it keeps the exposure at the camera's distance
- * (hooks/useWorkspaceCamera.ts). The take does not record it, so the editor's
- * replay gets it by running the editor again. The "editor" here is that
+ * Two rules write the open flame around a take's steps instead of inside
+ * them: Auto exposure on zoom keeps the exposure at the camera's distance
+ * (hooks/useWorkspaceCamera.ts), and leaving fly mode levels the roll
+ * (lib/WheelZoomCamera3D.tsx). The take records neither, so the editor's
+ * replay gets them by running the editor again. The "editor" here is that
  * code: the camera hook over a real store history, with the real 3D camera
  * component mounted on it, given the same steps.
  */
@@ -43,6 +44,7 @@ afterEach(() => {
 
 const REF_RADIUS = 3.1024649137083475
 const NEAR_RADIUS = 1.4407973850301266
+const FLOWN_ROLL = 0.9558399999976163
 
 const step = (t: number, id: string, ...args: unknown[]): RecordedAction => ({
   t,
@@ -67,6 +69,16 @@ const ZOOM: RecordedAction[] = [
   step(800, 'flame.setRenderSetting', 'camera3D.radius', NEAR_RADIUS),
   step(1200, 'flame.setRenderSetting', 'autoExposure3DStrength', 2.5),
   step(1600, 'flame.setRenderSetting', 'gamma', 3.19),
+]
+
+/** The same take, then a flight with a roll and back to orbit. */
+const FLY_AND_ZOOM: RecordedAction[] = [
+  ...ZOOM,
+  step(2000, 'view.setFlyMode', true),
+  step(2400, 'flame.setRenderSetting', 'camera3D.roll', FLOWN_ROLL),
+  step(2800, 'flame.setRenderSetting', 'camera3D.theta', 5.82),
+  step(3200, 'view.setFlyMode', false),
+  step(3600, 'flame.setRenderSetting', 'camera3D.phi', 1.5707963267948966),
 ]
 
 /** The exposure Auto exposure gives the end of ZOOM. */
@@ -165,6 +177,17 @@ describe('the artwork video of a 3D take', () => {
     expect(end.exposure).toBeCloseTo(-4.617500572648273, 10)
   })
 
+  it('ends on the level horizon the editor ends on, after a flight', () => {
+    const driver = createReplayVideoDriver(session3D(FLY_AND_ZOOM))
+    const end = driver.advanceTo(FLY_AND_ZOOM.length - 1).flame.renderSettings
+
+    expect(driver.advanceTo(6).flame.renderSettings.camera3D.roll).toBe(
+      FLOWN_ROLL,
+    )
+    expect(end.camera3D.roll).toBe(0)
+    expect(end.exposure).toBeCloseTo(ZOOMED_EXPOSURE, 10)
+  })
+
   it('follows Auto exposure on the flame the take starts from, as the editor does', () => {
     const session = session3D(ZOOM.slice(4))
     Object.assign(session.initial.renderSettings, {
@@ -186,12 +209,12 @@ describe('the artwork video of a 3D take', () => {
   })
 
   it('shows the flame the editor replay shows after every step', () => {
-    const session = session3D(ZOOM)
+    const session = session3D(FLY_AND_ZOOM)
     const driver = createReplayVideoDriver(session)
     const editor = mountEditor(driver.session.initial)
 
     expect(driver.reset().flame).toEqual(editor.shown())
-    ZOOM.forEach((action, index) => {
+    FLY_AND_ZOOM.forEach((action, index) => {
       const shown = editor.apply(action)
       expect({ index, flame: driver.advanceTo(index).flame }).toEqual({
         index,
@@ -201,15 +224,15 @@ describe('the artwork video of a 3D take', () => {
   })
 
   it('shows the settled flame on every glide frame, as the editor does', () => {
-    const session = session3D(ZOOM)
+    const session = session3D(FLY_AND_ZOOM)
     const glides = {
-      glideMs: ZOOM.map(() => 600),
-      glideTiers: ZOOM.map(() => 'full' as const),
+      glideMs: FLY_AND_ZOOM.map(() => 600),
+      glideTiers: FLY_AND_ZOOM.map(() => 'full' as const),
     }
     const driver = createReplayVideoDriver(session, glides)
     const editor = mountEditor(driver.session.initial)
 
-    ZOOM.forEach((action, index) => {
+    FLY_AND_ZOOM.forEach((action, index) => {
       const before = editor.shown()
       const settled = editor.apply(action)
       // A glide refuses a 3D flame, so the editor's lands on the step at once
@@ -227,7 +250,7 @@ describe('the artwork video of a 3D take', () => {
 
   it('keeps an exposure set by hand while the distance holds, as the editor does', () => {
     const actions = [
-      ...ZOOM.slice(0, 3),
+      ...FLY_AND_ZOOM.slice(0, 3),
       step(1000, 'flame.setRenderSetting', 'exposure', 1.25),
       step(1400, 'flame.setRenderSetting', 'gamma', 3.19),
     ]
