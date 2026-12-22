@@ -41,326 +41,6 @@ const NEW_ENTRY_DEFAULTS = {
   releaseMs: 150,
 }
 
-const DEFAULT_PRESETS: Record<string, AudioMappingEntry[]> = {
-  clear: [],
-  'quick-start': [
-    {
-      audioFeature: 'bass',
-      target: { kind: 'renderSetting', param: 'vibrancy' },
-      sensitivity: 0.5,
-      range: [0.5, 2.0],
-      attackMs: 50,
-      releaseMs: 200,
-    },
-    {
-      audioFeature: 'mid',
-      target: { kind: 'renderSetting', param: 'exposure' },
-      sensitivity: 0.4,
-      range: [0.8, 1.5],
-      attackMs: 40,
-      releaseMs: 150,
-    },
-    {
-      audioFeature: 'onset',
-      target: { kind: 'renderSetting', param: 'zoom' },
-      sensitivity: 0.3,
-      range: [1.0, 1.25],
-      attackMs: 10,
-      releaseMs: 300,
-    },
-  ],
-  'bass-driven': [
-    {
-      audioFeature: 'subBass',
-      target: { kind: 'renderSetting', param: 'gamma' },
-      sensitivity: 0.6,
-      range: [0.3, 2.0],
-      attackMs: 60,
-      releaseMs: 250,
-    },
-    {
-      audioFeature: 'bass',
-      target: { kind: 'renderSetting', param: 'vibrancy' },
-      sensitivity: 0.55,
-      range: [0.4, 2.2],
-      attackMs: 50,
-      releaseMs: 200,
-    },
-    {
-      audioFeature: 'bass',
-      target: { kind: 'renderSetting', param: 'exposure' },
-      sensitivity: 0.4,
-      range: [0.6, 1.6],
-      attackMs: 45,
-      releaseMs: 180,
-    },
-    {
-      audioFeature: 'beat',
-      target: { kind: 'renderSetting', param: 'zoom' },
-      sensitivity: 0.45,
-      range: [1.0, 1.35],
-      attackMs: 5,
-      releaseMs: 250,
-    },
-    {
-      audioFeature: 'beat',
-      target: { kind: 'renderSetting', param: 'contrast' },
-      sensitivity: 0.35,
-      range: [0.75, 1.6],
-      attackMs: 5,
-      releaseMs: 180,
-    },
-  ],
-  'drum-reactive': [
-    {
-      audioFeature: 'beat',
-      target: { kind: 'renderSetting', param: 'zoom' },
-      sensitivity: 0.5,
-      range: [1.0, 1.45],
-      attackMs: 5,
-      releaseMs: 280,
-    },
-    {
-      audioFeature: 'beat',
-      target: { kind: 'renderSetting', param: 'highlightPower' },
-      sensitivity: 0.65,
-      range: [0.4, 2.8],
-      attackMs: 5,
-      releaseMs: 220,
-    },
-    {
-      audioFeature: 'beat',
-      target: { kind: 'renderSetting', param: 'skipIters' },
-      sensitivity: 0.4,
-      range: [-3, 3],
-      attackMs: 3,
-      releaseMs: 150,
-    },
-    {
-      audioFeature: 'onset',
-      target: { kind: 'renderSetting', param: 'contrast' },
-      sensitivity: 0.45,
-      range: [0.6, 2.0],
-      attackMs: 2,
-      releaseMs: 120,
-    },
-    {
-      audioFeature: 'onset',
-      target: { kind: 'renderSetting', param: 'gamma' },
-      sensitivity: 0.35,
-      range: [0.5, 2.2],
-      attackMs: 2,
-      releaseMs: 140,
-    },
-    {
-      audioFeature: 'subBass',
-      target: { kind: 'renderSetting', param: 'vibrancy' },
-      sensitivity: 0.4,
-      range: [0.6, 1.8],
-      attackMs: 70,
-      releaseMs: 300,
-    },
-  ],
-  'full-spectrum': [
-    {
-      audioFeature: 'subBass',
-      target: { kind: 'renderSetting', param: 'gamma' },
-      sensitivity: 0.45,
-      range: [0.3, 2.2],
-      attackMs: 40,
-      releaseMs: 200,
-    },
-    {
-      audioFeature: 'bass',
-      target: { kind: 'renderSetting', param: 'vibrancy' },
-      sensitivity: 0.5,
-      range: [0.5, 2.0],
-      attackMs: 40,
-      releaseMs: 200,
-    },
-    {
-      audioFeature: 'lowMid',
-      target: { kind: 'renderSetting', param: 'exposure' },
-      sensitivity: 0.4,
-      range: [0.7, 1.5],
-      attackMs: 35,
-      releaseMs: 180,
-    },
-    {
-      audioFeature: 'mid',
-      target: { kind: 'renderSetting', param: 'contrast' },
-      sensitivity: 0.4,
-      range: [0.7, 1.5],
-      attackMs: 35,
-      releaseMs: 180,
-    },
-    {
-      audioFeature: 'hiMid',
-      target: { kind: 'renderSetting', param: 'palettePhase' },
-      sensitivity: 0.3,
-      range: [0, 1],
-      attackMs: 30,
-      releaseMs: 150,
-    },
-    {
-      audioFeature: 'presence',
-      target: { kind: 'renderSetting', param: 'highlightPower' },
-      sensitivity: 0.45,
-      range: [0.5, 2.0],
-      attackMs: 25,
-      releaseMs: 150,
-    },
-    {
-      audioFeature: 'brilliance',
-      target: { kind: 'renderSetting', param: 'lightPower' },
-      sensitivity: 0.4,
-      range: [0.5, 2.0],
-      attackMs: 20,
-      releaseMs: 140,
-    },
-    {
-      audioFeature: 'fullSpectrum',
-      target: { kind: 'renderSetting', param: 'depthColorPower' },
-      sensitivity: 0.35,
-      range: [0.4, 2.2],
-      attackMs: 50,
-      releaseMs: 250,
-    },
-  ],
-  'energy-flow': [
-    {
-      audioFeature: 'rms',
-      target: { kind: 'renderSetting', param: 'vibrancy' },
-      sensitivity: 0.55,
-      range: [0.4, 2.2],
-      attackMs: 30,
-      releaseMs: 200,
-    },
-    {
-      audioFeature: 'rms',
-      target: { kind: 'renderSetting', param: 'zoom' },
-      sensitivity: 0.3,
-      range: [1.0, 1.25],
-      attackMs: 20,
-      releaseMs: 250,
-    },
-    {
-      audioFeature: 'centroid',
-      target: { kind: 'renderSetting', param: 'palettePhase' },
-      sensitivity: 0.4,
-      range: [0, 1],
-      attackMs: 40,
-      releaseMs: 300,
-    },
-    {
-      audioFeature: 'centroid',
-      target: { kind: 'renderSetting', param: 'paletteSpeed' },
-      sensitivity: 0.35,
-      range: [0, 1],
-      attackMs: 45,
-      releaseMs: 280,
-    },
-    {
-      audioFeature: 'flatness',
-      target: { kind: 'renderSetting', param: 'exposure' },
-      sensitivity: 0.3,
-      range: [0.7, 1.5],
-      attackMs: 50,
-      releaseMs: 200,
-    },
-  ],
-  'chaos-morph': [
-    {
-      audioFeature: 'bass',
-      target: {
-        kind: 'transformAffine',
-        transformIdx: 0,
-        matrix: 'preAffine',
-        param: 'a',
-      },
-      sensitivity: 0.35,
-      range: [0.7, 1.3],
-      attackMs: 40,
-      releaseMs: 200,
-    },
-    {
-      audioFeature: 'mid',
-      target: {
-        kind: 'transformAffine',
-        transformIdx: 0,
-        matrix: 'preAffine',
-        param: 'd',
-      },
-      sensitivity: 0.35,
-      range: [0.7, 1.3],
-      attackMs: 35,
-      releaseMs: 180,
-    },
-    {
-      audioFeature: 'hiMid',
-      target: {
-        kind: 'transformAffine',
-        transformIdx: 0,
-        matrix: 'preAffine',
-        param: 'b',
-      },
-      sensitivity: 0.25,
-      range: [0.85, 1.15],
-      attackMs: 30,
-      releaseMs: 150,
-    },
-    {
-      audioFeature: 'presence',
-      target: {
-        kind: 'transformAffine',
-        transformIdx: 0,
-        matrix: 'preAffine',
-        param: 'e',
-      },
-      sensitivity: 0.25,
-      range: [0.85, 1.15],
-      attackMs: 25,
-      releaseMs: 150,
-    },
-    {
-      audioFeature: 'rms',
-      target: {
-        kind: 'variationWeight',
-        transformIdx: 0,
-        variationType: 'linear',
-      },
-      sensitivity: 0.45,
-      range: [0.2, 2.0],
-      attackMs: 30,
-      releaseMs: 200,
-    },
-    {
-      audioFeature: 'beat',
-      target: {
-        kind: 'transformProperty',
-        transformIdx: 0,
-        property: 'probability',
-      },
-      sensitivity: 0.3,
-      range: [0.3, 1.5],
-      attackMs: 5,
-      releaseMs: 200,
-    },
-    {
-      audioFeature: 'onset',
-      target: {
-        kind: 'transformProperty',
-        transformIdx: 0,
-        property: 'colorSpeed',
-      },
-      sensitivity: 0.4,
-      range: [0.5, 2.0],
-      attackMs: 2,
-      releaseMs: 150,
-    },
-  ],
-}
-
 /** Sensible target pools per audio feature for smart randomization. */
 const RANDOMIZE_TARGET_POOLS: Record<AudioFeature, FlameTarget[]> = {
   subBass: [
@@ -482,7 +162,7 @@ export function AudioWiringModal(props: {
    *  changed; anything else means they were taken. */
   onMappingsChange: (mappings: AudioMappingEntry[]) => unknown
   onMappingGestureBoundary?: () => void
-  presets?: Record<string, AudioMappingEntry[]>
+  presets: Record<string, AudioMappingEntry[]>
   featureLevels?: Record<string, number>
   liveAnalyzer?: LiveAudioAnalyzer | undefined
   onClose: () => void
@@ -527,8 +207,6 @@ export function AudioWiringModal(props: {
     y: number
   } | null>(null)
   const [hoveredDropKey, setHoveredDropKey] = createSignal<string | null>(null)
-
-  const presets = () => props.presets ?? DEFAULT_PRESETS
 
   const targetGroups = createMemo(() => buildTargetGroups(props.transforms))
 
@@ -1139,7 +817,7 @@ export function AudioWiringModal(props: {
   // ── Active preset detection (full comparison) ──
 
   const activePreset = createMemo(() => {
-    for (const [name, entries] of Object.entries(presets())) {
+    for (const [name, entries] of Object.entries(props.presets)) {
       if (mappingsEqual(props.mappings, entries)) return name
     }
     return ''
@@ -1290,13 +968,13 @@ export function AudioWiringModal(props: {
   return (
     <div class={styles.overlay} onClick={handleOverlayClick}>
       <HeaderBar
-        presets={presets()}
+        presets={props.presets}
         activePreset={activePreset()}
         canUndo={undoStack().length > 0}
         canRedo={redoStack().length > 0}
         totalConnections={props.mappings.length}
         onSelectPreset={(name) => {
-          const entries = presets()[name]
+          const entries = props.presets[name]
           if (entries) {
             saveForUndo()
             props.onMappingsChange(entries)
