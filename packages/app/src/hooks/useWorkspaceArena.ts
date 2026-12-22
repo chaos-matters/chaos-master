@@ -1,12 +1,15 @@
 import { createEffect, createSignal, on, onCleanup, untrack } from 'solid-js'
 import { setArenaShowing } from '@/arcade/editorCover'
 import { mutateFlame } from '@/flame/randomize'
+import { tryValidateFlame } from '@/flame/schema/flameSchema'
 import { calculateGroundedStats } from '@/flame/stats'
+import { MAX_ORIGIN_DETAIL_CHARS, snapshotOrigin, } from '@/recorder/snapshotOrigin'
 import { deepClone } from '@/utils/clone'
 import { calculateFlameStats } from '@/webmcp/tools/scoreFlame'
 import type { Accessor, Setter } from 'solid-js'
 import type { ArenaFighterStats } from '@/commands/types'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
+import type { SnapshotOrigin } from '@/recorder/snapshotOrigin'
 
 type Fighter = ArenaFighterStats | null
 
@@ -16,6 +19,10 @@ export interface UseWorkspaceArenaParams {
   setShowSidebar: Setter<boolean>
   showTimeline: Accessor<boolean>
   setShowTimeline: Setter<boolean>
+  /** The workspace's whole-document load (`executeFlameLoad`): one undo
+   *  entry, and one step in a running take that carries the flame. */
+  loadFlame: (flame: FlameDescriptor, origin: SnapshotOrigin) => void
+  showToast: (message: string) => void
 }
 
 export function useWorkspaceArena(params: UseWorkspaceArenaParams) {
@@ -25,6 +32,8 @@ export function useWorkspaceArena(params: UseWorkspaceArenaParams) {
     setShowSidebar,
     showTimeline,
     setShowTimeline,
+    loadFlame,
+    showToast,
   } = params
 
   const [showArena, setShowArena] = createSignal(false)
@@ -145,6 +154,27 @@ export function useWorkspaceArena(params: UseWorkspaceArenaParams) {
     }
   })
 
+  /**
+   * Load a fighter into the editor, as Load Candidate loads an Art Director
+   * candidate: only a flame the schema accepts, since a fighter can come from
+   * an agent (open_arena) and its skipIters is the renderer's loop bound.
+   */
+  const selectFighter = (player: 1 | 2) => {
+    const fighter = player === 1 ? arenaP1Stats() : arenaP2Stats()
+    if (!fighter?.flame) return
+    const name = (fighter.name?.trim() || `Player ${player}`).slice(
+      0,
+      MAX_ORIGIN_DETAIL_CHARS,
+    )
+    const flame = tryValidateFlame(deepClone(fighter.flame))
+    if (!flame) {
+      showToast(`Arena: ${name} is not a flame the editor can open.`)
+      return
+    }
+    loadFlame(flame, snapshotOrigin('flame.arena', name))
+    showToast(`Arena: Loaded ${name} into editor.`)
+  }
+
   return {
     showArena,
     setShowArena,
@@ -159,6 +189,7 @@ export function useWorkspaceArena(params: UseWorkspaceArenaParams) {
     arenaStance,
     setArenaStance,
     openFlameClashUI,
+    selectFighter,
   }
 }
 
@@ -176,4 +207,5 @@ export type WorkspaceArenaHandle = {
   arenaStance: Accessor<string>
   setArenaStance: Setter<string>
   openFlameClashUI: () => void
+  selectFighter: (player: 1 | 2) => void
 }

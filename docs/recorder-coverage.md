@@ -54,7 +54,7 @@ editor behaves; it only changes whether a session can replay it.
 | Palette               | apply, remove; natural-colour restore provenance across load, undo/redo and replay forks                                                                                                                                                                                                                                                       | `flame.applyPalette`, `flame.removePalette`, plus the bounded optional session/history snapshot                                                                     |
 | Blend / morph         | pick partner (the step names the 40% weight the preview showed), clear partner, blend weight, morph setup                                                                                                                                                                                                                                      | `flame.setBlendFlame`, `flame.setBlendWeight`, `flame.setupMorph`                                                                                                   |
 | Symmetry              | rotational and dihedral, n-fold; per-transform angle, show/hide and remove in the symmetry list                                                                                                                                                                                                                                                | `flame.applySymmetry`, `flame.setTransformAffine`, `flame.setTransformVisible`, `flame.removeTransform`                                                             |
-| Document / generators | new flame; gallery, file, history, FLAM3, migration and logo-generator loads; randomise, mutate and random-gallery apply; chosen breed, evolve, simulator and ancestry results                                                                                                                                                                 | the exact resulting descriptor in `flame.load`                                                                                                                      |
+| Document / generators | new flame; gallery, file, history, FLAM3, migration and logo-generator loads; randomise and mutate from the desktop card, the phone rail, the tablet deck and the agent tools; random-gallery apply; chosen breed, evolve, simulator and ancestry results; Art Director Load Candidate; the Arena's fighter Load                               | the exact resulting descriptor in `flame.load`                                                                                                                      |
 | Metadata              | flame name, author and description, including the atomic patch committed from Export                                                                                                                                                                                                                                                           | `flame.setMetadata`                                                                                                                                                 |
 | Undo / redo           | toolbar buttons and Ctrl+Z / Ctrl+Y, including one that reaches back before the take                                                                                                                                                                                                                                                           | the resulting `flame.load` or `recorder.restoreWorkspaceSnapshot`, so replay never depends on the viewer's private history stacks                                   |
 | Final transform       | set/replace, handle drags, LIST coefficient scrubs and dice                                                                                                                                                                                                                                                                                    | `flame.setFinalTransform`, `flame.setFinalAffine`                                                                                                                   |
@@ -72,9 +72,26 @@ internal choice that produced it:
 
 - **Randomise, Mutate, history/candidate apply and originated file/gallery
   loads** carry the complete resulting flame in `flame.load`, plus a bounded
-  origin that restores the initiating button or picker. Migration and generated
-  logo loads remain exact value-pinned actions with their existing labels, but
-  do not yet carry a dedicated source origin. Replay never rerolls any of them.
+  origin that restores the initiating button or picker. Randomise and Mutate do
+  so wherever they run: the desktop card, the phone rail, the tablet deck,
+  `randomize_flame`, `mutate_flame` and `execute_command`. Migration and
+  generated logo loads remain exact value-pinned actions with their existing
+  labels, but do not yet carry a dedicated source origin. Replay never rerolls
+  any of them. A take saved by an earlier version can hold seeded
+  `flame.randomize` and `flame.mutate` steps from the rail, the deck or an
+  agent. Those still replay, through the generator of the app that replays
+  them, so a change to that generator can change what they build.
+- **Art Director Load Candidate and the Arena's fighter Load** carry the loaded
+  flame in `flame.load`, captioned for the candidate or the fighter ("Art
+  Director: Candidate 2", "Arena: Ember"), and focus the Genetics menu, where both open.
+- **An agent's change that a person cuts short.** A change an agent glides in
+  (`execute_command` with `glideMs` or with Glide on, `glide.toFlame`) stops
+  where it is when the person edits, and its step becomes a `flame.load` of the
+  flame the document kept, under the agent's caption. The step is rewritten at
+  the moment the undo entry is amended to that frame, so undo and replay agree.
+  A glide that lands (its deadline, the next agent command, an undo) keeps its
+  step. Record pressed while a glide runs lands it first, so the take starts
+  from the flame the change arrives at.
 - **Breed, Evolve, Population Simulator and Ancestry** carry the chosen child
   in `flame.load` and focus the genetics entry point. Browsing generations,
   changing genetics settings and comparing candidates inside those tools are
@@ -111,14 +128,15 @@ The **Signal** column says whether the current recorder can warn about the gap.
 Selecting a Home flame while a take is active is blocked with a toast; the
 handoff is never allowed to replace the document underneath that recording.
 
-| Area              | State / action                          | Signal                           | Why it is still open                                                                                                                                                                                                                                |
-| ----------------- | --------------------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Custom variations | committed WGSL/maths code               | none for the code blob           | A code edit should not decompose into keystrokes. A portable take needs bounded starting definitions as well as semantic committed revisions, preflight compilation, transient registry state, collision handling and replay Undo/Redo restoration. |
-| Startup           | shared-URL apply, backup restore        | unnamed-write or remount warning | These normally run before a recording. A recording that crosses one is marked rather than pretending continuity.                                                                                                                                    |
-| Tours             | `tour:restore` snapshot                 | unreplayable marker              | Deliberate — tour machinery, not a user-authored edit.                                                                                                                                                                                              |
-| Audio             | the audio **file** itself               | required-track metadata          | A buffer cannot ride in a JSON session. Wiring and required track name replay, but reactivity only enables when the matching file is already loaded (or an existing live microphone analyser is available).                                         |
-| Audio             | playback clock and per-frame modulation | one deduplicated warning         | Play/pause/seek and derived 30 fps writes are external runtime state. They stay out of undo and do not flood the log; audio bytes and playback position are not embedded.                                                                           |
-| Timeline          | loaded-animation autoplay, raw seeks    | unreplayable transport marker    | Autoplay starts under suppression and a raw seek bypasses the commands, so neither is a step. Play and Pause themselves are recorded as `timeline.setPlaying(playing, frame)` steps, including a pause a workspace flow makes on the raw timeline.  |
+| Area              | State / action                                          | Signal                           | Why it is still open                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------- | ------------------------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Custom variations | committed WGSL/maths code                               | none for the code blob           | A code edit should not decompose into keystrokes. A portable take needs bounded starting definitions as well as semantic committed revisions, preflight compilation, transient registry state, collision handling and replay Undo/Redo restoration. The code lives in its own registry (`flame/variations/custom/CustomVariationRegistry.ts`), outside both histories, so nothing counts it. |
+| Startup           | shared-URL apply, backup restore                        | unnamed-write or remount warning | These normally run before a recording. A recording that crosses one is marked rather than pretending continuity.                                                                                                                                                                                                                                                                             |
+| Tours             | `tour:restore` snapshot                                 | unnamed write                    | `history.replace(..., 'tour:restore')` pushes an entry outside any command, so the take counts it as not captured. Deliberate: tour machinery, not a user-authored edit.                                                                                                                                                                                                                     |
+| Audio             | the audio **file** itself                               | required-track metadata          | A buffer cannot ride in a JSON session. Wiring and required track name replay, but reactivity only enables when the matching file is already loaded (or an existing live microphone analyser is available).                                                                                                                                                                                  |
+| Audio             | playback clock and per-frame modulation                 | none                             | Play, pause and seek are external runtime state, and audio bytes and playback position are not embedded. Modulation is a render overlay: it never writes the document, so a take stays exact and nothing is counted. The picture during playback still depends on the audio clock, which a take does not hold.                                                                               |
+| Timeline          | loaded-animation autoplay, raw seeks                    | unreplayable transport marker    | Autoplay starts under suppression and a raw seek bypasses the commands, so neither is a step. Play and Pause themselves are recorded as `timeline.setPlaying(playing, frame)` steps, including a pause a workspace flow makes on the raw timeline.                                                                                                                                           |
+| Video             | 3D auto-exposure follower, roll re-level after fly mode | none                             | Both are editor rules that write outside the take. The editor's replay runs them again; the artwork video builds its frames from the take alone and runs neither, so a 3D take that zooms with Auto exposure on, or leaves fly mode, can end the video on another exposure or roll than the editor.                                                                                          |
 
 **The timeline is now watched.** Its `pushUndo` reports to the recorder the
 same way the flame history's `onEntryPushed` does, so an uncovered timeline
@@ -194,7 +212,9 @@ the reasoning travels with the recorder implementation:
 6. **Before format v2:** add golden released `.steps.json` fixtures and a
    session/action migration dispatcher. The current v1 schema is intentionally
    strict; the migration seam should land before the first breaking command
-   or artifact change.
+   or artifact change. Until then, `app.version` is written into every take
+   and read nowhere, so a take from another version opens without a word, and
+   any seeded steps it holds run through today's generator.
 
 Smaller hardening can ride with the nearest item: reject duplicate command ids
 in development/tests, bound unnamed-write diagnostics to a counter plus a
@@ -206,10 +226,10 @@ one surface cannot silently miss a density or accessibility fix.
 
 ## Resolved performance and fidelity findings
 
-**1. Audio-reactive modulation no longer writes 30 history entries per
-second.** It now uses `history.setSilently`, invalidates stale export-session
-metadata, and raises at most one unreplayable marker per take. Long audio runs
-therefore keep undo and recorder memory bounded.
+**1. Audio-reactive modulation no longer writes the document.** It is a
+render overlay on the flame the canvas draws, so it never reaches undo or the
+recorder: a take stays exact, nothing is counted, and long audio runs keep
+undo and recorder memory bounded.
 
 **2. ~~Wheel zoom logs one action per tick.~~ Fixed.** The original diagnosis
 here was wrong: `WheelZoomCamera2D`/`3D` do bracket a whole gesture in one
@@ -257,8 +277,11 @@ or hold variants remain separate recordings.
 Everything that arrives from outside is data, never code. The loader caps raw
 and decompressed session sizes, action/argument counts, nesting and string
 budgets, validates the initial flame/timeline/audio schemas, and preflights all
-commands before loading the session's starting state. Unknown, wall-clock or
-invalid actions abort without touching the workspace. High-risk structural
+commands before loading the session's starting state. Unknown command ids,
+wall-clock transport and arguments of the wrong shape abort before the first
+step, without touching the workspace. A value that passes that check and that
+the command then declines, such as a gamma given as text, is skipped, and the
+replay still reports the step as done. High-risk structural
 commands (load, symmetry, randomize/mutate and timeline/audio snapshots) add
 their own exact shape and allocation bounds.
 

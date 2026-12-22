@@ -1,27 +1,17 @@
-import { batch, createSignal } from 'solid-js'
+import { batch } from 'solid-js'
 import { drivingSeat } from '@/arcade/pilot'
-import { latestSchemaVersion } from '@/flame/schema/flameSchema'
 import { DEFAULT_SEAT } from '@/seats/seatId'
 import { deepClone } from '@/utils/clone'
 import { currentUndoSeq } from '@/utils/undoJournal'
-import { VERSION } from '@/version'
 import { probeTimelinePlayback, setDocumentWriteReporter, setTimelinePlaybackReporter, setTimelineTransportReporter, } from './documentWriteHook'
 import { focusForCommand, focusHintFor } from './focus'
 import { NARRATION_COMMAND_ID, narrationAsStep } from './narrationMode'
-import { MAX_ACTION_TIMESTAMP_MS, MAX_SESSION_ACTIONS, MAX_SESSION_JSON_CHARS, persistedSession, SESSION_FORMAT_VERSION, validateRecordedAction, } from './schema'
+import { MAX_ACTION_TIMESTAMP_MS, MAX_SESSION_ACTIONS, MAX_SESSION_JSON_CHARS, persistedSession, validateRecordedAction, } from './schema'
+import { candidateCompactSessionChars, createStreamState, elapsedMs, removeAction, sessionFrom, } from './streamState'
 import { describeTimelinePlayback, TIMELINE_PLAYBACK_COMMAND_ID, } from './transportStep'
-import { createUncapturedLog, describeUnrecordedCommand, describeUnroutedEdit, noteUncapturedStep, uncapturedJsonChars, uncapturedSessionFields, uncapturedStopMessage, } from './uncapturedSteps'
-import type { Accessor, Setter } from 'solid-js'
-import type { RecordedAction, RecordedSession, SessionViewSnapshot, UncapturedStep, } from './schema'
-import type { SonificationSnapshot } from './sonificationState'
-import type { UncapturedLog } from './uncapturedSteps'
-import type { FlameCommand } from '@/commands/types'
-import type { AudioWiringSnapshot } from '@/flame/schema/audioWiring'
-import type { FlameDescriptor } from '@/flame/schema/flameSchema'
-import type { TimelineSnapshot } from '@/flame/schema/timeline'
-import type { SeatId } from '@/seats/seatId'
-import type { UndoTarget } from '@/utils/undoRouting'
-
+import { createUncapturedLog, describeUnrecordedCommand, describeUnroutedEdit, noteUncapturedStep, uncapturedStopMessage, } from './uncapturedSteps'
+import type { RecordedAction, RecordedSession, TransformColorSnapshot, UncapturedStep, } from './schema'
+import type { ActiveRecording, StreamState } from './streamState'
 /**
  * The session recorder: turns an editing session into a `.steps.json` log of
  * registered-command invocations (see schema.ts for why intents, not patches).
@@ -49,32 +39,11 @@ import type { UndoTarget } from '@/utils/undoRouting'
  * them must wrap itself in {@link withRecordingSuppressed} so an active
  * recording does not absorb it.
  */
-
-type ActiveRecording = {
-  startedAt: number
-  createdAt: string
-  /** Undo-journal watermark at record start: entries with a greater seq were
-   *  created during this session, and only those can an undo replay against. */
-  baselineSeq: number
-  initial: FlameDescriptor
-  initialTimeline?: TimelineSnapshot
-  initialAudio?: AudioWiringSnapshot
-  initialSonification?: SonificationSnapshot
-  initialView?: SessionViewSnapshot
-  actions: RecordedAction[]
-  /** Compact encoded lengths let the hot recording path enforce the 8 MiB
-   * session budget without serializing the initial flame after every click. */
-  actionJsonChars: number[]
-  actionJsonCharsTotal: number
-  /** Compact size of this session with an empty action list and nothing
-   * uncaptured. Action and uncaptured-step deltas are added to this baseline. */
-  baseJsonChars: number
-  uncaptured: UncapturedLog
-  /** High-frequency effects report once per take instead of once per frame. */
-  unreplayableKeys: Set<string>
-}
-
 import type { RecordableCommand, RecorderStream, SessionRecordingStartFailureReason, SessionRecordingStartResult, SessionStartExtras, } from './types'
+import type { FlameCommand } from '@/commands/types'
+import type { FlameDescriptor } from '@/flame/schema/flameSchema'
+import type { SeatId } from '@/seats/seatId'
+import type { UndoTarget } from '@/utils/undoRouting'
 
 export type {
   RecordableCommand,
@@ -82,50 +51,6 @@ export type {
   SessionRecordingStartFailureReason,
   SessionRecordingStartResult,
   SessionStartExtras,
-}
-
-/**
- * One recording per seat.
- *
- * Everything that used to be module-level state lives here, except the two
- * re-entrancy counters below: nesting and suppression are properties of the
- * call stack, not of a store, so a command inside a command is nested no
- * matter which seat it hits. `suppressDepth` is deliberately conservative — it
- * suppresses every stream — which only over-suppresses when a replay runs on
- * one seat while another records live, and nothing does that today.
- */
-type StreamState = {
-  readonly id: SeatId
-  active: ActiveRecording | undefined
-  /** See `getLiveWorkspaceMutationGeneration`: per seat, because a replay on
-   *  one seat must not read edits on the other as a viewer takeover. */
-  liveWorkspaceMutationGeneration: number
-  /** A narration sentence waiting to caption the next real step. Only ever
-   *  set while `narrationAsStep()` is off; see recorder/narrationMode.ts. */
-  pendingNarration: string | undefined
-  /** Index of the action logged for the top-level command currently running,
-   *  so that command can retract it (see `reportUnreplayableIn`). */
-  pendingActionIndex: number | undefined
-  /** A command has run since the current gesture opened, so the entry that
-   *  gesture eventually pushes is accounted for by the log. */
-  gestureClaimed: boolean
-  /**
-   * Actions of the current gesture that a repeat can fold into, by
-   * `${id} ${key}`. Cleared whenever a history entry lands, so folding can
-   * never cross an undo step. Keyed rather than a single "last action"
-   * because a gesture can drive more than one target in turn.
-   */
-  coalesceAnchors: Map<string, number>
-  isRecording: Accessor<boolean>
-  setIsRecording: Setter<boolean>
-  actionCount: Accessor<number>
-  setActionCount: Setter<number>
-  unnamedWriteCount: Accessor<number>
-  setUnnamedWriteCount: Setter<number>
-  uncapturedSteps: Accessor<readonly UncapturedStep[]>
-  setUncapturedSteps: Setter<readonly UncapturedStep[]>
-  lastSession: Accessor<RecordedSession | undefined>
-  setLastSession: Setter<RecordedSession | undefined>
 }
 
 let commandDepth = 0
@@ -136,32 +61,7 @@ const streams = new Map<SeatId, StreamState>()
 function streamState(id: SeatId): StreamState {
   const existing = streams.get(id)
   if (existing) return existing
-  const [isRecording, setIsRecording] = createSignal(false)
-  const [actionCount, setActionCount] = createSignal(0)
-  const [unnamedWriteCount, setUnnamedWriteCount] = createSignal(0)
-  const [uncapturedSteps, setUncapturedSteps] = createSignal<
-    readonly UncapturedStep[]
-  >([])
-  const [lastSession, setLastSession] = createSignal<RecordedSession>()
-  const created: StreamState = {
-    id,
-    active: undefined,
-    liveWorkspaceMutationGeneration: 0,
-    pendingNarration: undefined,
-    pendingActionIndex: undefined,
-    gestureClaimed: false,
-    coalesceAnchors: new Map(),
-    isRecording,
-    setIsRecording,
-    actionCount,
-    setActionCount,
-    unnamedWriteCount,
-    setUnnamedWriteCount,
-    uncapturedSteps,
-    setUncapturedSteps,
-    lastSession,
-    setLastSession,
-  }
+  const created = createStreamState(id)
   streams.set(id, created)
   return created
 }
@@ -193,56 +93,6 @@ function focusFor(
   args: unknown[],
 ): string | undefined {
   return focusForCommand(cmd, args)
-}
-
-function elapsedMs(rec: ActiveRecording): number {
-  return Math.max(0, globalThis.performance.now() - rec.startedAt)
-}
-
-function sessionFrom(rec: ActiveRecording): RecordedSession {
-  return {
-    version: SESSION_FORMAT_VERSION,
-    app: { version: VERSION, flameSchemaVersion: latestSchemaVersion },
-    createdAt: rec.createdAt,
-    initial: rec.initial,
-    initialTimeline: rec.initialTimeline,
-    initialAudio: rec.initialAudio,
-    initialSonification: rec.initialSonification,
-    initialView: rec.initialView,
-    actions: rec.actions,
-    ...uncapturedSessionFields(rec.uncaptured),
-  }
-}
-
-/** Size of the compact JSON validated by schema.ts. `baseJsonChars` already
- * includes the `[]` brackets around an empty action list; adding actions only
- * adds their bodies and the commas between them. */
-function compactSessionChars(rec: ActiveRecording): number {
-  return (
-    rec.baseJsonChars +
-    rec.actionJsonCharsTotal +
-    Math.max(0, rec.actions.length - 1) +
-    uncapturedJsonChars(rec.uncaptured)
-  )
-}
-
-function candidateCompactSessionChars(
-  rec: ActiveRecording,
-  actionChars: number,
-  replacingIndex?: number,
-): number {
-  if (replacingIndex === undefined) {
-    return (
-      compactSessionChars(rec) +
-      actionChars +
-      (rec.actions.length === 0 ? 0 : 1)
-    )
-  }
-  return (
-    compactSessionChars(rec) -
-    (rec.actionJsonChars[replacingIndex] ?? 0) +
-    actionChars
-  )
 }
 
 /** A cap can be hit by many subsequent events. One honesty marker per take is
@@ -324,17 +174,6 @@ function snapshotAction(
   return { action: candidate, jsonChars: encoded.length }
 }
 
-function removeAction(
-  s: StreamState,
-  rec: ActiveRecording,
-  index: number,
-): void {
-  rec.actions.splice(index, 1)
-  const [removedChars = 0] = rec.actionJsonChars.splice(index, 1)
-  rec.actionJsonCharsTotal -= removedChars
-  s.setActionCount(rec.actions.length)
-}
-
 /** Begin recording. Everything passed is cloned, never held — pass the full
  *  current document (NOT condensed: hidden transforms must survive into
  *  replay). */
@@ -368,6 +207,7 @@ function startIn(
       actions: [],
       actionJsonChars: [],
       actionJsonCharsTotal: 0,
+      actionEntrySeqs: [],
       baseJsonChars: 0,
       uncaptured: createUncapturedLog(),
       unreplayableKeys: new Set(),
@@ -524,6 +364,7 @@ function appendRecordedAction(
   })
   if (snapshot !== undefined) {
     rec.actions.push(snapshot.action)
+    rec.actionEntrySeqs.push(undefined)
     rec.actionJsonChars.push(snapshot.jsonChars)
     rec.actionJsonCharsTotal += snapshot.jsonChars
     s.pendingActionIndex = rec.actions.length - 1
@@ -665,6 +506,7 @@ function recordSyntheticActionIn(
   })
   if (snapshot === undefined) return
   rec.actions.push(snapshot.action)
+  rec.actionEntrySeqs.push(undefined)
   rec.actionJsonChars.push(snapshot.jsonChars)
   rec.actionJsonCharsTotal += snapshot.jsonChars
   s.setActionCount(rec.actions.length)
@@ -685,12 +527,13 @@ function replaceCurrentRecordedActionIn(
   id: string,
   args: readonly unknown[],
   label?: string,
+  onlyIf?: string,
 ): void {
   const rec = s.active
   const index = s.pendingActionIndex
   if (!rec || index === undefined || suppressDepth > 0) return
   const previous = rec.actions[index]
-  if (!previous) return
+  if (!previous || (onlyIf !== undefined && previous.id !== onlyIf)) return
   const snapshot = snapshotAction(
     s,
     rec,
@@ -705,8 +548,6 @@ function replaceCurrentRecordedActionIn(
   )
   if (snapshot === undefined) {
     removeAction(s, rec, index)
-    s.pendingActionIndex = undefined
-    s.coalesceAnchors = new Map()
     return
   }
   rec.actionJsonCharsTotal +=
@@ -717,6 +558,19 @@ function replaceCurrentRecordedActionIn(
     ...snapshot.action,
   }
   s.coalesceAnchors = new Map()
+}
+
+/**
+ * Take back the step of the command currently running, when it turned out to
+ * change nothing: a take never holds a step that replays as nothing, or as
+ * something the live run declined. `onlyIf` names the command whose step it
+ * must be, so a command run inside another never takes back the outer step.
+ */
+function retractCurrentRecordedActionIn(s: StreamState, onlyIf: string): void {
+  const rec = s.active
+  const index = s.pendingActionIndex
+  if (!rec || index === undefined || suppressDepth > 0) return
+  if (rec.actions[index]?.id === onlyIf) removeAction(s, rec, index)
 }
 
 /**
@@ -736,7 +590,6 @@ function reportUnreplayableIn(s: StreamState, reason: string): void {
   if (!rec || suppressDepth > 0) return
   if (s.pendingActionIndex !== undefined) {
     removeAction(s, rec, s.pendingActionIndex)
-    s.pendingActionIndex = undefined
   }
   s.coalesceAnchors = new Map()
   noteUncapturedIn(s, rec, reason)
@@ -799,6 +652,7 @@ function reportDocumentWriteIn(
   s: StreamState,
   description?: string,
   fromPreview = false,
+  seq?: number,
 ): void {
   const rec = s.active
   const claimed = commandDepth > 0 || (fromPreview && s.gestureClaimed)
@@ -809,8 +663,57 @@ function reportDocumentWriteIn(
     invalidateLastFinishedSessionIn(s)
     return
   }
-  if (claimed || suppressDepth > 0) return
+  if (suppressDepth > 0) return
+  if (claimed) {
+    if (commandDepth > 0 && s.pendingActionIndex !== undefined) {
+      rec.actionEntrySeqs[s.pendingActionIndex] = seq
+    }
+    return
+  }
   noteUnnamedWrite(s, rec, describeUnroutedEdit(description))
+}
+
+/**
+ * A glide a person's edit cut short: the undo entry it was presenting now
+ * ends on the frame the document kept (recorder/cutShortGlide.ts), and so
+ * does the step whose command made that entry. Otherwise the replay ends on
+ * the glide's target, a flame the person stopped before it was reached.
+ *
+ * The step becomes a `flame.load` of the kept flame. A glide moves every
+ * channel it plans, and the frame it stopped on carries their in-between
+ * values, so no other step could say that flame exactly. It keeps its time,
+ * its caption and its focus, so it still reads as what the agent did; a step
+ * that already was a load keeps its label, palette stash and origin.
+ */
+function amendStepForEntryIn(
+  s: StreamState,
+  seq: number | null,
+  kept: FlameDescriptor,
+  paletteRestoreColors: TransformColorSnapshot,
+): void {
+  const rec = s.active
+  if (!rec || suppressDepth > 0 || seq === null) return
+  const index = rec.actionEntrySeqs.lastIndexOf(seq)
+  const previous = rec.actions[index]
+  if (index < 0 || previous === undefined) return
+  const args =
+    previous.id === 'flame.load'
+      ? [kept, ...previous.args.slice(1)]
+      : [kept, previous.label ?? 'Load Flame', paletteRestoreColors]
+  const snapshot = snapshotAction(
+    s,
+    rec,
+    { ...previous, id: 'flame.load', args },
+    index,
+  )
+  if (snapshot === undefined) {
+    removeAction(s, rec, index)
+    return
+  }
+  rec.actionJsonCharsTotal +=
+    snapshot.jsonChars - (rec.actionJsonChars[index] ?? 0)
+  rec.actionJsonChars[index] = snapshot.jsonChars
+  rec.actions[index] = snapshot.action
 }
 
 /**
@@ -1016,8 +919,11 @@ export function recorderStream(id: SeatId): RecorderStream {
     recordSyntheticAction: (id_, args, label) => {
       recordSyntheticActionIn(s, id_, args, label)
     },
-    replaceCurrentRecordedAction: (id_, args, label) => {
-      replaceCurrentRecordedActionIn(s, id_, args, label)
+    replaceCurrentRecordedAction: (id_, args, label, onlyIf) => {
+      replaceCurrentRecordedActionIn(s, id_, args, label, onlyIf)
+    },
+    retractCurrentRecordedAction: (onlyIf) => {
+      retractCurrentRecordedActionIn(s, onlyIf)
     },
     reportUnreplayable: (reason) => {
       reportUnreplayableIn(s, reason)
@@ -1025,8 +931,11 @@ export function recorderStream(id: SeatId): RecorderStream {
     reportUnreplayableOnce: (key, reason) => {
       reportUnreplayableOnceIn(s, key, reason)
     },
-    reportDocumentWrite: (description, fromPreview) => {
-      reportDocumentWriteIn(s, description, fromPreview)
+    reportDocumentWrite: (description, fromPreview, seq) => {
+      reportDocumentWriteIn(s, description, fromPreview, seq)
+    },
+    amendStepForEntry: (seq, kept, paletteRestoreColors) => {
+      amendStepForEntryIn(s, seq, kept, paletteRestoreColors)
     },
     reportTimelineWrite: (description) => {
       reportTimelineWriteIn(s, description)
@@ -1163,8 +1072,17 @@ export function isUndoTargetWithinRecording(
 export function reportDocumentWrite(
   description?: string,
   fromPreview = false,
+  seq?: number,
 ): void {
-  player().reportDocumentWrite(description, fromPreview)
+  player().reportDocumentWrite(description, fromPreview, seq)
+}
+
+export function amendStepForEntry(
+  seq: number | null,
+  kept: FlameDescriptor,
+  paletteRestoreColors: TransformColorSnapshot,
+): void {
+  player().amendStepForEntry(seq, kept, paletteRestoreColors)
 }
 
 export function reportTimelineWrite(description?: string): void {

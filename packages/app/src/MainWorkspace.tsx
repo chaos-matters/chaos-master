@@ -100,6 +100,7 @@ import { collectFlameCustomVariations, deleteCustomVariation, duplicateCustomVar
 import { getVariationDefault } from './flame/variations/utils'
 import { installPauseSave, isReopenedFlame } from './lib/pauseSave'
 import { IS_NATIVE } from './lib/platform'
+import { glideEntryHooks } from './recorder/cutShortGlide'
 import { breakRecordingCoalescing, invalidateLastFinishedSession, isSessionRecording, notePreviewStarted, recordSyntheticAction, reportDocumentWrite, reportTimelineTransport, reportUnreplayable, withRecordingSuppressed, } from './recorder/recorder'
 import { canEnableReplayAudio } from './recorder/replay'
 import { captureTransformColors, runPaletteRestoreTransition, } from './recorder/replayPaletteState'
@@ -551,7 +552,9 @@ export function MainWorkspace(props: AppProps) {
     openArtDirectorUI,
   } = useWorkspaceArtDirector({
     flameDescriptor,
-    setFlameDescriptor,
+    loadFlame: (flame, origin) => {
+      executeFlameLoad(flame, undefined, origin)
+    },
     showToast,
     hardwareTier: () => props.hardwareTier,
   })
@@ -570,12 +573,17 @@ export function MainWorkspace(props: AppProps) {
     arenaStance,
     setArenaStance,
     openFlameClashUI,
+    selectFighter,
   } = useWorkspaceArena({
     flameDescriptor,
     showSidebar,
     setShowSidebar,
     showTimeline,
     setShowTimeline,
+    loadFlame: (flame, origin) => {
+      executeFlameLoad(flame, undefined, origin)
+    },
+    showToast,
   })
 
   /**
@@ -593,10 +601,7 @@ export function MainWorkspace(props: AppProps) {
       history.replaceSilently(flame)
     },
     qualityPreset: () => qualityPreset(),
-    markDocumentEntry: () => history.peekUndoSeq(),
-    amendDocumentEntry: (mark, recordedEnd) => {
-      history.amendNewestEntry(mark, recordedEnd)
-    },
+    ...glideEntryHooks(history, flameDescriptor, prePaletteColors),
   })
   setGlideRuntime(glideRuntime)
   onCleanup(() => {
@@ -3182,18 +3187,7 @@ export function MainWorkspace(props: AppProps) {
       setPlayer1Stats: setArenaP1Stats,
       player2Stats: arenaP2Stats,
       setPlayer2Stats: setArenaP2Stats,
-      selectFighter: (player: 1 | 2) => {
-        const fighter = player === 1 ? arenaP1Stats() : arenaP2Stats()
-        if (fighter?.flame) {
-          setFlameDescriptor(
-            () => deepClone(fighter.flame!),
-            `Arena: ${fighter.name ?? `Player ${player}`}`,
-          )
-          showToast(
-            `Arena: Loaded ${fighter.name ?? `Player ${player}`} into editor.`,
-          )
-        }
-      },
+      selectFighter,
       commentary: arenaCommentary,
       setCommentary: setArenaCommentary,
       eventBanner: arenaEventBanner,

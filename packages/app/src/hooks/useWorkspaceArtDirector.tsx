@@ -5,25 +5,25 @@ import { useRequestModal } from '@/components/Modal/ModalContext'
 import { scoreFlame as evaluateFlameFitness } from '@/flame/fitness'
 import { mutateFlame } from '@/flame/randomize'
 import { tryValidateFlame } from '@/flame/schema/flameSchema'
+import { snapshotOrigin } from '@/recorder/snapshotOrigin'
 import { deepClone } from '@/utils/clone'
 import type { Accessor, Setter } from 'solid-js'
 import type { DirectorState } from '@/commands/types'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
+import type { SnapshotOrigin } from '@/recorder/snapshotOrigin'
 import type { HardwareTier } from '@/utils/hardwareTier'
 
 export interface UseWorkspaceArtDirectorParams {
   flameDescriptor: FlameDescriptor
-  setFlameDescriptor: (
-    updater: (draft: FlameDescriptor) => FlameDescriptor,
-    label?: string,
-  ) => void
+  /** The workspace's whole-document load (`executeFlameLoad`): one undo
+   *  entry, and one step in a running take that carries the flame. */
+  loadFlame: (flame: FlameDescriptor, origin: SnapshotOrigin) => void
   showToast: (message: string) => void
   hardwareTier?: (() => HardwareTier | null | undefined) | HardwareTier | null
 }
 
 export function useWorkspaceArtDirector(params: UseWorkspaceArtDirectorParams) {
-  const { flameDescriptor, setFlameDescriptor, showToast, hardwareTier } =
-    params
+  const { flameDescriptor, loadFlame, showToast, hardwareTier } = params
 
   const [directorOpen, setDirectorOpen] = createSignal(false)
   const [directorState, setDirectorState] = createSignal<DirectorState | null>(
@@ -46,9 +46,9 @@ export function useWorkspaceArtDirector(params: UseWorkspaceArtDirectorParams) {
         )
         return
       }
-      setFlameDescriptor(
-        () => deepClone(candidateFlame),
-        `Art Director: Candidate ${index + 1}`,
+      loadFlame(
+        candidateFlame,
+        snapshotOrigin('flame.director', `Candidate ${index + 1}`),
       )
       setDirectorState({
         ...s,

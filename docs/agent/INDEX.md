@@ -267,6 +267,7 @@ file instead of rediscovering the architecture every session.
 | [schema.ts](../../packages/app/src/recorder/schema.ts) | _(no header comment)_ |
 | [snapshotOrigin.ts](../../packages/app/src/recorder/snapshotOrigin.ts) | Why a value-pinned snapshot exists. |
 | [sonificationState.ts](../../packages/app/src/recorder/sonificationState.ts) | _(no header comment)_ |
+| [streamState.ts](../../packages/app/src/recorder/streamState.ts) | What one seat's recorder holds: the take it is recording, the signals the panels read, and the size accounting that keeps a take under th... |
 | [takeDraft.ts](../../packages/app/src/recorder/takeDraft.ts) | A draft of the person's running take in the sessions database, so a page that dies before Stop still leaves the take in Recordings. |
 | [timelineActions.ts](../../packages/app/src/recorder/timelineActions.ts) | _(no header comment)_ |
 | [types.ts](../../packages/app/src/recorder/types.ts) | The session recorder's public types, apart from the module that implements them: what a recording starts from, what a command must expose... |

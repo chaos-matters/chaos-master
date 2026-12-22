@@ -5,7 +5,7 @@
  * depend on it without reaching the recorder's runtime state.
  */
 
-import type { RecordedSession, SessionViewSnapshot, UncapturedStep, } from './schema'
+import type { RecordedSession, SessionViewSnapshot, TransformColorSnapshot, UncapturedStep, } from './schema'
 import type { SonificationSnapshot } from './sonificationState'
 import type { SessionRecordingStartFailureReason, SessionRecordingStartResult, } from './startResult'
 import type { FlameCommand } from '@/commands/types'
@@ -81,14 +81,30 @@ export interface RecorderStream {
     args: readonly unknown[],
     label?: string,
   ): void
+  /** Replace the running command's step after it ran; with `onlyIf`, only
+   *  when that step is the named command's. */
   replaceCurrentRecordedAction(
     id: string,
     args: readonly unknown[],
     label?: string,
+    onlyIf?: string,
   ): void
+  /** Take back the running command's step, when it is `onlyIf`'s. */
+  retractCurrentRecordedAction(onlyIf: string): void
   reportUnreplayable(reason: string): void
   reportUnreplayableOnce(key: string, reason: string): void
-  reportDocumentWrite(description?: string, fromPreview?: boolean): void
+  reportDocumentWrite(
+    description?: string,
+    fromPreview?: boolean,
+    seq?: number,
+  ): void
+  /** Rewrite the step that made history entry `seq` to the flame the
+   *  document kept, after a glide presenting that entry was cut short. */
+  amendStepForEntry(
+    seq: number | null,
+    kept: FlameDescriptor,
+    paletteRestoreColors: TransformColorSnapshot,
+  ): void
   reportTimelineWrite(description?: string): void
   reportTimelineTransport(description: string): void
   reportTimelinePlayback(

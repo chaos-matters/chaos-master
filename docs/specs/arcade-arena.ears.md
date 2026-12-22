@@ -18,7 +18,7 @@ engine itself beyond the tracks the arena writes into it, or `VariationPreview` 
 - `packages/app/src/components/WorkspaceModalsHost/WorkspaceModalsHost.tsx:92-100` (`showArena`) — the mount gate for the overlay
 - `packages/app/src/components/ArenaOverlay.tsx` — the HUD, fighter slots, spectator pacing, results, champion-card export
 - `packages/app/src/components/ArenaOverlay.module.css` — full-screen immersion, `isClashing`, shake and shockwave presentation
-- `packages/app/src/MainWorkspace.tsx:3134-3265` (`initialStartClash`) — the arena facade on the command context, `selectFighter`, and the placeholder `startClash`
+- `packages/app/src/MainWorkspace.tsx:3139-3259` (`initialStartClash`) — the arena facade on the command context, `selectFighter`, and the placeholder `startClash`
 - `packages/app/src/commands/types.ts:56-135` — `ArenaFighterStats` and the optional `arena` facade shape
 - `packages/app/src/flame/schoolVariations.ts` — the variation lists behind the schools, and the type a variation counts as
 - `packages/app/src/flame/stats.ts` — grounded stats, school classification, deterministic combat resolution
@@ -59,9 +59,9 @@ into the Player 1 slot together with its `calculateFlameStats` type and metrics 
 `calculateGroundedStats` school and power level, naming the fighter from
 `metadata.name` and falling back to `"Cyan Guardian"`.
 
-_(`useWorkspaceArena.ts:63-77` (`openFlameClashUI`); the same seeding runs whether entry came from the
+_(`useWorkspaceArena.ts:72-86` (`openFlameClashUI`); the same seeding runs whether entry came from the
 Arcade hub's Launch Clash Arena button, the `open_arena` tool, or the effect at
-`useWorkspaceArena.ts:135-139` (`openFlameClashUI`) that reacts to `showArena` flipping true.)_
+`useWorkspaceArena.ts:144-148` (`openFlameClashUI`) that reacts to `showArena` flipping true.)_
 
 ### REQ-AA-002 — An empty opponent slot is filled with a mutated nemesis
 
@@ -70,7 +70,7 @@ shall derive an opponent by mutating the player's flame at strength `0.45` over 
 transforms and 1–3 variations with smart affine, variation and colour mutation, and
 shall store it as `"Crimson Nemesis"` with its own stats and grounded stats.
 
-_(`useWorkspaceArena.ts:79-110` (`arenaP2Stats`))_
+_(`useWorkspaceArena.ts:88-119` (`arenaP2Stats`))_
 
 ### REQ-AA-003 — The arena takes over the screen and gives it back
 
@@ -78,7 +78,7 @@ _(`useWorkspaceArena.ts:79-110` (`arenaP2Stats`))_
 panel, and **when** the arena closes it shall restore both to the visibility they had
 immediately before entry.
 
-_(`useWorkspaceArena.ts:40-59` (`preArenaSidebar`) — the effect is `defer: true`, so mounting the workspace
+_(`useWorkspaceArena.ts:49-68` (`preArenaSidebar`) — the effect is `defer: true`, so mounting the workspace
 with the arena closed does not clobber the user's panel state; the overlay itself is
 mounted only under `Show when={props.showArena()}` inside a `Suspense`,
 `WorkspaceModalsHost.tsx:92-100`.)_
@@ -446,10 +446,14 @@ _(`ArenaOverlay.tsx:610-644` (`finishSimulation`), log panel at
 
 **When** Load (on either card) or Load Victor is pressed, the overlay shall clear the
 `wasClashStaged` flag before closing, so that the arena's restore path does not undo the
-load, and the workspace facade shall write a deep clone of that fighter's flame into the
-document under the label `Arena: <name>` and surface a confirmation toast.
+load, and the workspace shall load a clone of that fighter's flame, as the schema reads it,
+through its whole-document load with the origin `flame.arena` and the fighter's name as the
+detail (`Player <N>` for an unnamed one): one undo entry labelled `Arena: <name>`, one
+`flame.load` step in a running take, and a confirmation toast. A fighter whose flame the schema
+refuses leaves the document alone, with the toast `Arena: <name> is not a flame the editor can
+open.`
 
-_(`ArenaOverlay.tsx:674-684` (`loadFighter`), `MainWorkspace.tsx:3190-3200` (`selectFighter`))_
+_(`ArenaOverlay.tsx:682-692` (`loadFighter`), `useWorkspaceArena.ts:162-177` (`selectFighter`))_
 
 ### REQ-AA-036 — Champion-card export composes a 540×780 PNG from the winner's preview
 
@@ -543,7 +547,7 @@ rounds. **If** the flame editor has no active flame, or the HUD has not yet publ
 
 _(Entry from outside the overlay goes through the workspace's placeholder `startClash`,
 which opens the HUD and polls every 50 ms for the real implementation, giving up with
-`{ error: 'Arena clash startup timed out.' }` after 4 s — `MainWorkspace.tsx:3092-3116` (`initialStartClash`).)_
+`{ error: 'Arena clash startup timed out.' }` after 4 s — `MainWorkspace.tsx:3097-3121` (`initialStartClash`).)_
 
 ---
 
@@ -565,7 +569,7 @@ file in the `Tests:` block is not the same as being guarded, so these are listed
 - REQ-AA-029, REQ-AA-036, REQ-AA-037, REQ-AA-042 (`rounds`) — the four known deviations. None has a failing test standing behind it.
 - REQ-AA-030 — `webmcp/tools/animateClash.ts` has no test file.
 - REQ-AA-032, REQ-AA-033 — spectator pacing, the VFX timers and the keyboard handler are untested; the `ArenaOverlay.test.tsx:257` "immediately presents the Center Winner Trophy Card upon results state" results test drives `startClash` directly.
-- REQ-AA-035 — neither `loadFighter` nor the workspace's `selectFighter` is exercised.
+- REQ-AA-035 — `loadFighter` is not exercised; `selectFighter` is (`useWorkspaceArena.test.ts:128` "loads the fighter's flame as the schema reads it, named for the take").
 - REQ-AA-039 (`autoStart`) — `webmcp.test.ts:360` (`open_arena`) covers the stats/flame fallbacks but never sets `autoStart`.
 
 **Covered in shape only** — a test names the code but would survive the requirement being

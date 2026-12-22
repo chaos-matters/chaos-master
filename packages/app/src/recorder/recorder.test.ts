@@ -294,7 +294,7 @@ describe('record → replay round-trip', () => {
     })
   })
 
-  it('replays seeded randomize/mutate identically, seed pinned into args', () => {
+  it('records randomize/mutate as the flames they made, and replays them', () => {
     createRoot((dispose) => {
       const a = makeHeadlessWorld(examples.example1)
       startSessionRecording(a.flame)
@@ -311,12 +311,13 @@ describe('record → replay round-trip', () => {
       })
       const session = stopOrThrow()
 
-      // normalizeArgs pinned a concrete seed and the full config, so the log
-      // is self-contained even if command defaults change later.
-      for (const action of session.actions) {
-        expect(typeof action.args[0]).toBe('number')
-        expect(action.args[1]).toBeTypeOf('object')
-      }
+      // The flames, not the seeds: a later generator change cannot rebuild
+      // another flame from the take (generatorSteps.test.tsx).
+      expect(session.actions.map((x) => [x.id, x.label])).toEqual([
+        ['flame.load', 'Randomize Flame'],
+        ['flame.load', 'Mutate Flame'],
+      ])
+      expect(session.actions[1]?.args[0]).toEqual(deepClone(a.flame))
       expect(session.unnamedWriteCount).toBe(0)
 
       const b = makeHeadlessWorld(examples.initExample)
@@ -1688,6 +1689,29 @@ describe('live recording persistence budgets', () => {
     expect(serializeSession(session).length).toBeLessThanOrEqual(
       MAX_SESSION_JSON_CHARS,
     )
+    expect(validateSession(session)).toBeDefined()
+  })
+
+  it('trims the newest steps at Stop until the take stores, in bytes as well as characters', () => {
+    // Two bytes a character: the take fits its character budget while it
+    // records, and is over its byte budget once it is written out.
+    const wide = deepClone(examples.example1)
+    wide.metadata = {
+      name: 'Wide',
+      author: '',
+      description: 'é'.repeat(2_200_000),
+    }
+    const wider = deepClone(wide)
+    wider.metadata.description = 'é'.repeat(2_100_000)
+    startSessionRecording(wide)
+    recordSyntheticAction('flame.setGamma', [3])
+    recordSyntheticAction('flame.load', [wider])
+    recordSyntheticAction('flame.setExposure', [0.5])
+
+    const session = stopOrThrow()
+    expect(session.actions.map((a) => a.id)).toEqual(['flame.setGamma'])
+    expect(session.unnamedWriteCount).toBe(1)
+    expect(recordedActionCount()).toBe(1)
     expect(validateSession(session)).toBeDefined()
   })
 })

@@ -381,6 +381,19 @@ export function settleGlideBeforeTimeTravel(): void {
 }
 
 /**
+ * Land a transition before a take reads its first flame.
+ *
+ * A take starts from the document as it stands. A glide in flight lands
+ * later through the silent write path, which no step records, so a take that
+ * started on one of its frames would replay to that frame and never reach
+ * the flame the change asked for. It settles, as an undo does: the change in
+ * flight was a change, and the take starts after it.
+ */
+export function settleGlideBeforeTake(): void {
+  current?.finish()
+}
+
+/**
  * Land a transition when an Arcade session ends.
  *
  * Teach, Cinema and Beats animate a scripted change, and `execute_command`
