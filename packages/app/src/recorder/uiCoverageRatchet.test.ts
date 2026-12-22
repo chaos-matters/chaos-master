@@ -177,6 +177,20 @@ describe('real UI recorder coverage ratchet', () => {
       )
     }
 
+    // Load Candidate and the Arena's fighter load run in their hooks, which
+    // get the workspace's `executeFlameLoad` as `loadFlame`.
+    const hookLoads = [
+      ['selectCandidate', 'flame.director'],
+      ['selectFighter', 'flame.arena'],
+    ] as const
+    for (const [declaration, origin] of hookLoads) {
+      expectNamedDeclarationToUse(
+        declaration,
+        'loadFlame(',
+        `snapshotOrigin('${origin}'`,
+      )
+    }
+
     expectSomeOpeningToUse(
       'FlameRandomizerCard',
       'onGenerateFlame={handleGenerateFlame}',
