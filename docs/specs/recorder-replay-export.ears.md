@@ -636,7 +636,7 @@ force-export, export-image and export-quality signals, on every one of those exi
 paths. Nothing else of the document is the export's to give back: it never wrote it,
 and edits made while it rendered stay.
 
-_(`utils/exportedFlame.ts:64` (`putCameraBack`), `utils/animationExport.ts:410-423` (`giveBack`), `:425-428` (`cleanup`),
+_(`utils/exportedFlame.ts:68` (`putCameraBack`), `utils/animationExport.ts:410-423` (`giveBack`), `:425-428` (`cleanup`),
 `:430-433` (`fail`); guarded, for a failure, by `animationExport.test.ts:148` "puts everything back when a frame cannot be $step",
 and by `:378` "puts the camera back where it was before the export, where the user steered it".)_
 
@@ -654,10 +654,12 @@ stays in the document and one undo takes it back, and the video goes on showing 
 flame it started with, as a background export does. **Where** the user may steer the
 camera during the render, their moves shall go to the document's camera, and the
 frame being rendered shall take the camera from there at once: a pan reads the
-pointer back through the camera on the canvas. **When** it embeds a flame in the
-file, it shall embed the one it snapshotted, as a background export does.
+pointer back through the camera on the canvas. **Where** a 3D flame uses Auto
+exposure, that frame shall take the exposure of the steered distance too, as the
+editor does. **When** it embeds a flame in the file, it shall embed the one it
+snapshotted, as a background export does.
 
-_(`utils/exportedFlame.ts:33` (`forFrame`), `:47` (`followCamera`), `utils/animationExport.ts:246` (`applySubFrame`), `:391` (`createMetadataPayload`),
+_(`utils/exportedFlame.ts:34` (`forFrame`), `:51` (`followCamera`), `utils/animationExport.ts:246` (`applySubFrame`), `:391` (`createMetadataPayload`),
 `flame/renderStats.ts:116` (`exportFrame`), `utils/renderedFlame.ts:71` (`rendered`), `:101` (`cameraShown`),
 `components/CanvasViewport/CanvasViewport.tsx:219` (`renderedZoom`), `flame/Flam3.tsx:568` (`enabled`); guarded by
 `animationExport.test.ts:311` "scales the flame as authored on every frame, not the frame before",
@@ -671,6 +673,7 @@ _(`utils/exportedFlame.ts:33` (`forFrame`), `:47` (`followCamera`), `utils/anima
 `:188` "undoes the edit made while it rendered, to the flame as authored",
 `:218` "moves the frame being rendered at once, and only its camera",
 `:256` "brings no frame back to the canvas after a cancel",
+`exportedFlame.test.ts:47` "exposes for the distance where Auto exposure is on",
 `Flam3.exportFrame.test.tsx:186` "draws the frame a main-canvas export gives it, keyframe and music, as it is" and
 `CanvasViewport.wiring.test.tsx:169` "shows a main-canvas export's frame through that frame's camera, and gestures keep the document's".)_
 
