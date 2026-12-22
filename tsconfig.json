@@ -30,5 +30,12 @@
         }
       }
     ]
-  }
+  },
+  // Build output stays out of this program. Nothing typechecks this file
+  // directly, but typescript-eslint's projectService opens it, and with
+  // allowJs and no include the program also took in every built bundle under
+  // packages/*/dist: 569 more files and about 350 MB more eslint heap
+  // (measured 2026-12-10). Setting exclude replaces tsc's default, so
+  // node_modules is listed again.
+  "exclude": ["**/dist", "**/dist-native", "**/node_modules"]
 }
