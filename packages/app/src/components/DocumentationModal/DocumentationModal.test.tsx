@@ -46,6 +46,27 @@ describe('CodeBlock', () => {
   })
 })
 
+describe('CodeBlock refused', () => {
+  it('selects the code and claims no copy when the clipboard refuses', async () => {
+    Object.defineProperty(globalThis.navigator, 'clipboard', {
+      value: {
+        writeText: () =>
+          Promise.reject(new DOMException('denied', 'NotAllowedError')),
+      },
+      writable: true,
+      configurable: true,
+    })
+    const sampleCode = 'return pos * 2.0;'
+    const { unmount } = render(() => <CodeBlock code={sampleCode} />)
+    fireEvent.click(screen.getByRole('button', { name: /copy/i }))
+    await vi.waitFor(() => {
+      expect(globalThis.getSelection()?.toString()).toBe(sampleCode)
+    })
+    expect(screen.queryByText('Copied')).toBeNull()
+    unmount()
+  })
+})
+
 describe('SelectedVariationPanel', () => {
   it('renders variation title, metadata badges, formula, and allows copying ID', () => {
     const writeTextMock = vi.fn().mockResolvedValue(undefined)

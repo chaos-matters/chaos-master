@@ -71,8 +71,8 @@ subsequent click retries the import instead of silently doing nothing.
 > (and `:76-98` (`showHelp`) for Help) — there is no `.catch` and no reset of
 > `instancePromise`, so the rejected promise is cached for the life of the page
 > and every later click resolves to the same rejection. The call sites discard
-> it: `packages/app/src/MainWorkspace.tsx:4378` is `void showDocumentation()`
-> and `:4381` is `void showHelp()`, neither wrapped. The button appears inert
+> it: `packages/app/src/MainWorkspace.tsx:4393` is `void showDocumentation()`
+> and `:4396` is `void showHelp()`, neither wrapped. The button appears inert
 > and only a full reload recovers. Tracked in
 > [docs/agent/BUGS.md](../agent/BUGS.md).
 
@@ -353,24 +353,27 @@ a stale probe cannot bleed across selections.)_
 ### REQ-DS-028 — Copy actions confirm, then revert
 
 **When** the code-block copy button, or the variation-ID badge, is activated, the
-component shall write exactly the displayed payload to the clipboard and, on
-success, swap its icon and label to the confirmed state for 2000 ms before
-reverting.
+component shall write exactly the displayed payload to the clipboard and, once
+the clipboard has taken it, swap its icon and label to the confirmed state for
+2000 ms before reverting.
 
-_(`CodeBlock.tsx:9-16` (`handleCopy`) and `:29-40` (`copied`); `SelectedVariationPanel.tsx:38-45` (`handleCopyId`) and
-`:69-74` (`copiedId`). The Help modal's device-info copy uses the same pattern with a 1500 ms
-window — `HelpModal.tsx:216-223` (`copyDeviceInfo`).)_
+_(`CodeBlock.tsx:11-13` (`handleCopy`) and `:27` (`copied`); `SelectedVariationPanel.tsx:40-42` (`handleCopyId`) and
+`:67` (`copiedId`). Both use `createCopyFeedback.ts:12` (`createCopyFeedback`), as every copy
+button in the app does; the Help modal's device-info copy uses it with a 1500 ms
+window — `HelpModal.tsx:219` (`copyDeviceInfo`).)_
 
-### REQ-DS-029 — A missing clipboard is a no-op, not a crash or a lie
+### REQ-DS-029 — A refused or missing clipboard is not a crash or a lie
 
-**If** `navigator.clipboard` is unavailable — an insecure context, or a browser
-that withholds it — **then** the documentation copy buttons shall do nothing and
-shall not enter the "Copied" state.
+**If** the browser refuses the write, or `navigator.clipboard` is unavailable (an
+insecure context, or a browser that withholds it), **then** the documentation
+copy buttons shall not enter the "Copied" state and shall select the displayed
+payload, so it can be copied by hand.
 
-_(`CodeBlock.tsx:10` and `SelectedVariationPanel.tsx:39` (`clipboard`) both guard on
-`globalThis.navigator?.clipboard` before writing, and the confirmation flag is
-set only inside the resolved `.then`. Note `HelpModal.tsx:219` (`clipboard`) does **not** carry
-this guard — it calls `navigator.clipboard.writeText` unconditionally.)_
+_(`utils/clipboard.ts:16` (`copyText`) answers `false` in both cases and never throws, and
+`utils/clipboard.ts:37` (`handOverText`) selects the element. `createCopyFeedback.ts:32` (`setCopied`) sets the
+confirmation from that answer alone. Guarded by `DocumentationModal.test.tsx` "selects
+the code and claims no copy when the clipboard refuses" and `clipboard.test.ts` "answers
+no where the browser has no clipboard".)_
 
 ### REQ-DS-030 — The help surface reports the device it is actually running on
 
@@ -556,7 +559,6 @@ nor either `llms.txt` is exercised by anything.
 | REQ-DS-021                         | The TeX escaping rule is a convention held only by review. `docs.coverage.test.ts` checks keys and param names, never that a `tex` string renders.                                                                                                                                                           |
 | REQ-DS-023 – REQ-DS-025            | `DocumentationModal.test.tsx:9-13` mocks `MathSvg` outright, so MathJax's lazy boot, its 10 s startup timeout, and the `fontCache` / `attachSpeech` configuration are untouched by any test.                                                                                                                 |
 | REQ-DS-026                         | The TS→WGSL fallback ladder is untested; the existing `SelectedVariationPanel` test switches to the Shader Code sub-tab but asserts only that the two toggle labels are present.                                                                                                                             |
-| REQ-DS-029                         | Both `DocumentationModal.test.tsx` clipboard tests install a working `navigator.clipboard`; the absent-clipboard branch is never taken.                                                                                                                                                                      |
 | REQ-DS-030 – REQ-DS-032            | `HelpModal.tsx` has no test.                                                                                                                                                                                                                                                                                 |
 | REQ-DS-033                         | Media-query behaviour; no visual or layout test covers it.                                                                                                                                                                                                                                                   |
 | REQ-DS-036                         | No test pins a `*.workers.dev` hostname. The four existing worker tests all pass _with the defect present_ — they assert the named review host and production, and the preview origin is neither.                                                                                                            |

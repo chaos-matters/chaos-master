@@ -1,4 +1,4 @@
-import { createEffect, createSignal, onCleanup, Show } from 'solid-js'
+import { createEffect, createSignal, Show } from 'solid-js'
 import { vec2f, vec4f } from 'typegpu/data'
 import { DEFAULT_VARIATION_PREVIEW_POINT_COUNT, DEFAULT_VARIATION_PREVIEW_QUALITY, } from '@/defaults'
 import { Flam3 } from '@/flame/Flam3'
@@ -6,14 +6,13 @@ import { makeCustomVariationPreviewFlame } from '@/flame/variations/custom'
 import { AutoCanvas } from '@/lib/AutoCanvas'
 import { Root } from '@/lib/Root'
 import { WheelZoomCamera2D } from '@/lib/WheelZoomCamera2D'
+import { createCopyFeedback } from '@/utils/createCopyFeedback'
 import { encodeVariationShareUrl } from '@/utils/shareLink'
 import { Button } from '../Button/Button'
 import { useRequestModal } from '../Modal/ModalContext'
 import { ModalTitleBar } from '../Modal/ModalTitleBar'
 import ui from './ShareVariation.module.css'
 import type { CustomVariationDef } from '@/flame/variations/custom'
-
-const { navigator } = globalThis
 
 // ── Share (copy link) ────────────────────────────────────────────────────────
 
@@ -22,27 +21,17 @@ function ShareVariationLinkModal(props: {
   respond: () => void
 }) {
   const [url, setUrl] = createSignal('')
-  const [copied, setCopied] = createSignal(false)
-  let resetTimer: ReturnType<typeof setTimeout> | undefined
-  onCleanup(() => {
-    clearTimeout(resetTimer)
-  })
+  const { copied, copy } = createCopyFeedback()
+  let linkBox: HTMLTextAreaElement | undefined
 
   createEffect(() => {
     void encodeVariationShareUrl(props.def).then(setUrl)
   })
 
-  async function copy() {
-    if (!url()) return
-    await navigator.clipboard.writeText(url())
-    setCopied(true)
-    clearTimeout(resetTimer)
-    resetTimer = setTimeout(() => setCopied(false), 2000)
-  }
-
-  // Copy once the link is ready so the user can paste immediately.
+  // Copy once the link is ready so the user can paste immediately. Nobody
+  // tapped for it, so a refusal only selects the link.
   createEffect(() => {
-    if (url()) void copy()
+    if (url()) void copy(url(), { select: linkBox, auto: true })
   })
 
   return (
@@ -61,6 +50,7 @@ function ShareVariationLinkModal(props: {
           it can't run anything but sandboxed math on the GPU.
         </p>
         <textarea
+          ref={linkBox}
           class={ui.textarea}
           value={url()}
           readOnly
@@ -68,7 +58,7 @@ function ShareVariationLinkModal(props: {
           rows={url().length > 100 ? 4 : 2}
           onClick={(e) => {
             e.currentTarget.select()
-            void copy()
+            void copy(url(), { select: e.currentTarget })
           }}
         />
         <Show when={copied()}>
@@ -83,7 +73,9 @@ function ShareVariationLinkModal(props: {
         >
           Close
         </Button>
-        <Button onClick={() => void copy()}>Copy link</Button>
+        <Button onClick={() => void copy(url(), { select: linkBox })}>
+          Copy link
+        </Button>
       </footer>
     </>
   )

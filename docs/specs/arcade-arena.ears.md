@@ -18,7 +18,7 @@ engine itself beyond the tracks the arena writes into it, or `VariationPreview` 
 - `packages/app/src/components/WorkspaceModalsHost/WorkspaceModalsHost.tsx:92-100` (`showArena`) — the mount gate for the overlay
 - `packages/app/src/components/ArenaOverlay.tsx` — the HUD, fighter slots, spectator pacing, results, champion-card export
 - `packages/app/src/components/ArenaOverlay.module.css` — full-screen immersion, `isClashing`, shake and shockwave presentation
-- `packages/app/src/MainWorkspace.tsx:3139-3259` (`initialStartClash`) — the arena facade on the command context, `selectFighter`, and the placeholder `startClash`
+- `packages/app/src/MainWorkspace.tsx:3131-3251` (`initialStartClash`) — the arena facade on the command context, `selectFighter`, and the placeholder `startClash`
 - `packages/app/src/commands/types.ts:56-135` — `ArenaFighterStats` and the optional `arena` facade shape
 - `packages/app/src/flame/schoolVariations.ts` — the variation lists behind the schools, and the type a variation counts as
 - `packages/app/src/flame/stats.ts` — grounded stats, school classification, deterministic combat resolution
@@ -31,7 +31,7 @@ engine itself beyond the tracks the arena writes into it, or `VariationPreview` 
 - `packages/app/src/webmcp/tools/animateClash.ts` — staging the clash flame and its tracks into the timeline
 - `packages/app/src/webmcp/tools/openArena.ts`, `arenaStartClash.ts`, `arenaGetStats.ts`, `arenaCommentate.ts` — the agent surface
 - `packages/app/src/webmcp/tools/index.ts:45-136` (`listCommands`) — tool registration and read/write ordering
-- `packages/app/src/components/Arcade/ArcadeModePanel.tsx:420-497` (`arena`) and `packages/app/src/arcade/topics.ts:478-490` (`arenaPromptCard`) — the Arcade hub's Arena panel and prompt card
+- `packages/app/src/components/Arcade/ArcadeModePanel.tsx:413-490` (`arena`) and `packages/app/src/arcade/topics.ts:478-490` (`arenaPromptCard`) — the Arcade hub's Arena panel and prompt card
 
 **Tests:**
 
@@ -547,7 +547,7 @@ rounds. **If** the flame editor has no active flame, or the HUD has not yet publ
 
 _(Entry from outside the overlay goes through the workspace's placeholder `startClash`,
 which opens the HUD and polls every 50 ms for the real implementation, giving up with
-`{ error: 'Arena clash startup timed out.' }` after 4 s — `MainWorkspace.tsx:3097-3121` (`initialStartClash`).)_
+`{ error: 'Arena clash startup timed out.' }` after 4 s — `MainWorkspace.tsx:3089-3113` (`initialStartClash`).)_
 
 ---
 
