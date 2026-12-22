@@ -649,6 +649,25 @@ _(`TakeRunningChip.tsx:18` (`personTakeRunning`), mounted at `App.tsx:439`
 while a person records behind them, and stops the take" and `:329` "stays off
 the editor itself".)_
 
+### REQ-TL-043 — The editor behind Home or the Arcade takes no focus
+
+**While** Home or the Arcade hub covers the editor, in any layout, no control
+of the editor underneath shall be reachable with Tab or announced by a screen
+reader; when the editor is shown again, every control shall be where it was,
+with its state. On the desktop that is the sidebar, the floating actions, the
+version pill and the canvas with the timeline and the recorder dock beside it.
+The recorder's Stop over either page (REQ-TL-042), toasts and dialogs are not
+part of the editor's layout and stay reachable.
+
+_(`WorkspaceSidebar.tsx:201` (`workspaceIsVisible`), `FloatingActions.tsx:207`
+(`workspaceIsVisible`), `SoftwareVersion.tsx:223` (`workspaceIsVisible`) and
+`CanvasViewport.tsx:234` (`workspaceIsVisible`), whose subtree holds the bottom
+bar with the timeline. Guarded by `WorkspaceSidebar.covered.test.tsx:87` "is
+inert while a page covers the editor", `FloatingActions.test.tsx:204` "leaves
+the tab order while a page covers the editor" and `SoftwareVersion.test.tsx:257`
+"takes the pill out of the tab order while a page covers it"; the touch layouts
+by `TouchSurface.test.tsx:198` (`inert`).)_
+
 ---
 
 ## Coverage gaps

@@ -1,8 +1,11 @@
 import { fireEvent, render, screen } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { closeDuelView } from '@/arcade/duel'
 import { examples } from '@/flame/examples'
+import { setActiveTab } from '@/lib/activeTab'
 import { cancelSessionRecording, startSessionRecording, } from '@/recorder/recorder'
+import { openDuel } from '@/test/openDuel'
 import { recorderVisible, setRecorderExportPending, setRecorderSavePending, setRecorderVisible, } from '../SessionRecorder/recorderUi'
 import { FloatingActions } from './FloatingActions'
 import type { ComponentProps } from 'solid-js'
@@ -192,5 +195,32 @@ describe('FloatingActions timeline toggle while no frame has been drawn', () => 
     fireEvent.click(toggle)
     expect(showTimeline()).toBe(true)
     unmount()
+  })
+})
+
+describe('FloatingActions under a page', () => {
+  afterEach(() => {
+    closeDuelView()
+    setActiveTab('workspace')
+  })
+
+  it('leaves the tab order while a page covers the editor', () => {
+    const { container } = renderFloatingActions()
+    const widget = () => container.firstElementChild as HTMLElement
+    expect(widget().hasAttribute('inert')).toBe(false)
+
+    // Its Home button is what opens the page that then covers it.
+    fireEvent.click(screen.getByRole('button', { name: 'Home' }))
+    expect(widget().hasAttribute('inert')).toBe(true)
+
+    setActiveTab('workspace')
+    expect(widget().hasAttribute('inert')).toBe(false)
+
+    setActiveTab('arcade')
+    expect(widget().hasAttribute('inert')).toBe(true)
+
+    setActiveTab('workspace')
+    openDuel()
+    expect(widget().hasAttribute('inert')).toBe(true)
   })
 })

@@ -7,9 +7,11 @@
 
 /* Home overlays the workspace rather than replacing it: the editor keeps its
    state and — crucially — its canvas keeps its size, so switching tabs never
-   triggers a resize and the WebGPU buffers are not reallocated. Above the
-   workspace's own chrome (<= 1000) but below the debug panel, version pill and
-   toasts, which should still reach the user. */
+   triggers a resize and the WebGPU buffers are not reallocated. Above all of
+   the workspace's chrome, the version pill included: the editor's layout
+   isolates its stacking, so no z-index inside it reaches this page, and what
+   it covers is inert meanwhile. Below the toasts, which should still reach
+   the user. */
 .home {
   /* Home carries its own palette rather than following the app theme, the way
      the Benchmark Studio page does. Two reasons: a gallery is a dark room —

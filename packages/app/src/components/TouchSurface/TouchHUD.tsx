@@ -1,7 +1,7 @@
 import { createSignal, Show } from 'solid-js'
+import { pageOverEditor } from '@/arcade/editorCover'
 import { executeCommand } from '@/commands/registry'
 import { GridIcon, MoreDots, Redo, Undo } from '@/icons'
-import { workspaceIsVisible } from '@/lib/activeTab'
 import { createBackLayer } from '@/lib/backStack'
 import { haptic } from '@/lib/haptics'
 import { personTakeRunning } from '@/recorder/personTake'
@@ -76,14 +76,14 @@ export function TouchHUD(props: TouchHUDProps) {
           onClick={closePopovers}
         />
       </Show>
-      {/* Behind Home and the Arcade while either is up: inert keeps the
+      {/* Behind a page (arcade/editorCover.ts) while one is up: inert keeps the
           pill's five controls and the More list out of the tab order and
           off the screen reader without unmounting a thing. */}
       <header
         class={ui.hudFrame}
         role="banner"
         aria-label="Touch Navigation HUD"
-        inert={!workspaceIsVisible()}
+        inert={pageOverEditor()}
       >
         <div class={ui.topHud} data-testid="hud-pill">
           <button

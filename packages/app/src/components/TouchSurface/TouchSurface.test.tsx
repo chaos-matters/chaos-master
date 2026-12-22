@@ -1,8 +1,10 @@
 import '@/commands/builtins'
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi, } from 'vitest'
+import { closeDuelView } from '@/arcade/duel'
 import { setActiveTab } from '@/lib/activeTab'
 import { backDepth, popBack } from '@/lib/backStack'
+import { openDuel } from '@/test/openDuel'
 import { safeRemoveItem } from '@/utils/storage'
 import { createMockCommandContext } from '@/webmcp/testUtils'
 import { AdvancedToolsDrawer, TabletInspectorDeck, TouchControlSurface, TouchHUD, } from './index'
@@ -25,7 +27,10 @@ vi.mock('@/utils/storage', async (importOriginal) => {
 })
 
 describe('TouchSurface Components', () => {
-  afterEach(cleanup)
+  afterEach(() => {
+    cleanup()
+    closeDuelView()
+  })
 
   describe('TouchHUD', () => {
     it('renders the flame name, Gallery and the history buttons', () => {
@@ -201,6 +206,12 @@ describe('TouchSurface Components', () => {
       expect(screen.getByRole('button', { name: 'Gallery' })).toBeTruthy()
 
       setActiveTab('workspace')
+      expect(hud.hasAttribute('inert')).toBe(false)
+
+      // A duel's stage covers it the same way.
+      openDuel()
+      expect(hud.hasAttribute('inert')).toBe(true)
+      closeDuelView()
       expect(hud.hasAttribute('inert')).toBe(false)
     })
   })
@@ -434,6 +445,16 @@ describe('TouchSurface Components', () => {
 
       setActiveTab('workspace')
       expect(edgeTab().hasAttribute('inert')).toBe(false)
+
+      // A duel's stage covers the deck, open or collapsed, the same way.
+      openDuel()
+      expect(edgeTab().hasAttribute('inert')).toBe(true)
+      closeDuelView()
+      edgeTab().click()
+      openDuel()
+      expect(deck().hasAttribute('inert')).toBe(true)
+      closeDuelView()
+      expect(deck().hasAttribute('inert')).toBe(false)
     })
 
     it('saves on a tap and opens the export options on a long press', () => {
