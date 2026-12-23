@@ -7,15 +7,9 @@
   flex-shrink: 0;
   padding: 12px 14px;
   border-radius: 10px;
-  background: var(--neutral-100);
-  border: 1px solid var(--neutral-200);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-
-  [data-theme='dark'] & {
-    background: oklch(23% 0.008 220);
-    border-color: var(--neutral-800);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-  }
+  background: oklch(23% 0.008 220);
+  border: 1px solid var(--neutral-800);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
 .settings-row {
@@ -41,12 +35,8 @@
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   white-space: nowrap;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-500);
-  }
 }
 
 .actions-row {
@@ -67,7 +57,7 @@
 .primary-button {
   appearance: none;
   border: none;
-  background-color: oklch(60% 0.12 250);
+  background-color: oklch(48% 0.11 250);
   color: white;
   padding: 5px 12px;
   font-size: 0.66rem;
@@ -81,19 +71,11 @@
     transform 0.1s;
 
   &:hover {
-    background-color: oklch(52% 0.12 250);
+    background-color: oklch(54% 0.11 250);
   }
 
   &:active {
     transform: scale(0.97);
-  }
-
-  [data-theme='dark'] & {
-    background-color: oklch(48% 0.11 250);
-
-    &:hover {
-      background-color: oklch(54% 0.11 250);
-    }
   }
 }
 
@@ -102,12 +84,8 @@
   align-items: center;
   gap: 4px;
   font-size: 0.62rem;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   white-space: nowrap;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-400);
-  }
 }
 
 .stride-label {
@@ -120,16 +98,10 @@
   font-size: 0.7rem;
   font-family: inherit;
   text-align: center;
-  border: 1px solid var(--neutral-300);
+  border: 1px solid var(--neutral-700);
   border-radius: 4px;
-  background: var(--neutral-50);
-  color: var(--neutral-800);
-
-  [data-theme='dark'] & {
-    border-color: var(--neutral-700);
-    background: var(--neutral-900);
-    color: var(--neutral-200);
-  }
+  background: var(--neutral-900);
+  color: var(--neutral-200);
 
   &:disabled {
     opacity: 0.5;
@@ -141,8 +113,8 @@
 .qualityButton {
   appearance: none;
   border: 1.5px solid transparent;
-  background: oklch(92% 0.02 220);
-  color: var(--neutral-600);
+  background: oklch(22% 0.01 220);
+  color: var(--text-muted, var(--neutral-400));
   font-size: 0.62rem;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -157,8 +129,8 @@
     transform 0.1s;
 
   &:hover:not(:disabled) {
-    background: oklch(86% 0.04 220);
-    color: var(--neutral-800);
+    background: oklch(28% 0.03 220);
+    color: var(--neutral-200);
   }
 
   &:active:not(:disabled) {
@@ -169,37 +141,16 @@
     opacity: 0.4;
     cursor: not-allowed;
   }
-
-  [data-theme='dark'] & {
-    background: oklch(22% 0.01 220);
-    color: var(--neutral-400);
-
-    &:hover:not(:disabled) {
-      background: oklch(28% 0.03 220);
-      color: var(--neutral-200);
-    }
-  }
 }
 
 .qualityActive {
-  border-color: oklch(55% 0.08 210);
-  background: oklch(32% 0.06 210);
-  color: oklch(88% 0.06 200);
+  border-color: oklch(50% 0.08 210);
+  background: oklch(30% 0.06 210);
+  color: oklch(85% 0.06 200);
 
   &:hover:not(:disabled) {
-    background: oklch(35% 0.07 210);
-    color: oklch(92% 0.06 200);
-  }
-
-  [data-theme='dark'] & {
-    border-color: oklch(50% 0.08 210);
-    background: oklch(30% 0.06 210);
-    color: oklch(85% 0.06 200);
-
-    &:hover:not(:disabled) {
-      background: oklch(34% 0.07 210);
-      color: oklch(90% 0.06 200);
-    }
+    background: oklch(34% 0.07 210);
+    color: oklch(90% 0.06 200);
   }
 }
 
@@ -207,9 +158,9 @@
 
 .generateButton {
   appearance: none;
-  border: 1px solid oklch(55% 0.08 210);
-  background: oklch(30% 0.06 210);
-  color: oklch(85% 0.06 200);
+  border: 1px solid oklch(50% 0.08 210);
+  background: oklch(26% 0.05 210);
+  color: oklch(82% 0.06 200);
   padding: 4px 10px;
   font-size: 0.65rem;
   font-weight: 600;
@@ -227,33 +178,21 @@
     transform 0.1s;
 
   &:hover {
-    background: oklch(36% 0.08 210);
-    border-color: oklch(60% 0.1 210);
-    color: oklch(92% 0.06 200);
+    background: oklch(32% 0.07 210);
+    border-color: oklch(56% 0.1 210);
+    color: oklch(90% 0.06 200);
   }
 
   &:active {
     transform: scale(0.97);
   }
-
-  [data-theme='dark'] & {
-    border-color: oklch(50% 0.08 210);
-    background: oklch(26% 0.05 210);
-    color: oklch(82% 0.06 200);
-
-    &:hover {
-      background: oklch(32% 0.07 210);
-      border-color: oklch(56% 0.1 210);
-      color: oklch(90% 0.06 200);
-    }
-  }
 }
 
 .stopButton {
   appearance: none;
-  border: 1px solid oklch(55% 0.15 25);
+  border: 1px solid oklch(55% 0.14 25);
   background: transparent;
-  color: oklch(65% 0.18 25);
+  color: oklch(70% 0.16 25);
   padding: 4px 10px;
   font-size: 0.65rem;
   font-weight: 600;
@@ -270,23 +209,13 @@
     background: oklch(45% 0.18 25);
     color: white;
   }
-
-  [data-theme='dark'] & {
-    color: oklch(70% 0.16 25);
-    border-color: oklch(55% 0.14 25);
-
-    &:hover {
-      background: oklch(45% 0.18 25);
-      color: white;
-    }
-  }
 }
 
 .clearButton {
   appearance: none;
   border: 1px solid transparent;
   background: transparent;
-  color: var(--neutral-400);
+  color: var(--icon-muted);
   padding: 4px;
   border-radius: 5px;
   cursor: pointer;
@@ -299,19 +228,9 @@
     border-color 0.15s;
 
   &:hover {
-    background: var(--neutral-200);
-    color: var(--neutral-700);
-    border-color: var(--neutral-300);
-  }
-
-  [data-theme='dark'] & {
-    color: var(--neutral-500);
-
-    &:hover {
-      background: oklch(24% 0.01 220);
-      color: var(--neutral-300);
-      border-color: var(--neutral-600);
-    }
+    background: oklch(24% 0.01 220);
+    color: var(--neutral-300);
+    border-color: var(--neutral-600);
   }
 }
 
@@ -320,12 +239,8 @@
   font-weight: 600;
   font-family: 'SF Mono', 'Fira Code', monospace;
   font-variant-numeric: tabular-nums;
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   white-space: nowrap;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-500);
-  }
 }
 
 .hiddenRenderer {
@@ -347,19 +262,15 @@
 .sizeIcon {
   width: 12px;
   height: 12px;
-  color: var(--neutral-400);
+  color: var(--icon-muted);
   flex-shrink: 0;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-500);
-  }
 }
 
 .sizeSlider {
   flex: 1;
   height: 4px;
   appearance: none;
-  background: var(--neutral-200);
+  background: var(--neutral-700);
   border-radius: 2px;
   outline: none;
   cursor: pointer;
@@ -382,10 +293,6 @@
     border: none;
     cursor: pointer;
   }
-
-  [data-theme='dark'] & {
-    background: var(--neutral-700);
-  }
 }
 
 /* -- Grid + thumbnails -- */
@@ -396,11 +303,7 @@
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: var(--neutral-300) transparent;
-
-  [data-theme='dark'] & {
-    scrollbar-color: var(--neutral-600) transparent;
-  }
+  scrollbar-color: var(--neutral-600) transparent;
 }
 
 .grid {
@@ -415,8 +318,8 @@
   position: relative;
   border-radius: 5px;
   overflow: hidden;
-  border: 1px solid var(--neutral-200);
-  background: var(--neutral-100);
+  border: 1px solid var(--neutral-800);
+  background: var(--neutral-900);
   /* aspect-ratio is set inline to match the chosen export aspect. */
   cursor: pointer;
   transition:
@@ -431,18 +334,8 @@
   }
 
   &:hover {
-    border-color: oklch(55% 0.08 210);
-    box-shadow: 0 0 0 1px oklch(55% 0.08 210 / 40%);
-  }
-
-  [data-theme='dark'] & {
-    border-color: var(--neutral-800);
-    background: var(--neutral-900);
-
-    &:hover {
-      border-color: oklch(50% 0.08 210);
-      box-shadow: 0 0 0 1px oklch(50% 0.08 210 / 30%);
-    }
+    border-color: oklch(50% 0.08 210);
+    box-shadow: 0 0 0 1px oklch(50% 0.08 210 / 30%);
   }
 }
 
@@ -464,14 +357,10 @@
   align-items: center;
   justify-content: center;
   height: 100%;
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   font-size: 0.75rem;
   text-align: center;
   padding: var(--space-3);
-
-  [data-theme='dark'] & {
-    color: var(--neutral-500);
-  }
 }
 
 /* -- Hover preview overlay -- */

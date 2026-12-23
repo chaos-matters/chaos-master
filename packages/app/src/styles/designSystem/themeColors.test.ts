@@ -402,3 +402,15 @@ describe('a surface that stays dark in the light theme', () => {
     )
   })
 })
+
+describe('a surface that is dark in both themes', () => {
+  // Its ground does not follow the theme, so nothing on it may: the export
+  // dialog's animation preview had its controls on a white card in the light
+  // theme, and the console a light line under its title.
+  it.each([
+    'components/ConsoleLog/ConsoleLog.module.css',
+    'components/ExportPngDialog/FramePreviewGallery.module.css',
+  ])('has one set of colours: %s', (file) => {
+    expect(readCss(file)).not.toContain('data-theme')
+  })
+})
