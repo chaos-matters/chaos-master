@@ -42,6 +42,7 @@ const layers: Record<string, () => () => boolean> = {
       <AudioReactivePanel
         onClose={onClose}
         audioBuffer={() => undefined}
+        trackName={() => undefined}
         onAudioChange={noop}
         audioMapping={() => ({ preset: 'custom', mappings: [] })}
         onMappingChange={noop}

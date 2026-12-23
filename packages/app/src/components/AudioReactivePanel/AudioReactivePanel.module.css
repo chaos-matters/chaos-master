@@ -492,6 +492,12 @@
   }
 }
 
+.statusFact {
+  display: inline-flex;
+  gap: 4px;
+  min-width: 0;
+}
+
 .statusItem {
   color: var(--color-text, #e0e0e0);
   max-width: 18ch;

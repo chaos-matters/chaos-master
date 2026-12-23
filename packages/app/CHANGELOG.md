@@ -13,6 +13,10 @@ developer history lives in `dev.changelog.md`.
   the take is in Recordings the next time you open the editor.
 - **Undo right after Record.** An undo or redo that reaches back before the
   take is recorded like any other, so the replay follows it.
+- **The audio panel names your track.** Its status bar said No track, and
+  the track row Audio Track, once the panel was closed and opened again or
+  the track came from Beats. Both name the track now, and the bar labels
+  the flame and the track.
 
 ### Added
 

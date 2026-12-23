@@ -18,6 +18,7 @@ function renderPanel(mapping: AudioMapping) {
     <AudioReactivePanel
       onClose={ignore}
       audioBuffer={none}
+      trackName={none}
       onAudioChange={ignore}
       audioMapping={() => mapping}
       onMappingChange={ignore}

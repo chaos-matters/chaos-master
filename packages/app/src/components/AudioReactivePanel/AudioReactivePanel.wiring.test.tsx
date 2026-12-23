@@ -53,6 +53,7 @@ function mountPanel() {
     <AudioReactivePanel
       onClose={noop}
       audioBuffer={() => undefined}
+      trackName={() => undefined}
       onAudioChange={noop}
       audioMapping={() => ({ preset: 'custom', mappings: [] })}
       onMappingChange={noop}
