@@ -6,6 +6,7 @@ import { COMPUTE_GATE_CAPACITY } from '@/defaults'
 import { contentHash, ensureNode, getLineageTree, getPedigreeTree, } from '@/flame/ancestry'
 import { diffFlames } from '@/flame/fdiff'
 import { Lineage } from '@/icons'
+import { similarityColor } from '@/utils/similarityColor'
 import ui from './AncestryTreeModal.module.css'
 import type { AncestryNode } from '@/flame/ancestry'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
@@ -258,24 +259,13 @@ export function AncestryTreeModal(props: {
                                 }
                               })()
                             : undefined
-                          const esColor = () => {
-                            if (edgeSim === undefined) return undefined
-                            if (edgeSim >= 85) return '#4caf50'
-                            if (edgeSim >= 60) return '#ffc107'
-                            return '#f44336'
-                          }
-                          // Already a percentage — the thresholds above compare
-                          // it against 85 and 60. The tooltip used to multiply
+                          // Already a percentage. The tooltip used to multiply
                           // by 100 on top, so a 84% edge read "8400% similar".
                           return (
                             <Show when={edgeSim !== undefined}>
                               <span
                                 class={ui.edgeLabel}
-                                style={{
-                                  color: esColor(),
-                                  background: `${esColor()}18`,
-                                  'border-color': `${esColor()}33`,
-                                }}
+                                style={{ color: similarityColor(edgeSim!) }}
                                 title={`${edgeSim!.toFixed(0)}% similar to ${parent!.name}`}
                               >
                                 {edgeSim!.toFixed(0)}%
@@ -383,18 +373,6 @@ function AncestryNodeCard(props: {
   const similarity = createMemo(() =>
     useParentSimilarity(props.node, props.allNodes),
   )
-  const simColor = () => {
-    const s = similarity()
-    if (s === undefined) return undefined
-    if (s >= 85) return '#4caf50'
-    if (s >= 60) return '#ffc107'
-    return '#f44336'
-  }
-  const simBg = () => {
-    const c = simColor()
-    if (!c) return undefined
-    return `${c}22`
-  }
 
   return (
     <button
@@ -429,11 +407,7 @@ function AncestryNodeCard(props: {
       <Show when={similarity() !== undefined}>
         <span
           class={ui.similarityBadge}
-          style={{
-            color: simColor(),
-            background: simBg(),
-            'border-color': `${simColor()}44`,
-          }}
+          style={{ color: similarityColor(similarity()!) }}
           title="Similarity to parent"
         >
           {similarity()!.toFixed(0)}%

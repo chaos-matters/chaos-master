@@ -45,7 +45,8 @@
   align-items: center;
   padding: 1px 6px;
   border-radius: 10px;
-  border: 1px solid;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  background: color-mix(in srgb, currentColor 9%, transparent);
   font-size: 0.55rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -250,11 +251,10 @@
   right: 4px;
   padding: 1px 5px;
   border-radius: 8px;
-  background: rgba(0, 0, 0, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, currentColor 13%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 27%, transparent);
   font-size: 0.55rem;
   font-weight: 600;
-  color: #a3e635;
   line-height: 1.3;
 }
 

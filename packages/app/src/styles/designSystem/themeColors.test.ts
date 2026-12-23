@@ -99,6 +99,14 @@ function shown(name: string, backdrop: Rgb = WHITE): Rgb {
   return hex(value)
 }
 
+/** The hue of a colour, in degrees. */
+function hue([r, g, b]: Rgb): number {
+  const max = Math.max(r, g, b)
+  const spread = max - Math.min(r, g, b)
+  if (max === r) return (60 * (g - b)) / spread
+  return max === g ? 60 * ((b - r) / spread + 2) : 60 * ((r - g) / spread + 4)
+}
+
 describe('a colour name', () => {
   it('is set somewhere when it is read without a fallback', () => {
     expect(
@@ -180,6 +188,46 @@ describe('the light theme', () => {
   it('holds white text on an accent and a danger fill', () => {
     for (const fill of ['--color-accent', '--color-danger'])
       expect(contrast(WHITE, shown(fill)), fill).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it.each([
+    '--color-match-close',
+    '--color-match-related',
+    '--color-match-far',
+  ])('writes %s at 4.5:1 or more on the badges, a wash of itself', (name) => {
+    const colour = shown(name)
+    const badges: [string, string[], Rgb][] = [
+      [
+        'components/AncestryTreeModal/AncestryTreeModal.module.css',
+        ['.edgeLabel', '.similarityBadge'],
+        WHITE,
+      ],
+      [
+        'components/DiffViewModal/DiffViewModal.module.css',
+        ['.renderSim'],
+        sidebar(),
+      ],
+    ]
+    for (const [file, selectors, dialog] of badges)
+      for (const selector of selectors) {
+        const wash =
+          /^background: color-mix\(in srgb, currentColor (\d+)%, transparent\);$/m
+        const percent = wash.exec(declarationsFor(readCss(file), selector))?.[1]
+        for (const ground of [dialog, shown('--color-surface-raised', dialog)])
+          expect(
+            contrast(colour, over(colour, Number(percent) / 100, ground)),
+            selector,
+          ).toBeGreaterThanOrEqual(4.5)
+      }
+  })
+
+  it('keeps the three similarity colours apart', () => {
+    // All three are about as dark, so only the hue tells them apart.
+    const far = hue(shown('--color-match-far'))
+    const related = hue(shown('--color-match-related'))
+    const close = hue(shown('--color-match-close'))
+    expect(related - far).toBeGreaterThan(35)
+    expect(close - related).toBeGreaterThan(35)
   })
 
   it('shows a switch that is off, and its white knob', () => {

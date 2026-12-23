@@ -1,6 +1,7 @@
 import { createMemo, For, Show } from 'solid-js'
 import { ModalTitleBar } from '@/components/Modal/ModalTitleBar'
 import { diffFlames } from '@/flame/fdiff'
+import { similarityColor } from '@/utils/similarityColor'
 import ui from './DiffViewModal.module.css'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 
@@ -10,20 +11,8 @@ function pctStr(v: number): string {
   return `${Math.round(v * 100)}%`
 }
 
-function simColor(s: number): string {
-  if (s >= 0.85) return '#4caf50'
-  if (s >= 0.6) return '#ffc107'
-  return '#f44336'
-}
-
 function fillStyle(s: number): string {
-  return `width:${Math.round(s * 100)}%;background:${simColor(s)}`
-}
-
-function scoreColor(s: number): string {
-  if (s >= 85) return '#4caf50'
-  if (s >= 60) return '#ffc107'
-  return '#f44336'
+  return `width:${Math.round(s * 100)}%;background:${similarityColor(s * 100)}`
 }
 
 // ── Reusable diff content (shared by modal and sidebar panel) ──────────────────
@@ -50,7 +39,7 @@ export function DiffViewContent(props: {
         <div
           class={ui.scoreCircle}
           style={{
-            background: scoreColor(diff().overallSimilarity),
+            background: similarityColor(diff().overallSimilarity),
             color: '#fff',
           }}
         >
@@ -91,10 +80,7 @@ export function DiffViewContent(props: {
                 </span>
                 <span
                   class={ui.renderSim}
-                  style={{
-                    color: simColor(d.similarity),
-                    background: `${simColor(d.similarity)}18`,
-                  }}
+                  style={{ color: similarityColor(d.similarity * 100) }}
                 >
                   {pctStr(d.similarity)}
                 </span>

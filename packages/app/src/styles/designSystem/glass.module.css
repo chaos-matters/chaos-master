@@ -290,6 +290,9 @@
   --border-subtle: initial;
   --color-accent: initial;
   --color-danger: initial;
+  --color-match-close: initial;
+  --color-match-related: initial;
+  --color-match-far: initial;
   --color-switch-off: initial;
 }
 
