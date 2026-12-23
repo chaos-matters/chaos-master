@@ -74,3 +74,26 @@ describe('SonificationPanel recorder wiring', () => {
     expect(onConfigGestureBoundary).toHaveBeenCalledTimes(4)
   })
 })
+
+describe('SonificationPanel status line', () => {
+  afterEach(cleanup)
+
+  it('names the model and the scale as their buttons do', () => {
+    render(() => (
+      <SonificationPanel
+        onClose={vi.fn()}
+        enabled={() => true}
+        onEnabledChange={vi.fn()}
+        config={initialConfig}
+        onConfigChange={vi.fn()}
+        keepPlayingWhenClosed={() => false}
+        onKeepPlayingChange={vi.fn()}
+      />
+    ))
+
+    // Once on the button, once in the line under the controls.
+    expect(screen.getAllByText('Major')).toHaveLength(2)
+    expect(screen.getAllByText('Orchestral')).toHaveLength(2)
+    expect(screen.queryByText('pentatonicMajor')).toBeNull()
+  })
+})
