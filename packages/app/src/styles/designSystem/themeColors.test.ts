@@ -403,6 +403,22 @@ describe('a surface that stays dark in the light theme', () => {
   })
 })
 
+describe('the sidebar', () => {
+  it('has the theme’s ground wherever it paints one', () => {
+    // A narrow window lays it over the canvas. Its text follows the theme, and
+    // on a ground that was dark in both the light theme's was 2:1.
+    const grounds = blocksOf(readCss('App.module.css'))
+      .filter(({ selector }) => /^\.sidebar(OverDuel)?$/.test(selector))
+      .flatMap(({ declarations }) => declarations)
+      .filter(({ property }) => property.startsWith('background'))
+      .map(({ value }) => value)
+    expect(grounds.length).toBeGreaterThan(0)
+    expect(
+      grounds.filter((value) => !value.startsWith('var(--color-bg, ')),
+    ).toEqual([])
+  })
+})
+
 describe('a surface that is dark in both themes', () => {
   // Its ground does not follow the theme, so nothing on it may: the export
   // dialog's animation preview had its controls on a white card in the light
