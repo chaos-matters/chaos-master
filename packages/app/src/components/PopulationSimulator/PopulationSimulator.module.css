@@ -566,7 +566,7 @@
   border: 1px solid rgba(99, 102, 241, 0.4);
   border-radius: 8px;
   background: rgba(99, 102, 241, 0.15);
-  color: #c4b5fd;
+  color: var(--color-accent, #c4b5fd);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -576,5 +576,5 @@
 .loadBtn:hover {
   background: rgba(99, 102, 241, 0.28);
   border-color: rgba(99, 102, 241, 0.6);
-  color: #e0d9ff;
+  color: var(--color-accent, #e0d9ff);
 }

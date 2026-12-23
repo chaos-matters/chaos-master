@@ -41,6 +41,12 @@
  *           (the desktop sidebar, the explorer's panel). No other stylesheet
  *           sets these hooks (glassHooks.test.ts, glassSurfaces.test.ts).
  *
+ *   onDark  No glass of its own: for a surface that keeps a dark fill of its
+ *           own in the light theme too (the wiring editor, an export's
+ *           preview). It unsets the names colors.css gives that theme, so
+ *           what the surface holds keeps the dark colours they fall back
+ *           to. The glass classes, frost and the scrim do so already.
+ *
  *   frost   Not glass: a label or a small control laid over a thumbnail
  *           or a preview (a name bar, a frame number, a badge). The
  *           --la-frost fill and the light --la-frost-blur, no edge, no
@@ -261,6 +267,30 @@
   background: var(--la-scrim-sheet);
   -webkit-backdrop-filter: var(--la-scrim-blur);
   backdrop-filter: var(--la-scrim-blur);
+}
+
+/* Dark in both themes, so the light theme's colours (colors.css) end here. */
+:where(.chrome, .panel, .flat, .solid, .frost, .frostFade, .scrim, .onDark):not(
+  html
+) {
+  --color-text: initial;
+  --color-text-secondary: initial;
+  --color-text-muted: initial;
+  --color-text-dim: initial;
+  --text-muted: initial;
+  --color-bg: initial;
+  --color-bg-input: initial;
+  --color-surface: initial;
+  --color-surface-raised: initial;
+  --color-surface-hover: initial;
+  --color-card: initial;
+  --color-card-hover: initial;
+  --color-card-border: initial;
+  --color-border: initial;
+  --border-subtle: initial;
+  --color-accent: initial;
+  --color-danger: initial;
+  --color-switch-off: initial;
 }
 
 /* ---- The Glass panels setting --------------------------------------- */

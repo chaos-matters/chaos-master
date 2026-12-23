@@ -87,7 +87,7 @@
 }
 
 .modelBtn:hover {
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: var(--color-card-hover, rgba(255, 255, 255, 0.2));
   color: var(--color-text, #e0e0e0);
 }
 
@@ -107,6 +107,11 @@
   font-size: 10px;
   opacity: 0.6;
   margin-top: 2px;
+
+  /* At 60% the light theme's text is under 3:1. */
+  [data-theme='light'] & {
+    opacity: 1;
+  }
 }
 
 /* --- Scale selector --- */
@@ -131,7 +136,7 @@
 }
 
 .scaleBtn:hover {
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: var(--color-card-hover, rgba(255, 255, 255, 0.2));
   color: var(--color-text, #e0e0e0);
 }
 
@@ -229,7 +234,7 @@
   cursor: pointer;
   position: relative;
   transition: background 0.2s;
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--color-switch-off, rgba(255, 255, 255, 0.15));
   flex-shrink: 0;
 }
 

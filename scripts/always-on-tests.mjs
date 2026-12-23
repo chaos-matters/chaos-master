@@ -138,6 +138,11 @@ export const ALWAYS_ON = [
     genre: 'filesystem',
   },
   {
+    file: 'src/styles/designSystem/themeColors.test.ts',
+    why: 'reads every stylesheet and source file for var() names nothing sets, and colors.css with glass.module.css to measure the light theme and check the surfaces that stay dark in it',
+    genre: 'filesystem',
+  },
+  {
     file: 'src/styles/designSystem/glassHooks.test.ts',
     why: 'reads glass.module.css with the card, Slider and PaletteSelector stylesheets whose hooks onGlass sets',
     genre: 'filesystem',
