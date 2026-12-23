@@ -112,6 +112,7 @@
 }
 
 .thumb {
+  position: relative;
   width: 120px;
   height: 68px;
   border-radius: 6px;

@@ -257,6 +257,15 @@ describe('the light theme', () => {
       }
   })
 
+  it('writes an ancestry card’s badge on the card, not on its picture', () => {
+    // The picture fills the nearest positioned box. That was the whole card:
+    // it hid the name and lay under the badge.
+    const css = readCss(
+      'components/AncestryTreeModal/AncestryTreeModal.module.css',
+    )
+    expect(declarationsFor(css, '.thumb')).toMatch(/^position: relative;$/m)
+  })
+
   it('keeps the three similarity colours apart', () => {
     // All three are about as dark, so only the hue tells them apart.
     const far = hue(shown('--color-match-far'))
