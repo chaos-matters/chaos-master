@@ -269,7 +269,9 @@
   backdrop-filter: var(--la-scrim-blur);
 }
 
-/* Dark in both themes, so the light theme's colours (colors.css) end here. */
+/* A dark ground, so the light theme's colours (colors.css) end here. A few
+   glass surfaces have a light fill on the light desktop (the toast, the hover
+   badge, the tour): what they hold needs a colour of its own. */
 :where(.chrome, .panel, .flat, .solid, .frost, .frostFade, .scrim, .onDark):not(
   html
 ) {

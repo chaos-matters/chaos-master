@@ -507,7 +507,7 @@
 .runningGen {
   font-size: 24px;
   font-weight: 700;
-  color: var(--accent, #6366f1);
+  color: var(--color-accent, #6366f1);
 }
 
 .runningBest {
@@ -521,6 +521,10 @@
 .runningBest strong {
   color: #22c55e;
   font-variant-numeric: tabular-nums;
+
+  [data-theme='light'] & {
+    color: var(--green-700);
+  }
 }
 
 .runningAvg {
@@ -541,7 +545,7 @@
 }
 
 .runningHint strong {
-  color: var(--accent, #6366f1);
+  color: var(--color-accent, #6366f1);
   font-weight: 600;
 }
 

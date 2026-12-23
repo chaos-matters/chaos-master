@@ -188,11 +188,7 @@
 }
 
 .selectHint strong {
-  color: var(--accent, rgba(100, 140, 255, 0.9));
-
-  [data-theme='light'] & {
-    color: var(--blue-700);
-  }
+  color: var(--color-accent, rgba(100, 140, 255, 0.9));
 }
 
 /* ── Body / grid ──────────────────────────────────────────────────────────── */
