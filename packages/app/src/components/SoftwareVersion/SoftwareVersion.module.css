@@ -25,7 +25,8 @@
   font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: rgba(0, 0, 0, 0.5);
+  /* Over black art the fill is a mid grey: 700 still reads there. */
+  color: var(--neutral-700);
   cursor: pointer;
   transition: all 0.2s ease;
   font-family: inherit;
@@ -39,7 +40,7 @@
 .desktopTrigger:hover {
   border-color: rgba(0, 0, 0, 0.15);
   background: rgba(255, 255, 255, 0.9);
-  color: rgba(0, 0, 0, 0.7);
+  color: rgba(0, 0, 0, 0.85);
   transform: translateY(-1px);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }

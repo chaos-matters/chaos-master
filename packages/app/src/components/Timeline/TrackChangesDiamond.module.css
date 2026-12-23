@@ -6,7 +6,7 @@
   border: 1px solid var(--neutral-300);
   border-radius: 6px;
   background: transparent;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   cursor: pointer;
   font-size: 0.72rem;
   font-weight: 600;

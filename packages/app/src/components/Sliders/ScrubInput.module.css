@@ -34,11 +34,7 @@
   font-weight: 500;
   min-width: 12px;
   text-align: right;
-  color: var(--neutral-500);
-
-  [data-theme='dark'] & {
-    color: var(--neutral-500);
-  }
+  color: var(--text-muted, var(--neutral-400));
 }
 
 .value {

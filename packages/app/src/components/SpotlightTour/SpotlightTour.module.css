@@ -425,11 +425,11 @@
 }
 
 [data-theme='light'] .card:not(.glassCard) .stepCounter {
-  color: rgba(0, 0, 0, 0.4);
+  color: rgba(0, 0, 0, 0.6);
 }
 
 [data-theme='light'] .card:not(.glassCard) .description {
-  color: rgba(0, 0, 0, 0.55);
+  color: rgba(0, 0, 0, 0.7);
 }
 
 [data-theme='light'] .card:not(.glassCard) .dotClickable:hover {
@@ -485,9 +485,9 @@
 [data-theme='light'] .card:not(.glassCard) .skipBtn {
   border-color: transparent;
   background: transparent;
-  color: rgba(0, 0, 0, 0.25);
+  color: rgba(0, 0, 0, 0.6);
 }
 
 [data-theme='light'] .card:not(.glassCard) .skipBtn:hover {
-  color: rgba(0, 0, 0, 0.5);
+  color: rgba(0, 0, 0, 0.85);
 }

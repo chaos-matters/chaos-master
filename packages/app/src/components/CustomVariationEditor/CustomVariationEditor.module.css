@@ -58,7 +58,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
 }
 
 .newButton {
@@ -148,7 +148,7 @@
   border-radius: 3px;
   border: none;
   background: transparent;
-  color: var(--neutral-500);
+  color: var(--icon-muted);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -188,7 +188,7 @@
 }
 
 .emptySidebar {
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   font-size: 0.8125rem;
   font-style: italic;
   padding: var(--space-2);
@@ -213,7 +213,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   padding: 0 var(--space-1);
 }
 
@@ -336,7 +336,7 @@
   padding: var(--space-1) var(--space-3);
   border: none;
   background: transparent;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   font-size: 0.75rem;
   font-family: inherit;
   cursor: pointer;
@@ -347,7 +347,7 @@
 }
 
 .tab:hover {
-  color: var(--neutral-700);
+  color: var(--neutral-800);
 }
 
 [data-theme='dark'] .tab:hover {
@@ -388,7 +388,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
 }
 
 .previewToggle {
@@ -397,7 +397,7 @@
   border-radius: 3px;
   border: 1px solid var(--neutral-300);
   background: transparent;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   font-size: 0.75rem;
   cursor: pointer;
   display: flex;
@@ -415,7 +415,6 @@
 
 [data-theme='dark'] .previewToggle {
   border-color: var(--neutral-600);
-  color: var(--neutral-400);
 }
 
 [data-theme='dark'] .previewToggle:hover {
@@ -445,7 +444,7 @@
   aspect-ratio: 1;
   border-radius: var(--space-2);
   border: 1px dashed var(--neutral-300);
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   font-size: 0.75rem;
   background: var(--neutral-50);
 }
@@ -453,7 +452,6 @@
 [data-theme='dark'] .previewPlaceholder {
   border-color: var(--neutral-600);
   background: var(--neutral-900);
-  color: var(--neutral-500);
 }
 
 /* ---- Bottom bar ---- */
@@ -474,7 +472,7 @@
 
 .statusIdle {
   composes: statusBadge;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   background: var(--neutral-100);
 }
 
@@ -523,7 +521,7 @@
   border-radius: 50%;
   border: 1px solid var(--neutral-300);
   background: transparent;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   font-size: 0.6875rem;
   font-weight: 700;
   font-family: inherit;
@@ -552,7 +550,6 @@
 
 [data-theme='dark'] .helpButton {
   border-color: var(--neutral-600);
-  color: var(--neutral-400);
 }
 
 [data-theme='dark'] .helpButton:hover:not(:disabled) {

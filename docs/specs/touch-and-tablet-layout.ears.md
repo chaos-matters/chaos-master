@@ -356,7 +356,7 @@ cannot cover the tablet inspector deck or the HUD's More menu; the tracker shall
 continue to publish its measured height as `--toast-stack-offset` so toasts
 stack beneath it in both positions.
 
-_(`Toast.tsx:20` (`toastRegionTouch`), `:30` (`toastTouch`) with `App.module.css:1326-1334` (`.toast-region-touch`);
+_(`Toast.tsx:20` (`toastRegionTouch`), `:30` (`toastTouch`) with `App.module.css:1319-1327` (`.toast-region-touch`);
 `ExportJobTracker.tsx:55` (`trackerTouch`) with `ExportJobTracker.module.css:50-56` (`.trackerTouch`); the offset is
 written and cleared at `ExportJobTracker.tsx:28-49` (`createEffect`).)_
 

@@ -173,7 +173,7 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-  opacity: 0.55;
+  opacity: 0.7;
 
   &:hover {
     background: oklch(50% 0.08 240 / 0.25);
@@ -211,7 +211,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  opacity: 0.45;
+  opacity: 0.55;
   cursor: pointer;
 
   &:hover {
@@ -271,7 +271,6 @@
 .step-index {
   min-width: 1.6rem;
   text-align: right;
-  opacity: 0.6;
   font-variant-numeric: tabular-nums;
 }
 
@@ -316,7 +315,7 @@
   color: inherit;
   font: inherit;
   cursor: pointer;
-  opacity: 0.62;
+  opacity: 0.7;
 
   &:hover:not(:disabled) {
     opacity: 1;

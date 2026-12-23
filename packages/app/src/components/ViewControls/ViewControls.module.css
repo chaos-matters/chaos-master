@@ -89,7 +89,7 @@
 .cameraCoordLabel {
   font-size: 0.65rem;
   font-weight: 600;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   -webkit-user-select: none;
   user-select: none;
 }
@@ -128,7 +128,7 @@
   justify-content: center;
   background: none;
   border: none;
-  color: var(--neutral-500);
+  color: var(--icon-muted);
   cursor: pointer;
   padding: 2px;
   border-radius: 3px;
@@ -136,8 +136,8 @@
 }
 
 .blendClearBtn:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.15);
+  color: var(--color-text, #fff);
+  background: var(--color-surface-hover, rgba(255, 255, 255, 0.15));
 }
 
 .blendControlsActive {

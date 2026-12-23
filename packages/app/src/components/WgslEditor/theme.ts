@@ -5,7 +5,7 @@ const gutterBg = '#16161e'
 const text = '#a9b1d6'
 const cursor = '#c0caf5'
 const selection = 'rgba(86, 148, 243, 0.3)'
-const lineNum = '#3b4261'
+const lineNum = '#7a81a9'
 const activeLine = 'rgba(255, 255, 255, 0.05)'
 
 export const wgslTheme = EditorView.theme(
@@ -44,7 +44,7 @@ export const wgslTheme = EditorView.theme(
     },
     '.cm-activeLineGutter': {
       backgroundColor: gutterBg,
-      color: '#545c7e',
+      color: text,
     },
     '.cm-activeLine': {
       backgroundColor: activeLine,

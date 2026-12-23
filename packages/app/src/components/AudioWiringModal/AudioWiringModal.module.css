@@ -193,7 +193,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: var(--color-text-muted, #666);
+  color: var(--color-text-muted, #888);
   margin-bottom: 10px;
   padding-left: 4px;
 }
@@ -207,7 +207,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--color-text-muted, #555);
+  color: var(--color-text-muted, #888);
   margin-bottom: 6px;
   padding-left: 4px;
 }
@@ -390,10 +390,6 @@
   margin-bottom: 2px;
 }
 
-.searchInput::placeholder {
-  color: var(--color-text-muted, #666);
-}
-
 .searchInput:focus {
   border-color: rgba(124, 111, 247, 0.4);
   background: rgba(255, 255, 255, 0.06);
@@ -451,7 +447,7 @@
 
 .targetGroupArrow {
   font-size: 10px;
-  color: var(--color-text-muted, #666);
+  color: var(--color-text-muted, #888);
   transition: transform 0.15s;
   flex-shrink: 0;
 }
@@ -632,7 +628,7 @@
 
 .targetArrow {
   font-size: 10px;
-  color: var(--color-text-muted, #555);
+  color: var(--color-text-muted, #888);
   flex-shrink: 0;
   width: 12px;
   text-align: center;
@@ -674,7 +670,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--color-text-muted, #555);
+  color: var(--color-text-muted, #888);
   padding: 6px 6px 2px;
   margin-top: 2px;
   border-top: 1px solid rgba(255, 255, 255, 0.04);
@@ -717,7 +713,7 @@
 .affineCellLabel {
   font-size: 10px;
   font-weight: 600;
-  color: var(--color-text-muted, #777);
+  color: var(--color-text-muted, #888);
   flex-shrink: 0;
   min-width: 12px;
   white-space: nowrap;
@@ -859,7 +855,7 @@
 
 .paramsPanelHint {
   font-size: 11px;
-  color: var(--color-text-muted, #555);
+  color: var(--color-text-muted, #888);
 }
 
 .paramsTitle {
@@ -877,7 +873,7 @@
 }
 
 .paramsTitleArrow {
-  color: var(--color-text-muted, #666);
+  color: var(--color-text-muted, #888);
 }
 
 .paramsTitleTarget {
@@ -947,7 +943,7 @@
 }
 
 .paramsRangeDash {
-  color: var(--color-text-muted, #555);
+  color: var(--color-text-muted, #888);
   font-size: 10px;
 }
 
@@ -1060,7 +1056,7 @@
 
 .emptyStateText {
   font-size: 13px;
-  color: var(--color-text-muted, #666);
+  color: var(--color-text-muted, #888);
   max-width: 320px;
   line-height: 1.5;
 }
@@ -1135,7 +1131,7 @@
   padding: 4px 24px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: none;
-  color: var(--color-text-muted, #666);
+  color: var(--color-text-muted, #888);
   cursor: pointer;
   transition:
     background 0.15s,

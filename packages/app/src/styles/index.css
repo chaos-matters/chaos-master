@@ -75,6 +75,12 @@ summary:focus-visible,
   outline-offset: 1px;
 }
 
+/* One colour for every field's placeholder. It is read like a caption, so it
+   keeps the captions' 4.5:1. */
+::placeholder {
+  color: var(--text-muted, var(--neutral-400));
+}
+
 /* Visually hidden, but still exposed to assistive tech (screen-reader only). */
 .sr-only {
   position: absolute;

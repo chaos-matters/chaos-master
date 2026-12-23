@@ -34,7 +34,7 @@
   border-radius: var(--space-1);
   border: 1px solid var(--neutral-300);
   background: transparent;
-  color: var(--neutral-500);
+  color: var(--icon-muted);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -180,7 +180,7 @@
   border-left: 3px solid var(--neutral-300);
   margin: 0 0 var(--space-2);
   padding: var(--space-1) var(--space-3);
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
 }
 
 [data-theme='dark'] .markdownBody blockquote {

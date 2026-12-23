@@ -213,7 +213,7 @@
   border: none;
   border-radius: var(--space-1, 4px);
   background: transparent;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   font-size: 0.6rem;
   font-weight: 500;
   cursor: pointer;
@@ -225,7 +225,7 @@
     color 0.15s;
 
   &:hover {
-    color: var(--neutral-700);
+    color: var(--neutral-800);
     background: var(--neutral-200);
 
     [data-theme='dark'] & {

@@ -7,7 +7,7 @@
   background: none;
   padding: 2px;
   cursor: pointer;
-  color: var(--neutral-400);
+  color: var(--icon-muted);
   border-radius: 4px;
   transition:
     color 0.15s ease,
@@ -28,8 +28,6 @@
   }
 
   [data-theme='dark'] & {
-    color: var(--neutral-500);
-
     &:hover {
       color: var(--accent-color, #3b82f6);
     }

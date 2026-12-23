@@ -250,3 +250,15 @@ change that moves the code is the one that knows where it went. When it fails,
 find where the symbol moved (`git log -L` or a search) and update the line; if
 the code was deleted or rewritten, the doc's claim is what needs fixing, not
 the number.
+
+## 10. Colours
+
+`packages/app/src/styles/designSystem/themeColors.test.ts` holds these.
+
+- **Grey text** is `var(--text-muted, var(--neutral-400))`, which reads at
+  4.5:1 in both themes. A step of the `--neutral` scale reads in only one.
+- **A control that is only an icon** takes `--icon-muted`: 3:1 in both themes,
+  enough for an icon and too faint for text.
+- **A placeholder** needs no rule of its own (`styles/index.css`).
+- **A surface that is dark in both themes** composes `onDark` from
+  `glass.module.css` and has one set of colours, with no `data-theme` rule.

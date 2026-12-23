@@ -423,7 +423,7 @@
   flex: none;
   font-size: 0.78rem;
   font-weight: 600;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }

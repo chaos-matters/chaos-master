@@ -25,7 +25,7 @@
   appearance: none;
   border: none;
   background: none;
-  color: var(--neutral-500);
+  color: var(--icon-muted);
   cursor: pointer;
   padding: 4px;
   border-radius: 4px;
@@ -64,10 +64,6 @@
   transition: border-color 0.15s;
 }
 
-.filterInput::placeholder {
-  color: var(--neutral-500);
-}
-
 .filterInput:focus {
   border-color: var(--neutral-500);
 }
@@ -76,7 +72,7 @@
   appearance: none;
   border: none;
   background: none;
-  color: var(--neutral-500);
+  color: var(--icon-muted);
   cursor: pointer;
   padding: 3px;
   border-radius: 4px;
@@ -111,7 +107,7 @@
 .sectionLabel {
   font-size: 0.625rem;
   font-weight: 600;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -122,7 +118,7 @@
   justify-content: center;
   height: 3rem;
   font-size: 0.75rem;
-  color: var(--neutral-600);
+  color: var(--text-muted, var(--neutral-400));
 }
 
 .grid {
@@ -136,7 +132,7 @@
   border: 1px solid var(--neutral-700);
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.04);
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   font-size: 0.625rem;
   font-weight: 500;
   font-family: inherit;
@@ -212,7 +208,7 @@
   font-size: 0.52rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--text-muted, var(--neutral-400));
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -226,26 +222,13 @@
   color: var(--neutral-700);
 }
 
-[data-theme='light'] .closeBtn {
-  color: var(--neutral-500);
-}
-
 [data-theme='light'] .closeBtn:hover {
   color: var(--neutral-700);
-}
-
-[data-theme='light'] .sectionLabel {
-  color: var(--neutral-500);
-}
-
-[data-theme='light'] .sectionEmpty {
-  color: var(--neutral-400);
 }
 
 [data-theme='light'] .showMoreBtn {
   border-color: var(--neutral-200);
   background: var(--neutral-100);
-  color: var(--neutral-500);
 }
 
 [data-theme='light'] .showMoreBtn:hover {
@@ -264,6 +247,8 @@
 }
 
 [data-theme='light'] .thumbnailBar {
+  /* The frost ends the light theme's greys, and this fill is light. */
+  --text-muted: var(--neutral-600);
   background: linear-gradient(
     to top,
     rgba(255, 255, 255, 0.9) 0%,
@@ -276,10 +261,6 @@
   color: rgba(0, 0, 0, 0.75);
 }
 
-[data-theme='light'] .thumbnailMeta {
-  color: rgba(0, 0, 0, 0.4);
-}
-
 [data-theme='light'] .filterRow {
   border-bottom-color: var(--neutral-200);
 }
@@ -290,16 +271,8 @@
   color: var(--neutral-800);
 }
 
-[data-theme='light'] .filterInput::placeholder {
-  color: var(--neutral-400);
-}
-
 [data-theme='light'] .filterInput:focus {
   border-color: var(--neutral-400);
-}
-
-[data-theme='light'] .filterClear {
-  color: var(--neutral-400);
 }
 
 [data-theme='light'] .filterClear:hover {

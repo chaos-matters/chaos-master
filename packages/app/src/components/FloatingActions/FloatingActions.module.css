@@ -54,14 +54,14 @@
   flex-shrink: 0;
   cursor: grab;
   touch-action: none;
-  color: var(--neutral-400);
+  color: var(--icon-muted);
   border-right: 1px solid var(--neutral-200);
   transition:
     color 0.15s,
     background 0.15s;
 
   &:hover {
-    color: var(--neutral-600);
+    color: var(--neutral-700);
     background: var(--neutral-100);
   }
 
@@ -149,7 +149,7 @@
   border-radius: 6px;
   cursor: pointer;
   background: transparent;
-  color: var(--neutral-500);
+  color: var(--icon-muted);
   transition:
     background 0.12s,
     color 0.12s,
@@ -207,7 +207,7 @@
   border-radius: 5px;
   cursor: pointer;
   background: transparent;
-  color: var(--neutral-400);
+  color: var(--icon-muted);
   transition:
     background 0.12s,
     color 0.12s,

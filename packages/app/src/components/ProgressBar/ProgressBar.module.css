@@ -33,7 +33,7 @@
 [data-theme='light'] .overlay:not(.touch) {
   --tier-1: var(--color-text, #eee);
   --tier-2: var(--color-text-secondary, #888);
-  --tier-3: var(--color-text-secondary, #777);
+  --tier-3: var(--color-text-secondary, #888);
   --export-action-ink: initial;
   /* The card it had, on chrome's blur. */
   background: rgba(15, 15, 17, 0.92);

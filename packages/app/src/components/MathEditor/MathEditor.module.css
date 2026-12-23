@@ -31,7 +31,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
 }
 
 .previewContent {
@@ -64,7 +64,7 @@
 
 .statusMsg {
   font-size: 0.8125rem;
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   font-style: italic;
 }
 
@@ -87,7 +87,7 @@
   border: 1px solid var(--neutral-200);
   border-radius: var(--space-1);
   background: transparent;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   font-size: 0.6875rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -97,13 +97,12 @@
 }
 
 .wgslToggle:hover {
-  color: var(--neutral-700);
+  color: var(--neutral-800);
   border-color: var(--neutral-300);
 }
 
 [data-theme='dark'] .wgslToggle {
   border-color: var(--neutral-700);
-  color: var(--neutral-400);
 }
 
 [data-theme='dark'] .wgslToggle:hover {
@@ -139,7 +138,7 @@
 .wgslEmpty {
   padding: var(--space-2);
   font-size: 0.75rem;
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   font-style: italic;
   text-align: center;
 }

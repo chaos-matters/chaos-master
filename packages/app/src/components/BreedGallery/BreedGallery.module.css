@@ -31,7 +31,7 @@
   align-items: center;
   gap: 0.4rem;
   font-size: 0.8rem;
-  color: var(--text-muted, rgba(128, 128, 128, 0.8));
+  color: var(--text-muted, var(--neutral-400));
   padding: 0 0.2rem;
 }
 
@@ -46,7 +46,6 @@
 
 .cross {
   font-weight: 300;
-  opacity: 0.6;
 }
 
 .childCount {
@@ -146,7 +145,7 @@
 }
 
 .sliderLabel {
-  opacity: 0.7;
+  color: var(--text-muted, var(--neutral-400));
   white-space: nowrap;
 }
 
@@ -173,7 +172,7 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.8rem;
-  color: var(--text-muted, rgba(128, 128, 128, 0.8));
+  color: var(--text-muted, var(--neutral-400));
   padding: 0 0.2rem;
 }
 
@@ -254,7 +253,7 @@
 }
 
 .smartInfoLabel {
-  color: var(--text-muted, rgba(128, 128, 128, 0.85));
+  color: var(--text-muted, var(--neutral-400));
   line-height: 1.35;
 }
 

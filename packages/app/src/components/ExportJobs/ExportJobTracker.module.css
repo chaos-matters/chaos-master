@@ -180,7 +180,7 @@
   display: flex;
   justify-content: space-between;
   font-size: 0.6rem;
-  color: var(--tracker-ink-2, var(--color-text-secondary, #777));
+  color: var(--tracker-ink-2, var(--color-text-secondary, #888));
   font-variant-numeric: tabular-nums;
 }
 
@@ -208,7 +208,7 @@
 
 .eta {
   font-size: 0.62rem;
-  color: var(--tracker-ink-2, var(--color-text-secondary, #777));
+  color: var(--tracker-ink-2, var(--color-text-secondary, #888));
   font-variant-numeric: tabular-nums;
 }
 

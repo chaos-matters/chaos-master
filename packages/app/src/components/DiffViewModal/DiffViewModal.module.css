@@ -159,7 +159,7 @@
 }
 
 .renderArrow {
-  color: var(--color-text-muted, #555);
+  color: var(--color-text-muted, #888);
   font-size: 0.7rem;
 }
 
@@ -289,7 +289,7 @@
 }
 
 .flameVs {
-  color: var(--color-text-muted, #666);
+  color: var(--color-text-muted, #888);
   font-size: 0.72rem;
   flex-shrink: 0;
 }

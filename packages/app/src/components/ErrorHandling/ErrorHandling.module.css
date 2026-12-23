@@ -94,13 +94,13 @@
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.6);
   font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
 }
 
 .crash-subtitle {
   font-size: 0.875rem;
-  color: rgba(255, 255, 255, 0.45);
+  color: rgba(255, 255, 255, 0.6);
   margin: 0;
   line-height: 1.5;
 }
@@ -234,7 +234,7 @@
   font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: rgba(0, 200, 255, 0.55);
+  color: rgba(0, 200, 255, 0.8);
 }
 
 .metadata-copy-btn {
@@ -268,7 +268,7 @@
 }
 
 .metadata-label {
-  color: rgba(0, 200, 255, 0.35);
+  color: rgba(0, 200, 255, 0.7);
   white-space: nowrap;
 }
 
@@ -430,7 +430,7 @@
 .webgpu-hint {
   margin-top: 2rem;
   font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.35);
+  color: rgba(255, 255, 255, 0.6);
 }
 
 /* ---- Responsive ---- */

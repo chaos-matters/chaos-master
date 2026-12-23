@@ -264,11 +264,6 @@
   box-shadow: 0 0 0 2px var(--doc-accent-subtle);
 }
 
-.search-input::placeholder {
-  color: var(--doc-text-muted);
-  opacity: 0.6;
-}
-
 /* 2D / 3D segmented toggle */
 .dims-toggle {
   display: inline-flex;
