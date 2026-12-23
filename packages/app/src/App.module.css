@@ -1536,8 +1536,8 @@
     padding-top: env(safe-area-inset-top, var(--space-2));
     padding-bottom: env(safe-area-inset-bottom, var(--space-2));
 
-    /* Dark backdrop behind sidebar so tapping background closes it */
-    background: var(--neutral-900);
+    /* It lies over the canvas here, so it has a ground of its own. */
+    background: var(--color-bg, var(--neutral-900));
   }
 
   /* Landscape on small screens: sidebar should not cover full width */
@@ -1545,7 +1545,7 @@
     .sidebar {
       right: auto;
       width: min(320px, 60vw);
-      border-right: 1px solid var(--neutral-800);
+      border-right: 1px solid var(--color-border, var(--neutral-800));
       box-shadow: 4px 0 24px rgba(0, 0, 0, 0.5);
     }
   }
@@ -1635,10 +1635,10 @@
   appearance: none;
   width: 32px;
   height: 32px;
-  border: 1px solid var(--neutral-700);
+  border: 1px solid var(--color-border, var(--neutral-700));
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--neutral-400);
+  background: var(--color-surface-raised, rgba(255, 255, 255, 0.06));
+  color: var(--text-muted, var(--neutral-400));
   padding: 0;
   cursor: pointer;
   transition:
@@ -1652,13 +1652,13 @@
   }
 
   &:hover {
-    background: rgba(255, 255, 255, 0.12);
-    color: var(--neutral-200);
+    background: var(--color-surface-hover, rgba(255, 255, 255, 0.12));
+    color: var(--color-text, var(--neutral-200));
     border-color: var(--neutral-500);
   }
 
   &:active {
-    background: rgba(255, 255, 255, 0.18);
+    background: var(--color-surface-hover, rgba(255, 255, 255, 0.18));
     transform: scale(0.92);
   }
 }
