@@ -1011,14 +1011,14 @@ export function createExportPngDialog(
   getAudioBuffer?: () => AudioBuffer | undefined,
   /** The audio wiring: drives an animation export, and goes to Recents. */
   getAudioMapping?: () => AudioMapping,
+  /** The loaded track's name, for the Animation tab's Sound row. */
+  getAudioTrackName?: () => string | undefined,
   /**
    * Ends the partner gallery's hover preview (useWorkspaceBlendPick). Both
    * exports call it before anything reads the canvas, so a press inside the
    * gallery's leave delay exports the document and not a partner nobody
    * picked: the pixels, the flame they carry and Recents all agree.
    */
-  /** The loaded track's name, for the Animation tab's Sound row. */
-  getAudioTrackName?: () => string | undefined,
   endPreview: () => void = () => {},
 ) {
   const requestModal = useRequestModal()
