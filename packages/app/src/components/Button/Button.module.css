@@ -13,6 +13,14 @@
     --hover-color: white;
     --hover-bg-color: var(--neutral-900);
   }
+
+  /* Disabled, it looks like any other button. */
+  &.primary:not(:disabled) {
+    --color: white;
+    --bg-color: var(--blue-600);
+    --hover-color: white;
+    --hover-bg-color: var(--blue-700);
+  }
 }
 
 .button {

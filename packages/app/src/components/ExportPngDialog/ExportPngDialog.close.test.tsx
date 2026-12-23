@@ -14,16 +14,19 @@
  * transitions, and pass either way.
  */
 import { cleanup, fireEvent, render, screen, within, } from '@solidjs/testing-library'
+import { createRoot } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '@/contexts/ToastContext'
 import { examples } from '@/flame/examples'
 import { deepClone } from '@/utils/clone'
 import { dismissJob, enqueueImageJob, exportJobs, setJobStatus, } from '@/utils/exportJobs'
+import { createTimelineState } from '@/utils/timeline'
 import { ExportJobTracker } from '../ExportJobs/ExportJobTracker'
 import { Modal } from '../Modal/Modal'
 import { createExportPngDialog } from './ExportPngDialog'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
-import type { ImageJobSpec } from '@/utils/exportJobs'
+import type { AnimationJobSpec, ImageJobSpec } from '@/utils/exportJobs'
+import type { TimelineState } from '@/utils/timeline'
 
 // The dialog's live preview is a WebGPU canvas, which jsdom cannot run.
 vi.mock('@/lib/Root', () => ({ Root: () => null }))
@@ -50,7 +53,10 @@ function flame(): FlameDescriptor {
  * The workspace's wiring of the dialog, reduced to what closing it touches:
  * the real modal host, the real job queue and the real tracker beside it.
  */
-function mountExportDialog() {
+function mountExportDialog(
+  timeline?: TimelineState,
+  onAnimationJob: (spec: AnimationJobSpec) => void = () => undefined,
+) {
   let dialog: ReturnType<typeof createExportPngDialog> | undefined
   render(() => (
     <ToastProvider>
@@ -60,7 +66,7 @@ function mountExportDialog() {
           dialog = createExportPngDialog(
             flame(),
             flame,
-            () => undefined,
+            () => timeline,
             () => 1,
             () => undefined,
             () => undefined,
@@ -68,7 +74,7 @@ function mountExportDialog() {
             () => undefined,
             () => 16 / 9,
             enqueueImageJob,
-            () => undefined,
+            onAnimationJob,
           )
           return null
         })()}
@@ -150,5 +156,35 @@ describe('the export dialog', () => {
     expect(document.querySelector('dialog')).toBeNull()
     await shown
     expect(exportJobs().map((job) => job.status)).toEqual(['rendering'])
+  })
+
+  it('sets the button that exports apart from Cancel', async () => {
+    const { showExportPngDialog } = mountExportDialog()
+    const shown = showExportPngDialog()
+
+    expect(dialogButton('Export Image').className).toMatch(/primary/)
+    expect(dialogButton('Cancel').className).not.toMatch(/primary/)
+
+    fireEvent.click(dialogButton('Cancel'))
+    await shown
+  })
+
+  it('renders the animation from that same button on the Animation tab', async () => {
+    const timeline = createRoot(() => createTimelineState())
+    timeline.addKeyframe('renderSettings.exposure', 0, 0.25)
+    const onAnimationJob = vi.fn()
+    const { showExportPngDialog } = mountExportDialog(timeline, onAnimationJob)
+    const shown = showExportPngDialog()
+
+    fireEvent.click(dialogButton('Animation'))
+    // A background job: the other way draws on the workspace's canvas.
+    fireEvent.click(screen.getByLabelText(/^Render in background/))
+    const renderButton = dialogButton('Render Animation')
+    expect(renderButton.className).toMatch(/primary/)
+    fireEvent.click(renderButton)
+
+    await shown
+    expect(onAnimationJob).toHaveBeenCalledOnce()
+    expect(exportJobs()).toEqual([])
   })
 })

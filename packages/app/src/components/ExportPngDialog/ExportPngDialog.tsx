@@ -961,17 +961,16 @@ function RenderDialog(props: RenderDialogProps) {
 
       <footer class={ui.footer}>
         <Button onClick={props.onCancel}>Cancel</Button>
-        <Show when={props.exportTab === 'image'}>
-          <Button onClick={props.onExport}>Export Image</Button>
-        </Show>
-        <Show when={props.exportTab === 'animation'}>
-          <Button
-            onClick={props.onRenderAnimation}
-            disabled={!props.hasAnimation}
-          >
-            Render Animation
-          </Button>
-        </Show>
+        <Button
+          primary
+          onClick={() => {
+            if (props.exportTab === 'image') props.onExport()
+            else props.onRenderAnimation()
+          }}
+          disabled={props.exportTab === 'animation' && !props.hasAnimation}
+        >
+          {props.exportTab === 'image' ? 'Export Image' : 'Render Animation'}
+        </Button>
       </footer>
     </>
   )
