@@ -24,9 +24,8 @@
  * defines beside the theme's.
  */
 import { describe, expect, it } from 'vitest'
-import { blockOf, declarationsFor, ownDeclarations, readCss, } from '@/test/cssModule'
-
-type Rgb = readonly [number, number, number]
+import { blockOf, contrast, declarationsFor, hex, over, ownDeclarations, readCss, } from '@/test/cssModule'
+import type { Rgb } from '@/test/cssModule'
 
 const AA = 4.5
 const WHITE: Rgb = [255, 255, 255]
@@ -110,14 +109,7 @@ function token(name: string): string {
 }
 
 /** A #rrggbb token. Anything else is a format this test must learn first. */
-function colour(name: string): Rgb {
-  const value = token(name)
-  const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(value)
-  if (!hex) throw new Error(`${name} is ${value}, not a #rrggbb colour`)
-  return [hex[1]!, hex[2]!, hex[3]!].map((h) =>
-    parseInt(h, 16),
-  ) as unknown as Rgb
-}
+const colour = (name: string): Rgb => hex(token(name))
 
 /** The percentage of a `color-mix(in srgb, var(--la-ground) N%, transparent)` fill. */
 function fillPercent(name: string): number {
@@ -131,30 +123,11 @@ function fillPercent(name: string): number {
   return Number(mix[1])
 }
 
-const linear = (c: number) => {
-  const s = c / 255
-  return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
-}
-const luminance = ([r, g, b]: Rgb) =>
-  0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
-
-function contrast(a: Rgb, b: Rgb): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [
-    number,
-    number,
-  ]
-  return (hi + 0.05) / (lo + 0.05)
-}
-
 const ground = colour('--la-ground')
 
 /** The glass at `percent` over `backdrop`, as it reaches the eye. */
-function glassOver(percent: number, backdrop: Rgb): Rgb {
-  const alpha = percent / 100
-  return ground.map(
-    (c, i) => alpha * c + (1 - alpha) * backdrop[i]!,
-  ) as unknown as Rgb
-}
+const glassOver = (percent: number, backdrop: Rgb): Rgb =>
+  over(ground, percent / 100, backdrop)
 
 const onGlass = (text: Text, percent: number, backdrop: Rgb) =>
   contrast(colour(text), glassOver(percent, backdrop))
@@ -253,16 +226,10 @@ describe('Reduce Transparency and More Contrast', () => {
 
 /** A `--name: #rrggbb;` of styles/index.css's first `block` rule. */
 function ringColour(name: string, block = ':root'): Rgb {
-  const root = blockOf(readCss('styles/index.css'), `${block} {`)
-  // eslint-disable-next-line security/detect-non-literal-regexp -- a custom property name this test writes
-  const hex = new RegExp(
-    `${name}:\\s*#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2});`,
-    'i',
-  ).exec(root)
-  if (!hex) throw new Error(`index.css's ${block} sets no #rrggbb ${name}`)
-  return [hex[1]!, hex[2]!, hex[3]!].map((h) =>
-    parseInt(h, 16),
-  ) as unknown as Rgb
+  const rule = blockOf(readCss('styles/index.css'), `${block} {`)
+  const value = ownDeclarations(rule).get(name)
+  if (!value) throw new Error(`index.css's ${block} sets no ${name}`)
+  return hex(value)
 }
 
 describe('the focus ring on glass', () => {

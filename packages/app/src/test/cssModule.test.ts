@@ -11,7 +11,7 @@
  * ALWAYS_ON.
  */
 import { describe, expect, it } from 'vitest'
-import { blockOf, blocksOf, declarationsFor, escapeRegExp, hookReads, ownDeclarations, splitList, stripComments, subjectOf, } from './cssModule'
+import { blockOf, blocksOf, contrast, declarationsFor, escapeRegExp, grey, hex, hookReads, over, ownDeclarations, splitList, stripComments, subjectOf, } from './cssModule'
 
 const CSS = [
   '/* a comment',
@@ -141,5 +141,28 @@ describe('the selector helpers', () => {
       { name: '--tail-ink', fallback: true },
       { name: '--tail-gap', fallback: false },
     ])
+  })
+})
+
+describe('the colours of a stylesheet', () => {
+  const white = hex('#ffffff')
+
+  it('measure as WCAG does, whichever comes first', () => {
+    expect(contrast(white, hex('#000000'))).toBeCloseTo(21, 5)
+    // The lightest grey that passes AA on white, and the next one, which
+    // does not.
+    expect(contrast(hex('#767676'), white)).toBeCloseTo(4.54, 2)
+    expect(contrast(white, hex('#777777'))).toBeCloseTo(4.48, 2)
+  })
+
+  it('mix a see-through colour with what is behind it', () => {
+    expect(over(hex('#000000'), 0.2, white)).toEqual([204, 204, 204])
+  })
+
+  it('read #rrggbb and an oklch grey, and refuse anything else', () => {
+    expect(hex('#0a80ff')).toEqual([10, 128, 255])
+    // --neutral-500, which is #737373.
+    for (const channel of grey(55.6)) expect(channel).toBeCloseTo(115, 0)
+    expect(() => hex('#fff')).toThrow('#fff is not #rrggbb')
   })
 })
