@@ -9,6 +9,7 @@ import { SessionLibraryPanel } from './SessionLibraryPanel'
 import { SessionRecorderControls } from './SessionRecorderControls'
 import styles from './SessionRecorderDock.module.css'
 import { SessionReplayPanel } from './SessionReplayPanel'
+import type { RecorderPlace } from './recorderUi'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 import type { ReplayFocusPreparation, ReplayFocusPreparationHandler, } from '@/recorder/focusPreparation'
 import type { SessionStartExtras } from '@/recorder/recorder'
@@ -102,7 +103,11 @@ export function SessionRecorderDock(props: {
   /** Where the hide button sends the dock and how to bring it back. Defaults
    *  to the desktop preference, which the toolbar toggles. */
   hide?: { run: () => void; comeBack: string }
+  /** Where a drag leaves the dock. Defaults to the desktop preference. */
+  place?: RecorderPlace
 }) {
+  // Read once: a mount keeps its place for as long as it is up.
+  const [offset, setOffset] = props.place ?? [recorderOffset, setRecorderOffset]
   const { showToast } = useToast()
   const [libraryOpen, setLibraryOpen] = createSignal(false)
   const [libraryRevision, setLibraryRevision] = createSignal(0)
@@ -129,7 +134,7 @@ export function SessionRecorderDock(props: {
   let resizeObserver: ResizeObserver | undefined
   let cleanupDrag: (() => void) | undefined
 
-  const floating = () => recorderOffset() !== null
+  const floating = () => offset() !== null
 
   const opacity = () => {
     const resting = clampRecorderOpacity(recorderOpacity())
@@ -158,10 +163,10 @@ export function SessionRecorderDock(props: {
   // A dock parked near the right edge of a wide window would be off-screen in
   // a narrow one, with no grip left to drag it back.
   const reclamp = () => {
-    const offset = recorderOffset()
-    if (!offset) return
-    const next = clampIntoView(offset.x, offset.y)
-    if (next.x !== offset.x || next.y !== offset.y) setRecorderOffset(next)
+    const at = offset()
+    if (!at) return
+    const next = clampIntoView(at.x, at.y)
+    if (next.x !== at.x || next.y !== at.y) setOffset(next)
   }
 
   const placeFloatingPanels = () => {
@@ -228,7 +233,7 @@ export function SessionRecorderDock(props: {
     const hasVisiblePanel =
       props.session !== undefined ||
       (libraryOpen() && !recorderCollapsed() && !isSessionRecording())
-    if (recorderOffset() !== null && hasVisiblePanel) {
+    if (offset() !== null && hasVisiblePanel) {
       placeFloatingPanels()
     }
   })
@@ -260,7 +265,7 @@ export function SessionRecorderDock(props: {
         return
       }
       started = true
-      setRecorderOffset(
+      setOffset(
         clampIntoView(moveEvent.clientX - grabX, moveEvent.clientY - grabY),
       )
     }
@@ -291,7 +296,7 @@ export function SessionRecorderDock(props: {
     if (event.key === 'Enter' || event.key === ' ' || event.key === 'Home') {
       if (floating()) {
         event.preventDefault()
-        setRecorderOffset(null)
+        setOffset(null)
       }
       return
     }
@@ -305,8 +310,8 @@ export function SessionRecorderDock(props: {
     const rect = barRef?.getBoundingClientRect()
     if (!rect) return
     event.preventDefault()
-    const offset = recorderOffset() ?? { x: rect.left, y: rect.top }
-    setRecorderOffset(clampIntoView(offset.x + delta.x, offset.y + delta.y))
+    const at = offset() ?? { x: rect.left, y: rect.top }
+    setOffset(clampIntoView(at.x + delta.x, at.y + delta.y))
   }
 
   const showLibrary = () =>
@@ -386,8 +391,8 @@ export function SessionRecorderDock(props: {
         '--recorder-opacity': `${opacity()}`,
         ...(floating()
           ? {
-              left: `${recorderOffset()?.x ?? 0}px`,
-              top: `${recorderOffset()?.y ?? 0}px`,
+              left: `${offset()?.x ?? 0}px`,
+              top: `${offset()?.y ?? 0}px`,
             }
           : {}),
       }}
@@ -472,7 +477,7 @@ export function SessionRecorderDock(props: {
           onPointerDown={startDrag}
           onKeyDown={moveWithKeyboard}
           onDblClick={() => {
-            setRecorderOffset(null)
+            setOffset(null)
           }}
           title={
             floating()

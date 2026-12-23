@@ -1,6 +1,7 @@
 import { createSignal } from 'solid-js'
 import { isSessionRecording } from '@/recorder/recorder'
 import { persistentSignal } from '@/utils/persistentSignal'
+import type { Accessor } from 'solid-js'
 
 /**
  * Chrome state for the recorder dock — where it sits, how visible it is, and
@@ -11,6 +12,14 @@ import { persistentSignal } from '@/utils/persistentSignal'
  * and because a dock the user has parked somewhere should still be there after
  * a reload. Same shape as the rest of the app's UI preferences.
  */
+
+/** Viewport position of a dragged dock's bar. */
+export type RecorderOffset = { x: number; y: number }
+
+export type RecorderPlace = [
+  Accessor<RecorderOffset | null>,
+  (offset: RecorderOffset | null) => void,
+]
 
 /** Caption persistence is transient UI state, never a saved preference. It is
  * shared because both the dock and the floating toolbar can hide the panel. */
@@ -52,9 +61,21 @@ const [deckRecorderVisibleValue, setDeckRecorderVisibleValue] =
 
 export const deckRecorderVisible = deckRecorderVisibleValue
 
-/** The same rule as `setRecorderVisible`: nothing hides a running take's Stop. */
+/**
+ * Where the tablet recorder was dragged, `null` in its corner. Its own key,
+ * like its visibility: a place picked on the desktop layout is the middle of
+ * the flame here.
+ */
+export const [deckRecorderOffset, setDeckRecorderOffset] =
+  persistentSignal<RecorderOffset | null>('recorder/deck-offset', null)
+
+/**
+ * The same rule as `setRecorderVisible`: nothing hides a running take's Stop.
+ * Showing it puts it in its corner; a drag holds for as long as it is up.
+ */
 export function setDeckRecorderVisible(visible: boolean): void {
   if (!visible && (isSessionRecording() || recorderTaskPending())) return
+  if (visible && !deckRecorderVisible()) setDeckRecorderOffset(null)
   setDeckRecorderVisibleValue(visible)
 }
 
@@ -84,10 +105,8 @@ export const [recorderFadeOnPlayback, setRecorderFadeOnPlayback] =
  * `null` means "still docked", which is the default and the layout the bar was
  * designed for — dragging is opt-in, and double-clicking the grip returns it.
  */
-export const [recorderOffset, setRecorderOffset] = persistentSignal<{
-  x: number
-  y: number
-} | null>('recorder/offset', null)
+export const [recorderOffset, setRecorderOffset] =
+  persistentSignal<RecorderOffset | null>('recorder/offset', null)
 
 /**
  * The follow-cam: during a replay, spotlight the control each step touches and

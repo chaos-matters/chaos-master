@@ -3,10 +3,11 @@ import { Show } from 'solid-js'
 import { agentDriving } from '@/arcade/pilot'
 import { animationExportRunning } from '@/flame/renderStats'
 import { isSessionRecording } from '@/recorder/recorder'
-import { deckRecorderVisible, setDeckRecorderVisible } from './recorderUi'
+import { deckRecorderOffset, deckRecorderVisible, setDeckRecorderOffset, setDeckRecorderVisible, } from './recorderUi'
 import { SessionRecorderDock } from './SessionRecorderDock'
 import styles from './WorkspaceRecorderDock.module.css'
 import type { Accessor } from 'solid-js'
+import type { RecorderPlace } from './recorderUi'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 import type { ReplayFocusPreparationHandler } from '@/recorder/focusPreparation'
 import type { SessionStartExtras } from '@/recorder/recorder'
@@ -45,6 +46,7 @@ export interface WorkspaceRecorderBinding {
 export function WorkspaceRecorderDock(props: {
   binding: WorkspaceRecorderBinding
   hide?: { run: () => void; comeBack: string }
+  place?: RecorderPlace
 }) {
   return (
     <SessionRecorderDock
@@ -61,6 +63,7 @@ export function WorkspaceRecorderDock(props: {
       busy={animationExportRunning() || props.binding.isPlaying()}
       replayBlocked={animationExportRunning()}
       hide={props.hide}
+      place={props.place}
     />
   )
 }
@@ -90,6 +93,7 @@ export function DeckRecorder(props: { binding: WorkspaceRecorderBinding }) {
             },
             comeBack: 'from More',
           }}
+          place={[deckRecorderOffset, setDeckRecorderOffset]}
         />
       </div>
     </Show>
