@@ -17,6 +17,11 @@ developer history lives in `dev.changelog.md`.
   the track row Audio Track, once the panel was closed and opened again or
   the track came from Beats. Both name the track now, and the bar labels
   the flame and the track.
+- **Videos keep their sound in Chrome for Linux.** It has no AAC encoder,
+  so a video rendered with a track came out silent; there the sound goes in
+  as Opus. The sound ends with the video, Stop & Save included, a shorter
+  track loops to fill it, and a background render that can't carry sound
+  says No sound.
 
 ### Added
 

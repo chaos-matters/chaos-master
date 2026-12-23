@@ -207,6 +207,8 @@ export function OffscreenAnimationRender(props: { job: AnimationJob }) {
   let limitAccessor: () => number = () => 0
   let posterUrl: string | undefined
   let encoder: Awaited<ReturnType<typeof createVideoEncoder>> | undefined
+  /** A track went with the job and the browser could not encode it. */
+  let soundless = false
   let compositeCanvas: HTMLCanvasElement | undefined
   let compositeContext: CanvasRenderingContext2D | undefined
 
@@ -239,6 +241,10 @@ export function OffscreenAnimationRender(props: { job: AnimationJob }) {
       // while a semantic replay deliberately renders frames off-line and may
       // reuse one accumulated artwork frame many times. Accepting that fallback
       // would produce the wrong pacing and no embedded session metadata.
+      soundless =
+        job.audioBuffer !== undefined &&
+        !replaySchedule &&
+        !('sound' in nextEncoder && nextEncoder.sound)
       if (replaySchedule && nextEncoder.usedFallback) {
         nextEncoder.cancel()
         throw new Error(
@@ -308,6 +314,7 @@ export function OffscreenAnimationRender(props: { job: AnimationJob }) {
         height: resizeHeight,
         frames: frameIndex,
         posterUrl,
+        soundless,
       })
     } catch (err) {
       setJobError(job.id, err instanceof Error ? err.message : String(err))

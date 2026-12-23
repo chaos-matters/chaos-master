@@ -42,6 +42,8 @@ type JobResult = {
    *  <video> poster so the tracker shows a real frame instead of a blank/green
    *  undecoded video frame. */
   posterUrl?: string
+  /** Animation only: a track was loaded and the browser could not encode it. */
+  soundless?: boolean
 }
 
 /** Everything needed to render one image export, snapshotted at enqueue time so
