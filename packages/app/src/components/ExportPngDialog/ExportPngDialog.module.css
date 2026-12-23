@@ -332,3 +332,9 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+.soundValue {
+  font-size: 13px;
+  color: var(--color-text, #e0e0e0);
+  overflow-wrap: anywhere;
+}

@@ -2,7 +2,7 @@ import '@/commands/builtins'
 import { batch, createEffect, createMemo, createSignal, lazy, onCleanup, onMount, Show, Suspense, untrack, } from 'solid-js'
 import { createStore } from 'solid-js/store'
 import { vec2f } from 'typegpu/data'
-import { fetchBundledTrackBuffer } from '@/arcade/bundledTracks'
+import { decodeBundledTrack } from '@/arcade/bundledTracks'
 import { agentDriving } from '@/arcade/pilot'
 import { executeCommand } from '@/commands/registry'
 import { useKeyframeTarget } from '@/contexts/KeyframeTargetContext'
@@ -110,7 +110,7 @@ import { applySonificationSnapshot, closeAuthoredSonificationPanel, shouldStopHi
 import { createRecorderAwareTimeline, runTimelineSnapshotMutation, } from './recorder/timelineActions'
 import { openBenchmarkLab, openExplorer } from './routing/pageLinks'
 import { createAnimationExport, holdPlayheadOnExportFrame, } from './utils/animationExport'
-import { createAudioAnalyzer, decodeAudioBytes } from './utils/audioAnalysis'
+import { createAudioAnalyzer } from './utils/audioAnalysis'
 import { defaultAudioMapping } from './utils/audioWiringPresets'
 import { downloadBlob } from './utils/blob'
 import { captureFinalFrame } from './utils/captureFinalFrame'
@@ -1877,6 +1877,7 @@ export function MainWorkspace(props: AppProps) {
       () => resolvedBlendWeight(),
       () => audioBuffer(),
       () => audioMapping(),
+      audioTrackName,
       blendPick.end,
     )
 
@@ -3138,8 +3139,7 @@ export function MainWorkspace(props: AppProps) {
 
   const loadBundledTrack = async (track: BundledTrack) => {
     const load = trackLoads.begin()
-    const bytes = await fetchBundledTrackBuffer(track)
-    adoptAudioBuffer(await decodeAudioBytes(bytes), track.name, load)
+    adoptAudioBuffer(await decodeBundledTrack(track), track.name, load)
   }
 
   const cmdContext: CommandContext = {

@@ -120,6 +120,7 @@ function mountQuickExport(
             undefined,
             undefined,
             audioWiring && (() => audioWiring),
+            undefined,
             endPreview,
           )
           quickExport = dialog.quickExport
