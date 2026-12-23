@@ -158,6 +158,7 @@
 }
 
 .renderSim {
+  background: color-mix(in srgb, currentColor 9%, transparent);
   font-size: 0.65rem;
   font-weight: 600;
   margin-left: 4px;

@@ -73,5 +73,8 @@ body[data-theme='light'] {
 
   --color-accent: #4f46e5;
   --color-danger: var(--red-700);
+  --color-match-close: var(--green-800);
+  --color-match-related: #805500;
+  --color-match-far: var(--red-700);
   --color-switch-off: var(--neutral-500);
 }
