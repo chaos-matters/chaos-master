@@ -87,6 +87,12 @@
   font-size: 1.5rem;
   font-weight: 700;
   flex-shrink: 0;
+  /* On the score's own colour: a bright one, or the light theme's dark one. */
+  color: #111111;
+
+  [data-theme='light'] & {
+    color: #ffffff;
+  }
 }
 
 .scoreLabel {
@@ -233,6 +239,7 @@
 }
 
 .matchSim {
+  color: var(--color-text, #e0e0e0);
   font-size: 0.65rem;
   font-weight: 600;
   min-width: 36px;
