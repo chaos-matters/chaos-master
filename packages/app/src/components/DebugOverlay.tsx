@@ -1,6 +1,7 @@
 import { createMemo, createSignal } from 'solid-js'
 import { pageOverEditor } from '@/arcade/editorCover'
 import { useTimeline } from '@/contexts/TimelineContext'
+import { ChevronLeft, ChevronRight } from '@/icons'
 import { buildReadableIds } from '@/utils/readableIds'
 import { resolveKeyframeValue } from '@/utils/timeline'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
@@ -107,7 +108,11 @@ export function DebugOverlay(props: DebugOverlayProps) {
         aria-label={toggleLabel()}
         title={toggleLabel()}
       >
-        {expanded() ? '▶' : '◀'}
+        {expanded() ? (
+          <ChevronRight width="14" height="14" />
+        ) : (
+          <ChevronLeft width="14" height="14" />
+        )}
       </button>
 
       {/* Panel */}

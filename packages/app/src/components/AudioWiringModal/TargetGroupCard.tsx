@@ -1,4 +1,5 @@
 import { Show } from 'solid-js'
+import { ChevronRight } from '@/icons'
 import styles from './AudioWiringModal.module.css'
 import type { JSX } from 'solid-js'
 import type { TargetGroupData } from './TargetNode'
@@ -26,7 +27,7 @@ export function TargetGroupCard(props: {
             [styles.targetGroupArrowOpen as string]: props.isOpen,
           }}
         >
-          ▶
+          <ChevronRight width="12" height="12" />
         </span>
         <span class={styles.targetGroupTitle}>
           {props.group.label}

@@ -3,6 +3,7 @@ import { highlightSelectionMatches } from '@codemirror/search'
 import { EditorState } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers } from '@codemirror/view'
 import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js'
+import { ChevronDown, ChevronRight } from '@/icons'
 import { ensureMathJax, getMathJax } from '@/utils/mathjax'
 import { mathToWgsl } from '@/utils/mathToWgsl'
 import { sanitizeRichHtml } from '@/utils/sanitizeHtml'
@@ -213,7 +214,12 @@ export function MathEditor(props: MathEditorProps) {
         classList={{ [ui.wgslToggleActive as string]: showWgsl() }}
         onClick={() => setShowWgsl((v) => !v)}
       >
-        {showWgsl() ? '▼' : '▶'} Generated WGSL
+        {showWgsl() ? (
+          <ChevronDown width="12" height="12" />
+        ) : (
+          <ChevronRight width="12" height="12" />
+        )}{' '}
+        Generated WGSL
       </button>
 
       <Show when={showWgsl() && generatedWgsl()}>

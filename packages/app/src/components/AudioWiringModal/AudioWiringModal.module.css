@@ -446,7 +446,7 @@
 }
 
 .targetGroupArrow {
-  font-size: 10px;
+  display: inline-flex;
   color: var(--color-text-muted, #888);
   transition: transform 0.15s;
   flex-shrink: 0;
