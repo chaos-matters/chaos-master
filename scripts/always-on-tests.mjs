@@ -52,6 +52,11 @@ export const ALWAYS_ON = [
     genre: 'filesystem',
   },
   {
+    file: 'src/styles/noEmojiGlyphs.test.ts',
+    why: 'walks all of src/ for interface text that a device can draw as an emoji',
+    genre: 'filesystem',
+  },
+  {
     file: 'src/commands/builtins/refusals.test.ts',
     why: 'walks src/commands/builtins for a console warning where a command should refuse through rejectArgs',
     genre: 'filesystem',

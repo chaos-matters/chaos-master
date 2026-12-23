@@ -268,7 +268,7 @@ function algorithmLabel(algorithm: BenchmarkAlgorithm): string {
     case 'mitchell':
       return 'Mitchell–Netravali reconstruction'
     case 'compare':
-      return 'Current ↔ Mitchell–Netravali'
+      return 'Current vs Mitchell–Netravali'
   }
 }
 
@@ -358,7 +358,7 @@ function drawShareCard(run: CompletedLabRun): void {
   context.fillStyle = '#929aa7'
   context.font = '400 18px Inter, system-ui, sans-serif'
   context.fillText(
-    run.manifest.candidates.map((candidate) => candidate.label).join(' ↔ '),
+    run.manifest.candidates.map((candidate) => candidate.label).join(' vs '),
     610,
     230,
     500,
@@ -692,7 +692,7 @@ function CompletedRunCard(props: { readonly run: CompletedLabRun }) {
             <p>
               {run.manifest.candidates
                 .map((candidate) => candidate.label)
-                .join(' ↔ ')}
+                .join(' vs ')}
               <Show
                 when={
                   run.result.comparison &&
@@ -1174,7 +1174,7 @@ export function BenchmarksPage() {
       return `${selectedTemplate().label} variation A/B`
     }
     if (rngComparison()) {
-      return `${algorithmLabel(algorithm())} · legacy ↔ TypeGPU noise RNG`
+      return `${algorithmLabel(algorithm())} · legacy vs TypeGPU noise RNG`
     }
     return algorithmLabel(algorithm())
   })
@@ -2121,7 +2121,7 @@ export function BenchmarksPage() {
                           value={RNG_COMPARISON_SELECTION_ID}
                           disabled={customLabEnabled()}
                         >
-                          Legacy ↔ TypeGPU noise · paired A/B
+                          Legacy vs TypeGPU noise · paired A/B
                         </option>
                         <For each={PLANNED_RNG_IMPLEMENTATIONS}>
                           {(implementation) => (

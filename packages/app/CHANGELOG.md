@@ -17,6 +17,12 @@ developer history lives in `dev.changelog.md`.
   the track row Audio Track, once the panel was closed and opened again or
   the track came from Beats. Both name the track now, and the bar labels
   the flame and the track.
+- **Play and pause look like the rest of the app.** Android drew the audio
+  panel's as emoji, and a few fold arrows too. They are icons now.
+- **The tablet recorder opens in its corner.** It came back wherever it was
+  last dragged, on the desktop layout too, which could be over the flame.
+- **Room around Randomize.** On a tablet its label all but touched the
+  button's edge. The three buttons share the space evenly now.
 - **Videos keep their sound in Chrome for Linux.** It has no AAC encoder,
   so a video rendered with a track came out silent; there the sound goes in
   as Opus. The sound ends with the video, Stop & Save included, a shorter

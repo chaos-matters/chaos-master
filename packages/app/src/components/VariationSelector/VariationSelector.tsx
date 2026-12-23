@@ -19,7 +19,7 @@ import { isAnyParametricVariationType, variationTypes, } from '@/flame/variation
 import { CATEGORIES, CATEGORY_LABELS, sortByCategory, } from '@/flame/variations/categories'
 import { getNormalizedVariationName, getParamsEditor, getTransformPreviewTid, getTransformPreviewVid, getVariationPreviewFlame, getVariationPreviewFlame3D, } from '@/flame/variations/utils'
 import { variationTypes3D } from '@/flame/variations3D'
-import { HoverEyePreview, HoverPreview } from '@/icons'
+import { ChevronRight, HoverEyePreview, HoverPreview } from '@/icons'
 import { AutoCanvas } from '@/lib/AutoCanvas'
 import { Camera2D } from '@/lib/Camera2D'
 import { Default3DPreviewCamera } from '@/lib/Camera3D'
@@ -1032,9 +1032,13 @@ function ShowVariationSelector(props: VariationSelectorModalProps) {
                               class={ui.collapsibleHeader}
                               onClick={() => setParamsCollapsed((v) => !v)}
                             >
-                              <span class={ui.chevron}>
-                                {paramsCollapsed() ? '▶' : '▼'}
-                              </span>
+                              <ChevronRight
+                                class={
+                                  paramsCollapsed()
+                                    ? ui.chevron
+                                    : ui.chevronOpen
+                                }
+                              />
                               Variation Parameters
                             </h2>
                             <Show when={!paramsCollapsed()}>
@@ -1155,7 +1159,9 @@ function ShowVariationSelector(props: VariationSelectorModalProps) {
               class={ui.collapsibleHeader}
               onClick={() => setAffineCollapsed((v) => !v)}
             >
-              <span class={ui.chevron}>{affineCollapsed() ? '▶' : '▼'}</span>
+              <ChevronRight
+                class={affineCollapsed() ? ui.chevron : ui.chevronOpen}
+              />
               Affine Editor
             </h2>
             <Show when={!affineCollapsed()}>

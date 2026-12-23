@@ -323,7 +323,7 @@ export function createAnimationExport(
               const sinceSetup = performance.now() - frameAccumStartMs
               const frameNo = config.frameStart + (frameIndex % totalFrames)
               console.info(
-                `[AnimExport ${logTime()}] capture frame ${frameIndex + 1}/${totalRenders} (timeline frame ${frameNo}): ${current}/${limit} pts (${(current / Math.max(1, limit)).toFixed(2)}x), ${sinceSetup.toFixed(0)}ms after setup${sinceSetup < 8 ? ' ⚠ STALE-CAPTURE? (too fast to have re-rendered)' : ''}`,
+                `[AnimExport ${logTime()}] capture frame ${frameIndex + 1}/${totalRenders} (timeline frame ${frameNo}): ${current}/${limit} pts (${(current / Math.max(1, limit)).toFixed(2)}x), ${sinceSetup.toFixed(0)}ms after setup${sinceSetup < 8 ? ' STALE-CAPTURE? (too fast to have re-rendered)' : ''}`,
               )
             }
             capturing = true

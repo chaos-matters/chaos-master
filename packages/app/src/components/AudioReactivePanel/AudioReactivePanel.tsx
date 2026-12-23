@@ -1,7 +1,7 @@
 import { createEffect, createMemo, createSignal, For, Index, lazy, onCleanup, Show, Suspense, } from 'solid-js'
 import { Portal } from 'solid-js/web'
 import { ShowModeButton } from '@/components/ShowMode/ShowModeButton'
-import { Cross, MusicNote } from '@/icons'
+import { Cross, MusicNote, Pause, PlayPause } from '@/icons'
 import { dialogIsOpen } from '@/lib/openDialog'
 import { getAudioFeatureNormalized } from '@/utils/audioAnalysis'
 import { envelopeLabel } from '@/utils/audioEnvelope'
@@ -632,7 +632,7 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
                       props.playbackPaused() ? 'Play audio' : 'Pause audio'
                     }
                   >
-                    {props.playbackPaused() ? '▶' : '⏸'}
+                    {props.playbackPaused() ? <PlayPause /> : <Pause />}
                   </button>
                   <span class={ui.timeText}>
                     {formatTime(props.playbackTime())}

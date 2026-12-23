@@ -184,6 +184,11 @@
   line-height: 1;
 }
 
+.playPauseBtn svg {
+  width: 14px;
+  height: 14px;
+}
+
 .playPauseBtn:hover {
   background: var(--color-card-hover, rgba(255, 255, 255, 0.12));
   border-color: var(--color-card-hover, rgba(255, 255, 255, 0.25));

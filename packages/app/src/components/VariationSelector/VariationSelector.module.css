@@ -174,10 +174,15 @@
 }
 
 .chevron {
-  display: inline-block;
-  width: 1.2em;
-  font-family: monospace;
-  text-align: center;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.2em;
+  vertical-align: -0.125em;
+}
+
+.chevronOpen {
+  composes: chevron;
+  transform: rotate(90deg);
 }
 
 .gallery {
