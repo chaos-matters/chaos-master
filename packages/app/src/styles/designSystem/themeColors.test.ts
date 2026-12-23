@@ -20,6 +20,7 @@ import { readFileSync } from 'node:fs'
 import { relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { blocksOf, contrast, declarationsFor, filesUnder, grey, hex, over, readCss, readStylesheets, SRC, } from '@/test/cssModule'
+import { similarityColor } from '@/utils/similarityColor'
 import type { Rgb } from '@/test/cssModule'
 
 const WHITE = hex('#ffffff')
@@ -121,6 +122,41 @@ describe('a colour name', () => {
     ]).toEqual([])
     // One that has been given a value since does not belong on the list.
     expect([...set].filter(enough)).toEqual([])
+  })
+})
+
+describe('a text on the panels', () => {
+  it.each([
+    ['AudioReactivePanel', '.statusItem'],
+    ['DiffViewModal', '.matchSim'],
+  ])('of %s has a colour: %s', (component, selector) => {
+    // Nothing around it sets one, so without its own it is the browser's
+    // black, on the dark theme's near-black.
+    const css = readCss(`components/${component}/${component}.module.css`)
+    expect(declarationsFor(css, selector)).toMatch(
+      /^color: var\(--color-text,/m,
+    )
+  })
+
+  it('reads on each colour of the Flame Diff score, in both themes', () => {
+    const css = readCss('components/DiffViewModal/DiffViewModal.module.css')
+    const ink = (selector: string) =>
+      hex(
+        /^color: (#[0-9a-f]{6});$/m.exec(declarationsFor(css, selector))?.[1] ??
+          '',
+      )
+    for (const percent of [100, 70, 0]) {
+      const [, name, dark] = /^var\((--[\w-]+), (#[0-9a-f]{6})\)$/.exec(
+        similarityColor(percent),
+      )!
+      expect(contrast(ink('.scoreCircle'), hex(dark!)), dark).toBeGreaterThan(
+        4.5,
+      )
+      expect(
+        contrast(ink("[data-theme='light'] .scoreCircle"), shown(name!)),
+        name,
+      ).toBeGreaterThan(4.5)
+    }
   })
 })
 

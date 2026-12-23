@@ -38,10 +38,7 @@ export function DiffViewContent(props: {
       <div class={ui.score}>
         <div
           class={ui.scoreCircle}
-          style={{
-            background: similarityColor(diff().overallSimilarity),
-            color: '#fff',
-          }}
+          style={{ background: similarityColor(diff().overallSimilarity) }}
         >
           {diff().overallSimilarity}%
         </div>
