@@ -39,6 +39,10 @@ const shortcuts: ShortcutDescriptor[] = [
     description: 'Fullscreen (close sidebar)',
   },
   {
+    keyCombinations: [{ key: 'H' }],
+    description: 'Show mode: only the flame',
+  },
+  {
     keyCombinations: [{ key: 'Z', ctrl: true }],
     description: 'Undo last change',
   },

@@ -147,6 +147,7 @@ file instead of rediscovering the architecture every session.
 | `ShareLinkModal` | [ShareLinkModal.tsx](../../packages/app/src/components/ShareLinkModal/ShareLinkModal.tsx) | _(no header comment)_ |
 | `ShareVariationModal` | [ShareVariationModal.tsx](../../packages/app/src/components/ShareVariationModal/ShareVariationModal.tsx) | _(no header comment)_ |
 | `Shell` | [ShellBar.tsx](../../packages/app/src/components/Shell/ShellBar.tsx) | _(no header comment)_ |
+| `ShowMode` | [ShowModeHost.tsx](../../packages/app/src/components/ShowMode/ShowModeHost.tsx) | The ways in and out of show mode (stores/showMode.ts): the bare H key and Escape, Back (lib/backStack.ts), and the restore button, which... |
 | `Sliders` | [AngleEditor.tsx](../../packages/app/src/components/Sliders/ParametricEditors/AngleEditor.tsx) | _(no header comment)_ |
 | `SoftwareVersion` | [SoftwareVersion.tsx](../../packages/app/src/components/SoftwareVersion/SoftwareVersion.tsx) | _(no header comment)_ |
 | `SonificationPanel` | [SonificationPanel.tsx](../../packages/app/src/components/SonificationPanel/SonificationPanel.tsx) | _(no header comment)_ |
@@ -308,6 +309,7 @@ file instead of rediscovering the architecture every session.
 |---|---|
 | [console-store.ts](../../packages/app/src/stores/console-store.ts) | eslint-disable no-console */ |
 | [index.ts](../../packages/app/src/stores/index.ts) | _(no header comment)_ |
+| [showMode.ts](../../packages/app/src/stores/showMode.ts) | Show mode: every control off the screen and only the flame on it, for a performer, a DJ or anyone watching the show. |
 | [workspaceExportStore.ts](../../packages/app/src/stores/workspaceExportStore.ts) | _(no header comment)_ |
 | [workspaceLayoutStore.ts](../../packages/app/src/stores/workspaceLayoutStore.ts) | _(no header comment)_ |
 | [workspaceSelectionStore.ts](../../packages/app/src/stores/workspaceSelectionStore.ts) | _(no header comment)_ |

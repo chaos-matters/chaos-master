@@ -7,6 +7,7 @@ import { Modal } from './components/Modal/Modal'
 import { NativeSaveToasts } from './components/NativeSaveToasts/NativeSaveToasts'
 import { TakeRunningChip } from './components/SessionRecorder/TakeRunningChip'
 import { HomeShellBar } from './components/Shell/HomeShellBar'
+import { ShowModeHost } from './components/ShowMode/ShowModeHost'
 import { openSettings } from './components/SoftwareVersion/settingsOpener'
 import { MessageToast } from './components/Toast/MessageToast'
 import { ToastHost } from './components/Toast/Toast'
@@ -437,6 +438,9 @@ export function Wrappers() {
                         />
                       </Show>
                       <TakeRunningChip />
+                      {/* Outside the workspace's layout, which show mode
+                          hides: its restore button stays on screen. */}
+                      <ShowModeHost />
                     </Suspense>
                     <Show when={showWelcome()}>
                       <WelcomeScreen

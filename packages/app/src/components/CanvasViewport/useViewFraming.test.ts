@@ -8,6 +8,7 @@
 import { createRoot, createSignal } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NO_SHIFT, NOT_COVERED, setLeadingCover, setTrailingCover, } from '@/lib/canvasFraming'
+import { enterShowMode, exitShowMode } from '@/stores/showMode'
 import { useViewFraming } from './useViewFraming'
 import type { ExportImageType } from '@/flame/exportImageType'
 import type { ExportDimensions } from '@/utils/exportDimensions'
@@ -60,6 +61,7 @@ function stubDrawing() {
 }
 
 afterEach(() => {
+  exitShowMode()
   setTrailingCover(0)
   setLeadingCover(0)
   vi.restoreAllMocks()
@@ -260,6 +262,32 @@ describe('what a capture is handed', () => {
 
     setExportDimensions(undefined)
     expect(framing.viewShift().x).toBeCloseTo((200 - 380) / 1100, 6)
+    dispose()
+  })
+
+  it('is uncovered and unshifted in show mode, and framed again after', () => {
+    // Show mode hides the deck, the sidebar and the sheet: the flame sits in
+    // the middle of the whole canvas, and goes back beside them after.
+    const { framing, canvas, setBottom, dispose } = mountFraming()
+    setTrailingCover(380)
+    setLeadingCover(200)
+    setBottom(205)
+    expect(canvas.dataset.coveredRight).toBe(String(380 / 1100))
+
+    expect(enterShowMode()).toBe(true)
+    expect(framing.covered()).toBe(NOT_COVERED)
+    expect(framing.viewShift()).toBe(NO_SHIFT)
+    expect(canvas.dataset.coveredRight).toBeUndefined()
+    expect(canvas.dataset.coveredLeft).toBeUndefined()
+    expect(canvas.dataset.coveredBottom).toBeUndefined()
+
+    exitShowMode()
+    expect(framing.covered()).toEqual({
+      left: 200 / 1100,
+      right: 380 / 1100,
+      bottom: 205 / 820,
+    })
+    expect(canvas.dataset.coveredRight).toBe(String(380 / 1100))
     dispose()
   })
 })

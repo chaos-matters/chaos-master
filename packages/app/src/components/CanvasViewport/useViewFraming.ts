@@ -13,6 +13,7 @@
  */
 import { createEffect, createMemo } from 'solid-js'
 import { coveredFraction, framingShift, leadingCover, NOT_COVERED, trailingCover, } from '@/lib/canvasFraming'
+import { showMode } from '@/stores/showMode'
 import { captureVisiblePart, COVERED_BOTTOM_KEY, COVERED_LEFT_KEY, COVERED_RIGHT_KEY, } from './visibleCanvas'
 import type { Accessor } from 'solid-js'
 import type { ExportImageType } from '@/flame/exportImageType'
@@ -62,7 +63,8 @@ function writeShare(canvas: HTMLCanvasElement, key: string, share: number) {
 export function useViewFraming(options: ViewFramingOptions): ViewFraming {
   const covered = createMemo<Covered>(
     () => {
-      if (options.exportDimensions()) return NOT_COVERED
+      // An export sizes the canvas itself; in show mode nothing covers it.
+      if (options.exportDimensions() || showMode()) return NOT_COVERED
       const width = options.width() ?? 0
       const left = coveredFraction(leadingCover(), width)
       const right = coveredFraction(trailingCover(), width)

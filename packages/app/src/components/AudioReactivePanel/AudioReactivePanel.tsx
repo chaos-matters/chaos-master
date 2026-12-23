@@ -1,5 +1,6 @@
 import { createEffect, createMemo, createSignal, For, Index, lazy, onCleanup, Show, Suspense, } from 'solid-js'
 import { Portal } from 'solid-js/web'
+import { ShowModeButton } from '@/components/ShowMode/ShowModeButton'
 import { Cross, MusicNote } from '@/icons'
 import { dialogIsOpen } from '@/lib/openDialog'
 import { getAudioFeatureNormalized } from '@/utils/audioAnalysis'
@@ -546,6 +547,7 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
             Mic
           </button>
         </div>
+        <ShowModeButton class={ui.closeBtn} />
         <button
           class={ui.closeBtn}
           onClick={() => {

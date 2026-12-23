@@ -1,0 +1,37 @@
+/* The restore button of show mode (ShowModeHost.tsx): a dark disc over the
+   flame in the trailing bottom corner, inside the safe area, at least 44px
+   across. It fades out while the pointer rests and stays in the tab order,
+   so a keyboard reaches it and a screen reader names it. */
+.restore {
+  composes: onDark from '@/styles/designSystem/glass.module.css';
+  position: fixed;
+  right: calc(env(safe-area-inset-right, 0px) + 16px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  z-index: 2100;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid rgb(255 255 255 / 0.24);
+  border-radius: 50%;
+  background: rgb(8 10 16 / 0.72);
+  color: #fff;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 300ms ease;
+
+  & svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+.shown {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .restore {
+    transition: none;
+  }
+}

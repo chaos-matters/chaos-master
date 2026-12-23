@@ -7,6 +7,7 @@ import { haptic } from '@/lib/haptics'
 import { personTakeRunning } from '@/recorder/personTake'
 import { MoreMenu } from '../Shell/MoreMenu'
 import { buildMoreMenu } from '../Shell/moreMenuItems'
+import { ShowModeButton } from '../ShowMode/ShowModeButton'
 import ui from './TouchSurface.module.css'
 import type { Accessor } from 'solid-js'
 import type { MoreMenuHandlers } from '../Shell/moreMenuItems'
@@ -159,6 +160,8 @@ export function TouchHUD(props: TouchHUDProps) {
           >
             <Redo class={ui.hudButtonIcon} />
           </button>
+
+          <ShowModeButton class={ui.hudButton} iconClass={ui.hudButtonIcon} />
 
           {/* While a person's take records, More is where its Stop is, so
               the button says a take is running (hooks/useWorkspaceTake.tsx). */}

@@ -2,6 +2,7 @@ import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js'
 import { useToast } from '@/contexts/ToastContext'
 import { ChevronDown, CircleHalf, Cross } from '@/icons'
 import { isSessionRecording } from '@/recorder/recorder'
+import { blockShowMode } from '@/stores/showMode'
 import { storeSession } from '@/utils/sessionsDB'
 import { clampRecorderOpacity, FADED_RECORDER_OPACITY, followCamEnabled, MIN_RECORDER_OPACITY, recorderCollapsed, recorderExportPending, recorderFadeOnPlayback, recorderOffset, recorderOpacity, recorderSavePending, recorderTaskPending, setRecorderCollapsed, setRecorderFadeOnPlayback, setRecorderOffset, setRecorderOpacity, setRecorderSavePending, setRecorderVisible, } from './recorderUi'
 import { SessionLibraryPanel } from './SessionLibraryPanel'
@@ -108,6 +109,8 @@ export function SessionRecorderDock(props: {
   const [showOpacitySlider, setShowOpacitySlider] = createSignal(false)
   const [dragging, setDragging] = createSignal(false)
   const [replayPlaying, setReplayPlaying] = createSignal(false)
+  // A replay shows the controls being used: show mode would hide them.
+  onCleanup(blockShowMode(replayPlaying))
   const [replayPreparation, setReplayPreparation] =
     createSignal<ReplayFocusPreparation>()
   const [libraryMounted, setLibraryMounted] = createSignal(false)

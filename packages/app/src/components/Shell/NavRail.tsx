@@ -2,6 +2,7 @@ import { createSignal, For, Show } from 'solid-js'
 import { Portal } from 'solid-js/web'
 import { duelFillsScreen } from '@/arcade/editorCover'
 import { LumenMark, MoreDots, Settings } from '@/icons'
+import { ShowModeButton } from '../ShowMode/ShowModeButton'
 import { DESTINATIONS, tickForDestination } from './destinations'
 import { MoreMenu } from './MoreMenu'
 import { buildMoreMenu } from './moreMenuItems'
@@ -74,6 +75,7 @@ export function NavRail(props: NavRailProps) {
         {/* Always offered, because the list is never empty: the Arcade
             defaults into it (Shell/moreMenuItems.ts). The guard that stood here
             read as if a host could open an empty menu, and could not fire. */}
+        <ShowModeButton class={ui.item} iconClass={ui.icon} label="Show" />
         <button
           type="button"
           class={ui.item}
