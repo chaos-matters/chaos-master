@@ -71,7 +71,7 @@ body[data-theme='light'] {
   --color-border: var(--neutral-300);
   --border-subtle: var(--neutral-200);
 
-  --color-accent: #4f46e5;
+  --color-accent: #4338ca;
   --color-danger: var(--red-700);
   --color-match-close: var(--green-800);
   --color-match-related: #805500;

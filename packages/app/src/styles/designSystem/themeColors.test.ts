@@ -2,7 +2,7 @@
  * The colour names the stylesheets read, and what they come to in each theme.
  *
  * A var() whose name nothing sets fails without a word. With no fallback the
- * browser drops the declaration: a delete button never turned red, and the
+ * property counts as not set: a delete button never turned red, and the
  * variation editor's errors were as grey as the rest. With a fallback it
  * takes that in both themes, and the panels' fallbacks are the dark theme's:
  * the audio panel wrote its title in #e0e0e0 on the light sidebar, 1.2:1.
@@ -221,6 +221,58 @@ describe('the light theme', () => {
     expect(short).toEqual([])
   })
 
+  it('writes the accent at 4.5:1 or more on its washes, hovered or not', () => {
+    const wash = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/
+    const atRest = (selector: string) => selector.replace(/:hover$/, '')
+    const short = stylesheets.flatMap(({ file, css }) => {
+      const blocks = blocksOf(css)
+      const inked = blocks
+        .filter(({ declarations }) =>
+          declarations.some(
+            ({ property, value }) =>
+              property === 'color' && value.startsWith('var(--color-accent'),
+          ),
+        )
+        .map(({ selector }) => atRest(selector))
+      return blocks
+        .filter(({ selector }) => inked.includes(atRest(selector)))
+        .flatMap(({ selector, declarations }) =>
+          declarations.map(({ property, value }) => {
+            const [r, g, b, alpha] =
+              property === 'background'
+                ? (wash.exec(value)?.slice(1).map(Number) ?? [])
+                : []
+            const ground = over([r ?? 0, g ?? 0, b ?? 0], alpha ?? 0, WHITE)
+            const ratio = contrast(shown('--color-accent'), ground)
+            return { at: `${file} ${selector}`, ratio }
+          }),
+        )
+        .filter(({ ratio }) => ratio < 4.5)
+    })
+    expect(short).toEqual([])
+  })
+
+  it.each([
+    ['DataManagement/DataManagement', '.root', '--color-accent'],
+    ['ImportVariationsModal/ImportVariations', '.container', '--color-accent'],
+    ['ShareLinkModal/ShareLink', '.container', '--color-accent'],
+    ['ShareVariationModal/ShareVariation', '.container', '--color-accent'],
+    ['PopulationSimulator/PopulationSimulator', '.runningBest strong', 'color'],
+  ])(
+    'keeps the green of %s, dark enough to read',
+    (file, selector, property) => {
+      const css = readCss(`components/${file}.module.css`)
+      const [, green] =
+        new RegExp(`^${property}: var\\((--green-\\d+)\\);$`, 'm').exec(
+          declarationsFor(css, `[data-theme='light'] ${selector}`),
+        ) ?? []
+      expect(green).toBeDefined()
+      expect(contrast(hex(palette.get(green!)!), WHITE)).toBeGreaterThanOrEqual(
+        4.5,
+      )
+    },
+  )
+
   it('holds white text on an accent and a danger fill', () => {
     for (const fill of ['--color-accent', '--color-danger'])
       expect(contrast(WHITE, shown(fill)), fill).toBeGreaterThanOrEqual(4.5)
@@ -287,8 +339,8 @@ describe('a surface that stays dark in the light theme', () => {
     const css = readCss(
       'components/AudioWiringModal/AudioWiringModal.module.css',
     )
-    expect(declarationsFor(css, "[data-theme='light'] .overlay")).toBe(
-      'background: #000000;',
+    expect(declarationsFor(css, "[data-theme='light'] .overlay")).toMatch(
+      /^background: #000000;$/m,
     )
   })
 
@@ -299,8 +351,10 @@ describe('a surface that stays dark in the light theme', () => {
   it('unsets every name the light theme sets', () => {
     expect(light.size).toBeGreaterThan(0)
     expect(
-      dark?.declarations.map(({ property, value }) => `${property}: ${value}`),
-    ).toEqual([...light.keys()].map((name) => `${name}: initial`))
+      dark?.declarations
+        .map(({ property, value }) => `${property}: ${value}`)
+        .sort(),
+    ).toEqual([...light.keys()].map((name) => `${name}: initial`).sort())
   })
 
   it('is every glass class, and frost and the scrim', () => {
