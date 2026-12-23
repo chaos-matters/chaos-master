@@ -255,6 +255,7 @@ function JobCard(props: { job: ExportJob }) {
                     {' · '}
                     {result.frames}f
                   </Show>
+                  <Show when={result.soundless}>{' · No sound'}</Show>
                 </span>
               </div>
               <a
