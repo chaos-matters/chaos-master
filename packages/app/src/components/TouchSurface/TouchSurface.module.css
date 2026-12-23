@@ -681,6 +681,13 @@
   box-sizing: border-box;
 }
 
+/* The footer's buttons take their text's width and share out the rest. In
+   equal widths the tablet deck held "Randomize" 1px from its edge, beside
+   17px around "Tools". */
+.surfaceFooter .actionPillBtn {
+  flex: 1 1 auto;
+}
+
 /* flex: 1 shares the footer's width out between its buttons. In the
    variations panel, a column, the same flex: 1 is a height basis of 0 that
    outranks the height, and "Browse Full Library" shrank to its 24px of text.
