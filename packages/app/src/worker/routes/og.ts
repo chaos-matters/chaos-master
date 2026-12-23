@@ -18,6 +18,9 @@ export async function ogKey(encoded: string): Promise<string> {
     .slice(0, 32)
 }
 
+/** What `ogKey` makes: a card is stored and served under nothing else. */
+const CARD_KEY = /^[0-9a-f]{32}$/
+
 /** The stored card text for a content key, or none (absent or unreadable). */
 async function readOgMeta(env: Env, key: string): Promise<OgMeta | undefined> {
   try {
@@ -118,7 +121,7 @@ export async function handleOgPost(
   pathname: string,
 ): Promise<Response> {
   const key = pathname.split('/').pop()
-  if (!key || !/^[0-9a-f]{32}$/.test(key)) {
+  if (!key || !CARD_KEY.test(key)) {
     return json({ error: 'Invalid key' }, 400)
   }
   try {
@@ -178,7 +181,8 @@ export async function handleOgGet(
   env: Env,
 ): Promise<Response> {
   const id = pathname.slice('/og/'.length).replace(/\.png$/, '')
-  if (!id) return new Response('Not found', { status: 404 })
+  // The store also holds the showcase's pictures, pending ones included.
+  if (!CARD_KEY.test(id)) return new Response('Not found', { status: 404 })
   try {
     const obj = await env.OG_IMAGES.get(id)
     if (!obj) return new Response('Not found', { status: 404 })
