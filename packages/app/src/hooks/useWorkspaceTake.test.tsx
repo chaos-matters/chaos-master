@@ -336,3 +336,21 @@ describe('Stop over Home and the Arcade', () => {
     expect(screen.getByRole('button', { name: 'Stop and save' })).toBeTruthy()
   })
 })
+
+describe('a take recovered at the next start', () => {
+  it('is announced in words that also hold for a take whose save failed', async () => {
+    // Its draft may come from a page that closed or crashed mid-take, or from
+    // a Stop whose save storage refused. "Was still recording" was wrong for
+    // the second: that person stopped the take and has its steps as a file.
+    const db = await import('@/utils/sessionsDB')
+    vi.mocked(db.takeDraftIds).mockResolvedValueOnce(['orphan'])
+    vi.mocked(db.adoptTakeDraft).mockResolvedValueOnce('Waltz')
+    const { toast } = mountTake()
+    await waitFor(() => {
+      expect(toast).toHaveBeenCalledWith(
+        `"Waltz" had not been saved. It's in Recordings now.`,
+        6000,
+      )
+    })
+  })
+})

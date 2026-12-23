@@ -105,7 +105,7 @@ export function useWorkspaceTake(params: UseWorkspaceTakeParams) {
     void adoptOrphanedDrafts((name) => {
       params.onLibraryChanged()
       params.showToast(
-        `"${name}" was still recording when the page closed. It's in Recordings now.`,
+        `"${name}" had not been saved. It's in Recordings now.`,
         6000,
       )
     })
