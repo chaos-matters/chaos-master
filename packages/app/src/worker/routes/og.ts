@@ -151,8 +151,9 @@ export async function handleOgPost(
     // flame was deduped, and its link preview showed the defaults for good.
     // A card that still has text keeps it and only lives longer: a later
     // upload may not retitle a card any more than replace its image. Where
-    // the text is gone the upload's own will do, since the key is the hash
-    // of the share payload and the text comes from the flame in it.
+    // the text is gone the upload's own takes its place: the app's key is the
+    // hash of the share payload and its text comes from the flame in it.
+    // Nothing here checks that, as nothing does on a first upload.
     const stored = existing ? await readOgMeta(env, key) : undefined
     const meta: OgMeta = stored ?? {
       t: body.title?.slice(0, 200),
