@@ -339,9 +339,13 @@ export function SonificationPanel(props: SonificationPanelProps) {
           </label>
         </div>
         <div class={ui.statusMeta}>
-          <span class={ui.statusDim}>{props.config().model}</span>
+          <span class={ui.statusDim}>
+            {MODEL_LABELS[props.config().model].label}
+          </span>
           <span class={ui.statusDim}>{props.config().voiceCount} voices</span>
-          <span class={ui.statusDim}>{props.config().scale}</span>
+          <span class={ui.statusDim}>
+            {SCALE_LABELS[props.config().scale] ?? props.config().scale}
+          </span>
           <span class={ui.statusDim}>
             {Math.round(props.config().volume * 100)}% volume
           </span>
