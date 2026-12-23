@@ -105,13 +105,8 @@
 .modelDesc {
   display: block;
   font-size: 10px;
-  opacity: 0.6;
+  color: var(--color-text-dim, #888);
   margin-top: 2px;
-
-  /* At 60% the light theme's text is under 3:1. */
-  [data-theme='light'] & {
-    opacity: 1;
-  }
 }
 
 /* --- Scale selector --- */
@@ -206,12 +201,12 @@
   & > * + *::before {
     content: '·';
     margin-right: 10px;
-    color: var(--color-text-dim, rgba(255, 255, 255, 0.3));
+    color: var(--color-text-dim, #888);
   }
 }
 
 .statusDim {
-  color: var(--color-text-dim, rgba(255, 255, 255, 0.45));
+  color: var(--color-text-dim, #888);
   white-space: nowrap;
 }
 
@@ -260,7 +255,7 @@
 /* --- Model descriptions --- */
 .modelInfo {
   font-size: 11px;
-  color: var(--color-text-muted, #777);
+  color: var(--color-text-muted, #888);
   line-height: 1.4;
   padding: 8px 10px;
   background: var(--color-card, rgba(255, 255, 255, 0.04));

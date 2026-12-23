@@ -25,12 +25,8 @@
 .modal-subtitle {
   margin: -0.2rem 0 var(--space-3) 0;
   font-size: 0.72rem;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   line-height: 1.4;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-400);
-  }
 }
 
 .variation-preview {
@@ -87,16 +83,8 @@
   color: var(--neutral-800);
   padding: 0.15rem 0.2rem;
 
-  &::placeholder {
-    color: var(--neutral-400);
-  }
-
   [data-theme='dark'] & {
     color: var(--neutral-200);
-
-    &::placeholder {
-      color: var(--neutral-600);
-    }
   }
 }
 
@@ -109,7 +97,7 @@
   border-radius: 50%;
   border: none;
   background: var(--neutral-200);
-  color: var(--neutral-500);
+  color: var(--icon-muted);
   font-size: 0.8rem;
   line-height: 1;
   cursor: pointer;
@@ -177,7 +165,11 @@
   padding: var(--space-1) 0;
 
   &:hover {
-    color: var(--neutral-500);
+    color: var(--neutral-950);
+
+    [data-theme='dark'] & {
+      color: var(--neutral-200);
+    }
   }
 }
 
@@ -223,7 +215,7 @@
 .undo-message {
   font-style: italic;
   font-size: small;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
 }
 
 .item {
@@ -407,6 +399,11 @@
   box-shadow: 0 2px 8px oklch(50% 0.04 240 / 0.12);
   animation: speedSearchFadeIn 0.12s ease;
 
+  /* The frost ends the light theme's greys, and this fill is light there. */
+  [data-theme='light'] & {
+    --text-muted: var(--neutral-600);
+  }
+
   [data-theme='dark'] & {
     background: oklch(20% 0.015 240 / 0.92);
     border-color: oklch(30% 0.02 240);
@@ -426,15 +423,11 @@
 }
 
 .speed-search-label {
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   font-size: 0.65rem;
   font-weight: 500;
   -webkit-user-select: none;
   user-select: none;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-600);
-  }
 }
 
 .speed-search-query {
@@ -458,7 +451,7 @@
   border-radius: 50%;
   border: none;
   background: var(--neutral-200);
-  color: var(--neutral-500);
+  color: var(--icon-muted);
   font-size: 0.75rem;
   line-height: 1;
   cursor: pointer;
@@ -594,15 +587,11 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   padding: 0.5rem 0.2rem 0.15rem;
   margin-top: 0.3rem;
 
   &:first-child {
     margin-top: 0;
-  }
-
-  [data-theme='dark'] & {
-    color: var(--neutral-500);
   }
 }

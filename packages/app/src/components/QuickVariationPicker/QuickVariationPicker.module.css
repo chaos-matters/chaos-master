@@ -40,13 +40,9 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   flex: 1;
   white-space: nowrap;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-400);
-  }
 }
 
 .headerBtn {
@@ -59,7 +55,7 @@
   border: none;
   background: none;
   cursor: pointer;
-  color: var(--neutral-500);
+  color: var(--icon-muted);
   transition:
     background 0.13s,
     color 0.13s;
@@ -76,8 +72,6 @@
   }
 
   [data-theme='dark'] & {
-    color: var(--neutral-500);
-
     &:hover {
       background: var(--neutral-800);
       color: var(--neutral-200);
@@ -117,10 +111,6 @@
     border-color 0.13s,
     box-shadow 0.13s;
 
-  &::placeholder {
-    color: var(--neutral-400);
-  }
-
   &:focus {
     border-color: oklch(65% 0.08 240);
     box-shadow: 0 0 0 2px oklch(65% 0.08 240 / 0.15);
@@ -130,10 +120,6 @@
     background: var(--neutral-900);
     border-color: var(--neutral-700);
     color: var(--neutral-200);
-
-    &::placeholder {
-      color: var(--neutral-600);
-    }
 
     &:focus {
       border-color: oklch(60% 0.08 240);
@@ -165,12 +151,8 @@
   width: 100%;
   text-align: center;
   font-size: 0.72rem;
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   padding: 1.5rem 0;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-600);
-  }
 }
 
 /* Variation pill — adapts the style of variation-button in sidebar */
@@ -386,13 +368,9 @@
 
 .searchCount {
   font-size: 0.6rem;
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   padding: 0 0.5rem 0.2rem;
   flex-shrink: 0;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-600);
-  }
 }
 
 /* ---- Category filter row ---- */
@@ -471,16 +449,12 @@
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   padding: 0.4rem 0.15rem 0.15rem;
   margin-top: 0.2rem;
 
   &:first-child {
     margin-top: 0;
-  }
-
-  [data-theme='dark'] & {
-    color: var(--neutral-500);
   }
 }
 
@@ -492,15 +466,11 @@
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   padding: 0.4rem 0.15rem 0.15rem;
   margin-top: 0.2rem;
 
   &:first-child {
     margin-top: 0;
-  }
-
-  [data-theme='dark'] & {
-    color: var(--neutral-500);
   }
 }

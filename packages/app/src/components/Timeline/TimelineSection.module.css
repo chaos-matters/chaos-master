@@ -56,12 +56,8 @@
 .headerTitle {
   font-size: 0.65rem;
   font-weight: 600;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   letter-spacing: 0.01em;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-400);
-  }
 }
 
 .headerRight {
@@ -91,14 +87,10 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   -webkit-user-select: none;
   user-select: none;
   margin-right: 2px;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-600);
-  }
 }
 
 /* ── View controls (zoom / fit / seek / curve) ── */
@@ -109,7 +101,7 @@
   border: 1px solid var(--neutral-300);
   border-radius: 4px;
   background: transparent;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   cursor: pointer;
   letter-spacing: 0.01em;
   transition: all 0.15s;
@@ -118,7 +110,6 @@
 
   [data-theme='dark'] & {
     border-color: var(--neutral-700);
-    color: var(--neutral-400);
   }
 
   &:disabled {
@@ -154,16 +145,12 @@
 .zoomLabel {
   font-size: 0.6rem;
   font-weight: 600;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   font-variant-numeric: tabular-nums;
   min-width: 30px;
   text-align: center;
   -webkit-user-select: none;
   user-select: none;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-400);
-  }
 }
 
 .playDot {
@@ -212,15 +199,11 @@
   border: none;
   border-radius: 4px;
   background: transparent;
-  color: var(--neutral-400);
+  color: var(--icon-muted);
   cursor: pointer;
   transition:
     background 0.1s,
     color 0.1s;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-500);
-  }
 
   &:hover {
     background: var(--neutral-200);
@@ -266,22 +249,14 @@
   font-size: 0.65rem;
   font-family: 'SF Mono', 'Fira Code', monospace;
   font-weight: 600;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   font-variant-numeric: tabular-nums;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-400);
-  }
 }
 
 .frameSep {
   margin: 0 2px;
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   font-weight: 400;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-600);
-  }
 }
 
 /* ── Settings bar ── */
@@ -302,15 +277,11 @@
 .settingLabel {
   font-size: 0.58rem;
   font-weight: 500;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   text-transform: uppercase;
   letter-spacing: 0.03em;
   -webkit-user-select: none;
   user-select: none;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-500);
-  }
 }
 
 /* Live "achieved FPS" pill, shown while Auto FPS playback is running. */
@@ -474,7 +445,7 @@
   border: 1px solid var(--neutral-300);
   border-radius: 4px;
   background: transparent;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   cursor: pointer;
   letter-spacing: 0.01em;
   transition: all 0.15s;
@@ -483,12 +454,11 @@
 
   [data-theme='dark'] & {
     border-color: var(--neutral-700);
-    color: var(--neutral-500);
   }
 
   &:hover {
     border-color: var(--neutral-400);
-    color: var(--neutral-700);
+    color: var(--neutral-800);
 
     [data-theme='dark'] & {
       border-color: var(--neutral-500);
@@ -529,13 +499,13 @@
   border: none;
   border-radius: 4px;
   background: transparent;
-  color: var(--neutral-400);
+  color: var(--icon-muted);
   cursor: pointer;
   transition: all 0.15s;
 
   &:hover {
     background: var(--neutral-200);
-    color: var(--neutral-600);
+    color: var(--neutral-700);
 
     [data-theme='dark'] & {
       background: var(--neutral-800);
@@ -566,14 +536,10 @@
 
 .shortcutHint {
   font-size: 0.55rem;
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   display: flex;
   align-items: center;
   gap: 1px;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-600);
-  }
 
   kbd {
     display: inline-block;

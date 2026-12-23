@@ -47,7 +47,7 @@
   appearance: none;
   border: none;
   background: rgba(0, 0, 0, 0.75);
-  color: var(--neutral-400);
+  color: var(--icon-muted);
   cursor: pointer;
   padding: 8px 4px;
   border-radius: 6px 0 0 6px;
@@ -70,7 +70,6 @@
 
   [data-theme='dark'] & {
     background: rgba(0, 0, 0, 0.85);
-    color: var(--neutral-500);
 
     &:hover {
       color: var(--neutral-300);

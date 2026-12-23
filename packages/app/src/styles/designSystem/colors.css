@@ -46,6 +46,10 @@
   --green-800: #166534;
   --green-900: #14532d;
   --green-950: #052e16;
+
+  /* A control that is only an icon. 3:1 on either theme's grounds, which is
+     what an icon needs and too faint for text: that takes --text-muted. */
+  --icon-muted: var(--neutral-500);
 }
 
 /* The names the panels and dialogs read. Each use falls back to the dark

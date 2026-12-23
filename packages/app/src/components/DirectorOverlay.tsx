@@ -267,7 +267,7 @@ export const DirectorOverlay: Component<DirectorOverlayProps> = (props) => {
                 style={{
                   padding: '40px',
                   'text-align': 'center',
-                  color: '#737373',
+                  color: 'var(--text-muted, var(--neutral-400))',
                 }}
               >
                 Waiting for candidate generation...

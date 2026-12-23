@@ -354,7 +354,7 @@
 .sourceMeterValue {
   font-size: 9px;
   font-weight: 600;
-  color: var(--color-text-muted, #777);
+  color: var(--color-text-muted, #888);
   min-width: 32px;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -411,7 +411,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--color-text-muted, #555);
+  color: var(--color-text-muted, #888);
   padding: 4px 10px 2px;
   margin-top: 2px;
   border-top: 1px solid rgba(255, 255, 255, 0.04);
@@ -473,7 +473,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  color: var(--color-text-muted, #666);
+  color: var(--color-text-muted, #888);
   font-size: 13px;
   pointer-events: none;
 }
@@ -491,7 +491,7 @@
   right: 16px;
   font-size: 10px;
   font-weight: 600;
-  color: var(--color-text-muted, #666);
+  color: var(--color-text-muted, #888);
   background: rgba(0, 0, 0, 0.5);
   padding: 3px 8px;
   border-radius: 4px;
@@ -508,7 +508,7 @@
   left: 50%;
   transform: translateX(-50%);
   font-size: 11px;
-  color: var(--color-text-muted, #555);
+  color: var(--color-text-muted, #888);
   pointer-events: none;
   z-index: 20;
   animation: hintFadeOut 0.5s ease 3s forwards;

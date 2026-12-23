@@ -152,7 +152,6 @@
   user-select: none;
   pointer-events: none;
   color: var(--color);
-  opacity: 0.7;
 }
 
 .label.targeted .name {

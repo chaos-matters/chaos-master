@@ -41,7 +41,7 @@
   appearance: none;
   border: none;
   background: transparent;
-  color: var(--neutral-500);
+  color: var(--icon-muted);
   cursor: pointer;
   padding: 4px;
   border-radius: 6px;
@@ -58,8 +58,6 @@
   }
 
   [data-theme='dark'] & {
-    color: var(--neutral-600);
-
     &:hover {
       color: var(--neutral-300);
       background: rgba(255, 255, 255, 0.08);
@@ -112,7 +110,7 @@
   border-radius: 8px;
   border: 1px solid var(--neutral-200);
   background: var(--neutral-50);
-  color: var(--neutral-500);
+  color: var(--icon-muted);
   cursor: pointer;
   text-decoration: none;
   transition:
@@ -211,7 +209,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   margin: 0.75rem 0 0.35rem;
   padding-left: var(--space-3);
   display: flex;
@@ -225,10 +223,6 @@
     border-radius: 2px;
     background: oklch(72% 0.18 260 / 0.5);
     flex-shrink: 0;
-  }
-
-  [data-theme='dark'] & {
-    color: var(--neutral-500);
   }
 }
 
@@ -428,7 +422,7 @@
   border: 1px solid var(--neutral-200);
   border-radius: 6px;
   background: var(--neutral-50);
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   font-size: 0.72rem;
   font-weight: 500;
   font-family: inherit;
@@ -442,14 +436,13 @@
 
   &:hover {
     background: var(--neutral-100);
-    color: var(--neutral-700);
+    color: var(--neutral-800);
     border-color: var(--neutral-300);
   }
 
   [data-theme='dark'] & {
     border-color: var(--neutral-700);
     background: var(--neutral-900);
-    color: var(--neutral-400);
 
     &:hover {
       background: var(--neutral-800);
@@ -465,7 +458,7 @@
 
 .gpu-loading {
   font-size: 0.8rem;
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   font-style: italic;
 }
 
@@ -478,13 +471,9 @@
 }
 
 .gpu-label {
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   font-weight: 500;
   white-space: nowrap;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-500);
-  }
 }
 
 .gpu-value {
@@ -569,7 +558,7 @@
   font-size: 0.75rem;
   font-weight: 500;
   font-family: inherit;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   cursor: pointer;
   transition:
     background 0.13s,
@@ -577,12 +566,10 @@
 
   &:hover {
     background: var(--neutral-200);
-    color: var(--neutral-700);
+    color: var(--neutral-800);
   }
 
   [data-theme='dark'] & {
-    color: var(--neutral-500);
-
     &:hover {
       background: var(--neutral-800);
       color: var(--neutral-300);

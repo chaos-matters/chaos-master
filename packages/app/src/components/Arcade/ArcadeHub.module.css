@@ -1,4 +1,5 @@
 .hub {
+  composes: onDark from '@/styles/designSystem/glass.module.css';
   position: fixed;
   inset: 0;
   /* Home's layer, for the same reasons (HomeTab.module.css): over all of the

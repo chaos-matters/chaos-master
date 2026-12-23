@@ -86,7 +86,7 @@
 
 .dropFormats {
   font-size: 11px;
-  color: var(--color-text-muted, #666);
+  color: var(--color-text-muted, #888);
   margin-top: 4px;
 }
 
@@ -388,7 +388,7 @@
 
 .arrow {
   font-size: 11px;
-  color: var(--color-text-muted, #666);
+  color: var(--color-text-muted, #888);
   flex-shrink: 0;
   margin: 0 1px;
 }
@@ -424,7 +424,7 @@
   height: 20px;
   border: none;
   background: none;
-  color: var(--color-text-muted, #666);
+  color: var(--color-text-muted, #888);
   cursor: pointer;
   border-radius: 3px;
   font-size: 13px;
@@ -488,7 +488,7 @@
   & > * + *::before {
     content: '·';
     margin-right: 10px;
-    color: var(--color-text-dim, rgba(255, 255, 255, 0.3));
+    color: var(--color-text-dim, #888);
   }
 }
 
@@ -501,7 +501,7 @@
 }
 
 .statusDim {
-  color: var(--color-text-dim, rgba(255, 255, 255, 0.45));
+  color: var(--color-text-dim, #888);
   white-space: nowrap;
 }
 
@@ -705,7 +705,7 @@
 
 .noVariations {
   font-size: 10px;
-  color: var(--color-text-muted, #666);
+  color: var(--color-text-muted, #888);
   padding: 4px 8px;
   font-style: italic;
   flex: 1;

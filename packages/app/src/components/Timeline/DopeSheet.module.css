@@ -66,13 +66,9 @@
   transform: translateX(-50%);
   font-size: 9px;
   font-weight: 500;
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   pointer-events: none;
   letter-spacing: 0.02em;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-500);
-  }
 }
 
 .seekPlayhead {
@@ -189,7 +185,7 @@
   padding: 1px 8px;
   font-size: 10px;
   font-weight: 500;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   border-right: 1px solid var(--neutral-200);
   display: flex;
   align-items: center;
@@ -199,7 +195,6 @@
   letter-spacing: -0.01em;
 
   [data-theme='dark'] & {
-    color: var(--neutral-500);
     border-right-color: var(--neutral-800);
   }
 }
@@ -217,12 +212,8 @@
   justify-content: center;
   height: 52px;
   font-size: 11px;
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   font-style: italic;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-500);
-  }
 
   kbd {
     display: inline-block;
@@ -327,13 +318,9 @@
 }
 
 .inspectorPlaceholder {
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   font-style: italic;
   font-size: 10px;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-400);
-  }
 }
 
 .inspectorLabel {
@@ -393,13 +380,9 @@
 }
 
 .inspectorValueReadonly {
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   font-family: 'SF Mono', 'Fira Code', monospace;
   font-size: 11px;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-400);
-  }
 }
 
 .inspectorEasing {

@@ -652,7 +652,7 @@ export function TransformsSection(props: TransformsSectionProps) {
                             <span
                               style={{
                                 'font-size': '0.65rem',
-                                color: 'var(--neutral-500)',
+                                color: 'var(--text-muted, var(--neutral-400))',
                                 'white-space': 'nowrap',
                               }}
                             >

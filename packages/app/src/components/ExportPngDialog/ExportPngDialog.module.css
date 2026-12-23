@@ -327,7 +327,7 @@
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.03em;
-  color: var(--neutral-500, #888);
+  color: var(--text-muted, var(--neutral-400));
   margin: 2px 0 -4px;
   text-align: right;
   font-variant-numeric: tabular-nums;

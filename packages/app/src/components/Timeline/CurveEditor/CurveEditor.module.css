@@ -19,7 +19,7 @@
   width: 100%;
   height: 100%;
   font-size: 0.62rem;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   -webkit-user-select: none;
   user-select: none;
 }
@@ -59,7 +59,7 @@
   right: 6px;
   font-size: 9px;
   font-family: 'SF Mono', 'Fira Code', monospace;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
 }
 
 /* Scroll-synced graph area (follows the tracks via a transform on the svg).

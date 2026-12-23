@@ -558,7 +558,7 @@
   }
 
   [data-theme='dark'] & {
-    color: var(--neutral-500);
+    color: var(--icon-muted);
     background: var(--neutral-900);
     border-color: var(--neutral-800);
 
@@ -590,7 +590,7 @@
   border: 1px solid;
   border-radius: 6px;
   cursor: pointer;
-  color: var(--neutral-500);
+  color: var(--icon-muted);
   background: var(--neutral-100);
   border-color: var(--neutral-200);
   transition:
@@ -614,7 +614,6 @@
   }
 
   [data-theme='dark'] & {
-    color: var(--neutral-500);
     background: var(--neutral-900);
     border-color: var(--neutral-800);
 
@@ -670,7 +669,7 @@
   font-size: 0.68rem;
   font-weight: 500;
   letter-spacing: 0.02em;
-  color: var(--neutral-500);
+  color: var(--caption-ink, var(--text-muted, var(--neutral-400)));
   transition:
     color 0.15s,
     background 0.15s,
@@ -695,7 +694,6 @@
 
   [data-theme='dark'] & {
     border-color: var(--neutral-700);
-    color: var(--caption-ink, var(--neutral-400));
 
     &:hover {
       color: var(--neutral-200);
@@ -734,7 +732,7 @@
   cursor: pointer;
   font-size: 0.68rem;
   font-weight: 500;
-  color: var(--neutral-500);
+  color: var(--neutral-600);
   margin-top: 0.4rem;
   transition:
     color 0.15s,
@@ -790,7 +788,7 @@
   }
 
   [data-theme='dark'] & {
-    color: var(--neutral-500);
+    color: var(--icon-muted);
     &:hover {
       color: white;
     }
@@ -877,7 +875,7 @@
   }
 
   [data-theme='dark'] & {
-    color: var(--neutral-500);
+    color: var(--icon-muted);
     &:hover {
       color: white;
     }
@@ -892,7 +890,7 @@
   width: 1rem;
   height: 1rem;
   cursor: pointer;
-  color: var(--neutral-500);
+  color: var(--icon-muted);
   border-radius: var(--round);
   transition: color 0.12s;
 
@@ -906,8 +904,6 @@
   }
 
   [data-theme='dark'] & {
-    color: var(--neutral-500);
-
     &:hover {
       color: white;
     }
@@ -926,7 +922,7 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--caption-ink, var(--neutral-500));
+  color: var(--caption-ink, var(--text-muted, var(--neutral-400)));
 }
 
 .visibility-button {
@@ -949,7 +945,7 @@
   }
 
   [data-theme='dark'] & {
-    color: var(--neutral-500);
+    color: var(--icon-muted);
     &:hover {
       color: white;
     }
@@ -1119,13 +1115,9 @@
 .sym-controls-label {
   font-size: 0.65rem;
   font-weight: 500;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   -webkit-user-select: none;
   user-select: none;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-500);
-  }
 }
 
 .sym-gallery {
@@ -1240,7 +1232,7 @@
   cursor: pointer;
   padding: 0;
   flex-shrink: 0;
-  color: var(--neutral-400);
+  color: var(--icon-muted);
   transition: color 0.15s;
 
   & svg {
@@ -1253,8 +1245,6 @@
   }
 
   [data-theme='dark'] & {
-    color: var(--neutral-500);
-
     &:hover {
       color: var(--neutral-200);
     }
@@ -1272,13 +1262,9 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   -webkit-user-select: none;
   user-select: none;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-500);
-  }
 }
 
 .affine-editor {
@@ -1709,14 +1695,10 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--neutral-400);
+  color: var(--caption-ink, var(--text-muted, var(--neutral-400)));
   padding: 8px 0px 0px;
   -webkit-user-select: none;
   user-select: none;
-
-  [data-theme='dark'] & {
-    color: var(--caption-ink, var(--neutral-500));
-  }
 }
 
 /* ---- Custom variation list items ---- */
@@ -1826,7 +1808,7 @@
 }
 
 .custom-var-empty {
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   font-size: 0.75rem;
   font-style: italic;
   padding: var(--space-1) var(--space-2);
@@ -1911,7 +1893,7 @@
 .metadata-label {
   font-size: 0.65rem;
   font-weight: 500;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   margin-bottom: 0.2rem;
   display: block;
   -webkit-user-select: none;

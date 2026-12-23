@@ -136,7 +136,7 @@
 .optional {
   font-weight: 400;
   font-style: italic;
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   font-size: 0.65rem;
 }
 
@@ -158,10 +158,6 @@
     box-shadow: 0 0 0 3px oklch(55% 0.18 280 / 15%);
   }
 
-  &::placeholder {
-    color: var(--neutral-400);
-  }
-
   [data-theme='dark'] & {
     background: var(--neutral-900);
     border-color: var(--neutral-700);
@@ -170,10 +166,6 @@
     &:focus {
       border-color: oklch(60% 0.15 280);
       box-shadow: 0 0 0 3px oklch(60% 0.15 280 / 20%);
-    }
-
-    &::placeholder {
-      color: var(--neutral-600);
     }
   }
 }
@@ -222,7 +214,7 @@
   }
 
   & small {
-    color: var(--neutral-500);
+    color: var(--text-muted, var(--neutral-400));
     font-size: 0.69rem;
     line-height: 1.45;
   }
@@ -247,13 +239,12 @@
   margin: 0;
   padding: var(--space-2) var(--space-3);
   border-left: 2px solid var(--neutral-300);
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   font-size: 0.7rem;
   line-height: 1.45;
 
   [data-theme='dark'] & {
     border-left-color: var(--neutral-700);
-    color: var(--neutral-400);
   }
 }
 
@@ -317,7 +308,7 @@
 .manualSummary {
   cursor: pointer;
   font-size: 0.72rem;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   -webkit-user-select: none;
   user-select: none;
   width: fit-content;
@@ -327,8 +318,6 @@
   }
 
   [data-theme='dark'] & {
-    color: var(--neutral-500);
-
     &:hover {
       color: oklch(70% 0.13 280);
     }

@@ -16,7 +16,7 @@
   border: 1px solid var(--neutral-300);
   border-radius: 4px;
   background: transparent;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   cursor: pointer;
   letter-spacing: 0.01em;
   transition: all 0.15s;
@@ -25,7 +25,6 @@
 
   [data-theme='dark'] & {
     border-color: var(--neutral-700);
-    color: var(--neutral-500);
   }
 
   &:hover {
@@ -53,7 +52,7 @@
   border: 1px solid var(--neutral-300);
   border-radius: 4px;
   background: transparent;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   cursor: pointer;
   letter-spacing: 0.01em;
   transition: all 0.15s;
@@ -62,12 +61,11 @@
 
   [data-theme='dark'] & {
     border-color: var(--neutral-700);
-    color: var(--neutral-500);
   }
 
   &:hover {
     border-color: var(--neutral-400);
-    color: var(--neutral-700);
+    color: var(--neutral-800);
 
     [data-theme='dark'] & {
       border-color: var(--neutral-500);
@@ -159,7 +157,7 @@
   border: 1px solid transparent;
   border-radius: 4px;
   background: transparent;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   cursor: pointer;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -167,12 +165,8 @@
   -webkit-user-select: none;
   user-select: none;
 
-  [data-theme='dark'] & {
-    color: var(--neutral-500);
-  }
-
   &:hover {
-    color: var(--neutral-700);
+    color: var(--neutral-800);
     [data-theme='dark'] & {
       color: var(--neutral-300);
     }

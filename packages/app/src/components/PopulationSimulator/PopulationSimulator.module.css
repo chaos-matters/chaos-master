@@ -155,14 +155,11 @@
 .controlLabel {
   font-size: 11px;
   font-weight: 600;
-  color: var(--neutral-500, #888);
+  color: var(--text-muted, var(--neutral-400));
   text-transform: uppercase;
   letter-spacing: 0.5px;
   display: flex;
   align-items: center;
-}
-[data-theme='dark'] .controlLabel {
-  color: var(--neutral-400, #aaa);
 }
 
 .controlValue {
@@ -440,7 +437,7 @@
 .bestLabel {
   font-size: 12px;
   font-weight: 600;
-  color: var(--neutral-600, #777);
+  color: var(--text-muted, var(--neutral-400));
   margin-bottom: 2px;
 }
 
@@ -486,7 +483,7 @@
   align-items: center;
   justify-content: center;
   padding: 40px;
-  color: var(--neutral-400, #aaa);
+  color: var(--text-muted, var(--neutral-400));
   font-size: 14px;
   text-align: center;
 }
@@ -529,7 +526,7 @@
 
 .runningAvg {
   font-size: 13px;
-  color: var(--neutral-500, #888);
+  color: var(--text-muted, var(--neutral-400));
   font-variant-numeric: tabular-nums;
 }
 
@@ -541,7 +538,7 @@
   border: 1px solid rgba(99, 102, 241, 0.15);
   font-size: 12px;
   line-height: 1.6;
-  color: var(--neutral-500, #888);
+  color: var(--text-muted, var(--neutral-400));
 }
 
 .runningHint strong {
@@ -562,7 +559,7 @@
 
 .loadBarHint {
   font-size: 13px;
-  color: var(--neutral-500, #888);
+  color: var(--text-muted, var(--neutral-400));
 }
 
 .loadBtn {

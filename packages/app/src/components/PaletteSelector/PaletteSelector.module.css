@@ -31,7 +31,7 @@
 .label {
   font-size: 0.6875rem;
   font-weight: 600;
-  color: var(--palette-ink-2, rgba(255, 255, 255, 0.35));
+  color: var(--palette-ink-2, var(--text-muted, var(--neutral-400)));
   text-transform: uppercase;
   letter-spacing: 0.06em;
   user-select: none;
@@ -40,7 +40,7 @@
 
 .count {
   font-size: 0.625rem;
-  color: var(--palette-ink, rgba(255, 255, 255, 0.3));
+  color: var(--palette-ink, var(--text-muted, var(--neutral-400)));
   background: rgba(255, 255, 255, 0.08);
   padding: 0.125rem 0.375rem;
   border-radius: 10px;
@@ -82,7 +82,7 @@
   font-size: 0.65rem;
   font-weight: 500;
   line-height: 1;
-  color: var(--palette-ink-2, var(--neutral-500));
+  color: var(--palette-ink-2, var(--text-muted, var(--neutral-400)));
   background: transparent;
   border: 1px solid var(--neutral-700);
   border-radius: 4px;
@@ -95,7 +95,6 @@
     border-color 0.15s ease;
 
   [data-theme='dark'] & {
-    color: var(--palette-ink-2, var(--neutral-400));
     border-color: var(--neutral-700);
   }
 }
@@ -176,7 +175,7 @@
 
 .name {
   font-size: 0.5625rem;
-  color: var(--palette-ink-2, rgba(255, 255, 255, 0.5));
+  color: var(--palette-ink-2, var(--text-muted, var(--neutral-400)));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -229,7 +228,7 @@
 
 .customHint {
   font-size: 0.625rem;
-  color: var(--palette-ink-2, rgba(255, 255, 255, 0.4));
+  color: var(--palette-ink-2, var(--text-muted, var(--neutral-400)));
   margin-bottom: 0.75rem;
   line-height: 1.4;
 }
@@ -237,7 +236,7 @@
 .customPlaceholder {
   padding: 2rem;
   text-align: center;
-  color: var(--palette-ink-2, rgba(255, 255, 255, 0.3));
+  color: var(--palette-ink-2, var(--text-muted, var(--neutral-400)));
   font-size: 0.75rem;
   background: rgba(0, 0, 0, 0.2);
   border-radius: 4px;
@@ -245,13 +244,9 @@
 }
 
 /* Light mode */
-[data-theme='light'] .label {
-  color: var(--palette-ink-2, rgba(0, 0, 0, 0.35));
-}
 
 [data-theme='light'] .count {
   background: rgba(0, 0, 0, 0.08);
-  color: var(--palette-ink, rgba(0, 0, 0, 0.4));
 }
 
 [data-theme='light'] .paletteButton {
@@ -268,10 +263,6 @@
   background: rgba(0, 0, 0, 0.06);
 }
 
-[data-theme='light'] .name {
-  color: var(--palette-ink-2, rgba(0, 0, 0, 0.5));
-}
-
 [data-theme='light'] .customSection {
   background: rgba(0, 0, 0, 0.04);
   border-color: var(--palette-edge, rgba(0, 0, 0, 0.08));
@@ -281,14 +272,9 @@
   color: var(--palette-ink, rgba(0, 0, 0, 0.7));
 }
 
-[data-theme='light'] .customHint {
-  color: var(--palette-ink-2, rgba(0, 0, 0, 0.4));
-}
-
 [data-theme='light'] .customPlaceholder {
   background: rgba(0, 0, 0, 0.05);
   border-color: rgba(0, 0, 0, 0.1);
-  color: var(--palette-ink-2, rgba(0, 0, 0, 0.3));
 }
 
 [data-theme='light'] .gallery::-webkit-scrollbar-thumb {

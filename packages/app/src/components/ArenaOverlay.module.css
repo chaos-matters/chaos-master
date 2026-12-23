@@ -490,7 +490,7 @@
 .fighterClass {
   font-size: 0.68rem;
   font-weight: 700;
-  color: #737373;
+  color: #a3a3a3;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   line-height: 1.2;
@@ -919,7 +919,7 @@
 .keyboardHints {
   font-size: 0.62rem;
   font-weight: 600;
-  color: #64748b;
+  color: #94a3b8;
   text-align: center;
   margin-top: 4px;
 }
@@ -975,7 +975,7 @@
 .groundedMetricKey {
   font-size: 0.56rem;
   font-weight: 700;
-  color: #64748b;
+  color: #94a3b8;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }

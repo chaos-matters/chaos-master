@@ -34,18 +34,17 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--neutral-500);
+  color: var(--card-head-ink, var(--text-muted, var(--neutral-400)));
   /* The --card-* hooks are for the glass sidebar (App.module.css,
      .sidebarGlass), which sets them; everywhere else the card is as it was. */
   [data-theme='dark'] & {
     background: var(--card-head, var(--neutral-900));
     border-color: var(--card-edge, var(--neutral-800));
-    color: var(--card-head-ink, var(--neutral-400));
   }
 }
 
 .header:hover {
-  color: var(--neutral-700);
+  color: var(--neutral-800);
   background: var(--neutral-100);
   [data-theme='dark'] & {
     color: var(--card-head-ink-hover, var(--neutral-300));

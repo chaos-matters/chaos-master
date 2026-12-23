@@ -31,13 +31,9 @@
 .fieldLabel {
   font-size: 0.75rem;
   font-weight: 500;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   text-transform: uppercase;
   letter-spacing: 0.05em;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-400);
-  }
 }
 
 .fieldRow {
@@ -216,13 +212,9 @@
 .sectionTitle {
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   text-transform: uppercase;
   letter-spacing: 0.05em;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-400);
-  }
 }
 
 .presetsGrid {
@@ -262,7 +254,7 @@
   background: transparent;
   border: none;
   cursor: pointer;
-  color: var(--neutral-400);
+  color: var(--icon-muted);
   padding: 4px;
   border-radius: 4px;
   transition:
@@ -270,7 +262,7 @@
     background 0.15s;
 
   &:hover {
-    color: var(--neutral-600);
+    color: var(--neutral-700);
     background: var(--neutral-100);
   }
 
@@ -349,7 +341,7 @@
   font-family: inherit;
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   text-transform: uppercase;
   letter-spacing: 0.05em;
   cursor: pointer;
@@ -358,12 +350,10 @@
   transition: color 0.15s;
 
   &:hover {
-    color: var(--neutral-700);
+    color: var(--neutral-800);
   }
 
   [data-theme='dark'] & {
-    color: var(--neutral-400);
-
     &:hover {
       color: var(--neutral-200);
     }
@@ -393,11 +383,7 @@
 .renderLabel {
   font-size: 0.7rem;
   font-weight: 500;
-  color: var(--neutral-500);
-
-  [data-theme='dark'] & {
-    color: var(--neutral-400);
-  }
+  color: var(--text-muted, var(--neutral-400));
 }
 
 .valuePreview {
@@ -422,16 +408,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--neutral-400);
+  color: var(--icon-muted);
   transition: color 0.15s;
 
   &:hover {
-    color: var(--neutral-600);
+    color: var(--neutral-700);
   }
 
   [data-theme='dark'] & {
-    color: var(--neutral-500);
-
     &:hover {
       color: var(--neutral-300);
     }
@@ -484,14 +468,10 @@
 
 .subSliderLabel {
   font-size: 0.65rem;
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.02em;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-500);
-  }
 }
 
 .buttonGroup {

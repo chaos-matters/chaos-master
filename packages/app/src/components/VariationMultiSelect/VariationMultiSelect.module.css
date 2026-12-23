@@ -122,12 +122,8 @@
   margin-left: auto;
   flex-shrink: 0;
   font-size: 0.62rem;
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   font-family: 'SF Mono', 'Fira Code', monospace;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-500);
-  }
 }
 
 .pillGrid {
@@ -196,19 +192,18 @@
 
 .deselected {
   background: var(--neutral-100);
-  color: var(--neutral-500);
+  color: var(--text-muted, var(--neutral-400));
   border-color: var(--neutral-200);
   transform: scale(0.96);
 
   [data-theme='dark'] & {
     background: var(--neutral-800);
-    color: var(--neutral-400);
     border-color: var(--neutral-700);
   }
 
   &:hover {
     background: var(--neutral-200);
-    color: var(--neutral-700);
+    color: var(--neutral-800);
     transform: scale(0.98);
     border-color: var(--accent-color, #6366f1);
 
@@ -265,10 +260,6 @@
 .footerBadge {
   margin-left: auto;
   font-size: 0.62rem;
-  color: var(--neutral-400);
+  color: var(--text-muted, var(--neutral-400));
   font-family: 'SF Mono', 'Fira Code', monospace;
-
-  [data-theme='dark'] & {
-    color: var(--neutral-500);
-  }
 }
