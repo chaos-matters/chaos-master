@@ -632,7 +632,7 @@ on screen; **while** an agent's take runs, it shall stay down, as the desktop
 bottom bar's does. The dock sits in the canvas's bottom leading corner, beside
 the navigation rail.
 
-_(`WorkspaceRecorderDock.tsx:79` (`DeckRecorder`), `recorderUi.ts:51`
+_(`WorkspaceRecorderDock.tsx:79` (`DeckRecorder`), `recorderUi.ts:60`
 (`deck-visible`). Guarded by `useWorkspaceTake.test.tsx:171` "shows and hides
 the recorder on its own preference", `:293` "is hidden until shown, and up
 while a take runs whatever the choice", `:307` "hides to its own preference,

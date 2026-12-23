@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { examples } from '@/flame/examples'
 import { cancelSessionRecording, startSessionRecording, } from '@/recorder/recorder'
-import { recorderExportPending, recorderSavePending, recorderVisible, setRecorderExportPending, setRecorderSavePending, setRecorderVisible, } from './recorderUi'
+import { deckRecorderOffset, recorderExportPending, recorderOffset, recorderSavePending, recorderVisible, setDeckRecorderOffset, setDeckRecorderVisible, setRecorderExportPending, setRecorderOffset, setRecorderSavePending, setRecorderVisible, } from './recorderUi'
 
 describe('recorder visibility guard', () => {
   beforeEach(() => {
@@ -51,5 +51,38 @@ describe('recorder visibility guard', () => {
     setRecorderExportPending(false)
     setRecorderVisible(false)
     expect(recorderVisible()).toBe(false)
+  })
+})
+
+describe("the tablet recorder's place", () => {
+  afterEach(() => {
+    setDeckRecorderVisible(false)
+    setDeckRecorderOffset(null)
+    setRecorderOffset(null)
+  })
+
+  it('is the corner every time it is shown', () => {
+    setDeckRecorderVisible(true)
+    setDeckRecorderOffset({ x: 420, y: 380 })
+    setDeckRecorderVisible(false)
+
+    setDeckRecorderVisible(true)
+    expect(deckRecorderOffset()).toBeNull()
+  })
+
+  it('stays where it was dragged while it is up', () => {
+    setDeckRecorderVisible(true)
+    setDeckRecorderOffset({ x: 420, y: 380 })
+
+    setDeckRecorderVisible(true)
+    expect(deckRecorderOffset()).toEqual({ x: 420, y: 380 })
+  })
+
+  it('is not the desktop recorder one', () => {
+    setRecorderOffset({ x: 900, y: 40 })
+
+    setDeckRecorderVisible(true)
+    expect(deckRecorderOffset()).toBeNull()
+    expect(recorderOffset()).toEqual({ x: 900, y: 40 })
   })
 })
