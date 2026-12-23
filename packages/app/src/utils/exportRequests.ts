@@ -231,22 +231,24 @@ export function normalizeAnimationRenderRequest(
 /**
  * The frame range the animation tab opens with: the timeline's start frame up
  * to the last keyframe on any track, so nothing renders past the last
- * meaningful change — falling back to the configured end frame when there are
- * no keyframes at all.
+ * meaningful change. With no keyframes at all, `music` that drives the flame
+ * sets the length, and without it the configured end frame does.
  */
 export function defaultExportFrameRange(
   tracks: readonly TimelineTrack[],
   config: TimelineConfig,
+  music?: { seconds: number; fps: number },
 ): { frameStart: number; frameEnd: number } {
   const lastKeyframeFrame = tracks.reduce(
     (max, track) =>
       track.keyframes.reduce((m, kf) => Math.max(m, kf.frame), max),
     0,
   )
-  return {
-    frameStart: config.startFrame,
-    frameEnd: lastKeyframeFrame > 0 ? lastKeyframeFrame : config.endFrame,
-  }
+  const frameStart = config.startFrame
+  if (lastKeyframeFrame > 0) return { frameStart, frameEnd: lastKeyframeFrame }
+  if (music === undefined) return { frameStart, frameEnd: config.endFrame }
+  const frames = Math.round(music.seconds * music.fps)
+  return { frameStart, frameEnd: frameStart + Math.max(2, frames) - 1 }
 }
 
 /**
@@ -261,8 +263,15 @@ export function resolveExportFrameRange(
   request: NormalizedAnimationRender,
   tracks: readonly TimelineTrack[],
   config: TimelineConfig,
+  musicSeconds?: number,
 ): { frameStart: number; frameEnd: number } {
-  const fallback = defaultExportFrameRange(tracks, config)
+  const fallback = defaultExportFrameRange(
+    tracks,
+    config,
+    musicSeconds === undefined
+      ? undefined
+      : { seconds: musicSeconds, fps: request.fps },
+  )
   const frameStart = request.frameStart ?? fallback.frameStart
   const requested = request.frameEnd ?? fallback.frameEnd
   const frameEnd = Math.min(

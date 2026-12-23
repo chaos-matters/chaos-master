@@ -242,7 +242,7 @@ offer returns on the next mount.)_
 `EditorRail`, and shall mount neither the desktop sidebar, the bottom bar, nor
 the floating action cluster.
 
-_(`MainWorkspace.tsx:342` (`railLayout`) defines the layout; `:3829-3863` (`railLayout`) mounts the pair; `:3736` (`isPhone`), `:3967` (`isPhone`) and `:4256` (`showArena`)
+_(`MainWorkspace.tsx:343` (`railLayout`) defines the layout; `:3829-3863` (`railLayout`) mounts the pair; `:3736` (`isPhone`), `:3967` (`isPhone`) and `:4256` (`showArena`)
 gate the three desktop surfaces on `!isPhone() && !isTablet()`.)_
 
 ### REQ-TL-012 — Tablet chrome is the inspector deck alone

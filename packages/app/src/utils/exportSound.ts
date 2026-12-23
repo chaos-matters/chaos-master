@@ -3,6 +3,15 @@
 // or loops it to fill a longer video (utils/audioExport.ts), and the row says
 // which.
 
+/** The length of a loaded track that moves the flame, undefined when there is
+ *  no track or no audio row. Such a track is a video without any keyframes. */
+export function drivingTrackSeconds(
+  track: Pick<AudioBuffer, 'duration'> | undefined,
+  mappings: readonly unknown[] | undefined,
+): number | undefined {
+  return mappings?.length ? track?.duration : undefined
+}
+
 /** Seconds of video an export of these frames renders, every play counted. */
 export function exportVideoSeconds(
   frameStart: number,

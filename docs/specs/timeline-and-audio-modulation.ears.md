@@ -1187,7 +1187,7 @@ _(`jsonQueryParam.ts:193-210` (`buildSharePayload`), `:317` (`parseAudioWiring`)
 _(`recentFlames.ts:128-140` (`readStoredEntry`), `useWorkspaceAutosave.ts:144` (`getAudioMapping`),
 `flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2701` (`restoreLoadedAudioWiring`),
 `:813` (`restoreLoadedAudioWiring`), `pauseSave.ts:246` (`audio`), `ExportJobHost.tsx:88-94` (`saveImageJobToRecents`),
-`ExportPngDialog.tsx:1109` (`getAudioMapping`), `:1313` (`getAudioMapping`); guarded by
+`ExportPngDialog.tsx:1118` (`getAudioMapping`), `:1320` (`getAudioMapping`); guarded by
 `recentFlames.test.ts:764` "comes back with the entry Save for Later stored it in",
 `:794` "is dropped when it does not fit, and its entry stays",
 `ExportJobHost.recents.test.ts:69` "keeps the audio wiring it was exported under",
