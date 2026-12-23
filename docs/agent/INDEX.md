@@ -98,7 +98,7 @@ file instead of rediscovering the architecture every session.
 | `BenchmarkModal` | [BenchmarkModal.tsx](../../packages/app/src/components/BenchmarkModal/BenchmarkModal.tsx) | _(no header comment)_ |
 | `BlendFlameGallery` | [BlendFlameGallery.tsx](../../packages/app/src/components/BlendFlameGallery/BlendFlameGallery.tsx) | _(no header comment)_ |
 | `BreedGallery` | [BreedGallery.tsx](../../packages/app/src/components/BreedGallery/BreedGallery.tsx) | _(no header comment)_ |
-| `Button` | [ButtonGroup.tsx](../../packages/app/src/components/Button/ButtonGroup.tsx) | _(no header comment)_ |
+| `Button` | [Button.tsx](../../packages/app/src/components/Button/Button.tsx) | _(no header comment)_ |
 | `CanvasViewport` | [index.ts](../../packages/app/src/components/CanvasViewport/index.ts) | _(no header comment)_ |
 | `Checkbox` | [Checkbox.tsx](../../packages/app/src/components/Checkbox/Checkbox.tsx) | _(no header comment)_ |
 | `ClashStage` | [ClashStage.tsx](../../packages/app/src/components/ClashStage/ClashStage.tsx) | The Flame Clash stage: one scripted bout between two fighters, on a canvas of its own. |
