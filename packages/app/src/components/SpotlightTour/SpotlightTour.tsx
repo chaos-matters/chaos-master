@@ -365,6 +365,14 @@ export function SpotlightTour(props: SpotlightTourProps) {
    *  generation has changed, the closure is stale and should be skipped. */
   let stepGeneration = 0
 
+  // The component can go while a step is still settling. Its chain is stale
+  // from then on, and an animation it had already scheduled must not reach a
+  // flame nobody is touring.
+  onCleanup(() => {
+    stepGeneration++
+    if (pendingAnimateTimeout !== null) clearTimeout(pendingAnimateTimeout)
+  })
+
   createEffect(() => {
     const current = step()
     const currentIdx = stepIndex()
