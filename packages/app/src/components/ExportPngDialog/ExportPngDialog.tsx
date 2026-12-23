@@ -18,7 +18,7 @@ import { downloadBlob } from '@/utils/blob'
 import { deepClone } from '@/utils/clone'
 import { computeExportDimensions, DEFAULT_EXPORT_ASPECT, DEFAULT_EXPORT_RESOLUTION, } from '@/utils/exportDimensions'
 import { embedStepsInExports, sessionForExport, setEmbedStepsInExports, snapshotExportSession, } from '@/utils/exportPreferences'
-import { defaultExportFrameRange } from '@/utils/exportRequests'
+import { drivingTrackSeconds } from '@/utils/exportSound'
 import { addFlameDataToPng } from '@/utils/flameInPng'
 import { compressJsonQueryParam } from '@/utils/jsonQueryParam'
 import { motionBlurSettings } from '@/utils/motionBlur'
@@ -36,6 +36,7 @@ import ui from './ExportPngDialog.module.css'
 import { FramePreviewGallery } from './FramePreviewGallery'
 import { commitChangedExportMetadata } from './metadataCommit'
 import { SoundRow } from './SoundRow'
+import { createVideoRange } from './videoRange'
 import type { Setter } from 'solid-js'
 import type { v2f } from 'typegpu/data'
 import type { Vec3 } from 'wgpu-matrix'
@@ -67,6 +68,8 @@ type RenderDialogProps = SoundRowProps & {
   embedAnimation: boolean
   condenseHidden: boolean
   hasAnimation: boolean
+  /** Keyframes, or music that moves the flame. */
+  canRenderVideo: boolean
   tracks: TimelineTrack[]
   config: TimelineConfig
   /** Timeline frame the preview snapshot was taken at (animated flames). */
@@ -258,15 +261,15 @@ function RenderDialog(props: RenderDialogProps) {
           class={ui.tab}
           classList={{
             [ui.tabActive as string]: props.exportTab === 'animation',
-            [ui.disabled as string]: !props.hasAnimation,
+            [ui.disabled as string]: !props.canRenderVideo,
           }}
-          disabled={!props.hasAnimation}
+          disabled={!props.canRenderVideo}
           onClick={() => {
-            if (props.hasAnimation) props.onExportTabChange('animation')
+            if (props.canRenderVideo) props.onExportTabChange('animation')
           }}
           title={
-            !props.hasAnimation
-              ? 'Add keyframes to the timeline to enable animation export'
+            !props.canRenderVideo
+              ? 'Needs keyframes, or a track in Audio Reactive'
               : undefined
           }
         >
@@ -740,7 +743,13 @@ function RenderDialog(props: RenderDialogProps) {
             <FramePreviewGallery
               flameDescriptor={props.previewDescriptor}
               tracks={props.tracks}
-              config={props.config}
+              config={
+                // The previews show keyframes, not the music: without any,
+                // every frame is the same one.
+                props.hasAnimation
+                  ? props.config
+                  : { ...props.config, endFrame: props.config.startFrame }
+              }
               selectedPalette={props.selectedPalette}
               aspect={props.aspect}
               viewportAspect={props.viewportAspect}
@@ -971,7 +980,7 @@ function RenderDialog(props: RenderDialogProps) {
             if (props.exportTab === 'image') props.onExport()
             else props.onRenderAnimation()
           }}
-          disabled={props.exportTab === 'animation' && !props.hasAnimation}
+          disabled={props.exportTab === 'animation' && !props.canRenderVideo}
         >
           {props.exportTab === 'image' ? 'Export Image' : 'Render Animation'}
         </Button>
@@ -1161,8 +1170,15 @@ export function createExportPngDialog(
       setExportTab(initialTab)
     }
 
-    // Force back to image tab if no keyframes exist
-    if (!hasAnimation && exportTab() === 'animation') {
+    // Music that moves the flame is a video without any keyframes.
+    const musicSeconds = drivingTrackSeconds(
+      getAudioBuffer?.(),
+      getAudioMapping?.().mappings,
+    )
+    const canRenderVideo = hasAnimation || musicSeconds !== undefined
+
+    // Force back to the image tab when nothing moves
+    if (!canRenderVideo && exportTab() === 'animation') {
       setExportTab('image')
     }
 
@@ -1171,17 +1187,8 @@ export function createExportPngDialog(
       'export/animation-quality',
       0.9,
     )
-    // Compute frame range from the current animation's actual tracks every time
-    // the dialog opens, rather than persisting stale values across sessions.
-    // Shared with the scripted exporter so both open on the same range.
-    const defaultRange = defaultExportFrameRange(tracks, config)
-    const [frameStart, setFrameStart] = createSignal(defaultRange.frameStart)
-    const [frameEnd, setFrameEnd] = createSignal(defaultRange.frameEnd)
-    const [animFps, setAnimFps] = persistentSignal(
-      'export/anim-fps',
-      config.fps,
-    )
-    const [playCount, setPlayCount] = persistentSignal('export/play-count', 1)
+    const range = createVideoRange(tracks, config, hasAnimation, musicSeconds)
+    const { animFps, frameStart, frameEnd, playCount } = range
     const [codec, setCodec] = persistentSignal<VideoEncoderConfig['codec']>(
       'export/codec',
       'avc',
@@ -1402,6 +1409,7 @@ export function createExportPngDialog(
           embedAnimation={embedAnimation()}
           condenseHidden={condenseHidden()}
           hasAnimation={hasAnimation}
+          canRenderVideo={canRenderVideo}
           tracks={tracks}
           config={config}
           previewFrame={previewFrame()}
@@ -1431,13 +1439,13 @@ export function createExportPngDialog(
           animationQuality={animationQuality()}
           onAnimationQualityChange={setAnimationQuality}
           frameStart={frameStart()}
-          onFrameStartChange={setFrameStart}
+          onFrameStartChange={range.setFrameStart}
           frameEnd={frameEnd()}
-          onFrameEndChange={setFrameEnd}
+          onFrameEndChange={range.setFrameEnd}
           animFps={animFps()}
-          onAnimFpsChange={setAnimFps}
+          onAnimFpsChange={range.changeAnimFps}
           playCount={playCount()}
-          onPlayCountChange={setPlayCount}
+          onPlayCountChange={range.setPlayCount}
           codec={codec()}
           onCodecChange={setCodec}
           embedMetadata={embedMetadata()}

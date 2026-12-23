@@ -39,6 +39,21 @@ describe('the default export frame range', () => {
       frameEnd: 90,
     })
   })
+
+  it("runs for the music's length when nothing is keyframed", () => {
+    expect(
+      defaultExportFrameRange([], defaultConfig(), { seconds: 12, fps: 30 }),
+    ).toEqual({ frameStart: 0, frameEnd: 359 })
+  })
+
+  it('keeps the last keyframe when there is music too', () => {
+    expect(
+      defaultExportFrameRange([track(0, 120)], defaultConfig(), {
+        seconds: 12,
+        fps: 30,
+      }),
+    ).toEqual({ frameStart: 0, frameEnd: 120 })
+  })
 })
 
 describe('resolving a scripted frame range', () => {
@@ -46,6 +61,12 @@ describe('resolving a scripted frame range', () => {
     expect(
       resolveExportFrameRange(request(), [track(0, 480)], defaultConfig()),
     ).toEqual({ frameStart: 0, frameEnd: 480 })
+  })
+
+  it("takes the music's length at the requested frame rate", () => {
+    expect(
+      resolveExportFrameRange(request({ fps: 24 }), [], defaultConfig(), 10),
+    ).toEqual({ frameStart: 0, frameEnd: 239 })
   })
 
   it('keeps an explicit range', () => {

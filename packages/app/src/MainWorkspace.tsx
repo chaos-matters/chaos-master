@@ -120,6 +120,7 @@ import { sendFlameToDiscord } from './utils/discordWebhook'
 import { enqueueAnimationJob, enqueueImageJob } from './utils/exportJobs'
 import { sessionForExport, snapshotExportSession, } from './utils/exportPreferences'
 import { resolveExportFrameRange } from './utils/exportRequests'
+import { drivingTrackSeconds } from './utils/exportSound'
 import { addFlameDataToPng } from './utils/flameInPng'
 import { hardwareTierToPreset } from './utils/hardwareTier'
 import { compressJsonQueryParam } from './utils/jsonQueryParam'
@@ -3379,6 +3380,7 @@ export function MainWorkspace(props: AppProps) {
           request,
           tracks,
           config,
+          drivingTrackSeconds(audioBuffer(), audioMapping().mappings),
         )
         // The RAW flame: the job applies the timeline per frame itself.
         enqueueAnimationJob({

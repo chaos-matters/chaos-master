@@ -1,7 +1,8 @@
 /**
  * The Animation tab says what sound the video gets: the loaded track by name,
  * cut or looped to the video's length, and None when there is no track or the
- * browser cannot encode one.
+ * browser cannot encode one. Music alone, a track and its audio rows with no
+ * keyframes, opens the tab too, for a video as long as the track.
  */
 import { cleanup, fireEvent, render, screen, within, } from '@solidjs/testing-library'
 import { createRoot } from 'solid-js'
@@ -13,12 +14,15 @@ import { createTimelineState } from '@/utils/timeline'
 import { Modal } from '../Modal/Modal'
 import { createExportPngDialog } from './ExportPngDialog'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
+import type { AudioMappingEntry } from '@/utils/audioMapping'
+import type { TimelineState } from '@/utils/timeline'
 
 // The dialog's live preview is a WebGPU canvas, which jsdom cannot run.
 vi.mock('@/lib/Root', () => ({ Root: () => null }))
 vi.mock('@/lib/AutoCanvas', () => ({ AutoCanvas: () => null }))
 
 afterEach(() => {
+  localStorage.clear()
   vi.unstubAllGlobals()
   cleanup()
 })
@@ -38,15 +42,16 @@ function stubEncoders() {
   })
 }
 
-/** Opens the dialog on its Animation tab, with keyframes up to `lastFrame`
- *  at 30 fps, and `track` loaded. */
-async function openAnimationTab(
-  lastFrame: number,
-  track?: { name: string; seconds: number },
+type Track = { name: string; seconds: number }
+
+/** Opens the dialog over `timeline`, with `track` loaded and wired to
+ *  `mappings`. Answers the open dialog and the jobs it enqueues. */
+function openDialog(
+  timeline: TimelineState,
+  track?: Track,
+  mappings: AudioMappingEntry[] = [],
 ) {
-  const timeline = createRoot(() => createTimelineState())
-  timeline.addKeyframe('renderSettings.exposure', 0, 0.25)
-  timeline.addKeyframe('renderSettings.exposure', lastFrame, 0.5)
+  const enqueueAnimationJob = vi.fn()
   const buffer = track
     ? ({
         duration: track.seconds,
@@ -70,12 +75,12 @@ async function openAnimationTab(
             () => undefined,
             () => 16 / 9,
             () => undefined,
-            () => undefined,
+            enqueueAnimationJob,
             undefined,
             undefined,
             undefined,
             () => buffer,
-            undefined,
+            () => ({ preset: 'custom', mappings }),
             () => track?.name,
           )
           return null
@@ -85,9 +90,29 @@ async function openAnimationTab(
   ))
   void dialog!.showExportPngDialog()
   const open = document.querySelector<HTMLElement>('dialog[open]')!
-  fireEvent.click(within(open).getByRole('button', { name: 'Animation' }))
+  return { open, enqueueAnimationJob }
+}
+
+function animationTab(dialog: HTMLElement) {
+  return within(dialog).getByRole<HTMLButtonElement>('button', {
+    name: 'Animation',
+  })
+}
+
+async function showAnimationTab(dialog: HTMLElement) {
+  fireEvent.click(animationTab(dialog))
   // The encoder probe answers asynchronously.
   for (let i = 0; i < 5; i++) await Promise.resolve()
+}
+
+/** Opens the dialog on its Animation tab, with keyframes up to `lastFrame`
+ *  at 30 fps, and `track` loaded. */
+async function openAnimationTab(lastFrame: number, track?: Track) {
+  const timeline = createRoot(() => createTimelineState())
+  timeline.addKeyframe('renderSettings.exposure', 0, 0.25)
+  timeline.addKeyframe('renderSettings.exposure', lastFrame, 0.5)
+  const { open } = openDialog(timeline, track)
+  await showAnimationTab(open)
   return open
 }
 
@@ -127,5 +152,87 @@ describe('the Render Flame Sound row', () => {
     })
     expect(soundRow(dialog)).toBe("SoundNone, this browser can't encode audio")
     expect(screen.queryByText(/Ember Drift/)).toBeNull()
+  })
+})
+
+describe('a video of the music alone', () => {
+  const track = { name: 'Ember Drift', seconds: 12 }
+  const mappings: AudioMappingEntry[] = [
+    {
+      audioFeature: 'rms',
+      target: { kind: 'renderSetting', param: 'exposure' },
+      sensitivity: 1,
+      range: [0.2, 0.6],
+    },
+  ]
+  const noKeyframes = () => createRoot(() => createTimelineState())
+  const field = (dialog: HTMLElement, name: string) =>
+    within(dialog).getByLabelText<HTMLInputElement>(name)
+
+  it("needs no keyframes, and takes the track's length", async () => {
+    stubEncoders()
+    const { open } = openDialog(noKeyframes(), track, mappings)
+    await showAnimationTab(open)
+    expect(field(open, 'Start Frame').value).toBe('0')
+    expect(field(open, 'End Frame').value).toBe('359')
+    expect(soundRow(open)).toBe('SoundEmber Drift')
+  })
+
+  it('renders every frame of the track in the background', async () => {
+    stubEncoders()
+    const { open, enqueueAnimationJob } = openDialog(
+      noKeyframes(),
+      track,
+      mappings,
+    )
+    await showAnimationTab(open)
+    fireEvent.click(field(open, 'Render in background (offscreen)'))
+    fireEvent.click(
+      within(open).getByRole('button', { name: 'Render Animation' }),
+    )
+    expect(enqueueAnimationJob).toHaveBeenCalledWith(
+      expect.objectContaining({
+        frameStart: 0,
+        frameEnd: 359,
+        playCount: 1,
+        audioMapping: mappings,
+      }),
+    )
+  })
+
+  it("keeps the track's length when the frame rate changes", async () => {
+    stubEncoders()
+    const { open } = openDialog(noKeyframes(), track, mappings)
+    await showAnimationTab(open)
+    fireEvent.change(field(open, 'FPS'), { target: { value: '60' } })
+    expect(field(open, 'End Frame').value).toBe('719')
+    expect(soundRow(open)).toBe('SoundEmber Drift')
+  })
+
+  it('leaves an end frame someone typed alone', async () => {
+    stubEncoders()
+    const { open } = openDialog(noKeyframes(), track, mappings)
+    await showAnimationTab(open)
+    fireEvent.change(field(open, 'End Frame'), { target: { value: '89' } })
+    fireEvent.change(field(open, 'FPS'), { target: { value: '60' } })
+    expect(field(open, 'End Frame').value).toBe('89')
+  })
+
+  it('plays once, whatever the last keyframed video was set to', async () => {
+    stubEncoders()
+    localStorage.setItem('export/play-count', '3')
+    const { open } = openDialog(noKeyframes(), track, mappings)
+    await showAnimationTab(open)
+    expect(field(open, 'Play Count').value).toBe('1')
+  })
+
+  it('stays closed for a track that moves nothing', () => {
+    const { open } = openDialog(noKeyframes(), track)
+    expect(animationTab(open).disabled).toBe(true)
+  })
+
+  it('stays closed for audio rows with no track', () => {
+    const { open } = openDialog(noKeyframes(), undefined, mappings)
+    expect(animationTab(open).disabled).toBe(true)
   })
 })
