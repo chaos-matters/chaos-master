@@ -136,7 +136,6 @@
 }
 
 .inlineCopyButtonCopied {
-  color: var(--green-700);
   border-color: color-mix(
     in srgb,
     var(--green-400) 60%,
@@ -144,8 +143,13 @@
   );
 }
 
-[data-theme='dark'] .inlineCopyButtonCopied {
-  color: var(--green-400);
+/* On the icon: the button's own colour is set again for hover and for dark. */
+.inlineCopyButtonCopied svg {
+  color: var(--green-700);
+
+  [data-theme='dark'] & {
+    color: var(--green-400);
+  }
 }
 
 /* Transient "Copied!" pill that pops above the copy button. */
