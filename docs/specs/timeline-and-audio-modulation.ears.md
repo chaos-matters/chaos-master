@@ -498,7 +498,7 @@ untracked camera keeps the frame held, its `camera.rotation` included.
 
 _(`commands/builtins/renderSettings.ts:141-154` (`tracksDriveAny`), `:188-194` (`camera3D`), `:216-222` (`camera`), `:268-273` (`setPreviewHeld`);
 `utils/timeline.ts:1438-1506` (`advanceFrame`), `:1711-1712` (`clearAllTracks`), `:1756-1757` (`loadTracks`);
-`useSeekScrubber.ts:11-17` (`finishSeek`), `:33-36` (`finishSeek`), `:68-70` (`onCleanup`); `MainWorkspace.tsx:2323-2329` (`pause`).)_
+`useSeekScrubber.ts:11-17` (`finishSeek`), `:33-36` (`finishSeek`), `:68-70` (`onCleanup`); `MainWorkspace.tsx:2324-2330` (`pause`).)_
 
 ### REQ-TA-026 — Playback advances at the configured rate, or on quality with Auto FPS
 
@@ -911,7 +911,7 @@ first frame again on an empty buffer, with the music of that frame. **If** the
 analysis fails, **then** the job shall end with its error.
 
 _(`useAudioReactive.ts:261-294` (`analyzerFrameRate`), `exportAudioModulation.ts:45-120` (`createExportAudioModulation`),
-`audioModulator.ts:47-59` (`analyzerFrameRate`), `components/ExportJobs/OffscreenAnimationRender.tsx:263` (`analyseTrack`); guarded by `useAudioReactive.test.ts:462` "still delivers a beat that sits on the frame the tick skipped",
+`audioModulator.ts:47-59` (`analyzerFrameRate`), `components/ExportJobs/OffscreenAnimationRender.tsx:269` (`analyseTrack`); guarded by `useAudioReactive.test.ts:462` "still delivers a beat that sits on the frame the tick skipped",
 `exportAudioModulation.test.ts:142-142` "steps every analyzer frame up to the one at each output frame's time, at %i fps from %i Hz",
 `:187` "holds the %s windows in video time at %i fps from %i Hz",
 `:235` "hears a real analyzer's music at the output frame of its time" and
@@ -1106,7 +1106,7 @@ scales and one it sets, it shall start from a new range.
 
 _(`audioRelativeRows.ts:63-75` (`rangeOn`), `:82-104` (`restatedRow`), `:121-130` (`withTarget`), `:136-145` (`carriedTo`), `:47-51` (`relativeRow`),
 `audioModulator.ts:169-173` (`rangeOn`), `comfortGovernor.ts:223-230` (`baseOf`), `:242-249` (`rebase`), `audioTargets.ts:288-307` (`applyAudioTargetValues`), `audioWiringUpgrade.ts:38-52` (`upgradeLegacyWiring`),
-`ParamsPanel.tsx:87-99` (`setRangeEnd`), `AudioReactivePanel.tsx:500-509` (`withTarget`); guarded by
+`ParamsPanel.tsx:87-99` (`setRangeEnd`), `AudioReactivePanel.tsx:480-489` (`withTarget`); guarded by
 `audioRelativeRows.test.ts:23` "reads an exposure range as factors on the brightness the flame has", `:30` "reads a zoom range as factors on the zoom the flame has",
 `:44` "does not scale a target that is not measured in factors, whatever it says", `:63` "plays a saved row on %o at %d over the values it was saved with, %o",
 `:73` "keeps a range far outside what exposure can take one the app can save", `:120` "gives a row moved off exposure a plain range again",
@@ -1130,7 +1130,7 @@ touched. Every row in the audio panel shall show its attack and release.
 
 _(`audioEnvelope.ts:19-27` (`effectiveEnvelope`), `:10` (`ATTACK_MAX_MS`), `:12` (`RELEASE_MAX_MS`),
 `ParamsPanel.tsx:178` (`ATTACK_MAX_MS`), `:202` (`RELEASE_MAX_MS`),
-`AudioReactivePanel.tsx:1126` (`envelopeLabel`); guarded by
+`AudioReactivePanel.tsx:1104` (`envelopeLabel`); guarded by
 `audioEnvelope.test.ts:15` "runs an unset attack at the release, as the envelope does",
 `ParamsPanel.test.tsx:39` "reach a three-second attack and a six-second release",
 `:54` "keep an imported time past their end instead of clamping it" and
@@ -1174,7 +1174,7 @@ by name without calling it a steps session.
 
 _(`jsonQueryParam.ts:193-210` (`buildSharePayload`), `:317` (`parseAudioWiring`),
 `audioWiringParse.ts:8-14` (`parseAudioWiring`), `lib/audioWiringLoad.ts:13-19` (`restoreLoadedAudioWiring`),
-`MainWorkspace.tsx:2922` (`restoreLoadedAudioWiring`), `utils/shareLink.ts:33-41` (`userAudioWiring`), `ShareLinkModal.tsx:58-62` (`sharedAudioWiring`); guarded by
+`MainWorkspace.tsx:2923` (`restoreLoadedAudioWiring`), `utils/shareLink.ts:33-41` (`userAudioWiring`), `ShareLinkModal.tsx:58-62` (`sharedAudioWiring`); guarded by
 `jsonQueryParam.test.ts:50` "travels with the flame",
 `:58` "is dropped on its own when it does not fit, and the flame still opens",
 `:70` "is absent from a link made before links carried it",
@@ -1185,9 +1185,9 @@ _(`jsonQueryParam.ts:193-210` (`buildSharePayload`), `:317` (`parseAudioWiring`)
 `lib/audioWiringLoad.test.ts:47` "puts the rows back and leaves audio off".)_
 
 _(`recentFlames.ts:128-140` (`readStoredEntry`), `useWorkspaceAutosave.ts:144` (`getAudioMapping`),
-`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2700` (`restoreLoadedAudioWiring`),
+`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2701` (`restoreLoadedAudioWiring`),
 `:813` (`restoreLoadedAudioWiring`), `pauseSave.ts:246` (`audio`), `ExportJobHost.tsx:88-94` (`saveImageJobToRecents`),
-`ExportPngDialog.tsx:1103` (`getAudioMapping`), `:1307` (`getAudioMapping`); guarded by
+`ExportPngDialog.tsx:1109` (`getAudioMapping`), `:1313` (`getAudioMapping`); guarded by
 `recentFlames.test.ts:764` "comes back with the entry Save for Later stored it in",
 `:794` "is dropped when it does not fit, and its entry stays",
 `ExportJobHost.recents.test.ts:69` "keeps the audio wiring it was exported under",
@@ -1222,7 +1222,7 @@ opened without its animation: the animation data is damaged." A link whose flame
 opened shall not say that it reverted to the default flame.
 
 _(`utils/animationPayload.ts:31` (`readAnimation`), `:76` (`onTimelineFrames`), `:115` (`readConfig`),
-`utils/timeline.ts:347` (`clampTimelineConfig`), `MainWorkspace.tsx:2936` (`ANIMATION_DAMAGED_MESSAGE`),
+`utils/timeline.ts:347` (`clampTimelineConfig`), `MainWorkspace.tsx:2937` (`ANIMATION_DAMAGED_MESSAGE`),
 `useAppDragAndDrop.ts:111` (`animationDamaged`), `LoadFlameModal.tsx:791` (`animationDamaged`). Guarded by
 `animationPayload.test.ts:75` "leaves out an animation with a track that has no keyframes",
 `:96` "brings settings an older build wrote into range",

@@ -557,7 +557,7 @@ accumulated artwork frame with an updated caption and progress bar instead of
 waiting for a GPU re-render that would correctly never arrive.
 
 _(`recorder/replayVideo.ts:109-126` (`stochasticFilter`),
-`components/ExportJobs/OffscreenAnimationRender.tsx:285-373` (`finish`); the fingerprint is
+`components/ExportJobs/OffscreenAnimationRender.tsx:291-380` (`finish`); the fingerprint is
 guarded by `replayVideo.test.ts:159` "distinguishes visual steps from captions
 that can reuse artwork" — the run loop consuming it is not.)_
 
@@ -569,7 +569,7 @@ encoder and fail with a message about offline encoding support — an off-line
 schedule that reuses one frame many times cannot be paced by a real-time
 recorder, and the fallback carries no embedded session metadata.
 
-_(`components/ExportJobs/OffscreenAnimationRender.tsx:201-209` (`frameIndex`), `:223-232` (`audioBuffer`).)_
+_(`components/ExportJobs/OffscreenAnimationRender.tsx:201-209` (`frameIndex`), `:225-234` (`audioBuffer`).)_
 
 ### REQ-RR-033 — Interface capture prompts on the export stack and always cleans up
 
@@ -600,7 +600,7 @@ and finalizers, so a recording started while the job renders can never leak into
 file it did not produce.
 
 _(`utils/exportPreferences.ts:17-34` (`setEmbedStepsInExports`),
-`components/ExportPngDialog/ExportPngDialog.tsx:1030` (`sessionSnapshot`), `:1308` (`session`), `:1324` (`sessionSnapshot`),
+`components/ExportPngDialog/ExportPngDialog.tsx:1036` (`sessionSnapshot`), `:1314` (`session`), `:1330` (`sessionSnapshot`),
 `components/ExportJobs/ExportJobHost.tsx:163-168` (`encodedSteps`),
 `utils/animationExport.ts:389-397` (`embedMetadata`); guarded by `exportPreferences.test.ts:22`
 "keeps the initiation-time recording after the current session changes", and by
@@ -615,7 +615,7 @@ gesture is one recorder action and one history entry, and an untouched field is
 never rewritten.
 
 _(`components/ExportPngDialog/metadataCommit.ts:11-28` (`commitChangedExportMetadata`),
-`ExportPngDialog.tsx:1279-1283` (`commitChangedExportMetadata`), `:1314-1318` (`commitChangedExportMetadata`); guarded by
+`ExportPngDialog.tsx:1285-1289` (`commitChangedExportMetadata`), `:1320-1324` (`commitChangedExportMetadata`); guarded by
 `metadataCommit.test.ts`.)_
 
 ### REQ-RR-036 — Motion blur accumulates sub-frames inside one output frame
@@ -724,7 +724,7 @@ cancel, the main-canvas path resolving an empty blob and the offscreen job
 dismissing itself, so no zero-frame file is offered.
 
 _(`utils/animationExport.ts:220-233` (`forceAnimationExportNow`), `:277-329` (`ExportInfo`),
-`components/ExportJobs/OffscreenAnimationRender.tsx:368-395` (`actionIndex`), `:426-434` (`encodeFrame`),
+`components/ExportJobs/OffscreenAnimationRender.tsx:375-402` (`actionIndex`), `:433-441` (`encodeFrame`),
 `components/ExportJobs/ExportJobHost.tsx:193-218` (`handleExport`), `utils/exportJobs.ts:267-269` (`requestJobForceExport`),
 `:299-306` (`dismissJob`).)_
 
@@ -925,7 +925,7 @@ one can take a take past the 300 s limit (REQ-RR-029), which a faster speed
 fits.
 
 _(`recorder/replayVideo.ts:442-539` (`createReplayVideoSchedule`), `:548-610` (`replayStateAtFrame`), `:647-659` (`pacer`), `:980-1042` (`advanceTo`),
-`components/ExportJobs/OffscreenAnimationRender.tsx:70` (`takeMs`), `:329` (`advanceTo`); guarded by
+`components/ExportJobs/OffscreenAnimationRender.tsx:70` (`takeMs`), `:336` (`advanceTo`); guarded by
 `replayVideoPlayWindows.test.ts:77` "gives a play window its real duration, and an edit inside it its recorded time", `:93` "moves the playhead frame by frame through the window onto the Pause frame", `:114` "applies the edit at the frame the take made it on", `:124` "renders the same frame for the same moment, in any order", `:137` "keeps a take that ended still playing moving through the tail", `:149` "leaves a paused take exactly as it was",
 `:164` "refuses a window longer than the video limit, and fits it at a faster speed".)_
 
@@ -1013,7 +1013,7 @@ schedule.
 _(`recorder/glide.ts:48-50` (`GlideQualityPreference`), `:82-109` (`presetOf`), `recorder/replayVideo.ts:84-86` (`glideMs`),
 `:453-459` (`spec`), `:527-528` (`glideMs`), `:569-577` (`replayFrameQuality`), `:612-615` (`createReplayVideoDriver`), `:1052-1069` (`glidePlanFor`),
 `flame/glide/runtime.ts:232-236` (`planned`),
-`components/ExportJobs/OffscreenAnimationRender.tsx:62` (`createReplayVideoDriver`), `:74-90` (`Quality`), `:331` (`setPerFrameQuality`),
+`components/ExportJobs/OffscreenAnimationRender.tsx:62` (`createReplayVideoDriver`), `:74-90` (`Quality`), `:338` (`setPerFrameQuality`),
 `recorder/player.ts:543-554` (`settled`), `:251` (`viewerGlideSwitches`), `:767` (`viewerGlideSwitches`), `recorder/replayGlideLease.ts:22-24` (`GlideSwitches`),
 `:66-69` (`viewer`), `components/SessionRecorder/SessionReplayPanel.tsx:703-709` (`glide`); guarded
 by `replayGlideQuality.test.ts:175` "glides into each step at the tier in force once it ran, live", `:196` "gives the same glide lengths and
@@ -1090,7 +1090,7 @@ the load's own writes out of the take, so the take records the Pause (REQ-RR-040
 ahead of the load's timeline snapshot, and its replay shall stop the timeline
 there and run the rest of the take on the stopped playhead, as the viewer saw it.
 
-_(`MainWorkspace.tsx:2625-2626` (`withRecordingSuppressed`); guarded by `MainWorkspace.plainLoad.test.ts:17`
+_(`MainWorkspace.tsx:2626-2627` (`withRecordingSuppressed`); guarded by `MainWorkspace.plainLoad.test.ts:17`
 "stops playback through pause(), before the unrecorded block", `:23` "never stops it through the raw setter, which reports nothing", and
 `playWindowReplay.test.ts:793` "records the Pause, so the replay stops where the
 take did", `:818` "the raw setter it replaces left the replay playing (the bug)".)_
