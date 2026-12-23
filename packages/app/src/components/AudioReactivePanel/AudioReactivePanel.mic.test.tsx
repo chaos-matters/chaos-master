@@ -108,6 +108,7 @@ function renderPanel(keepPlaying = false) {
           <AudioReactivePanel
             onClose={() => setMounted(false)}
             audioBuffer={none}
+            trackName={none}
             onAudioChange={ignore}
             audioMapping={mapping}
             onMappingChange={ignore}

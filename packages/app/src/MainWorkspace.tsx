@@ -3109,7 +3109,6 @@ export function MainWorkspace(props: AppProps) {
     setAnalyzer: (analyzer) => setFileAnalyzer(analyzer),
     setProgress: (progress) => setAnalysisProgress(progress),
   })
-  // Command context: bridges registered commands to app signals
   /**
    * Adopt a decoded track as the file audio source, or clear it with
    * undefined. The audio panel and Beats mode both come through here, so a
@@ -3998,6 +3997,7 @@ export function MainWorkspace(props: AppProps) {
               }
               breakRecordingCoalescing={breakRecordingCoalescing}
               audioBuffer={audioBuffer}
+              audioTrackName={audioTrackName}
               onAudioChange={adoptAudioBuffer}
               beginAudioLoad={trackLoads.begin}
               analysisProgress={analysisProgress}

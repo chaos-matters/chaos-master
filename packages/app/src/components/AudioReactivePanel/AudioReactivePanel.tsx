@@ -12,6 +12,7 @@ import ui from './AudioReactivePanel.module.css'
 import { computeBeatFrames, drawWaveform } from './audioWaveform'
 import { ComfortPresetControl } from './ComfortPresetControl'
 import { createMappingGestureBoundary } from './mappingGesture'
+import { StatusFact } from './StatusFact'
 import { VariationWeightPills } from './VariationWeightPills'
 import type { Accessor } from 'solid-js'
 import type { AffineKey, AudioAnalyzer, AudioFeature, FlameTarget, LiveAudioAnalyzer, RenderSettingKey, TransformInfo, TransformPropertyKey, } from '@/utils/audioAnalysis'
@@ -34,6 +35,9 @@ export type { AudioFeature, FlameTarget, TransformInfo }
 type AudioReactivePanelProps = {
   onClose: () => void
   audioBuffer: Accessor<AudioBuffer | undefined>
+  /** The loaded track's name, as the workspace holds it: the panel unmounts
+   *  when it closes, and Beats mode loads tracks without it. */
+  trackName: Accessor<string | undefined>
   onAudioChange: AdoptTrack
   /** Starts a track load before its decode, so a decode that finishes after
    *  a newer load began is dropped. */
@@ -263,7 +267,6 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
       ? Math.round((props.analysisProgress() ?? 0) * 100)
       : beatProgress()
   const [beatProgress, setBeatProgress] = createSignal(0)
-  const [audioFileName, setAudioFileName] = createSignal<string | null>(null)
   const [showWiringModal, setShowWiringModal] = createSignal(false)
   const [liveFeatureLevels, setLiveFeatureLevels] = createSignal<
     Record<string, number>
@@ -411,7 +414,6 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
         if (file !== newestFile) return
         setLoading(false)
         if (load && !load.current()) return
-        setAudioFileName(file.name)
         props.onAudioChange(buffer, file.name, load)
       })
       .catch((e: unknown) => {
@@ -534,9 +536,7 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
     window.removeEventListener('keydown', handleKey)
   })
 
-  const fileName = createMemo(() => {
-    return audioFileName() ?? 'Audio Track'
-  })
+  const fileName = createMemo(() => props.trackName() ?? 'Audio Track')
 
   return (
     <div class={ui.container} data-tour-target="audio-panel">
@@ -633,7 +633,6 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
                     class={ui.clearAudioBtn}
                     onClick={() => {
                       props.onAudioChange(undefined)
-                      setAudioFileName(null)
                     }}
                     aria-label="Clear audio file"
                   >
@@ -1182,16 +1181,16 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
           </label>
         </div>
         <div class={ui.statusMeta}>
-          <span class={ui.statusItem} title="Flame being driven">
+          <StatusFact label="Flame" title="Flame being driven">
             {props.flameName?.trim() || 'Untitled'}
-          </span>
+          </StatusFact>
           <Show
             when={props.audioSource() === 'file'}
             fallback={<span class={ui.statusDim}>Microphone</span>}
           >
-            <span class={ui.statusItem} title="Loaded track">
-              {audioFileName() ?? 'No track'}
-            </span>
+            <StatusFact label="Track" title="Loaded track">
+              {props.trackName() ?? 'None'}
+            </StatusFact>
             <Show when={props.audioBuffer()}>
               {(buffer) => (
                 <span class={ui.statusDim}>

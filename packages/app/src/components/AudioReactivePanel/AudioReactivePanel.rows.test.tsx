@@ -56,6 +56,7 @@ function renderRow(row: Row): () => Row {
     <AudioReactivePanel
       onClose={ignore}
       audioBuffer={none}
+      trackName={none}
       onAudioChange={ignore}
       audioMapping={mapping}
       onMappingChange={(next) => setMapping(next)}

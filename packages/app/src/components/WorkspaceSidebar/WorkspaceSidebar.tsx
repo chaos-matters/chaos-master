@@ -96,6 +96,7 @@ export interface WorkspaceSidebarProps {
   breakRecordingCoalescing: () => void
 
   audioBuffer: Accessor<AudioBuffer | undefined>
+  audioTrackName: Accessor<string | undefined>
   onAudioChange: AdoptTrack
   /** Starts a track load, before its decode. */
   beginAudioLoad: () => TrackLoad
@@ -446,6 +447,7 @@ export function WorkspaceSidebar(props: WorkspaceSidebarProps) {
                           props.setShowAudioPanel(false)
                         }}
                         audioBuffer={props.audioBuffer}
+                        trackName={props.audioTrackName}
                         onAudioChange={props.onAudioChange}
                         beginAudioLoad={props.beginAudioLoad}
                         audioMapping={props.audioMapping}
