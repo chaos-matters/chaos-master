@@ -123,6 +123,21 @@ describe('a colour name', () => {
     // One that has been given a value since does not belong on the list.
     expect([...set].filter(enough)).toEqual([])
   })
+
+  it('writes no text in a colour kept for a wash or an edge', () => {
+    const wash = /^var\(--(accent|color-accent-secondary)[,)]/
+    expect(
+      stylesheets.flatMap(({ file, css }) =>
+        blocksOf(css)
+          .filter(({ declarations }) =>
+            declarations.some(
+              ({ property, value }) => property === 'color' && wash.test(value),
+            ),
+          )
+          .map(({ selector }) => `${file} ${selector}`),
+      ),
+    ).toEqual([])
+  })
 })
 
 describe('a text on the panels', () => {
@@ -262,10 +277,10 @@ describe('the light theme', () => {
     'keeps the green of %s, dark enough to read',
     (file, selector, property) => {
       const css = readCss(`components/${file}.module.css`)
-      const [, green] =
-        new RegExp(`^${property}: var\\((--green-\\d+)\\);$`, 'm').exec(
-          declarationsFor(css, `[data-theme='light'] ${selector}`),
-        ) ?? []
+      const green = declarationsFor(css, `[data-theme='light'] ${selector}`)
+        .split('\n')
+        .find((line) => line.startsWith(`${property}: `))
+        ?.match(/: var\((--green-\d+)\);$/)?.[1]
       expect(green).toBeDefined()
       expect(contrast(hex(palette.get(green!)!), WHITE)).toBeGreaterThanOrEqual(
         4.5,
