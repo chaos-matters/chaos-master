@@ -151,14 +151,15 @@ describe('EditorRail', () => {
   it('follows a drag and settles by velocity, never below peek', () => {
     mount()
     const grabber = screen.getByTestId('editor-rail-grabber')
-    fireEvent.pointerDown(grabber, { clientY: 800, pointerId: 1 })
-    fireEvent.pointerMove(grabber, { clientY: 700, pointerId: 1 })
+    fireEvent(grabber, pointerAt('pointerdown', 800, 1000))
+    fireEvent(grabber, pointerAt('pointermove', 700, 1100))
     expect(sheet().style.height).toBe(`${PEEK_HEIGHT + 100}px`)
-    fireEvent.pointerUp(grabber, { clientY: 700, pointerId: 1 })
-    expect(['96px', '375px']).toContain(sheet().style.height)
-    fireEvent.pointerDown(grabber, { clientY: 500, pointerId: 1 })
-    fireEvent.pointerMove(grabber, { clientY: 900, pointerId: 1 })
-    fireEvent.pointerUp(grabber, { clientY: 900, pointerId: 1 })
+    // 1 px/ms, let go at once: a flick, so up a detent though peek is nearer.
+    fireEvent(grabber, pointerAt('pointerup', 700, 1110))
+    expect(sheet().style.height).toBe('375px')
+    fireEvent(grabber, pointerAt('pointerdown', 500, 2000))
+    fireEvent(grabber, pointerAt('pointermove', 900, 2100))
+    fireEvent(grabber, pointerAt('pointerup', 900, 2110))
     expect(sheet().style.height).toBe(`${PEEK_HEIGHT}px`)
   })
 
