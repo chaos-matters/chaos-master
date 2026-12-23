@@ -386,7 +386,7 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--accent, #6366f1);
+  background: var(--color-accent, #6366f1);
   color: #fff;
   font-size: 10px;
   font-weight: 700;
