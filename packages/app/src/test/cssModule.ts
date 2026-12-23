@@ -15,6 +15,8 @@
  *   - `declarationsFor` is every declaration any rule applies to a
  *     selector, in document order, whatever at-rule or nesting it is in,
  *     or with `topLevel` only the rules outside every at-rule.
+ *   - `contrast` is the WCAG ratio of two colours, which `hex`, `grey` and
+ *     `over` read from the notations the stylesheets write.
  *
  * A test that reads a file through this module reaches the tree without an
  * import edge, so it belongs on the always-on list
@@ -312,4 +314,42 @@ export function readStylesheets(): Stylesheet[] {
       css: stripComments(raw),
     }
   })
+}
+
+/** A colour by its channels, 0 to 255. */
+export type Rgb = readonly [number, number, number]
+
+const linear = (channel: number) => {
+  const s = channel / 255
+  return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+}
+
+const luminance = ([r, g, b]: Rgb) =>
+  0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+
+/** The contrast ratio of two opaque colours, 1 to 21. */
+export function contrast(a: Rgb, b: Rgb): number {
+  const [x, y] = [luminance(a), luminance(b)]
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
+}
+
+/** `colour` at `alpha` (0 to 1) over `backdrop`, as it reaches the eye. */
+export function over(colour: Rgb, alpha: number, backdrop: Rgb): Rgb {
+  const mix = (i: 0 | 1 | 2) => alpha * colour[i] + (1 - alpha) * backdrop[i]
+  return [mix(0), mix(1), mix(2)]
+}
+
+/** `#rrggbb` as its channels. */
+export function hex(value: string): Rgb {
+  const channels = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(value)
+  if (!channels) throw new Error(`${value} is not #rrggbb`)
+  const [r, g, b] = channels.slice(1).map((c) => parseInt(c, 16))
+  return [r!, g!, b!]
+}
+
+/** The grey `oklch(<lightness>% 0 0)`: its luminance is the lightness cubed. */
+export function grey(lightness: number): Rgb {
+  const y = (lightness / 100) ** 3
+  const s = y <= 0.0031308 ? 12.92 * y : 1.055 * y ** (1 / 2.4) - 0.055
+  return [s * 255, s * 255, s * 255]
 }

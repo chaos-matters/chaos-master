@@ -12,25 +12,12 @@
  * scripts/always-on-tests.mjs.
  */
 import { describe, expect, it } from 'vitest'
-import { declarationsFor, readCss } from '@/test/cssModule'
+import { contrast, declarationsFor, hex, readCss } from '@/test/cssModule'
 
 const css = readCss('components/ExportJobs/ExportJobTracker.module.css')
 const colors = readCss('styles/designSystem/colors.css')
 
 const declarations = (selector: string) => declarationsFor(css, selector)
-
-/** WCAG contrast of two `#rrggbb` colours. */
-function contrast(a: string, b: string): number {
-  const luminance = (hex: string) => {
-    const [r, g, bl] = [1, 3, 5].map((i) => {
-      const c = parseInt(hex.slice(i, i + 2), 16) / 255
-      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-    })
-    return 0.2126 * r! + 0.7152 * g! + 0.0722 * bl!
-  }
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
-  return (hi! + 0.05) / (lo! + 0.05)
-}
 
 describe('the export tracker count', () => {
   it('reads its fill from a hook that falls back to the old blue', () => {
@@ -52,7 +39,8 @@ describe('the export tracker count', () => {
   it('holds its white text at 4.5:1 on the glass, where the old blue did not', () => {
     const blue600 = /--blue-600:\s*(#[0-9a-f]{6});/.exec(colors)?.[1]
     expect(blue600).toBeDefined()
-    expect(contrast('#ffffff', blue600!)).toBeGreaterThanOrEqual(4.5)
-    expect(contrast('#ffffff', '#3b82f6')).toBeLessThan(4.5)
+    const white = hex('#ffffff')
+    expect(contrast(white, hex(blue600!))).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(white, hex('#3b82f6'))).toBeLessThan(4.5)
   })
 })
