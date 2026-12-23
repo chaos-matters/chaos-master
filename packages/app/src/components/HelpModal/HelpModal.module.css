@@ -614,9 +614,10 @@
 
    The icon links stay 30px to the eye and reach --la-tap through an
    invisible ::after, as ModalTitleBar's close does. Two such areas meet
-   without overlapping only when the gap between the icons is at least the
-   7px each one reaches out on both sides, so the row's gap rises from 6.4px
-   to --la-s-4 here.
+   without overlapping only when the gap between the icons is at least what
+   the two reach out together, --la-tap less the 30px: 14px at 44, 18 on
+   Android at 48. So the row's gap rises from 6.4px to --la-s-4 here, or to
+   that when it is more.
 
    An absolute box's inset counts from its parent's padding edge, 1px inside
    the border, so the ::after reaches out one border width more than the
@@ -627,7 +628,7 @@
   }
 
   .icon-row {
-    gap: var(--la-s-4);
+    gap: max(var(--la-s-4), calc(var(--la-tap) - 30px));
   }
 
   .icon-link,
