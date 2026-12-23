@@ -25,6 +25,8 @@ developer history lives in `dev.changelog.md`.
   tablet with the side deck, More shows and hides the recorder, library and
   replay included. A take that runs behind Home or the Arcade keeps a Stop on
   screen.
+- **Demo tracks in the audio panel.** With no track loaded, Ember Drift and
+  Cyber Pulse load with one click.
 
 ## [0.9.15] - 2026-12-10
 

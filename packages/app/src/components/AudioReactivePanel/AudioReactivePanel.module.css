@@ -331,6 +331,11 @@
   color: var(--color-accent, #b5a9ff);
 }
 
+.demoTrackBpm {
+  margin-left: 6px;
+  color: var(--text-muted, var(--neutral-400));
+}
+
 /* --- Mappings list --- */
 .mappingsList {
   display: flex;

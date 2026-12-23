@@ -1,6 +1,8 @@
 /**
- * Bundled CC0 audio tracks for Beats mode.
+ * Bundled CC0 audio tracks: Beats mode plays them, and the audio panel offers
+ * them as demo tracks.
  */
+import { decodeAudioBytes } from '@/utils/audioAnalysis'
 
 export interface BundledTrack {
   id: string
@@ -57,4 +59,11 @@ export async function fetchBundledTrackBuffer(
     )
   }
   return response.arrayBuffer()
+}
+
+/** Fetches and decodes a bundled track, ready to adopt as the file source. */
+export async function decodeBundledTrack(
+  track: BundledTrack,
+): Promise<AudioBuffer> {
+  return decodeAudioBytes(await fetchBundledTrackBuffer(track))
 }
