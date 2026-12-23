@@ -2,7 +2,7 @@ import { createEffect, createMemo, createSignal, For, Index, lazy, onCleanup, Sh
 import { Portal } from 'solid-js/web'
 import { Cross, MusicNote } from '@/icons'
 import { dialogIsOpen } from '@/lib/openDialog'
-import { decodeAudioFile, getAudioFeatureNormalized, } from '@/utils/audioAnalysis'
+import { getAudioFeatureNormalized } from '@/utils/audioAnalysis'
 import { envelopeLabel } from '@/utils/audioEnvelope'
 import { withTarget } from '@/utils/audioRelativeRows'
 import { reconcileTransformTargets, retargetTransform, } from '@/utils/audioTargetIds'
@@ -11,8 +11,10 @@ import { useMicSource } from '@/utils/micSession'
 import ui from './AudioReactivePanel.module.css'
 import { computeBeatFrames, drawWaveform } from './audioWaveform'
 import { ComfortPresetControl } from './ComfortPresetControl'
+import { DemoTracks } from './DemoTracks'
 import { createMappingGestureBoundary } from './mappingGesture'
 import { StatusFact } from './StatusFact'
+import { createTrackPick } from './trackPick'
 import { VariationWeightPills } from './VariationWeightPills'
 import type { Accessor } from 'solid-js'
 import type { AffineKey, AudioAnalyzer, AudioFeature, FlameTarget, LiveAudioAnalyzer, RenderSettingKey, TransformInfo, TransformPropertyKey, } from '@/utils/audioAnalysis'
@@ -224,8 +226,8 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
     props.onMappingGestureBoundary?.()
   })
   const [dragOver, setDragOver] = createSignal(false)
-  const [loading, setLoading] = createSignal(false)
-  const [error, setError] = createSignal<string | null>(null)
+  // A dropped file or a demo track; the newest pick wins.
+  const pick = createTrackPick(props)
   // The rows and the editor work on targets that name their transform by key
   // (wiring saved before keys existed gets them here), so an edit writes keys.
   const mappings = createMemo(() =>
@@ -247,14 +249,14 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
    * wait.
    */
   const loadPhase = () => {
-    if (loading()) return 'decoding' as const
+    if (pick.loading()) return 'decoding' as const
     const progress = props.analysisProgress()
     if (progress !== null) return 'analyzing' as const
     return 'idle' as const
   }
   const loadLabel = () =>
     loadPhase() === 'decoding'
-      ? 'Decoding audio…'
+      ? pick.loadingLabel()
       : 'Drop audio file or click to browse'
 
   /**
@@ -399,41 +401,17 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
     })
   })
 
-  // The newest file picked here: an older decode finishing late leaves the
-  // loading state to it.
-  let newestFile: File | undefined
-
-  function handleFile(file: File) {
-    if (!file) return
-    newestFile = file
-    const load = props.beginAudioLoad?.()
-    setError(null)
-    setLoading(true)
-    decodeAudioFile(file)
-      .then((buffer) => {
-        if (file !== newestFile) return
-        setLoading(false)
-        if (load && !load.current()) return
-        props.onAudioChange(buffer, file.name, load)
-      })
-      .catch((e: unknown) => {
-        if (file !== newestFile) return
-        setError(e instanceof Error ? e.message : 'Failed to decode audio')
-        setLoading(false)
-      })
-  }
-
   function handleDrop(e: DragEvent) {
     e.preventDefault()
     setDragOver(false)
     const file = e.dataTransfer?.files?.[0]
-    if (file) handleFile(file)
+    if (file) pick.pickFile(file)
   }
 
   function handleFileInput(e: Event) {
     const input = e.currentTarget as HTMLInputElement
     const file = input.files?.[0]
-    if (file) handleFile(file)
+    if (file) pick.pickFile(file)
     input.value = ''
   }
 
@@ -751,9 +729,9 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
                   the overlay there. */}
               <div class={ui.dropLabel}>{loadLabel()}</div>
               <div class={ui.dropFormats}>MP3, WAV, OGG, FLAC</div>
-              <Show when={error()}>
+              <Show when={pick.error()}>
                 <div style="color: #ff5a5a; font-size: 12px; margin-top: 8px;">
-                  {error()!}
+                  {pick.error()!}
                 </div>
               </Show>
             </div>
@@ -767,6 +745,7 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
               onChange={handleFileInput}
               aria-label="Upload audio file"
             />
+            <DemoTracks onPick={pick.pickDemoTrack} />
           </Show>
         </Show>
 
