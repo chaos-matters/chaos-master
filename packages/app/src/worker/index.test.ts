@@ -1461,3 +1461,30 @@ describe('worker — CSP script nonce', () => {
     expect(a).toContain("'self'")
   })
 })
+
+describe('worker /og — share cards and nothing else in the store', () => {
+  const picture = new Uint8Array([1, 2, 3])
+  const ask = (env: Env, path: string) =>
+    worker.fetch(new Request(`https://x.test/og/${path}`), env, ctx)
+
+  it('serves a card by its key, with .png or without', async () => {
+    const env = makeEnv()
+    await env.OG_IMAGES.put(KEY, picture)
+    for (const path of [KEY, `${KEY}.png`]) {
+      const res = await ask(env, path)
+      expect(res.status, path).toBe(200)
+      expect(new Uint8Array(await res.arrayBuffer())).toEqual(picture)
+    }
+  })
+
+  it('does not serve a gallery picture, which may still wait for approval', async () => {
+    // Cards and the showcase's pictures share one store. A shared flame's
+    // picture is there from the moment it is sent in, under gallery/.
+    const env = makeEnv()
+    const poster = 'gallery/community/fern-1a2b3c4d.png'
+    await env.OG_IMAGES.put(poster, picture)
+    for (const path of [poster, `${poster}.png`]) {
+      expect((await ask(env, path)).status, path).toBe(404)
+    }
+  })
+})
