@@ -131,7 +131,7 @@
 .clearAudioBtn:hover {
   background: rgba(255, 80, 80, 0.12);
   border-color: rgba(255, 80, 80, 0.3);
-  color: #ff5a5a;
+  color: var(--color-danger, #ff5a5a);
 }
 
 /* --- Waveform viz --- */
@@ -186,7 +186,7 @@
 
 .playPauseBtn:hover {
   background: var(--color-card-hover, rgba(255, 255, 255, 0.12));
-  border-color: rgba(255, 255, 255, 0.25);
+  border-color: var(--color-card-hover, rgba(255, 255, 255, 0.25));
 }
 
 .timeText {
@@ -208,7 +208,7 @@
   top: 0;
   bottom: 0;
   width: 2px;
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--color-text, rgba(255, 255, 255, 0.85));
   pointer-events: none;
   z-index: 2;
   box-shadow: 0 0 4px rgba(255, 255, 255, 0.3);
@@ -237,7 +237,7 @@
 .progressTrack {
   width: 60%;
   height: 4px;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--color-card, rgba(255, 255, 255, 0.1));
   border-radius: 2px;
   overflow: hidden;
 }
@@ -321,7 +321,7 @@
 }
 
 .presetBtn:hover {
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: var(--color-card-hover, rgba(255, 255, 255, 0.2));
   color: var(--color-text, #e0e0e0);
 }
 
@@ -350,7 +350,7 @@
 }
 
 .mappingRow:hover {
-  border-color: rgba(255, 255, 255, 0.14);
+  border-color: var(--color-card-hover, rgba(255, 255, 255, 0.14));
 }
 
 .mappingTopRow {
@@ -437,7 +437,7 @@
 
 .removeMappingBtn:hover {
   background: rgba(255, 80, 80, 0.12);
-  color: #ff5a5a;
+  color: var(--color-danger, #ff5a5a);
 }
 
 .addMappingBtn {
@@ -529,7 +529,7 @@
   cursor: pointer;
   position: relative;
   transition: background 0.2s;
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--color-switch-off, rgba(255, 255, 255, 0.15));
   flex-shrink: 0;
 }
 
@@ -630,7 +630,7 @@
 
 .micError {
   font-size: 12px;
-  color: #ff5a5a;
+  color: var(--color-danger, #ff5a5a);
   padding: 8px 12px;
   background: rgba(255, 80, 80, 0.08);
   border-radius: 6px;
@@ -721,7 +721,7 @@
      glued to the last mapping row. */
   margin-top: 10px;
   padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--color-card, rgba(255, 255, 255, 0.06));
 }
 
 .wiringBtn {
@@ -741,5 +741,5 @@
 
 .wiringBtn:hover {
   background: rgba(124, 111, 247, 0.2);
-  color: #fff;
+  color: var(--color-text, #fff);
 }

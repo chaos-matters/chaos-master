@@ -22,4 +22,56 @@
   --blue-800: #1e40af;
   --blue-900: #1e3a8a;
   --blue-950: #172554;
+
+  --red-50: #fef2f2;
+  --red-100: #fee2e2;
+  --red-200: #fecaca;
+  --red-300: #fca5a5;
+  --red-400: #f87171;
+  --red-500: #ef4444;
+  --red-600: #dc2626;
+  --red-700: #b91c1c;
+  --red-800: #991b1b;
+  --red-900: #7f1d1d;
+  --red-950: #450a0a;
+
+  --green-50: #f0fdf4;
+  --green-100: #dcfce7;
+  --green-200: #bbf7d0;
+  --green-300: #86efac;
+  --green-400: #4ade80;
+  --green-500: #22c55e;
+  --green-600: #16a34a;
+  --green-700: #15803d;
+  --green-800: #166534;
+  --green-900: #14532d;
+  --green-950: #052e16;
+}
+
+/* The names the panels and dialogs read. Each use falls back to the dark
+   theme's colour, so that theme needs nothing here; without this block the
+   light theme took the same one. A surface that stays dark in the light theme
+   unsets them all (the glass classes and onDark, glass.module.css).
+   themeColors.test.ts keeps the two lists alike and measures the text. */
+body[data-theme='light'] {
+  --color-text: var(--neutral-800);
+  --color-text-secondary: var(--neutral-600);
+  --color-text-muted: var(--neutral-600);
+  --color-text-dim: var(--neutral-600);
+  --text-muted: var(--neutral-600);
+
+  --color-bg: var(--neutral-100);
+  --color-bg-input: var(--neutral-50);
+  --color-surface: var(--neutral-50);
+  --color-surface-raised: rgb(0 0 0 / 5%);
+  --color-surface-hover: rgb(0 0 0 / 10%);
+  --color-card: rgb(0 0 0 / 6%);
+  --color-card-hover: rgb(0 0 0 / 12%);
+  --color-card-border: rgb(0 0 0 / 10%);
+  --color-border: var(--neutral-300);
+  --border-subtle: var(--neutral-200);
+
+  --color-accent: #4f46e5;
+  --color-danger: var(--red-700);
+  --color-switch-off: var(--neutral-500);
 }

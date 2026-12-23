@@ -2,6 +2,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3, 0.75rem);
+
+  /* Green here, in both themes. */
+  [data-theme='light'] & {
+    --color-accent: var(--green-700);
+  }
 }
 
 /* --- Cards --- */

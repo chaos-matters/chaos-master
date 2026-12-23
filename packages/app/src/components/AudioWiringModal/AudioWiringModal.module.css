@@ -1,6 +1,7 @@
 /* ===== Full-screen overlay ===== */
 
 .overlay {
+  composes: onDark from '@/styles/designSystem/glass.module.css';
   position: fixed;
   inset: 0;
   /* Above the floating actions widget (z 200) — the wiring editor is a
@@ -10,6 +11,11 @@
   flex-direction: column;
   background: rgba(0, 0, 0, 0.92);
   animation: fadeIn 0.15s ease;
+
+  /* The light panels behind it would show through, text and all. */
+  [data-theme='light'] & {
+    background: #000000;
+  }
 }
 
 @keyframes fadeIn {

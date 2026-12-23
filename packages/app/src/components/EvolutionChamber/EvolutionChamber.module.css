@@ -189,6 +189,10 @@
 
 .selectHint strong {
   color: var(--accent, rgba(100, 140, 255, 0.9));
+
+  [data-theme='light'] & {
+    color: var(--blue-700);
+  }
 }
 
 /* ── Body / grid ──────────────────────────────────────────────────────────── */
@@ -346,7 +350,7 @@
   border: 1px solid rgba(139, 92, 246, 0.35);
   border-radius: 0.35rem;
   background: rgba(139, 92, 246, 0.1);
-  color: #c4b5fd;
+  color: var(--color-accent, #c4b5fd);
   font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;

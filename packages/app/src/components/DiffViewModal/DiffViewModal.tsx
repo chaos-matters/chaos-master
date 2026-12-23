@@ -59,12 +59,7 @@ export function DiffViewContent(props: {
         <div class={ui.scoreLabel}>
           Overall structural similarity
           <br />
-          <span
-            style={{
-              'font-size': '0.7rem',
-              color: 'var(--color-text-muted)',
-            }}
-          >
+          <span style={{ 'font-size': '0.7rem' }}>
             {(diff().weights.transforms * 100).toFixed(0)}% transforms ·{' '}
             {(diff().weights.render * 100).toFixed(0)}% render settings
           </span>

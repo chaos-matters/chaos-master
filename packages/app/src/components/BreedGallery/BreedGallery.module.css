@@ -214,7 +214,7 @@
   border: 1px solid rgba(139, 92, 246, 0.35);
   border-radius: 0.3rem;
   background: rgba(139, 92, 246, 0.1);
-  color: #c4b5fd;
+  color: var(--color-accent, #c4b5fd);
   font-size: 0.7rem;
   font-weight: 600;
   cursor: pointer;
@@ -259,6 +259,6 @@
 }
 
 .smartInfoLabel strong {
-  color: #c4b5fd;
+  color: var(--color-accent, #c4b5fd);
   font-weight: 600;
 }

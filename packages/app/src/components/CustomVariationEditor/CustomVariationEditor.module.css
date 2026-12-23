@@ -169,12 +169,12 @@
 
 .iconButtonDanger:hover {
   background: var(--red-200);
-  color: var(--red-700);
+  color: var(--red-800);
 }
 
 [data-theme='dark'] .iconButtonDanger:hover {
   background: var(--red-800);
-  color: var(--red-300);
+  color: var(--red-200);
 }
 
 .iconButtonPrimary:hover {
@@ -500,7 +500,7 @@
 }
 
 [data-theme='dark'] .statusError {
-  color: var(--red-400);
+  color: var(--red-300);
   background: var(--red-900);
 }
 

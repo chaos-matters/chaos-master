@@ -4,6 +4,11 @@
   gap: 0.5rem;
   width: 30rem;
   max-width: 92vw;
+
+  /* Green here, in both themes. */
+  [data-theme='light'] & {
+    --color-accent: var(--green-700);
+  }
 }
 
 .content {
