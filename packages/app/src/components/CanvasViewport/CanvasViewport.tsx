@@ -20,6 +20,7 @@ import { createEasedValue, cubicBezier } from '@/lib/easing'
 import { glassAllowed } from '@/lib/glass'
 import { WheelZoomCamera2D } from '@/lib/WheelZoomCamera2D'
 import { WheelZoomCamera3D } from '@/lib/WheelZoomCamera3D'
+import { showMode } from '@/stores/showMode'
 import { cameraShown } from '@/utils/renderedFlame'
 import { useElementSize } from '@/utils/useElementSize'
 import { useViewFraming } from './useViewFraming'
@@ -179,14 +180,14 @@ export function CanvasViewport(props: CanvasViewportProps) {
   // they cancel out.
   const railInset = () => props.railInset?.() ?? 0
   const sheetCover = createEasedValue(
-    () => (glassAllowed() ? railInset() : 0),
+    () => (glassAllowed() && !showMode() ? railInset() : 0),
     {
       durationMs: SHEET_TRANSITION_MS,
       easing: cubicBezier(SHEET_EASING),
       instant: usePrefersReducedMotion(),
     },
   )
-  const railSlide = () => (glassAllowed() ? 0 : railInset())
+  const railSlide = () => (glassAllowed() || showMode() ? 0 : railInset())
   const framing = useViewFraming({
     width: () => containerSize()?.width,
     height: () => containerSize()?.height,
@@ -274,7 +275,10 @@ export function CanvasViewport(props: CanvasViewportProps) {
         '--leading-cover': underSidebar() ? `${leadingCover()}px` : undefined,
       }}
       inert={pageOverEditor()}
-      onClick={props.onCanvasClick}
+      // In show mode a tap only wakes the restore button (ShowModeHost).
+      onClick={() => {
+        if (!showMode()) props.onCanvasClick()
+      }}
     >
       <Show when={props.isMobile() && !props.hideMobileSidebarToggle}>
         <button

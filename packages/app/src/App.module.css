@@ -1899,3 +1899,32 @@
   -webkit-user-select: none;
   user-select: none;
 }
+
+/* Show mode (stores/showMode.ts): only the flame. Every part of the editor
+   is hidden, which also takes it out of the tab order and away from a screen
+   reader, and the canvas is the one thing left visible. Nothing unmounts and
+   no layout state changes, so the sidebar, the timeline and the panels come
+   back exactly as they were, scroll and all, and the audio panel, still
+   mounted and still "visible" to the workspace, keeps its track playing.
+   The canvas box spans every cell of the grid: the sidebar's column, the
+   tablet's rail and deck, and the bottom bar's row. Last in the file, so it
+   wins over the glass layouts' spans above. */
+:global(:root[data-show-mode]) .layout * {
+  visibility: hidden !important;
+}
+
+:global(:root[data-show-mode]) .layout .canvas {
+  visibility: visible !important;
+}
+
+:global(:root[data-show-mode]) .layout .canvas-container {
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  margin: 0;
+}
+
+/* The pointer is hidden while the restore button rests (ShowModeHost.tsx). */
+:global(:root[data-show-idle]) .layout,
+:global(:root[data-show-idle]) .layout * {
+  cursor: none !important;
+}

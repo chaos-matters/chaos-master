@@ -5,6 +5,7 @@ import { setActiveTab } from '@/lib/activeTab'
 import { isSessionRecording } from '@/recorder/recorder'
 import { defaultPills, QualityPresets } from '../Quality/QualityPresets'
 import { recorderExportPending, recorderSavePending, recorderTaskPending, recorderVisible, setRecorderVisible, } from '../SessionRecorder/recorderUi'
+import { ShowModeButton } from '../ShowMode/ShowModeButton'
 import ui from './FloatingActions.module.css'
 
 type Props = {
@@ -363,6 +364,8 @@ export function FloatingActions(props: Props) {
                 </svg>
               </button>
             </Show>
+            <div class={ui.separator} />
+            <ShowModeButton class={ui.button} />
           </div>
 
           {/* Divider */}

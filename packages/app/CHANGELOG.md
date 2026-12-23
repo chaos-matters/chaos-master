@@ -35,6 +35,10 @@ developer history lives in `dev.changelog.md`.
 - **A Sound row in Render Flame.** The Animation tab names the track the
   video gets, and says when it is cut or looped to the video's length, or
   that this browser can't add sound.
+- **Show mode.** Press H, or the crossed-out eye in the audio panel, the
+  floating actions, the phone's top bar or the tablet's rail, and only the
+  flame stays on screen, music still playing. H, Esc, Back or the button in
+  the corner brings everything back as it was.
 
 ## [0.9.15] - 2026-12-10
 
