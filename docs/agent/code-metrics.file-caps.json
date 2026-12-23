@@ -8,7 +8,7 @@
   "packages/app/src/components/AudioWiringModal/NodeGraphView.tsx": 1107,
   "packages/app/src/components/BenchmarkModal/BenchmarkModal.tsx": 860,
   "packages/app/src/components/Duel/DuelChips.tsx": 925,
-  "packages/app/src/components/ExportPngDialog/ExportPngDialog.tsx": 1457,
+  "packages/app/src/components/ExportPngDialog/ExportPngDialog.tsx": 1465,
   "packages/app/src/components/FlameRandomizerCard/FlameRandomizerCard.tsx": 1318,
   "packages/app/src/components/Home/HomeFlame.tsx": 1189,
   "packages/app/src/components/Home/HomeTab.tsx": 928,

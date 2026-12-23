@@ -32,6 +32,9 @@ developer history lives in `dev.changelog.md`.
   screen.
 - **Demo tracks in the audio panel.** With no track loaded, Ember Drift and
   Cyber Pulse load with one click.
+- **A Sound row in Render Flame.** The Animation tab names the track the
+  video gets, and says when it is cut or looped to the video's length, or
+  that this browser can't add sound.
 
 ## [0.9.15] - 2026-12-10
 

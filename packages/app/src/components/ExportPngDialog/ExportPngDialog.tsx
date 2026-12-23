@@ -35,10 +35,12 @@ import { ExportFormatCard } from './ExportFormatCard'
 import ui from './ExportPngDialog.module.css'
 import { FramePreviewGallery } from './FramePreviewGallery'
 import { commitChangedExportMetadata } from './metadataCommit'
+import { SoundRow } from './SoundRow'
 import type { Setter } from 'solid-js'
 import type { v2f } from 'typegpu/data'
 import type { Vec3 } from 'wgpu-matrix'
 import type { ExportMetadataPatch } from './metadataCommit'
+import type { SoundRowProps } from './SoundRow'
 import type { Palette } from '@/flame/colorMap'
 import type { ExportImageType } from '@/flame/exportImageType'
 import type { AudioMapping } from '@/flame/schema/audioWiring'
@@ -52,7 +54,7 @@ import type { VideoEncoderConfig } from '@/utils/videoEncoder'
 const QUALITY_MIN = 0.5
 const QUALITY_MAX = 0.9999
 
-type RenderDialogProps = {
+type RenderDialogProps = SoundRowProps & {
   resolution: number
   aspect: ExportAspectKey
   viewportAspect: number
@@ -837,6 +839,8 @@ function RenderDialog(props: RenderDialogProps) {
               </label>
             </div>
 
+            <SoundRow {...props} />
+
             <label class={ui.field}>
               <span>Codec</span>
               <select
@@ -1013,6 +1017,8 @@ export function createExportPngDialog(
    * gallery's leave delay exports the document and not a partner nobody
    * picked: the pixels, the flame they carry and Recents all agree.
    */
+  /** The loaded track's name, for the Animation tab's Sound row. */
+  getAudioTrackName?: () => string | undefined,
   endPreview: () => void = () => {},
 ) {
   const requestModal = useRequestModal()
@@ -1446,6 +1452,8 @@ export function createExportPngDialog(
             handleRenderAnimation()
             respond()
           }}
+          soundTrack={getAudioBuffer?.()}
+          soundName={getAudioTrackName?.()}
         />
       ),
     })
