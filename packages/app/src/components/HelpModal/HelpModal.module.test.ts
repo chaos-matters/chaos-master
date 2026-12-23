@@ -57,9 +57,12 @@ describe('Settings and more on a coarse pointer', () => {
   })
 
   it('spaces the icons so their hit areas do not overlap', () => {
-    // Each area reaches (44 - 30) / 2 = 7px past its icon on both sides,
-    // so neighbours need a 14px gap; --la-s-4 is 16px.
-    expect(coarse(help, '.icon-row')).toMatch(/gap: var\(--la-s-4\);/)
+    // Each area reaches half of (--la-tap - 30px) past its icon on both
+    // sides, so neighbours need the whole of it: 14px at 44, and 18 on
+    // Android, where --la-tap is 48 and --la-s-4 alone (16px) was too little.
+    expect(coarse(help, '.icon-row')).toMatch(
+      /gap: max\(var\(--la-s-4\), calc\(var\(--la-tap\) - 30px\)\);/,
+    )
   })
 
   it('leaves the mouse sizes alone', () => {
