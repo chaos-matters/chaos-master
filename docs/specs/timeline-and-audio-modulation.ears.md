@@ -800,7 +800,7 @@ refused mapping shall change nothing, so it shall not take the workspace back
 from a timed replay either.
 
 _(`wiringImport.ts:14-33` (`parseWiringImport`), `packages/core/src/schema/audioWiring.ts:128-136` (`validateAudioMappingEntriesWithErrors`),
-`AudioWiringModal.tsx:684-708` (`applyImport`), `commands/builtins/audio.ts:115-120` (`rejectArgs`), `commands/registry.ts:537-541` (`refusal`), `:584-588` (`rejectArgs`); guarded by
+`AudioWiringModal.tsx:684-708` (`applyImport`), `commands/builtins/audio.ts:115-120` (`rejectArgs`), `commands/registry.ts:537-541` (`refusal`), `:597-602` (`rejectArgs`); guarded by
 `AudioWiringModal.import.test.tsx:55` "keeps the panel open and says why when a row does not fit",
 `:67` "keeps the panel open when the workspace refuses the wiring" and
 `commands/builtins/audio.test.ts:224` "is refused before it is recorded, and the caller hears so" and
@@ -1170,7 +1170,9 @@ as a flame when it holds one, and as a steps session only when it does not. A
 dropped Recents record shall open as its flame and wiring; the tracks and
 timeline it keeps at its top level are read by the Library only. **If** a
 dropped JSON file is larger than 8 MB, **then** the workspace shall refuse it
-by name without calling it a steps session.
+by name without calling it a steps session. A `.flame` or `.xml` file dropped on
+the canvas shall open as the Load Flame dialog opens it, its first flame and
+its gradient.
 
 _(`jsonQueryParam.ts:193-210` (`buildSharePayload`), `:317` (`parseAudioWiring`),
 `audioWiringParse.ts:8-14` (`parseAudioWiring`), `lib/audioWiringLoad.ts:13-19` (`restoreLoadedAudioWiring`),
@@ -1197,15 +1199,15 @@ _(`recentFlames.ts:128-140` (`readStoredEntry`), `useWorkspaceAutosave.ts:144` (
 `pauseSave.test.ts:521` "reopens it with the audio wiring it was kept with" and
 `workspaceHandoff.test.ts:166` "arrives with the flame, and a later seeding without one clears it".)_
 
-_(`useLoadFlameFromFile.ts:34-51` (`readFlameJson`), `:98` (`readFlameJson`), `:67-72` (`MAX_SESSION_JSON_CHARS`), `flameImport.ts:152` (`parseAudioWiring`),
+_(`useLoadFlameFromFile.ts:35-55` (`readFlameJson`), `:110` (`readFlameJson`), `:71-77` (`MAX_SESSION_JSON_CHARS`), `flameImport.ts:159` (`parseAudioWiring`),
 `useAppDragAndDrop.ts:70` (`audio`); guarded by
-`useLoadFlameFromFile.test.ts:64` "opens a bare flame descriptor as that flame",
-`:70` "opens a share payload with its animation and audio wiring",
-`:79` "still opens a steps session as a session",
-`:98` "says a JSON file is too large without calling it a steps session",
-`:111` "opens a Recents record as its flame and wiring, without its timeline",
+`useLoadFlameFromFile.test.ts:93` "opens a bare flame descriptor as that flame",
+`:99` "opens a share payload with its animation and audio wiring",
+`:108` "still opens a steps session as a session",
+`:127` "says a JSON file is too large without calling it a steps session",
+`:140` "opens a Recents record as its flame and wiring, without its timeline",
 `useAppDragAndDrop.test.ts:46` "hands the dropped flame its audio wiring" and
-`flameImport.test.ts:213` "drops audio wiring that does not fit, and keeps the flame".)_
+`flameImport.test.ts:214` "drops audio wiring that does not fit, and keeps the flame".)_
 
 ### An animation that travels with a flame
 

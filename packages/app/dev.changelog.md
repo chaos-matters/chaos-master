@@ -22,6 +22,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **recorder:** an undo or redo of an entry older than the take records its
   resulting flame, or flame and timeline, instead of a "not captured" mark
   (`commands/builtins/history.ts` `recordableHistoryTarget`)
+- **import:** the summary counts the flames stored without a damaged
+  animation (`utils/flameImport.ts` `withoutAnimation`)
+- **drop:** `.flame` and `.xml` files dropped on the canvas go through
+  `readSingleFlameFile`, as in the Load Flame dialog
+- **webmcp:** `execute_command` passes on the reason when the state a stopped
+  replay leaves makes a command refuse (`commands/registry.ts`
+  `runLiveCommand`)
+- **modals:** a window whose chunk does not load is fetched again on the next
+  click and says so (`WorkspaceModalsHost/lazyModals.ts` `lazyWindow`)
+- **explorer:** Save PNG reports a missing or unreadable picture, and a failed
+  read-back destroys its staging buffer
+- **logo:** the favicon is made in one place (`utils/icoFromPng.ts`), which
+  decodes the picture once and revokes its object URL
 
 ### Added
 

@@ -28,6 +28,14 @@ developer history lives in `dev.changelog.md`.
   as Opus. The sound ends with the video, Stop & Save included, a shorter
   track loops to fill it, and a background render that can't carry sound
   says No sound.
+- **Drop a .flame file on the editor.** Apophysis and flam3 files open
+  there now, as they do in Load Flame.
+- **An import tells you what it left out.** Flames whose animation is
+  damaged come in without it, and the message counts them.
+- **A window that can't load says so.** Offline, or on a page opened before
+  an update, Help, Share and the others did nothing on a click, and nothing
+  on the next. Now a message says so, and the next click tries again.
+- **Save PNG in the explorer says when it can't save.**
 
 ### Added
 

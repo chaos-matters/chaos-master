@@ -753,7 +753,7 @@ shall refuse the step live (`agentCallable: false`).
 _(`utils/timeline.ts:1438-1474` (`advanceFrame`), `:1494-1528` (`play`), `recorder/recorder.ts:269-273` (`stopIn`),
 `:760-809` (`Playback`), `recorder/documentWriteHook.ts:89-105` (`playbackProbes`),
 `recorder/transportStep.ts:14-29` (`TIMELINE_PLAYBACK_COMMAND_ID`), `commands/builtins/timeline.ts:503-532` (`reportTimelinePlaybackIn`),
-`commands/registry.ts:637-641` (`agentCallable`), `hooks/useWorkspaceReplay.ts:482-486` (`loadInitial`); guarded
+`commands/registry.ts:651-655` (`agentCallable`), `hooks/useWorkspaceReplay.ts:482-486` (`loadInitial`); guarded
 by `timelineActions.test.ts:613` "records Space pressed twice as two steps and
 replays to the paused frame", `:659` "pins the frame a playback stops on when
 it reaches the end by itself", `:694` "records a pause that a workspace flow
@@ -972,7 +972,7 @@ _(`recorder/replayGlideLease.ts`, `recorder/player.ts:315-317` (`glideLease`), `
 `:477-492` (`runStep`), `:574-579` (`reset`), `:634-641` (`finish`), `:752-759` (`stop`),
 `commands/builtins/glide.ts:14-17` (`context`), `:44-46` (`preservesFinishedSession`), `:50` (`setGlideEnabled`), `:61-62` (`preservesFinishedSession`), `:65` (`setGlideQualityPreference`), `:98` (`runtime`),
 `commands/types.ts:319-327` (`glideSwitches`), `:355-365` (`reproduces`), `:373-378` (`presentationSwitch`),
-`commands/registry.ts:576-589` (`beforeCommand`), `:585` (`rejectArgs`), `webmcp/tools/executeCommand.ts:297-306` (`presentationSwitch`),
+`commands/registry.ts:589-603` (`beforeCommand`), `:598` (`rejectArgs`), `webmcp/tools/executeCommand.ts:292-301` (`presentationSwitch`),
 `flame/glide/types.ts:181-188` (`GlideDriver`),
 `recorder/recorder.ts:425-431` (`isTopLevel`),
 `recorder/replayVideo.ts:925-927` (`APART_FROM_LIVE_GLIDE`), `recorder/synthesize/sandbox.ts:125-127` (`APART_FROM_LIVE_GLIDE`),
@@ -1071,7 +1071,7 @@ another's frame for its target.
 
 _(`flame/glide/runtime.ts:220-225` (`landInFlight`), `:280-301` (`landInFlight`), `flame/glide/types.ts:188-193` (`plannedDurationMs`),
 `commands/types.ts:330-336` (`SelfGlide`), `:379-392` (`glidesItself`), `commands/builtins/glide.ts:78-94` (`glidesItself`),
-`webmcp/tools/executeCommand.ts:137-168` (`withCallGlideMs`), `:247-317` (`withCallGlideMs`), `recorder/glide.ts:53-75` (`glideMsForAction`),
+`webmcp/tools/executeCommand.ts:137-168` (`withCallGlideMs`), `:242-312` (`withCallGlideMs`), `recorder/glide.ts:53-75` (`glideMsForAction`),
 `recorder/player.ts:474-499` (`runStep`), `:522-537` (`selfGlideOf`), `:586-601` (`runStep`); guarded by
 `runtime.test.ts:260` "finishes the replaced glide, so its caller hears back",
 `:275` "reads its target from the settled document, not from a frame", `:289` "glideTo also lands the replaced glide before reading its start", `:304` "leaves no deadline armed to cut the next glide short",
@@ -1204,9 +1204,9 @@ recorded: `executeCommand` returns false, and `execute_command` answers with
 budget. A built-in command shall refuse only this way, never by a console warning
 and a return, which reads as a success to every caller.
 
-_(`commands/registry.ts:664` (`rejectArgs`), `webmcp/tools/executeCommand.ts:157`
-(`executeCommand`). Guarded by `executeCommandRefusals.test.ts:22` "answers with the reason and
-records nothing", `:38` "spends no step of an Arcade budget", `:62` "returns false and leaves no
+_(`commands/registry.ts:678` (`rejectArgs`), `webmcp/tools/executeCommand.ts:157`
+(`runLiveCommand`). Guarded by `executeCommandRefusals.test.ts:22` "answers with the reason and
+records nothing", `:38` "spends no step of an Arcade budget", `:94` "returns false and leaves no
 step in the take" and `refusals.test.ts:14` "refuse through rejectArgs, not a console warning and
 a return".)_
 
@@ -1222,7 +1222,7 @@ saved before this, which played on past such a step while the command returned
 without a change, shall still play on to the same flame; the video export and
 the synthesize sandbox play on past it without a message.
 
-_(`commands/registry.ts:698` (`rejectArgs`), `recorder/playerStepNotes.ts:34` (`stepRan`),
+_(`commands/registry.ts:712` (`rejectArgs`), `recorder/playerStepNotes.ts:34` (`stepRan`),
 `components/SessionRecorder/ReplaySkips.tsx:15` (`replayEndText`), `:35` (`SkippedStep`). Guarded by
 `replaySkip.test.tsx:83` "skips a step its command refuses, with the reason", `:90` "still fails an
 unknown command and a throw", `:107` "plays on past it, marks it skipped and ends saying so",
