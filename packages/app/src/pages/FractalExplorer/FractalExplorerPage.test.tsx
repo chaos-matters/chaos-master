@@ -622,6 +622,37 @@ describe('FractalExplorerPage save', () => {
   })
 })
 
+describe('FractalExplorerPage save that cannot work', () => {
+  it('says there is no picture yet', async () => {
+    open(DEFAULT_LOCATION)
+    stubs.renderers[0]!.onReady?.({
+      readDisplay: () => Promise.resolve(undefined),
+    })
+    fireEvent.click(screen.getByText('Save PNG'))
+    await vi.waitFor(() => {
+      expect(stubs.showToast).toHaveBeenCalledWith('No picture to save yet.')
+    })
+  })
+
+  it('says the picture could not be read', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      open(DEFAULT_LOCATION)
+      stubs.renderers[0]!.onReady?.({
+        readDisplay: () => Promise.reject(new Error('device lost')),
+      })
+      fireEvent.click(screen.getByText('Save PNG'))
+      await vi.waitFor(() => {
+        expect(stubs.showToast).toHaveBeenCalledWith(
+          'Could not save the picture.',
+        )
+      })
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+})
+
 describe('FractalExplorerPage undo', () => {
   // A slider's name is its label and its value, both inside the <label>.
   const slider = (label: string) =>

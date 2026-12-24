@@ -35,11 +35,14 @@ export async function readBack(
   const encoder = device.createCommandEncoder()
   encoder.copyBufferToBuffer(source, 0, target, 0, bytes)
   device.queue.submit([encoder.finish()])
-  await target.mapAsync(GPUMapMode.READ)
-  const data = target.getMappedRange().slice(0)
-  target.unmap()
-  target.destroy()
-  return data
+  try {
+    await target.mapAsync(GPUMapMode.READ)
+    const data = target.getMappedRange().slice(0)
+    target.unmap()
+    return data
+  } finally {
+    target.destroy()
+  }
 }
 
 export function createDisplays(root: TgpuRoot) {
