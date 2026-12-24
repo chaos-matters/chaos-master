@@ -3,7 +3,7 @@ import { guardCommand } from '@/arcade/guard'
 import { appendPilotLog, drivingState, notePilotStep, pilotStepsRemaining, } from '@/arcade/pilot'
 import { budgetExhaustedMessage } from '@/arcade/pilotActions'
 import { notePilotFocus } from '@/arcade/pilotFocus'
-import { executeCommand, getCommand, preflightLiveCommand, } from '@/commands/registry'
+import { getCommand, preflightLiveCommand, runLiveCommand, } from '@/commands/registry'
 import { clampGlideMs } from '@/flame/glide/durations'
 import { isGlideQualityPreference } from '@/flame/glide/quality'
 import { getGlideRuntime, glideEnabled } from '@/flame/glide/runtime'
@@ -154,10 +154,10 @@ export const executeCommandTool: WebMcpTool = {
       // .steps.json file and wrong for an agent driving the editor.
       // Asked again against the state the replay handback leaves, which
       // can differ from the one the preflight saw.
-      if (!executeCommand(commandId, ctx, ...args)) {
-        return {
-          error: `${preflightLabel(commandId)} refused; nothing changed.`,
-        }
+      const run = runLiveCommand(commandId, ctx, args)
+      if (!run.ran) {
+        const label = getCommand(commandId)?.label ?? commandId
+        return { error: `${label} refused: ${run.refusal}` }
       }
     } catch (e) {
       return {
@@ -220,11 +220,6 @@ export const executeCommandTool: WebMcpTool = {
 
     return { success: true, commandId, ...reported, ...glideReport(outcome) }
   },
-}
-
-/** The name a refusal gives a command. */
-function preflightLabel(commandId: string): string {
-  return getCommand(commandId)?.label ?? commandId
 }
 
 /**
