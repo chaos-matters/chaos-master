@@ -45,6 +45,9 @@ export type ImportCandidate = {
    *  one. Not derived from the tracks: a flame with none still has a frame
    *  rate and an end frame. */
   config?: TimelineConfig
+  /** The file held an animation that could not be read: the flame is stored
+   *  without it, and the import says how many came back that way. */
+  animationDamaged?: true
   /** PNG data URL. History galleries are plain `<img>` tiles, so a
    *  generated/logo flame that arrives without one (a JSON-only backup) is
    *  routed to Recent flames instead, which renders its own live preview. */
@@ -69,6 +72,9 @@ export type ImportSummary = {
   generated: ImportOutcome
   logo: ImportOutcome
   failed: number
+  /** Flames stored without the animation their file held, because it was
+   *  damaged. Counted among the added ones. */
+  withoutAnimation: number
 }
 
 /** Flame plus the metadata its envelope carried, before it becomes an entry. */
@@ -120,6 +126,7 @@ export function emptyImportSummary(): ImportSummary {
     generated: emptyOutcome(),
     logo: emptyOutcome(),
     failed: 0,
+    withoutAnimation: 0,
   }
 }
 
@@ -248,6 +255,7 @@ function toCandidate(
   }
   if (parsed.tracks) candidate.tracks = parsed.tracks
   if (parsed.config) candidate.config = parsed.config
+  if (parsed.animationDamaged) candidate.animationDamaged = true
   if (thumbnail !== undefined) candidate.thumbnail = thumbnail
   return candidate
 }
@@ -435,12 +443,18 @@ export function mergeRecentFlames(
   existing: RecentFlame[],
   candidates: ImportCandidate[],
   makeId: () => string = newRecentFlameId,
-): { entries: RecentFlame[]; outcome: ImportOutcome } {
+): {
+  entries: RecentFlame[]
+  outcome: ImportOutcome
+  /** How many of the added ones lost a damaged animation. */
+  withoutAnimation: number
+} {
   const seen = new Set(
     existing.map((entry) => flameSignature(entry.flame, entry.name)),
   )
   const outcome = emptyOutcome()
   const added: RecentFlame[] = []
+  let withoutAnimation = 0
 
   for (const candidate of candidates) {
     const signature = flameSignature(candidate.flame, candidate.name)
@@ -467,11 +481,12 @@ export function mergeRecentFlames(
     if (candidate.config) entry.config = candidate.config
     added.push(entry)
     outcome.added++
+    if (candidate.animationDamaged) withoutAnimation++
   }
 
   // The list is rendered in stored order — keep it newest first.
   const entries = [...existing, ...added].sort((a, b) => b.savedAt - a.savedAt)
-  return { entries, outcome }
+  return { entries, outcome, withoutAnimation }
 }
 
 /** The shape both history stores share (their `id` is assigned by Dexie). */
@@ -552,11 +567,13 @@ export async function applyFlameImport(
       destinations.recents,
     )
     summary.recents = merged.outcome
+    summary.withoutAnimation = merged.withoutAnimation
     if (merged.outcome.added > 0 && !saveRecentFlames(merged.entries)) {
       // localStorage refused the write (quota) — nothing was stored, so report
       // the entries as failed instead of claiming an import that did not land.
       summary.failed += merged.outcome.added
       summary.recents = emptyOutcome()
+      summary.withoutAnimation = 0
     }
   }
 
@@ -621,6 +638,13 @@ export function summarizeImport(summary: ImportSummary): string {
       ? ` (${filled.map((g) => `${g.outcome.added} ${g.label}`).join(', ')})`
       : ''
   const parts = [`Imported ${plural(added, 'flame')}${where}`]
+  if (summary.withoutAnimation > 0) {
+    parts.push(
+      summary.withoutAnimation === 1
+        ? '1 without its damaged animation'
+        : `${summary.withoutAnimation} without their damaged animations`,
+    )
+  }
   if (duplicates > 0) parts.push(`skipped ${plural(duplicates, 'duplicate')}`)
   if (skippedFull > 0) parts.push(`${skippedFull} dropped (library full)`)
   if (summary.failed > 0) parts.push(`${summary.failed} unreadable`)
