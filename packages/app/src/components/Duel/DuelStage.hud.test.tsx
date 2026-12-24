@@ -2,8 +2,9 @@
 import { cleanup, render, screen } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { duelActive, startDuel, stopDuel } from '@/arcade/duel'
+import { closeDuelView, duelActive, startDuel, stopDuel } from '@/arcade/duel'
 import { duelJudge, scoreSheetJudge } from '@/arcade/duelJudge'
+import { clearDuelResult, showDuelResult } from '@/arcade/duelResult'
 import { resetPilot } from '@/arcade/pilot'
 import { createRenderedFlame } from '@/utils/renderedFlame'
 import { createMockCommandContext, createTestFlame } from '@/webmcp/testUtils'
@@ -19,6 +20,12 @@ vi.mock('./SeatView', () => ({
   ),
 }))
 
+// The card draws a still of the winner on the GPU; the scores under test are the
+// seats' own, behind it.
+vi.mock('./DuelResultCard', () => ({
+  DuelResultCard: () => <p>The result</p>,
+}))
+
 function brighter(flame: FlameDescriptor): FlameDescriptor {
   return {
     ...flame,
@@ -30,10 +37,13 @@ describe('DuelStage live score', () => {
   afterEach(() => {
     cleanup()
     if (duelActive()) stopDuel()
+    clearDuelResult()
+    closeDuelView()
     resetPilot()
   })
 
-  it('shows the verdict judge, so the HUD and the result card agree', () => {
+  /** A running duel of two different flames, on the stage. */
+  function mountDuel() {
     const player = brighter(createTestFlame())
     const rival = createTestFlame()
     startDuel({
@@ -43,12 +53,6 @@ describe('DuelStage live score', () => {
       recording: 'none',
       now: 0,
     })
-    const expected = duelJudge.judge(player, rival)
-    // The fixture must tell the two judges apart, or the test proves nothing.
-    expect(scoreSheetJudge.judge(player, rival).playerScore).not.toBe(
-      expected.playerScore,
-    )
-
     render(() => {
       const playerFlame = createRenderedFlame(
         () => player,
@@ -69,11 +73,45 @@ describe('DuelStage live score', () => {
       )
     })
 
-    expect(Number(screen.getByTestId('seat-player').textContent)).toBe(
+    return { player, rival, expected: duelJudge.judge(player, rival) }
+  }
+
+  const shownScores = () =>
+    ['seat-player', 'seat-rival'].map((id) =>
+      Number(screen.getByTestId(id).textContent),
+    )
+
+  it('shows the verdict judge, so the HUD and the result card agree', () => {
+    const { player, rival, expected } = mountDuel()
+    // The fixture must tell the two judges apart, or the test proves nothing.
+    expect(scoreSheetJudge.judge(player, rival).playerScore).not.toBe(
       expected.playerScore,
     )
-    expect(Number(screen.getByTestId('seat-rival').textContent)).toBe(
-      expected.rivalScore,
-    )
+    expect(shownScores()).toEqual([expected.playerScore, expected.rivalScore])
+  })
+
+  it('keeps both scores when the duel ends, and shows the ones on the card', () => {
+    const { player, expected } = mountDuel()
+    expect(expected.playerScore).toBeGreaterThan(0)
+    expect(expected.rivalScore).toBeGreaterThan(0)
+
+    // The clock ran out; the takes are still being saved and no card is up.
+    stopDuel()
+    expect(shownScores()).toEqual([expected.playerScore, expected.rivalScore])
+
+    const verdict = { ...expected, playerScore: 512, rivalScore: 305 }
+    showDuelResult({
+      verdict,
+      reason: 'finished',
+      playerName: 'You',
+      rivalName: 'The agent',
+      winnerFlame: player,
+      archetype: 'Resonance',
+      durationMs: 60_000,
+      id: 'abcdef0',
+      savedTakes: 0,
+    })
+    expect(screen.getByText('The result')).toBeInstanceOf(HTMLElement)
+    expect(shownScores()).toEqual([512, 305])
   })
 })

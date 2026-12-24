@@ -15,6 +15,7 @@ import { EclipseHud } from './EclipseHud'
 import { SeatView } from './SeatView'
 import type { Accessor, Signal } from 'solid-js'
 import type { v2f } from 'typegpu/data'
+import type { DuelVerdict } from '@/arcade/duelJudge'
 import type { CommandContext } from '@/commands/types'
 import type { Seat3DCamera } from '@/seats/seat'
 import type { RenderedFlame } from '@/utils/renderedFlame'
@@ -63,11 +64,13 @@ export function DuelStage(props: {
 
   // Memoised: the scores are read several times per render, and each read
   // walks both flames' transforms. The same judge `finishDuel` calls, so the
-  // live numbers are the ones the result card will print.
-  const verdict = createMemo(() => {
+  // live numbers are the ones the result card will print. Both flames stay on
+  // screen behind that card, and so do their scores: the last live ones while
+  // the takes are saved, then the card's own.
+  const verdict = createMemo<DuelVerdict | undefined>((last) => {
     const state = runningDuel()
-    if (!state) return undefined
-    return duelJudge.judge(props.playerFlame(), state.rival.flame())
+    if (state) return duelJudge.judge(props.playerFlame(), state.rival.flame())
+    return duelShowing() ? (duelResult()?.verdict ?? last) : undefined
   })
 
   const model = createMemo(() =>
