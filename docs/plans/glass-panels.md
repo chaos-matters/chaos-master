@@ -294,8 +294,8 @@ Also in phase 1:
 - **Default.** On since 2026-09-24 (decision (d)); the device numbers decide whether it stays.
 - **Known.** Toggling the setting mis-frames the flame for the 300 ms resize debounce (the view
   only). With the setting on, desktop Chrome draws the nav rail's text with greyscale rather
-  than subpixel anti-aliasing. ProgressBar centres on the viewport, not the visible canvas, and
-  runs 10px over the deck.
+  than subpixel anti-aliasing. Beside the deck ProgressBar centres on the visible canvas
+  (`--trailing-cover`); on the other layouts it centres on the screen.
 
 **Polish, built 2026-09-24.** After both phases landed:
 

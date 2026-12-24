@@ -14,7 +14,7 @@ import { animationExportRunning, cameraDuringExportEnabled, exportAccumulationFr
 import { getNormalizedVariationName } from '@/flame/variations/utils'
 import { Menu } from '@/icons'
 import { AutoCanvas } from '@/lib/AutoCanvas'
-import { leadingCover } from '@/lib/canvasFraming'
+import { leadingCover, trailingCover } from '@/lib/canvasFraming'
 import { createEasedValue, cubicBezier } from '@/lib/easing'
 import { glassAllowed } from '@/lib/glass'
 import { WheelZoomCamera2D } from '@/lib/WheelZoomCamera2D'
@@ -273,6 +273,9 @@ export function CanvasViewport(props: CanvasViewportProps) {
         '--covered-left': coveredStyle(framing.covered().left),
         '--covered-right': coveredStyle(framing.covered().right),
         '--leading-cover': underSidebar() ? `${leadingCover()}px` : undefined,
+        // The export's progress card keeps clear of the deck by this one, as
+        // the framing's share is 0 for the whole export (ProgressBar.module.css).
+        '--trailing-cover': `${trailingCover()}px`,
       }}
       inert={pageOverEditor()}
       // In show mode a tap only wakes the restore button (ShowModeHost).

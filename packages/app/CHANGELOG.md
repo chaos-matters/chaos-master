@@ -45,6 +45,8 @@ developer history lives in `dev.changelog.md`.
 - **The version menu works from the keyboard.** It opens on its first item,
   the arrow keys, Home and End move through it, and Escape goes back to the
   version.
+- **The export progress keeps off the tablet's side deck.** It centres on the
+  part of the canvas you can see.
 
 ### Added
 

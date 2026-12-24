@@ -203,6 +203,20 @@ describe('an export that sizes the canvas under the glass sidebar', () => {
   })
 })
 
+describe('an export that sizes the canvas under the floating deck', () => {
+  it("still says how wide the deck is, for the export's progress card", () => {
+    // The framing's share goes to nothing for the whole export, which is the
+    // only time the card shows.
+    setTrailingCover(380)
+    const box = mountViewport(0, () => ({ width: 1800, height: 1640 }))
+    expect(box.style.getPropertyValue('--covered-right')).toBe('')
+    expect(box.style.getPropertyValue('--trailing-cover')).toBe('380px')
+
+    setTrailingCover(0)
+    expect(box.style.getPropertyValue('--trailing-cover')).toBe('0px')
+  })
+})
+
 describe("the canvas under the rail's sheet", () => {
   // Px the sheet covers above peek at medium on a phone.
   const SHEET = 240
