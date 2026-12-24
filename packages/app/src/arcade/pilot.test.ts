@@ -23,7 +23,8 @@ describe('pilot state machine', () => {
     expect(agentDriving()).toBe(true)
     expect(notePilotStep('command', 'Add transform')).toBe(1)
     expect(notePilotStep('narrate', 'Now the colour')).toBe(0)
-    expect(notePilotStep('command', 'One too many')).toBe(-1)
+    // Not counted, and the number the agent reads never goes below zero.
+    expect(notePilotStep('command', 'One too many')).toBe(0)
     expect(pilotStepsRemaining()).toBe(0)
     expect(drivingState()?.steps).toBe(2)
     const ended = endPilot('finished', {
@@ -50,7 +51,7 @@ describe('pilot state machine', () => {
     expect(start()).toEqual({ ok: true })
     expect(start()).toMatchObject({ ok: false })
     resetPilot()
-    expect(notePilotStep('command', 'x')).toBe(-1)
+    expect(notePilotStep('command', 'x')).toBe(0)
     expect(endPilot('finished', {})).toBeUndefined()
   })
 })

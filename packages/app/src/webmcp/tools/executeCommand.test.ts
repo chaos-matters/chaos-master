@@ -667,7 +667,8 @@ describe('execute_command glides', () => {
       expect(world.runtime.activeQuality()).toBeUndefined()
       // Exactly the target, not the frame the transition was left on.
       expect(ctx.flameDescriptor().renderSettings.gamma).toBe(4)
-      await call
+      // The change landed, and the session is over: no steps are left in it.
+      expect(await call).toMatchObject({ success: true, remaining: 0 })
     })
   })
 })
