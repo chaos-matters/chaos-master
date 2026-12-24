@@ -149,16 +149,21 @@ export function startPilot(
   return { ok: true }
 }
 
-/** Count one step. Returns the remaining budget, or -1 when nothing counted. */
+/**
+ * Count one step and return how many are left. The tools hand that number to
+ * the agent as it is, so a step nothing counted (the budget was spent, or the
+ * viewer stopped the session while a transition ran) answers 0, never less.
+ */
 export function notePilotStep(
   kind: 'command' | 'narrate',
   text: string,
 ): number {
   const state = pilot()
-  if (state.phase !== 'driving' || state.steps >= state.stepBudget) return -1
-  setPilot({ ...state, steps: state.steps + 1 })
-  appendPilotLog(kind, text)
-  return state.stepBudget - (state.steps + 1)
+  if (state.phase === 'driving' && state.steps < state.stepBudget) {
+    setPilot({ ...state, steps: state.steps + 1 })
+    appendPilotLog(kind, text)
+  }
+  return pilotStepsRemaining()
 }
 
 export function pilotStepsRemaining(): number {
