@@ -539,13 +539,17 @@ function refusalOf(
   return refusal
 }
 
+/** Whether a live command ran, and why not. */
+export type CommandRun = { ran: true } | { ran: false; refusal: string }
+
 function runCommand(
   cmd: FlameCommand,
   ctx: CommandContext,
   args: unknown[],
-): boolean {
+): CommandRun {
   const finalArgs = cmd.normalizeArgs ? cmd.normalizeArgs(ctx, args) : args
-  if (refusalOf(cmd, ctx, finalArgs) !== undefined) return false
+  const refusal = refusalOf(cmd, ctx, finalArgs)
+  if (refusal !== undefined) return { ran: false, refusal }
   // The seat decides which log the action lands in. Everything the workspace
   // dispatches carries no seat and therefore lands in the player's, which is
   // what every caller before duels meant.
@@ -556,7 +560,7 @@ function runCommand(
       cmd.execute(ctx, ...finalArgs)
     },
   )
-  return true
+  return { ran: true }
 }
 
 /**
@@ -568,10 +572,19 @@ export function executeCommand(
   ctx: CommandContext,
   ...args: unknown[]
 ): boolean {
+  return runLiveCommand(id, ctx, args).ran
+}
+
+/** `executeCommand` for a caller that passes the refusal on. */
+export function runLiveCommand(
+  id: string,
+  ctx: CommandContext,
+  args: unknown[],
+): CommandRun {
   const cmd = commandRegistry.get(id)
   if (!cmd) {
     if (IS_DEV) console.warn(`Command "${id}" not found in registry`)
-    return false
+    return { ran: false, refusal: 'no such command' }
   }
   // Timed replay can own a long-lived undo preview while it waits between
   // steps. Every live command — including timeline/audio/view-only commands
@@ -584,7 +597,8 @@ export function executeCommand(
   if (!cmd.presentationSwitch) {
     if (cmd.rejectArgs) {
       const finalArgs = cmd.normalizeArgs ? cmd.normalizeArgs(ctx, args) : args
-      if (refusalOf(cmd, ctx, finalArgs) !== undefined) return false
+      const refusal = refusalOf(cmd, ctx, finalArgs)
+      if (refusal !== undefined) return { ran: false, refusal }
     }
     ctx.beforeCommand?.()
   }

@@ -2,9 +2,9 @@
 // Arcade session and outside one: no success, no step spent, nothing in the
 // take, and the document as it was.
 import '@/commands/builtins'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { pilotStepsRemaining, resetPilot, startPilot } from '@/arcade/pilot'
-import { executeCommand } from '@/commands/registry'
+import { executeCommand, registerCommand } from '@/commands/registry'
 import { cancelSessionRecording, startSessionRecording, stopSessionRecording, } from '@/recorder/recorder'
 import { clearWebMcpContext, setWebMcpContext } from '@/webmcp/contextBridge'
 import { createMockCommandContext } from '@/webmcp/testUtils'
@@ -55,6 +55,38 @@ describe('execute_command with a value of the wrong type', () => {
       {},
     )
     expect(ok).toMatchObject({ success: true, steps: 1, remaining: 2 })
+  })
+})
+
+describe('a command refused because of what a stopped replay left', () => {
+  it('answers with the reason, about the document as it is now', async () => {
+    const ctx = createMockCommandContext()
+    setWebMcpContext(ctx)
+    // Fine with the flame the replay shows, refused by the one that comes
+    // back when the replay hands the workspace over.
+    let replayShown = true
+    ctx.beforeCommand = () => {
+      replayShown = false
+    }
+    const execute = vi.fn()
+    registerCommand({
+      id: 'test.needsReplay',
+      label: 'Needs Replay',
+      description: 'Refuses once the replay is gone',
+      validateReplayArgs: () => undefined,
+      rejectArgs: () => (replayShown ? undefined : 'the flame has changed'),
+      execute,
+    })
+
+    const result = await executeCommandTool.execute(
+      { commandId: 'test.needsReplay', args: [] },
+      {},
+    )
+
+    expect(result).toEqual({
+      error: 'Needs Replay refused: the flame has changed',
+    })
+    expect(execute).not.toHaveBeenCalled()
   })
 })
 
