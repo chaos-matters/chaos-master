@@ -3,6 +3,7 @@ import { createStore, reconcile } from 'solid-js/store'
 import { vec2f, vec4f } from 'typegpu/data'
 import { Slider } from '@/components/Sliders/Slider'
 import { VariationMultiSelect } from '@/components/VariationMultiSelect/VariationMultiSelect'
+import { useOptionalToast } from '@/contexts/ToastContext'
 import { DEFAULT_POINT_COUNT } from '@/defaults'
 import { Flam3 } from '@/flame/Flam3'
 import { generateRandomFlame } from '@/flame/randomize'
@@ -15,7 +16,7 @@ import { Root } from '@/lib/Root'
 import { WheelZoomCamera2D } from '@/lib/WheelZoomCamera2D'
 import { downloadBlob } from '@/utils/blob'
 import { deepClone } from '@/utils/clone'
-import { encodeIco } from '@/utils/icoEncoder'
+import { icoFromPng } from '@/utils/icoFromPng'
 import { addHistoryEntry, clearHistory, loadHistoryEntries, } from '@/utils/logoHistoryDB'
 import { persistentSignal } from '@/utils/persistentSignal'
 import { Button } from '../Button/Button'
@@ -124,8 +125,6 @@ function RandomizeToggleButton(props: {
     </button>
   )
 }
-
-const ICO_SIZES = [16, 32, 48, 256]
 
 interface LogoDialogProps {
   flame: FlameDescriptor
@@ -848,6 +847,7 @@ export function createLogoFaviconGenerator(
   loadIntoMainView: (flame: FlameDescriptor) => void,
 ) {
   const requestModal = useRequestModal()
+  const toast = useOptionalToast()
 
   function handleCopyHistoryImage(entry: HistoryEntry) {
     const img = new Image()
@@ -890,6 +890,15 @@ export function createLogoFaviconGenerator(
     img.src = entry.thumbnail
   }
 
+  async function saveIco(png: Blob) {
+    try {
+      downloadBlob(await icoFromPng(png), 'favicon.ico')
+    } catch (err) {
+      console.warn('[logo] could not make favicon.ico', err)
+      toast?.showToast('Could not make favicon.ico.')
+    }
+  }
+
   function handleDownloadHistoryIco(entry: HistoryEntry) {
     const img = new Image()
     img.onload = async () => {
@@ -902,37 +911,7 @@ export function createLogoFaviconGenerator(
         c.toBlob(r, 'image/png')
       })
       if (!pngBlob) return
-      const pngBytes = new Uint8Array(await pngBlob.arrayBuffer())
-      const frames = await Promise.all(
-        ICO_SIZES.map(async (size) => {
-          const img2 = new Image()
-          const pngPromise = new Promise<Uint8Array>((resolve) => {
-            img2.onload = () => {
-              const c2 = document.createElement('canvas')
-              c2.width = size
-              c2.height = size
-              const ctx2 = c2.getContext('2d')!
-              ctx2.drawImage(img2, 0, 0, size, size)
-              c2.toBlob((b) => {
-                if (!b) {
-                  resolve(new Uint8Array(0))
-                  return
-                }
-                void b.arrayBuffer().then((buf) => {
-                  resolve(new Uint8Array(buf))
-                })
-              }, 'image/png')
-            }
-          })
-          img2.src = URL.createObjectURL(
-            new Blob([pngBytes], { type: 'image/png' }),
-          )
-          const result = await pngPromise
-          return { width: size, height: size, png: result }
-        }),
-      )
-      const icoBlob = encodeIco(frames)
-      downloadBlob(icoBlob, 'favicon.ico')
+      await saveIco(pngBlob)
     }
     img.src = entry.thumbnail
   }
@@ -1115,39 +1094,8 @@ export function createLogoFaviconGenerator(
         `.${ui.previewCanvas} canvas`,
       )
       if (canvas === null) return
-      canvas.toBlob(async (blob) => {
-        if (blob === null) return
-        const pngBytes = new Uint8Array(await blob.arrayBuffer())
-        const frames = await Promise.all(
-          ICO_SIZES.map(async (size) => {
-            const img = new Image()
-            const pngPromise = new Promise<Uint8Array>((resolve) => {
-              img.onload = () => {
-                const c = document.createElement('canvas')
-                c.width = size
-                c.height = size
-                const ctx = c.getContext('2d')!
-                ctx.drawImage(img, 0, 0, size, size)
-                c.toBlob((b) => {
-                  if (b === null) {
-                    resolve(new Uint8Array(0))
-                    return
-                  }
-                  void b.arrayBuffer().then((buf) => {
-                    resolve(new Uint8Array(buf))
-                  })
-                }, 'image/png')
-              }
-            })
-            img.src = URL.createObjectURL(
-              new Blob([pngBytes], { type: 'image/png' }),
-            )
-            const result = await pngPromise
-            return { width: size, height: size, png: result }
-          }),
-        )
-        const icoBlob = encodeIco(frames)
-        downloadBlob(icoBlob, 'favicon.ico')
+      canvas.toBlob((blob) => {
+        if (blob !== null) void saveIco(blob)
       }, 'image/png')
     }
 
