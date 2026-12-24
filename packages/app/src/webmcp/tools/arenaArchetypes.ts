@@ -331,6 +331,26 @@ export interface GeneratedFighter {
   }
 }
 
+/** The archetype a fighter carries the name of, if it carries one. */
+function archetypeNamed(name: string | undefined): ArchetypeId | undefined {
+  return ARCHETYPE_IDS.find((id) => ARENA_ARCHETYPES[id].name === name)
+}
+
+/**
+ * An opponent of another archetype than the fighter on screen. Drawn freely,
+ * one reroll in six brought the same opponent back. A fighter that is no
+ * archetype (one from the gallery) rules none out.
+ */
+export function rerollOpponent(
+  baseFlame: FlameDescriptor,
+  onScreen: { readonly name?: string } | null,
+): GeneratedFighter {
+  const current = archetypeNamed(onScreen?.name)
+  const others = ARCHETYPE_IDS.filter((id) => id !== current)
+  const next = others[Math.floor(Math.random() * others.length)]
+  return generateArchetypeOpponent(baseFlame, next)
+}
+
 /**
  * Generate a thematic procedural opponent flame based on an archetype recipe.
  */

@@ -39,6 +39,8 @@ developer history lives in `dev.changelog.md`.
 - **Save PNG in the explorer says when it can't save.**
 - **Beats takes are filed under Beats.** The library called them Lesson.
   Takes you already saved keep their name.
+- **A reroll in the Arena brings someone new.** It could bring the same
+  opponent twice in a row.
 
 ### Added
 
