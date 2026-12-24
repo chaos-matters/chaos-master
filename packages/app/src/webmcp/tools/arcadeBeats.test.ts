@@ -183,6 +183,30 @@ describe('arcade beats tools', () => {
     expect(agentDriving()).toBe(false)
   })
 
+  it('files a take without a title under Beats and the flame, once', async () => {
+    const ctx = createMockCommandContext()
+    const flame = { ...ctx.flameDescriptor() }
+    flame.metadata = { ...flame.metadata, name: 'Nebula' }
+    ctx.flameDescriptor = () => flame
+    ctx.recorder!.stop = vi.fn(
+      () =>
+        ({
+          version: 1,
+          actions: [{ t: 0, id: 'flame.setExposure', args: [0.3] }],
+        }) as never,
+    )
+    setWebMcpContext(ctx)
+
+    await run(arcadeStartBeats, {})
+    const ended = await run(arcadeEndBeats, {})
+
+    expect(ended.sessionName).toBe('Beats: Nebula')
+    expect(ctx.recorder!.save).toHaveBeenCalledWith(
+      expect.anything(),
+      'Beats: Nebula',
+    )
+  })
+
   it('refuses a new mapping once the step budget is spent, and applies nothing', async () => {
     const ctx = createMockCommandContext()
     setWebMcpContext(ctx)

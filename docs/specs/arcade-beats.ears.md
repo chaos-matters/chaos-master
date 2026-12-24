@@ -358,18 +358,19 @@ recorder, clear narration and the pilot spotlight, return the WebMCP target to
 the default seat, move the pilot to `ended` in the same tick the recorder stops
 — so no later tool call can slip through the guard unrecorded — then await the
 library save and toast the outcome. The title is the caller's, trimmed to 80
-characters, else `Beats: <flame name>`; the summary is the caller's, trimmed to
+characters, else the flame's name; the summary is the caller's, trimmed to
 400 characters, else "Audio-reactive modulation take".
 
 _(`arcadeBeats.ts:444-465` (`parsedArgs`); `finishPilot` at `pilotActions.ts:61-109`)_
 
-### REQ-AB-028 — A saved Beats take is named as a lesson
+### REQ-AB-028 — A saved Beats take is named after Beats
 
 **When** a Beats session is saved to the library, its name shall be
-`Lesson: <title>` for a finished session and `Lesson (<reason>): <title>` for
-one that was stopped, ran out of budget or errored — `sessionNameFor` maps
-`'cinema'` to "Animation" and `'duel'` to "Duel" and every other mode,
-including `'beats'`, to "Lesson".
+`Beats: <title>` for a finished session and `Beats (<reason>): <title>` for
+one that was stopped, ran out of budget or errored. `sessionNameFor` takes the
+word from one table with an entry for every mode: "Lesson", "Animation",
+"Duel", "Beats". Takes saved before 25 December 2026 keep the "Lesson" name
+they were saved under; nothing reads the word back.
 
 _(`pilotActions.ts:59-75` (`sessionNameFor`))_
 
@@ -485,9 +486,9 @@ Requirements with no test that goes red when they are violated:
   allowed id once. `arcadeGlideSwitches.test.ts` runs `guardCommand` under a
   real Beats pilot, but only for the presentation switches and `glide.toFlame`;
   nothing checks the rest of the list that way.
-- **REQ-AB-028, REQ-AB-029** — `arcadeBeats.test.ts:169` "ends beats session and lifts lock" asserts only `ok`, the
-  echoed title and that driving stopped. The `Lesson:` library name and the
-  save-failure path are unguarded.
+- **REQ-AB-029** — no Beats test drives the save-failure path;
+  `pilotActions.test.ts:50` "reports a failed save without losing the take"
+  covers it for a lesson, through the same `finishPilot`.
 - **REQ-AB-031** — nothing asserts the post-session audio state.
 - **REQ-AB-032, REQ-AB-033, REQ-AB-035** — `useAudioReactive.ts` is at 28% of
   statements and 17% of branches; its one test covers only modulation

@@ -3,9 +3,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createMockCommandContext } from '@/webmcp/testUtils'
 import { pilot, pilotLog, resetPilot, startPilot } from './pilot'
 import { finishPilot } from './pilotActions'
-import type { PilotEnded } from './pilot'
+import type { PilotDriving, PilotEnded } from './pilot'
 
-function drivingCtx() {
+function drivingCtx(
+  session: Pick<PilotDriving, 'mode' | 'title'> & { topic?: string } = {
+    mode: 'teach',
+    topic: 'color',
+    title: 'Teaching: Colour and tone',
+  },
+) {
   const ctx = createMockCommandContext()
   ctx.recorder!.stop = vi.fn(
     () =>
@@ -15,9 +21,7 @@ function drivingCtx() {
       }) as never,
   )
   startPilot({
-    mode: 'teach',
-    topic: 'color',
-    title: 'Teaching: Colour and tone',
+    ...session,
     stepBudget: 25,
     allowed: ['flame.'],
     qualityRankAtStart: 1,
@@ -62,6 +66,21 @@ describe('finishPilot', () => {
       'Could not save "Lesson (stopped): Colour and tone — Warm tones" to your library',
     )
     expect(pilotLog().some((entry) => entry.kind === 'error')).toBe(true)
+  })
+
+  it('files a Beats take under Beats, finished or stopped', async () => {
+    const beats = {
+      mode: 'beats' as const,
+      title: 'Wiring your flame to the beat',
+    }
+    const ctx = drivingCtx(beats)
+    await finishPilot(ctx, 'finished', { title: 'Ember Pulse' })
+    expect(ended().sessionName).toBe('Beats: Ember Pulse')
+
+    resetPilot()
+    const stopped = drivingCtx(beats)
+    await finishPilot(stopped, 'stopped')
+    expect(ended().sessionName).toBe('Beats (stopped): Beats')
   })
 
   it('returns `saved` unset when nothing was recorded', async () => {

@@ -37,6 +37,8 @@ developer history lives in `dev.changelog.md`.
   on the next. Now a message says so, and once
   you're back online the next click, or a reload, opens it.
 - **Save PNG in the explorer says when it can't save.**
+- **Beats takes are filed under Beats.** The library called them Lesson.
+  Takes you already saved keep their name.
 
 ### Added
 
