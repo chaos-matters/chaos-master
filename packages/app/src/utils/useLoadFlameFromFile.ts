@@ -1,10 +1,11 @@
 import { useAlert } from '@/components/Modal/useAlert'
 import { MAX_SESSION_JSON_CHARS, parseSession, validateSession, } from '@/recorder/schema'
 import { openExplorerAt } from '@/routing/pageLinks'
-import { parseFlameEnvelope } from './flameImport'
+import { parseFlameEnvelope, readSingleFlameFile } from './flameImport'
 import { extractMetadataFromMp4 } from './flameInMp4'
 import { extractExplorerFromPng, extractFlameFromPng, extractStepsFromPng, } from './flameInPng'
 import type { ExplorerLocation } from '@chaos-master/core'
+import type { ParsedFlame } from './flameImport'
 import type { TimelineConfig, TimelineTrack } from './timeline'
 import type { AudioMapping } from '@/flame/schema/audioWiring'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
@@ -44,7 +45,10 @@ function readFlameJson(text: string): FlameLoadResult | undefined {
     return undefined
   }
   const parsed = parseFlameEnvelope(raw)
-  if (!parsed) return undefined
+  return parsed ? resultOf(parsed) : undefined
+}
+
+function resultOf(parsed: ParsedFlame): FlameLoadResult {
   const { flame, tracks, config, audio, animationDamaged } = parsed
   return {
     flame,
@@ -69,6 +73,7 @@ export function useLoadFlameFromFile() {
   ): Promise<FlameLoadResult | undefined> {
     const isJson =
       file.type === 'application/json' || file.name.endsWith('.json')
+    const isXml = /\.(?:flame|xml)$/i.test(file.name)
     if (isJson && file.size > MAX_SESSION_JSON_CHARS) {
       // A flame or a steps session: the limit is the same for both.
       await alert(
@@ -78,6 +83,13 @@ export function useLoadFlameFromFile() {
     }
     if (file.size > MAX_DROPPED_FILE_SIZE) {
       await alert(`'${file.name}' is too large to load.`)
+      return
+    }
+    // An Apophysis or flam3 file, read as the Load Flame dialog reads it.
+    if (isXml) {
+      const parsed = await readSingleFlameFile(file)
+      if (parsed) return resultOf(parsed)
+      await alert(`'${file.name}' does not appear to be a valid .flame file.`)
       return
     }
     const arrayBuffer = await file.arrayBuffer().catch(() => undefined)

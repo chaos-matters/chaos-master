@@ -1,8 +1,10 @@
 // Pins what a JSON file dropped on the canvas opens as: a flame when it holds
 // one (a bare descriptor, a share payload, a Recents record), a steps session
-// otherwise, and a complaint naming the file when it is neither.
+// otherwise, and a complaint naming the file when it is neither. And that a
+// .flame file opens the way the Load Flame dialog opens it.
 import { describe, expect, it, vi } from 'vitest'
 import { examples } from '@/flame/examples'
+import { exportFlameXml } from '@/flame/flameXml'
 import { validateFlame } from '@/flame/schema/flameSchema'
 import { MAX_SESSION_JSON_CHARS, SESSION_FORMAT_VERSION, } from '@/recorder/schema'
 import { deepClone } from './clone'
@@ -59,6 +61,33 @@ function session(): RecordedSession {
     unnamedWriteCount: 0,
   }
 }
+
+describe('an Apophysis or flam3 file dropped on the canvas', () => {
+  const xml = exportFlameXml(deepClone(examples.example1))
+
+  it.each(['julian.flame', 'JULIAN.FLAME', 'julian.xml'])(
+    'opens %s as its flame',
+    async (name) => {
+      alertMock.mockClear()
+      const result = await useLoadFlameFromFile()(new File([xml], name))
+      expect(Object.keys(result?.flame?.transforms ?? {})).toHaveLength(
+        Object.keys(examples.example1.transforms).length,
+      )
+      expect(alertMock).not.toHaveBeenCalled()
+    },
+  )
+
+  it('names the file when it holds no flame', async () => {
+    alertMock.mockClear()
+    const result = await useLoadFlameFromFile()(
+      new File(['<flames></flames>'], 'empty.flame'),
+    )
+    expect(result).toBeUndefined()
+    expect(alertMock).toHaveBeenCalledWith(
+      "'empty.flame' does not appear to be a valid .flame file.",
+    )
+  })
+})
 
 describe('a JSON file dropped on the canvas', () => {
   it('opens a bare flame descriptor as that flame', async () => {
