@@ -42,6 +42,9 @@ developer history lives in `dev.changelog.md`.
 - **A reroll in the Arena brings someone new.** It could bring the same
   opponent twice in a row.
 - **A duel keeps its scores on screen.** Both read 0 behind the result card.
+- **The version menu works from the keyboard.** It opens on its first item,
+  the arrow keys, Home and End move through it, and Escape goes back to the
+  version.
 
 ### Added
 

@@ -49,13 +49,15 @@ const FLY_KEYS = new Set(['q', 'e', ' ', 'c'])
  * Text fields were always exempt. A focused `role="slider"` is the same case:
  * the duel's scrub fields nudge on the arrow keys, and this handler — bound
  * on `window`, in the capture phase — was orbiting the flame on the very same
- * press, so a nudge to an X offset also turned the camera.
+ * press, so a nudge to an X offset also turned the camera. So is an item of
+ * an open menu, which the arrow keys and Space work.
  */
 export function keyBelongsToTarget(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false
   const tag = target.tagName
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true
-  if (target.getAttribute('role') === 'slider') return true
+  const role = target.getAttribute('role')
+  if (role === 'slider' || role === 'menuitem') return true
   return (target as HTMLElement).isContentEditable
 }
 

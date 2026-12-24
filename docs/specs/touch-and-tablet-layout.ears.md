@@ -603,6 +603,18 @@ Guarded by `SoftwareVersion.test.tsx:55-59` (`fireEvent`) and `TouchSurface.test
 2026-09-25, was removed then: every touch layout hid it through `hideTrigger`, so it never
 rendered.)_
 
+### REQ-TL-048 — The version menu has the keys of a menu
+
+**When** the menu behind the desktop version pill opens, its first item shall take the
+focus. **While** the focus is in it, Down and Up shall move to the next and the previous
+item, round both ends, Home and End to the first and the last, and Space shall choose the
+item in focus, as Enter does; the editor shall hear none of these keys. **When** Escape or
+Tab closes the menu, or an item is chosen, the pill shall have the focus back, before the
+item acts, so a dialog the item opens can take it.
+
+_(`SoftwareVersion.tsx:60-72` (`onMenuKeyDown`), `utils/menuKeys.ts:22` (`handleMenuKey`).
+Guarded by `SoftwareVersion.test.tsx:141` "the version menu from the keyboard".)_
+
 ### REQ-TL-040 — The phone's More menu records, and says when it is recording
 
 **Where** the editor uses the rail layout (a phone, or a tablet narrower than
