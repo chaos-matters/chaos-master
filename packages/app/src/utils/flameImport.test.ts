@@ -93,6 +93,7 @@ function summary(overrides: Partial<ImportSummary> = {}): ImportSummary {
     generated: { added: 0, duplicates: 0, skippedFull: 0 },
     logo: { added: 0, duplicates: 0, skippedFull: 0 },
     failed: 0,
+    withoutAnimation: 0,
     ...overrides,
   }
 }
@@ -624,6 +625,33 @@ describe('applyFlameImport', () => {
     expect(loadRecentFlames()).toHaveLength(2)
   })
 
+  it('counts the flames that came back without a damaged animation', async () => {
+    const damaged = (name: string) =>
+      jsonBytes({ name, flame: flame(name), animation: { tracks: 'gone' } })
+    const { candidates, failed } = await parseBackupZip(
+      zipSync({
+        'recent-flames/0001-a.json': damaged('A'),
+        'recent-flames/0002-b.json': damaged('B'),
+        'recent-flames/0003-c.json': jsonBytes({
+          name: 'C',
+          flame: flame('C'),
+          animation: { tracks: TRACKS, config: CONFIG },
+        }),
+      }),
+    )
+    expect(failed).toBe(0)
+
+    const first = await applyFlameImport(candidates)
+    expect(first.recents.added).toBe(3)
+    expect(first.withoutAnimation).toBe(2)
+    expect(summarizeImport(first)).toBe(
+      'Imported 3 flames, 2 without their damaged animations',
+    )
+
+    // Nothing is stored the second time, so nothing lost its animation either.
+    expect((await applyFlameImport(candidates)).withoutAnimation).toBe(0)
+  })
+
   it('routes a history flame without an image to recent flames', async () => {
     const summary = await applyFlameImport([
       candidate('No image', { group: 'generated' }),
@@ -664,6 +692,19 @@ describe('summarizeImport', () => {
         }),
       ),
     ).toBe('Imported 2 flames, 5 dropped (library full), 1 unreadable')
+  })
+
+  it('says one flame lost its damaged animation', () => {
+    expect(
+      summarizeImport(
+        summary({
+          recents: { added: 1, duplicates: 2, skippedFull: 0 },
+          withoutAnimation: 1,
+        }),
+      ),
+    ).toBe(
+      'Imported 1 flame, 1 without its damaged animation, skipped 2 duplicates',
+    )
   })
 
   it('says so when nothing was found', () => {
