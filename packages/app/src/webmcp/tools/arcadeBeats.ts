@@ -456,8 +456,9 @@ export const arcadeEndBeats: WebMcpTool = {
         ? (args as { title?: string; summary?: string })
         : {}
 
-    const flameName = ctx.flameDescriptor().metadata?.name ?? 'Flame'
-    const title = parsedArgs.title?.trim() || `Beats: ${flameName}`
+    // The flame's name alone: the library name puts "Beats" in front of it.
+    const flameName = ctx.flameDescriptor().metadata?.name?.trim() || 'Flame'
+    const title = parsedArgs.title?.trim() || flameName
     const summary =
       parsedArgs.summary?.trim() || 'Audio-reactive modulation take'
 

@@ -12,8 +12,16 @@ function topicTitle(state: PilotDriving): string | undefined {
   return isTopicId(state.topic) ? LESSON_TOPICS[state.topic].title : undefined
 }
 
+/** What a take of each mode is filed as in the library. */
+const TAKE_KIND: Record<PilotMode, string> = {
+  teach: 'Lesson',
+  cinema: 'Animation',
+  duel: 'Duel',
+  beats: 'Beats',
+}
+
 export function defaultPilotTitle(state: PilotDriving): string {
-  return state.mode === 'cinema' ? 'Animation' : (topicTitle(state) ?? 'Lesson')
+  return topicTitle(state) ?? TAKE_KIND[state.mode]
 }
 
 /**
@@ -61,12 +69,7 @@ export function sessionNameFor(
   title: string,
   reason: PilotEndReason,
 ): string {
-  const kind =
-    state.mode === 'cinema'
-      ? 'Animation'
-      : state.mode === 'duel'
-        ? 'Duel'
-        : 'Lesson'
+  const kind = TAKE_KIND[state.mode]
   const suffix = reason === 'finished' ? '' : ` (${reason})`
   const topic = topicTitle(state)
   return topic
