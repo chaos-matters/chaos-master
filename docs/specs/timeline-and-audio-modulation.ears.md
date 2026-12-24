@@ -1037,7 +1037,7 @@ the points a still frame stops at, and under a tenth of them for a sixth to a fi
 time, so the picture is grainier while the zoom moves.
 
 _(`utils/renderedFlame.ts:84` (`zoomFactor`), `components/Duel/SeatView.tsx:54` (`viewZoom`),
-`components/CanvasViewport/CanvasViewport.tsx:226` (`renderedZoom`), `:324` (`viewZoom`),
+`components/CanvasViewport/CanvasViewport.tsx:226` (`renderedZoom`), `:327` (`viewZoom`),
 `lib/WheelZoomCamera2D.tsx:110` (`viewZoom`), `:27` (`viewZoom`); guarded by
 `WheelZoomCamera2D.viewZoom.test.tsx:106` "shows the view zoom and writes the authored zoom by exactly the wheel step",
 `:114` "leaves the camera alone when a frame of music keeps the zoom where it was",

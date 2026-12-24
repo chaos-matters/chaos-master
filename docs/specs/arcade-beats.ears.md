@@ -281,18 +281,17 @@ rationale), and **where** a non-empty rationale was supplied it shall also
 dispatch `lesson.note` with the trimmed text so the sentence is captioned over
 the flame and recorded into the session.
 
-_(`arcadeBeats.ts:379-392` (`noteText`); `notePilotStep` at `pilot.ts:150-159`)_
+_(`arcadeBeats.ts:379-392` (`noteText`); `notePilotStep` at `pilot.ts:157-167`)_
 
-### REQ-AB-022 — The step budget is not enforced on this tool
+### REQ-AB-022 — The step budget holds for this tool too
 
 **If** the pilot's 30-step budget is already exhausted when
-`arcade_set_audio_mapping` is called, **then** the mapping shall still be
-applied and the tool shall still return `ok` with `remainingSteps: 0` — the
-step simply goes uncounted (`notePilotStep` returns `-1` and the tool discards
-it). This is unlike the generic `execute_command` tool, which refuses at zero
-budget with `budgetExhaustedMessage`.
+`arcade_set_audio_mapping` is called, **then** the tool shall refuse with
+`budgetExhaustedMessage` and apply nothing, as the generic `execute_command`
+tool does. No tool shall report fewer than 0 steps left: `notePilotStep`
+answers with the steps left whether or not it counted one.
 
-_(`arcadeBeats.ts:384-409` (`notePilotStep`); `pilot.ts:149-159` (`notePilotStep`); contrast
+_(`arcadeBeats.ts:356-357` (`budgetExhaustedMessage`); `pilot.ts:157-167` (`notePilotStep`); the same check in
 `webmcp/tools/executeCommand.ts:121-123` (`pilotStepsRemaining`))_
 
 ### REQ-AB-023 — The result reports what landed
@@ -361,7 +360,7 @@ library save and toast the outcome. The title is the caller's, trimmed to 80
 characters, else the flame's name; the summary is the caller's, trimmed to
 400 characters, else "Audio-reactive modulation take".
 
-_(`arcadeBeats.ts:444-465` (`parsedArgs`); `finishPilot` at `pilotActions.ts:61-109`)_
+_(`arcadeBeats.ts:444-466` (`parsedArgs`); `finishPilot` at `pilotActions.ts:69-112`)_
 
 ### REQ-AB-028 — A saved Beats take is named after Beats
 
@@ -372,7 +371,7 @@ word from one table with an entry for every mode: "Lesson", "Animation",
 "Duel", "Beats". Takes saved before 25 December 2026 keep the "Lesson" name
 they were saved under; nothing reads the word back.
 
-_(`pilotActions.ts:59-75` (`sessionNameFor`))_
+_(`pilotActions.ts:67-78` (`sessionNameFor`))_
 
 ### REQ-AB-029 — A failed save is surfaced to the human, not to the agent
 
@@ -382,7 +381,7 @@ ended pilot shall be marked `saved: false` — while `arcade_end_beats` still
 returns `{ ok: true, message: 'Beats session completed and saved to library.' }`,
 because it does not inspect `finishPilot`'s result.
 
-_(`pilotActions.ts:93-111` (`active`); `arcadeBeats.ts:454-464` (`finishPilot`))_
+_(`pilotActions.ts:96-114` (`active`); `arcadeBeats.ts:454-465` (`finishPilot`))_
 
 ### REQ-AB-030 — A Beats session records wiring, never audio bytes
 
@@ -402,7 +401,7 @@ track name and enabled state the session last wrote: `finishPilot` touches the
 recorder, the pilot, narration, focus and the seat target, and never the audio
 facade. Lifting the lock restores the human's controls, not the audio state.
 
-_(`pilotActions.ts:61-113` (`finishPilot`) has no `ctx.audio` reference. Before #90,
+_(`pilotActions.ts:69-116` (`finishPilot`) has no `ctx.audio` reference. Before #90,
 REQ-AB-020's deviation made a shipped Beats session end with reactivity
 **off**.)_
 
@@ -451,18 +450,18 @@ Requirements with no test that goes red when they are violated:
 - **REQ-AB-002, REQ-AB-003** — `bundledTracks.ts` has no test of its own.
   Since #90 `fetchBundledTrackBuffer` runs from the workspace's
   `loadBundledTrack`, but the tool tests replace that loader with a mock
-  (`arcadeBeats.test.ts:259-275` (`loadBundledTrack`)), so the fetch and the
+  (`arcadeBeats.test.ts:283-299` (`loadBundledTrack`)), so the fetch and the
   decode run in no test. `getBundledTrack` still has no caller.
 - **REQ-AB-005** — the tool side is guarded since #90:
-  `arcadeBeats.test.ts:277` "loads the requested bundled track before recording starts" and the
+  `arcadeBeats.test.ts:301` "loads the requested bundled track before recording starts" and the
   rest of its `track loading` block. The workspace's fetch and decode are not
   (see REQ-AB-002).
 - **REQ-AB-007, REQ-AB-008** — no test starts a second session, starts over a
   running recording, or forces `startPilot` to refuse after `recorder.start()`
   succeeded, so the cancel-on-rollback path is unexercised.
 - **REQ-AB-010** — guarded since #90 by the `track loading` block,
-  `arcadeBeats.test.ts:317` "loads the default track when nothing usable is loaded", `:324`
-  "keeps a track that is already loaded instead of reloading it" and `:333`
+  `arcadeBeats.test.ts:341` "loads the default track when nothing usable is loaded", `:348`
+  "keeps a track that is already loaded instead of reloading it" and `:357`
   "refuses an unknown track and starts nothing".
 - **REQ-AB-014, REQ-AB-015** — the non-object argument branch and the preset
   degradation are both unexercised.
@@ -474,11 +473,11 @@ Requirements with no test that goes red when they are violated:
   (`webmcp/testUtils.ts:161` (`canEnable`)), so the mapping test never reaches the real
   authorization. That stub is why the HIGH defect behind REQ-AB-020 shipped
   green; REQ-AB-020 itself is guarded since #90 by
-  `arcadeBeats.test.ts:351` "says whether the mapping actually left reactivity on", which
+  `arcadeBeats.test.ts:375` "says whether the mapping actually left reactivity on", which
   makes `canEnable` refuse.
 - **REQ-AB-021** — the step count is asserted indirectly via `remainingSteps:
 29`; nothing asserts the log line's text or the `lesson.note` dispatch.
-- **REQ-AB-022** — no test drives the budget to zero.
+- **REQ-AB-022** — held by `arcadeBeats.test.ts:210` "refuses a new mapping once the step budget is spent, and applies nothing".
 - **REQ-AB-024, REQ-AB-025** — `topics.test.ts` asserts membership of three
   ids in `BEATS_ALLOWED`, a budget floor, that every id in every Arcade
   allow-list resolves to a registered command, and that no mode list repeats an

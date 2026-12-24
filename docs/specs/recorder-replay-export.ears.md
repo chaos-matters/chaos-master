@@ -540,7 +540,7 @@ same steps. A glide refuses a 3D flame, so no glide moves a 3D distance.
 
 _(`recorder/replayVideo.ts:667` (`createReplayVideoView`), `recorder/replayVideoView.ts:51` (`followAutoExposure`), `:77` (`rollAfterFlyModeChange`),
 `flame/autoExposure3D.ts:37` (`followAutoExposure3D`), `lib/flyModeRoll.ts:10` (`rollAfterFlyModeChange`),
-`hooks/useWorkspaceCamera.ts:77` (`followAutoExposure3D`), `lib/WheelZoomCamera3D.tsx:643` (`rollAfterFlyModeChange`); guarded by
+`hooks/useWorkspaceCamera.ts:77` (`followAutoExposure3D`), `lib/WheelZoomCamera3D.tsx:645` (`rollAfterFlyModeChange`); guarded by
 `replayVideoCamera3D.test.tsx:172` "ends on the exposure the editor ends on",
 `:180` "ends on the level horizon the editor ends on, after a flight",
 `:191` "starts on the exposure the take started with, and follows once the distance moves",
