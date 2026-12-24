@@ -120,7 +120,7 @@ supplied base flame using only that archetype's `allowedVariations` pool and its
 and return it with both `calculateFlameStats` metrics and `calculateGroundedStats`.
 **Where** no archetype is named, it shall choose one by `|seed| % 6`.
 
-_(`arenaArchetypes.ts:131-248` (`ARENA_ARCHETYPES`) (the six recipes), `:278-333` (`generateArchetypeOpponent`))_
+_(`arenaArchetypes.ts:131-248` (`ARENA_ARCHETYPES`) (the six recipes), `:354-427` (`generateArchetypeOpponent`))_
 
 ### REQ-AA-008 — Opponent generation is reproducible from its seed
 
@@ -128,7 +128,7 @@ _(`arenaArchetypes.ts:131-248` (`ARENA_ARCHETYPES`) (the six recipes), `:278-333
 base flame, archetype and seed shall produce identical flames; the default seed is
 `Math.floor(Math.random() * 100000)`, so an unseeded call is deliberately fresh.
 
-_(`arenaArchetypes.ts:340` (`seed`), `:350-371` (`mutateFlameSeeded`))_
+_(`arenaArchetypes.ts:360` (`seed`), `:370-391` (`mutateFlameSeeded`))_
 
 ### REQ-AA-009 — Archetype pools name only live registry variations
 
@@ -150,7 +150,8 @@ fighter into the Player 2 slot. The new fighter shall be of another archetype th
 in the slot (`rerollOpponent`); a named archetype and a given seed go on giving the
 fighter they name.
 
-_(`ArenaOverlay.tsx:315-346` (`handleRerollOpponent`))_
+_(`ArenaOverlay.tsx:338-371` (`handleRerollOpponent`), `arenaArchetypes.ts:344-352` (`rerollOpponent`);
+the draw is held by `ArenaOverlay.test.tsx:250` "never brings the opponent on screen back, however often it rolls")_
 
 ### REQ-AA-011 — Fighter setup is inert while a clash is running
 
@@ -570,7 +571,7 @@ file in the `Tests:` block is not the same as being guarded, so these are listed
 - REQ-AA-028 (tie-break chain) — `stats.test.ts:431` "deterministically resolves 3 rounds with battle log" checks one deterministic 3-round run; the HP → round-wins → beauty → draw ladder is untested.
 - REQ-AA-029, REQ-AA-036, REQ-AA-037, REQ-AA-042 (`rounds`) — the four known deviations. None has a failing test standing behind it.
 - REQ-AA-030 — `webmcp/tools/animateClash.ts` has no test file.
-- REQ-AA-032, REQ-AA-033 — spectator pacing, the VFX timers and the keyboard handler are untested; the `ArenaOverlay.test.tsx:257` "immediately presents the Center Winner Trophy Card upon results state" results test drives `startClash` directly.
+- REQ-AA-032, REQ-AA-033 — spectator pacing, the VFX timers and the keyboard handler are untested; the `ArenaOverlay.test.tsx:270` "immediately presents the Center Winner Trophy Card upon results state" results test drives `startClash` directly.
 - REQ-AA-035 — `loadFighter` is not exercised; `selectFighter` is (`useWorkspaceArena.test.ts:128` "loads the fighter's flame as the schema reads it, named for the take").
 - REQ-AA-039 (`autoStart`) — `webmcp.test.ts:360` (`open_arena`) covers the stats/flame fallbacks but never sets `autoStart`.
 
@@ -580,7 +581,7 @@ violated:
 - REQ-AA-031 — `flameClashChoreography.test.ts:124` "generates 3D combat tracks with orbital camera, transform translation, and exposure flashes" and `:182` "generates 2D combat tracks with 2D camera zoom, X/Y translation, and camera tilt" assert only that track paths are present; no test reads a single keyframe value off a `postAffine.d/c/h/l` track, so any of the twelve sign ternaries in `computeFighterXPosition` could be flipped and the suite would stay green. This is recorded as a test-gap finding in [docs/agent/BUGS.md](../agent/BUGS.md).
 - REQ-AA-010 — `ArenaOverlay.test.tsx:228` "rerolling opponent updates opponent stats and triggers new archetype" asserts only that the rerolled opponent has a name and a flame; the state reset (rounds, battle log, cached simulation, restore) is not checked.
 - REQ-AA-012 — `ArenaOverlay.test.tsx:216` "renders Sync Active and From Gallery action buttons" asserts the buttons render, not what they do.
-- REQ-AA-034 — `ArenaOverlay.test.tsx:257` "immediately presents the Center Winner Trophy Card upon results state" asserts the trophy card renders; the winner mapping, the streak rules and the draw-leaves-streak branch are not asserted.
+- REQ-AA-034 — `ArenaOverlay.test.tsx:270` "immediately presents the Center Winner Trophy Card upon results state" asserts the trophy card renders; the winner mapping, the streak rules and the draw-leaves-streak branch are not asserted.
 - REQ-AA-023 — `simulateClash.test.ts:86` "runs multi-round simulation and produces round outcomes" checks ownership sums to 1 and `webmcp.test.ts:539` "score_clash_round" checks determinism; the `0.7/0.3` contested split, the symmetry weighting and the `0.01` verdict margin have no direct assertion.
 
 **End-to-end:** `tests/arcade.spec.ts` covers Teach and Cinema. No Playwright test opens

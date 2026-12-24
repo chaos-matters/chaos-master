@@ -266,7 +266,7 @@ actions, and the desktop version pill — and shall mount no TouchSurface
 component except the `AdvancedToolsDrawer`, which is always mounted but renders
 nothing while closed.
 
-_(`MainWorkspace.tsx:3734` (`isPhone`), `:3965` (`isPhone`), `:4254` (`showArena`); `SoftwareVersion.tsx:220` (`hideTrigger`)
+_(`MainWorkspace.tsx:3734` (`isPhone`), `:3965` (`isPhone`), `:4254` (`showArena`); `SoftwareVersion.tsx:248` (`hideTrigger`)
 renders only the desktop trigger, and `MainWorkspace.tsx:4374` (`hideVersionTrigger`) hides it
 under `isTouchLayout()`; `AdvancedToolsDrawer.tsx:128` (`open`)
 wraps the whole panel in `<Show when={props.open}>`.)_
@@ -277,7 +277,7 @@ wraps the whole panel in `<Show when={props.open}>`.)_
 mobile sidebar-toggle button, because the sidebar it opens is not mounted.
 
 _(`MainWorkspace.tsx:3692` passes `hideMobileSidebarToggle={isPhone() ||
-isTablet()}`; `CanvasViewport.tsx:279` (`hideMobileSidebarToggle`) gates the button on
+isTablet()}`; `CanvasViewport.tsx:282` (`hideMobileSidebarToggle`) gates the button on
 `props.isMobile() && !props.hideMobileSidebarToggle`.)_
 
 ### REQ-TL-015 — The phone grid is one full-bleed viewport cell
@@ -344,7 +344,7 @@ only grid classes and sibling chrome — never the `AutoCanvas` element, its
 device, or its accumulated render.
 
 _(`MainWorkspace.tsx:3684-3811` (`CanvasViewport`) mounts one `CanvasViewport` outside every
-layout gate; `CanvasViewport.tsx:307-410` (`AutoCanvas`) mounts one `AutoCanvas`. The layout
+layout gate; `CanvasViewport.tsx:310-413` (`AutoCanvas`) mounts one `AutoCanvas`. The layout
 reads beside it, `MainWorkspace.tsx:3680` (`railLayout`) and `:3687`
 (`hideMobileSidebarToggle`), only feed a class string and a boolean prop.)_
 
@@ -594,8 +594,8 @@ preference to the current layout — "Switch to Touch Studio" writing `'touch'`
 from the desktop pill, "Switch to Desktop Layout" writing `'desktop'` from the
 touch layout's tools drawer — and shall close the menu in the same click.
 
-_(`SoftwareVersion.tsx:65-81` (`renderMenuItems`); the writer prefers the injected
-`setTouchLayoutPreference` prop and falls back to the module setter at `:44-50` (`setTouchPref`).
+_(`SoftwareVersion.tsx:94-109` (`renderMenuItems`); the writer prefers the injected
+`setTouchLayoutPreference` prop and falls back to the module setter at `:45-79` (`setTouchPref`).
 The touch direction is `AdvancedToolsDrawer.tsx:50-62` (`onSwitchToDesktop`), wired to
 `setTouchLayoutPreference('desktop')` at `MainWorkspace.tsx:3933-3934` (`onSwitchToDesktop`).
 Guarded by `SoftwareVersion.test.tsx:55-59` (`fireEvent`) and `TouchSurface.test.tsx:247-248`
@@ -608,12 +608,15 @@ rendered.)_
 **When** the menu behind the desktop version pill opens, its first item shall take the
 focus. **While** the focus is in it, Down and Up shall move to the next and the previous
 item, round both ends, Home and End to the first and the last, and Space shall choose the
-item in focus, as Enter does; the editor shall hear none of these keys. **When** Escape or
-Tab closes the menu, or an item is chosen, the pill shall have the focus back, before the
-item acts, so a dialog the item opens can take it.
+item in focus, as Enter does, each once however long it is held; the editor, its 3D camera
+included, shall act on none of these keys. **When** Escape or Tab closes the menu, or an
+item is chosen, the pill shall have the focus back, before the item acts, so a dialog the
+item opens can take it.
 
-_(`SoftwareVersion.tsx:60-72` (`onMenuKeyDown`), `utils/menuKeys.ts:22` (`handleMenuKey`).
-Guarded by `SoftwareVersion.test.tsx:141` "the version menu from the keyboard".)_
+_(`SoftwareVersion.tsx:62-74` (`onMenuKeyDown`), `utils/menuKeys.ts:24` (`handleMenuKey`),
+`lib/WheelZoomCamera3D.tsx:55` (`keyBelongsToTarget`). Guarded by
+`SoftwareVersion.test.tsx:141` "the version menu from the keyboard" and
+`lib/keyBelongsToTarget.test.ts:29` "yields to an item of an open menu".)_
 
 ### REQ-TL-040 — The phone's More menu records, and says when it is recording
 
@@ -677,8 +680,8 @@ not part of the editor's layout and stay reachable.
 
 _(`editorCover.ts:21` (`pageOverEditor`) on `WorkspaceSidebar.tsx:202`
 (`pageOverEditor`), `FloatingActions.tsx:208` (`pageOverEditor`),
-`SoftwareVersion.tsx:224` (`pageOverEditor`), `DebugPanel.tsx:32`
-(`pageOverEditor`), `CanvasViewport.tsx:276` (`pageOverEditor`), whose subtree
+`SoftwareVersion.tsx:252` (`pageOverEditor`), `DebugPanel.tsx:32`
+(`pageOverEditor`), `CanvasViewport.tsx:279` (`pageOverEditor`), whose subtree
 holds the bottom bar with the timeline, `EditorRail.tsx:297` (`pageOverEditor`),
 `TouchHUD.tsx:86` (`pageOverEditor`) and `TabletInspectorDeck.tsx:149`
 (`pageOverEditor`), and `editorCover.ts:12` (`duelFillsScreen`) on
@@ -686,8 +689,8 @@ holds the bottom bar with the timeline, `EditorRail.tsx:297` (`pageOverEditor`),
 duel too, until its stage steps aside for the sidebar",
 `WorkspaceSidebar.covered.test.tsx:91` "is inert while a page covers the
 editor", `FloatingActions.test.tsx:207` "leaves the tab order while a page
-covers the editor", `SoftwareVersion.test.tsx:279` "takes the pill out of the
-tab order while a page covers it" and `:269` "takes the stats panel out of the
+covers the editor", `SoftwareVersion.test.tsx:378` "takes the pill out of the
+tab order while a page covers it" and `:368` "takes the stats panel out of the
 tab order with it", `NavRail.test.tsx:108` "stays live beside Home and the hub,
 and leaves the tab order under a duel" and, for the touch layouts,
 `EditorRail.test.tsx:471` "leaves the tab order while a destination covers
