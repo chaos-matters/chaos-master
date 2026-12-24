@@ -1,15 +1,8 @@
 import { createSignal, getOwner, runWithOwner } from 'solid-js'
-import type { createShowBenchmark } from '@/components/BenchmarkModal/BenchmarkModal'
-import type { createShowCustomVariationEditor } from '@/components/CustomVariationEditor/CustomVariationEditor'
+import { useOptionalToast } from '@/contexts/ToastContext'
 import type { createDiscordShareModal } from '@/components/DiscordShareModal/DiscordShareModal'
-import type { createShowDocumentation } from '@/components/DocumentationModal/DocumentationModal'
-import type { createShowHelp, SidebarLayoutMode, } from '@/components/HelpModal/HelpModal'
-import type { createImportVariationsModal } from '@/components/ImportVariationsModal/ImportVariationsModal'
-import type { createLogoFaviconGenerator } from '@/components/LogoFaviconGenerator/LogoFaviconGenerator'
-import type { createMigrationModal } from '@/components/Migration/Migration'
+import type { SidebarLayoutMode } from '@/components/HelpModal/HelpModal'
 import type { QuickPickerMode } from '@/components/QuickVariationPicker/QuickVariationPicker'
-import type { createShareLinkModal } from '@/components/ShareLinkModal/ShareLinkModal'
-import type { createShareVariationLinkModal, createShareVariationLoadModal, } from '@/components/ShareVariationModal/ShareVariationModal'
 import type { Theme } from '@/contexts/ThemeContext'
 import type { Palette } from '@/flame/colorMap'
 import type { AudioMapping } from '@/flame/schema/audioWiring'
@@ -18,40 +11,61 @@ import type { CustomVariationDef } from '@/flame/variations/custom'
 import type { HardwareTier } from '@/utils/hardwareTier'
 import type { TimelineConfig, TimelineTrack } from '@/utils/timeline'
 
-export function createLazyShowBenchmark() {
+/** What a click on a window that did not load says. */
+export const WINDOW_NOT_LOADED_MESSAGE =
+  'That window did not load. Check your connection, or reload the page.'
+
+/**
+ * One window's code, fetched on the first use and kept after that.
+ *
+ * The fetch can fail: the connection is gone, or a new release replaced the
+ * files this page still asks for. The person who clicked is told, the caller
+ * gets undefined (nothing opened), and the failed fetch is not kept, so the
+ * next click tries again.
+ */
+function lazyWindow<M, T>(load: () => Promise<M>, create: (module: M) => T) {
   const owner = getOwner()
-  let instancePromise: Promise<ReturnType<typeof createShowBenchmark>> | null =
-    null
+  const toast = useOptionalToast()
+  let kept: Promise<T> | undefined
+
+  return async function instance(): Promise<T | undefined> {
+    const loading = (kept ??= load().then(
+      (module) => runWithOwner(owner, () => create(module))!,
+    ))
+    try {
+      return await loading
+    } catch (err) {
+      console.error('[modal] could not load the window', err)
+      if (kept === loading) kept = undefined
+      toast?.showToast(WINDOW_NOT_LOADED_MESSAGE, 8000)
+      return undefined
+    }
+  }
+}
+
+export function createLazyShowBenchmark() {
+  const instance = lazyWindow(
+    () => import('@/components/BenchmarkModal/BenchmarkModal'),
+    (m) => m.createShowBenchmark(),
+  )
 
   return async function showBenchmark(options?: { autoStart?: boolean }) {
-    if (!instancePromise) {
-      instancePromise =
-        import('@/components/BenchmarkModal/BenchmarkModal').then(
-          (m) => runWithOwner(owner, () => m.createShowBenchmark())!,
-        )
-    }
-    const fn = await instancePromise
-    return fn(options)
+    const show = await instance()
+    return show?.(options)
   }
 }
 
 export function createLazyShowDocumentation(opts: {
   hardwareTier: () => HardwareTier | null
 }) {
-  const owner = getOwner()
-  let instancePromise: Promise<
-    ReturnType<typeof createShowDocumentation>
-  > | null = null
+  const instance = lazyWindow(
+    () => import('@/components/DocumentationModal/DocumentationModal'),
+    (m) => m.createShowDocumentation(opts),
+  )
 
   return async function showDocumentation() {
-    if (!instancePromise) {
-      instancePromise =
-        import('@/components/DocumentationModal/DocumentationModal').then(
-          (m) => runWithOwner(owner, () => m.createShowDocumentation(opts))!,
-        )
-    }
-    const fn = await instancePromise
-    return fn()
+    const show = await instance()
+    return show?.()
   }
 }
 
@@ -70,58 +84,46 @@ export function createLazyShowHelp(
   hapticsEnabled: () => boolean,
   onHapticsEnabledChange: (enabled: boolean) => void,
 ) {
-  const owner = getOwner()
-  let instancePromise: Promise<ReturnType<typeof createShowHelp>> | null = null
+  const instance = lazyWindow(
+    () => import('@/components/HelpModal/HelpModal'),
+    (m) =>
+      m.createShowHelp(
+        quickPickerMode,
+        onQuickPickerModeChange,
+        sidebarLayoutMode,
+        onSidebarLayoutModeChange,
+        isCompact,
+        setCompact,
+        theme,
+        onThemeChange,
+        onInjectCrash,
+        hardwareTier,
+        onHardwareTierChange,
+        hapticsEnabled,
+        onHapticsEnabledChange,
+      ),
+  )
 
   return async function showHelp() {
-    if (!instancePromise) {
-      instancePromise = import('@/components/HelpModal/HelpModal').then(
-        (m) =>
-          runWithOwner(owner, () =>
-            m.createShowHelp(
-              quickPickerMode,
-              onQuickPickerModeChange,
-              sidebarLayoutMode,
-              onSidebarLayoutModeChange,
-              isCompact,
-              setCompact,
-              theme,
-              onThemeChange,
-              onInjectCrash,
-              hardwareTier,
-              onHardwareTierChange,
-              hapticsEnabled,
-              onHapticsEnabledChange,
-            ),
-          )!,
-      )
-    }
-    const fn = await instancePromise
-    return fn()
+    const show = await instance()
+    return show?.()
   }
 }
 
 export function createLazyShowCustomVariationEditor() {
-  const owner = getOwner()
   const [isOpen, setIsOpen] = createSignal(false)
-  let instancePromise: Promise<
-    ReturnType<typeof createShowCustomVariationEditor>
-  > | null = null
+  const instance = lazyWindow(
+    () => import('@/components/CustomVariationEditor/CustomVariationEditor'),
+    (m) => m.createShowCustomVariationEditor(),
+  )
 
   return {
     customVariationEditorIsOpen: isOpen,
     showCustomVariationEditor: async (existingDef?: CustomVariationDef) => {
       setIsOpen(true)
       try {
-        if (!instancePromise) {
-          instancePromise =
-            import('@/components/CustomVariationEditor/CustomVariationEditor').then(
-              (m) =>
-                runWithOwner(owner, () => m.createShowCustomVariationEditor())!,
-            )
-        }
-        const instance = await instancePromise
-        return await instance.showCustomVariationEditor(existingDef)
+        const editor = await instance()
+        return await editor?.showCustomVariationEditor(existingDef)
       } finally {
         setIsOpen(false)
       }
@@ -134,28 +136,20 @@ export function createLazyLogoFaviconGenerator(
   selectedPalette: () => Palette | undefined,
   loadIntoMainView: (flame: FlameDescriptor) => void,
 ) {
-  const owner = getOwner()
-  let instancePromise: Promise<
-    ReturnType<typeof createLogoFaviconGenerator>
-  > | null = null
+  const instance = lazyWindow(
+    () => import('@/components/LogoFaviconGenerator/LogoFaviconGenerator'),
+    (m) =>
+      m.createLogoFaviconGenerator(
+        flameDescriptor,
+        selectedPalette,
+        loadIntoMainView,
+      ),
+  )
 
   return {
     showLogoFaviconGenerator: async () => {
-      if (!instancePromise) {
-        instancePromise =
-          import('@/components/LogoFaviconGenerator/LogoFaviconGenerator').then(
-            (m) =>
-              runWithOwner(owner, () =>
-                m.createLogoFaviconGenerator(
-                  flameDescriptor,
-                  selectedPalette,
-                  loadIntoMainView,
-                ),
-              )!,
-          )
-      }
-      const instance = await instancePromise
-      return instance.showLogoFaviconGenerator()
+      const generator = await instance()
+      return generator?.showLogoFaviconGenerator()
     },
   }
 }
@@ -171,39 +165,32 @@ export function createLazyShareLinkModal(
   /** The audio wiring the dialog offers to send along. */
   getAudioWiring?: () => AudioMapping,
 ) {
-  const owner = getOwner()
-  let instancePromise: Promise<ReturnType<typeof createShareLinkModal>> | null =
-    null
+  const instance = lazyWindow(
+    () => import('@/components/ShareLinkModal/ShareLinkModal'),
+    (m) =>
+      m.createShareLinkModal(
+        flameDescriptor,
+        getTracks,
+        getConfig,
+        captureOgImage,
+        getAudioWiring,
+      ),
+  )
 
   return {
     showShareLinkModal: async () => {
       endPreview?.()
-      if (!instancePromise) {
-        instancePromise =
-          import('@/components/ShareLinkModal/ShareLinkModal').then(
-            (m) =>
-              runWithOwner(owner, () =>
-                m.createShareLinkModal(
-                  flameDescriptor,
-                  getTracks,
-                  getConfig,
-                  captureOgImage,
-                  getAudioWiring,
-                ),
-              )!,
-          )
-      }
-      const instance = await instancePromise
-      return instance.showShareLinkModal()
+      const modal = await instance()
+      return modal?.showShareLinkModal()
     },
   }
 }
 
 export function createLazyDiscordShareModal() {
-  const owner = getOwner()
-  let instancePromise: Promise<
-    ReturnType<typeof createDiscordShareModal>
-  > | null = null
+  const instance = lazyWindow(
+    () => import('@/components/DiscordShareModal/DiscordShareModal'),
+    (m) => m.createDiscordShareModal(),
+  )
 
   return {
     showDiscordShareModal: async (
@@ -211,14 +198,8 @@ export function createLazyDiscordShareModal() {
         ReturnType<typeof createDiscordShareModal>['showDiscordShareModal']
       >[0],
     ) => {
-      if (!instancePromise) {
-        instancePromise =
-          import('@/components/DiscordShareModal/DiscordShareModal').then(
-            (m) => runWithOwner(owner, () => m.createDiscordShareModal())!,
-          )
-      }
-      const instance = await instancePromise
-      return instance.showDiscordShareModal(opts)
+      const modal = await instance()
+      return modal?.showDiscordShareModal(opts)
     },
   }
 }
@@ -226,90 +207,63 @@ export function createLazyDiscordShareModal() {
 export function createLazyMigrationModal(
   loadIntoMainView: (flame: FlameDescriptor) => void,
 ) {
-  const owner = getOwner()
-  let instancePromise: Promise<ReturnType<typeof createMigrationModal>> | null =
-    null
+  const instance = lazyWindow(
+    () => import('@/components/Migration/Migration'),
+    (m) => m.createMigrationModal(loadIntoMainView),
+  )
 
   return {
     showMigrationModal: async (currentFlame: FlameDescriptor) => {
-      if (!instancePromise) {
-        instancePromise = import('@/components/Migration/Migration').then(
-          (m) =>
-            runWithOwner(owner, () =>
-              m.createMigrationModal(loadIntoMainView),
-            )!,
-        )
-      }
-      const instance = await instancePromise
-      return instance.showMigrationModal(currentFlame)
+      const modal = await instance()
+      return modal?.showMigrationModal(currentFlame)
     },
   }
 }
 
 export function createLazyImportVariationsModal() {
-  const owner = getOwner()
-  let instancePromise: Promise<
-    ReturnType<typeof createImportVariationsModal>
-  > | null = null
+  const instance = lazyWindow(
+    () => import('@/components/ImportVariationsModal/ImportVariationsModal'),
+    (m) => m.createImportVariationsModal(),
+  )
 
   return {
     showImportVariationsModal: async (
       imported: CustomVariationDef[],
       alreadyOwned: CustomVariationDef[] = [],
     ) => {
-      if (!instancePromise) {
-        instancePromise =
-          import('@/components/ImportVariationsModal/ImportVariationsModal').then(
-            (m) => runWithOwner(owner, () => m.createImportVariationsModal())!,
-          )
-      }
-      const instance = await instancePromise
-      return instance.showImportVariationsModal(imported, alreadyOwned)
+      const modal = await instance()
+      return modal?.showImportVariationsModal(imported, alreadyOwned)
     },
   }
 }
 
 export function createLazyShareVariationLinkModal() {
-  const owner = getOwner()
-  let instancePromise: Promise<
-    ReturnType<typeof createShareVariationLinkModal>
-  > | null = null
+  const instance = lazyWindow(
+    () => import('@/components/ShareVariationModal/ShareVariationModal'),
+    (m) => m.createShareVariationLinkModal(),
+  )
 
   return {
     showShareVariationLinkModal: async (def: CustomVariationDef) => {
-      if (!instancePromise) {
-        instancePromise =
-          import('@/components/ShareVariationModal/ShareVariationModal').then(
-            (m) =>
-              runWithOwner(owner, () => m.createShareVariationLinkModal())!,
-          )
-      }
-      const instance = await instancePromise
-      return instance.showShareVariationLinkModal(def)
+      const modal = await instance()
+      return modal?.showShareVariationLinkModal(def)
     },
   }
 }
 
 export function createLazyShareVariationLoadModal() {
-  const owner = getOwner()
-  let instancePromise: Promise<
-    ReturnType<typeof createShareVariationLoadModal>
-  > | null = null
+  const instance = lazyWindow(
+    () => import('@/components/ShareVariationModal/ShareVariationModal'),
+    (m) => m.createShareVariationLoadModal(),
+  )
 
   return {
     showShareVariationLoadModal: async (
       def: CustomVariationDef,
       alreadyOwned: boolean,
     ) => {
-      if (!instancePromise) {
-        instancePromise =
-          import('@/components/ShareVariationModal/ShareVariationModal').then(
-            (m) =>
-              runWithOwner(owner, () => m.createShareVariationLoadModal())!,
-          )
-      }
-      const instance = await instancePromise
-      return instance.showShareVariationLoadModal(def, alreadyOwned)
+      const modal = await instance()
+      return modal?.showShareVariationLoadModal(def, alreadyOwned)
     },
   }
 }
