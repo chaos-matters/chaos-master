@@ -42,7 +42,7 @@ crawlers a rich link preview — those are separate surfaces.
 - `packages/app/src/flame/variations/docs/docs.coverage.test.ts` — every documented key is a real variation and every documented param is a real field.
 - `packages/app/src/components/SoftwareVersion/SoftwareVersion.test.tsx` — the version menu invokes `showDocs` / `showHelp` and closes on Escape.
 - `tests/documentation.spec.ts` — end-to-end: the Docs pill opens the dialog and all three tabs show content. Note it calls `test.skip` when the Docs pill has not mounted (no WebGPU adapter), so it is not a dependable guard in a software-rendering CI lane.
-- _Gap:_ `VariationDocsTab.tsx`, `DocumentationModal.tsx`, `MathSvg.tsx`, `utils/mathjax.ts`, `lazyModals.ts` and `HelpModal.tsx` have **no unit test at all**, and `packages/landing` contains **no test files whatsoever** — `robots.txt.ts` and both `llms.txt` files are entirely unguarded. See the Coverage gaps section for the requirement IDs this leaves exposed.
+- _Gap:_ `VariationDocsTab.tsx`, `DocumentationModal.tsx`, `MathSvg.tsx`, `utils/mathjax.ts` and `HelpModal.tsx` have **no unit test at all**, and `packages/landing` contains **no test files whatsoever** — `robots.txt.ts` and both `llms.txt` files are entirely unguarded. See the Coverage gaps section for the requirement IDs this leaves exposed.
 
 ---
 
@@ -55,9 +55,9 @@ import the modal chunk, construct the launcher inside the captured owner via
 `runWithOwner` so it can read the app's modal context, and memoise the resulting
 promise, so that every later invocation reuses the same module and launcher.
 
-_(`lazyModals.ts:38-56` (`createLazyShowDocumentation`); the owner is captured at `:41` (`getOwner`) and re-entered at `:50`
+_(`lazyModals.ts:58-70` (`createLazyShowDocumentation`) over `:26-50` (`lazyWindow`); the owner is captured at `:27` (`getOwner`) and re-entered at `:33` (`runWithOwner`)
 because `createShowDocumentation` calls `useRequestModal` during construction —
-`DocumentationModal.tsx:98` (`requestModal`). `createLazyShowHelp` at `lazyModals.ts:58-102`
+`DocumentationModal.tsx:98` (`requestModal`). `createLazyShowHelp` at `lazyModals.ts:72-112`
 follows the same shape.)_
 
 ### REQ-DS-002 — A failed panel chunk load is recoverable
@@ -67,14 +67,11 @@ hashed chunk after a redeploy, or a dropped connection — **then** the launcher
 shall clear its memoised promise and surface the failure to the user, so that a
 subsequent click retries the import instead of silently doing nothing.
 
-> **Known deviation:** `packages/app/src/components/WorkspaceModalsHost/lazyModals.ts:46-52` (`showDocumentation`)
-> (and `:76-98` (`showHelp`) for Help) — there is no `.catch` and no reset of
-> `instancePromise`, so the rejected promise is cached for the life of the page
-> and every later click resolves to the same rejection. The call sites discard
-> it: `packages/app/src/MainWorkspace.tsx:4364` is `void showDocumentation()`
-> and `:4367` is `void showHelp()`, neither wrapped. The button appears inert
-> and only a full reload recovers. Tracked in
-> [docs/agent/BUGS.md](../agent/BUGS.md).
+Every window the editor loads on first use goes through the same code, so this
+holds for all of them. The caller gets `undefined`, as when nothing was chosen.
+
+_(`lazyModals.ts:39` (`kept = undefined`), `:40` (`showToast`); guarded by
+`lazyModals.failedLoad.test.tsx:33` "says so, opens nothing, and loads on the next click".)_
 
 ### REQ-DS-003 — Both panels launch from the version menu, which closes first
 
@@ -551,13 +548,12 @@ violated**. Naming a nearby test file would be a false claim of coverage, so the
 are listed instead.
 
 **Entirely untested files.** `VariationDocsTab.tsx`, `DocumentationModal.tsx`,
-`MathSvg.tsx`, `utils/mathjax.ts`, `lazyModals.ts` and `HelpModal.tsx` have no
-unit test. `packages/landing` has no test files at all — neither `robots.txt.ts`
+`MathSvg.tsx`, `utils/mathjax.ts` and `HelpModal.tsx` have no unit test. `packages/landing` has no test files at all — neither `robots.txt.ts`
 nor either `llms.txt` is exercised by anything.
 
 | Requirement                        | Why it is unguarded                                                                                                                                                                                                                                                                                          |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| REQ-DS-001, REQ-DS-002             | `lazyModals.ts` has no test; the deviation in REQ-DS-002 is the untested path.                                                                                                                                                                                                                               |
+| REQ-DS-001                         | That the module is fetched once and built inside the owner is asserted nowhere.                                                                                                                                                                                                                              |
 | REQ-DS-004, REQ-DS-005, REQ-DS-006 | `tests/documentation.spec.ts` clicks the three tabs but asserts only that content appears — it never asserts `aria-selected`, that the inactive subtree is gone, or anything about dismissal. It also `test.skip`s itself when WebGPU is unavailable.                                                        |
 | REQ-DS-007 – REQ-DS-012            | Search scoring, the empty-result notice, the category-pill gating and toggle-off, section counts, the dimension-flip reset and the documented dot are all in `VariationDocsTab.tsx`. Nothing renders it.                                                                                                     |
 | REQ-DS-013 – REQ-DS-017            | The `Root` + `ComputeGate` re-provision, the concurrency cap, the 25 ms stagger, the tier→resolution table and the snapshot-then-unmount policy are unasserted. These are the requirements a WebGPU regression would break silently, and the one e2e test that opens the modal skips without a real adapter. |

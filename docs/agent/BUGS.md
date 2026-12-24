@@ -84,13 +84,13 @@ the pull request that fixed it.
 | --- | ---: | ---: | ---: | ---: |
 | Confirmed, high | 5 | 5 | 0 | 0 |
 | Confirmed, medium | 9 | 6 | 3 | 0 |
-| Confirmed, low | 23 | 6 | 17 | 0 |
+| Confirmed, low | 23 | 7 | 16 | 0 |
 | Refuted | 5 | 0 | 0 | 5 |
 | Low, not verified | 21 | 4 | 16 | 1 |
 | Device report | 1 | 1 | 0 | 0 |
 | Review report | 2 | 0 | 2 | 0 |
 | Study report | 1 | 1 | 0 | 0 |
-| **All** | **67** | **23** | **38** | **6** |
+| **All** | **67** | **24** | **37** | **6** |
 
 6 of the open findings are partly fixed; the row says which part is left.
 "Refuted, still" means the audit's refutation still holds on main.
@@ -114,7 +114,7 @@ the pull request that fixed it.
 | 15 | [Variation-weight targets keyed by type](#variation-weight-targets-are-keyed-by-variation-type-so-two-same-type-variations-in-one-transform-collide-on-both-the-write-target-and-the-smoothing-state-key) | confirmed, low | fixed, chaos-matters/chaos-master#192 | `packages/app/src/utils/audioTargets.ts:87-105` (`targetVariation`) finds a weight target's variation by its key, and `packages/app/src/utils/audioMapping.ts:118-120` (`flameTargetKey`) keys its state by it; tests `packages/app/src/utils/audioTargets.test.ts:128` "drives two variations of one type separately", `packages/app/src/components/AudioReactivePanel/AudioReactivePanel.rows.test.tsx:139` "picks one of two variations of the same type". Wiring saved before targets carried keys gets them the moment it is set: `packages/app/src/utils/audioWiringUpgrade.ts:38` (`upgradeLegacyWiring`), from `packages/app/src/commands/builtins/audio.ts:159` (`upgradeLegacyWiring`) and a replay's starting wiring; test `packages/app/src/commands/builtins/audio.test.ts:310` "follows its transform after a reorder" |
 | 16 | [Variation-weight mappings turned live](#pr-82-silently-turned-every-variation-weight-audio-mapping-from-inert-to-live-inside-a-commit-labelled-a-refactor) | confirmed, low | open; the weight is held finite in chaos-matters/chaos-master#192 | `packages/app/src/utils/audioTargets.ts:238` (`Number.isFinite(val)`) writes only a finite weight; test `packages/app/src/utils/audioTargets.test.ts:172` "keeps the authored weight when the settled value is not a number". Left: the CHANGELOG still has no entry for the change |
 | 17 | [Clash choreography rewrite untested](#the-890-line-clash-choreography-rewrite--the-part-of-pr-80-with-real-sign-inversion-risk--got-zero-new-tests-the-two-existing-tests-assert-track-paths-never-keyframe-values) | confirmed, low | open | `packages/app/src/flame/flameClashChoreography.test.ts:124` "generates 3D combat tracks with orbital camera, transform translation, and exposure flashes" still checks track paths only (`:146` (`toContain`)); the sign choice at `packages/app/src/flame/flameClashChoreography.ts:111` (`isP1`) is pinned by nothing |
-| 18 | [Lazy modal factories cache a rejection](#lazy-modal-factories-cache-a-rejected-import-promise-and-every-call-site-discards-the-rejection-with-void) | confirmed, low | open | `packages/app/src/components/WorkspaceModalsHost/lazyModals.ts:27` (`instancePromise`) neither catches nor resets, and every call site still discards the rejection, as at `packages/app/src/MainWorkspace.tsx:3672` (`showBenchmark`) |
+| 18 | [Lazy modal factories cache a rejection](#lazy-modal-factories-cache-a-rejected-import-promise-and-every-call-site-discards-the-rejection-with-void) | confirmed, low | fixed by the pull request that changed this row | `packages/app/src/components/WorkspaceModalsHost/lazyModals.ts:39` (`kept = undefined`) forgets the failed load and `:40` (`showToast`) says so; test `packages/app/src/components/WorkspaceModalsHost/lazyModals.failedLoad.test.tsx:33` "says so, opens nothing, and loads on the next click" |
 | 19 | [Layout store memos at module scope](#workspacelayoutstore-creates-three-creatememo-computations-at-module-scope-outside-any-createroot-or-owner) | confirmed, low | fixed, #90 (`b17c7b6e`); duplicate listeners gone in #95 (`d7b4af3b`) | `packages/app/src/stores/workspaceLayoutStore.ts:193` (`createRoot`); guard `packages/app/src/moduleScopeComputations.test.ts:33` "creates no computation outside an owner at import time". `isPhone` now derives from `packages/app/src/stores/workspaceLayoutStore.ts:203` (`layoutClass`), and `packages/app/src/MainWorkspace.tsx:441` (`matchMedia`) keeps only the 768px query |
 | 20 | [`isPhone` and friends have no owner](#isphoneistabletistouchlayout-are-creatememo-calls-at-module-scope-with-no-owner--the-codebases-only-three) | confirmed, low | fixed, #90 (`b17c7b6e`) | `packages/app/src/stores/workspaceLayoutStore.ts:193` (`createRoot`); test `packages/app/src/stores/workspaceLayoutStore.test.ts:277` "creates its module-level memos inside a root, so Solid does not warn". Not done from the suggested fix: the store interface still lists the three globals as instance fields, `packages/app/src/stores/workspaceLayoutStore.ts:90` (`isPhone`) |
 | 21 | [Horizontal scroll drag latches `isDown`](#createhorizontalscrolldrag-never-sees-pointerup-released-outside-the-rail-leaving-isdown-latched-so-a-later-hover-scrolls-the-gallery) | confirmed, low | open | `packages/app/src/utils/createHorizontalScrollDrag.ts:123` (`handlePointerUp`), `:71` (`isDown`); its callers are now `packages/app/src/components/TouchSurface/TouchControlSurface.tsx:98` and `packages/app/src/components/ViewControls/ViewControls.tsx:79` (`createHorizontalScrollDrag`) |
@@ -513,7 +513,7 @@ REFUTED sub-claim: 'clone.ts ... live in BOTH copies ... so the app bundle carri
 
 `packages/app/src/components/WorkspaceModalsHost/lazyModals.ts:26` — **low** · error-handling · introduced by #73 (5d35f893) · lens: MainWorkspace decomposition and workspace hooks
 
-**Now:** open. See [Status on main](#status-on-main).
+**Now:** fixed. See [Status on main](#status-on-main).
 
 **Evidence.** Every factory in lazyModals.ts follows the same shape, e.g. createLazyShowBenchmark (lines 25-33):
 ```
