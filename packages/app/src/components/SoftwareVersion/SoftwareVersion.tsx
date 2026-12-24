@@ -5,6 +5,7 @@ import { setActiveTab } from '@/lib/activeTab'
 import { BENCHMARKS_PATH, EXPLORER_PATH } from '@/routing/appPath'
 import { openBenchmarkLab, openExplorer } from '@/routing/pageLinks'
 import { setTouchLayoutPreference as globalSetTouchLayoutPref } from '@/stores/workspaceLayoutStore'
+import { focusFirstMenuItem, handleMenuKey } from '@/utils/menuKeys'
 import { DISPLAY_VERSION } from '@/version'
 import { DebugPanel } from '../Debug/DebugPanel'
 import { provideSettingsOpener } from './settingsOpener'
@@ -42,6 +43,34 @@ function leaveOnPlainClick(ev: MouseEvent, open: (() => void) | undefined) {
 
 export function SoftwareVersion(props: SoftwareVersionProps) {
   const [open, setOpen] = createSignal(false)
+  let trigger: HTMLButtonElement | undefined
+  let menu: HTMLDivElement | undefined
+
+  /**
+   * Closes the menu and gives the focus back to the pill. An item closes it
+   * before it acts, so what it opens takes the focus after the pill had it.
+   */
+  const close = () => {
+    setOpen(false)
+    trigger?.focus()
+  }
+
+  // Heard on the menu itself, ahead of the editor's listeners on the document
+  // and the window: these keys are the menu's while the focus is in it. The 3D
+  // camera hears them before the menu does, and leaves a menu item's alone
+  // (keyBelongsToTarget).
+  const onMenuKeyDown = (ev: KeyboardEvent) => {
+    if (!menu) return
+    // Tab leaves the menu for what follows the pill, so its own work goes on.
+    if (ev.key === 'Tab') {
+      close()
+      return
+    }
+    if (ev.key === 'Escape') close()
+    else if (!handleMenuKey(menu, ev)) return
+    ev.preventDefault()
+    ev.stopPropagation()
+  }
   const setTouchPref = (pref: TouchLayoutPreference) => {
     if (props.setTouchLayoutPreference) {
       props.setTouchLayoutPreference(pref)
@@ -63,10 +92,9 @@ export function SoftwareVersion(props: SoftwareVersionProps) {
 
   createEffect(() => {
     if (!open() || typeof window === 'undefined') return
+    if (menu) focusFirstMenuItem(menu)
     const handleKeyDown = (ev: KeyboardEvent) => {
-      if (ev.key === 'Escape') {
-        setOpen(false)
-      }
+      if (ev.key === 'Escape') close()
     }
     window.addEventListener('keydown', handleKeyDown)
     onCleanup(() => {
@@ -81,8 +109,8 @@ export function SoftwareVersion(props: SoftwareVersionProps) {
         role="menuitem"
         class={`${ui.menuItem} ${ui.menuItemHighlight}`}
         onClick={() => {
+          close()
           setTouchPref('touch')
-          setOpen(false)
         }}
       >
         <SidebarPanel class={ui.menuIcon} />
@@ -97,8 +125,8 @@ export function SoftwareVersion(props: SoftwareVersionProps) {
           role="menuitem"
           class={`${ui.menuItem} ${ui.menuItemHighlight}`}
           onClick={() => {
+            close()
             props.onPickGallery?.()
-            setOpen(false)
           }}
         >
           <GridIcon class={ui.menuIcon} />
@@ -117,8 +145,8 @@ export function SoftwareVersion(props: SoftwareVersionProps) {
         aria-label="Open Lumen Arcade"
         onClick={(ev) => {
           ev.preventDefault()
+          close()
           setActiveTab('arcade')
-          setOpen(false)
         }}
       >
         <Star class={ui.menuIcon} />
@@ -134,7 +162,7 @@ export function SoftwareVersion(props: SoftwareVersionProps) {
         role="menuitem"
         aria-label="Open Benchmark Lab"
         onClick={(ev) => {
-          setOpen(false)
+          close()
           leaveOnPlainClick(ev, openBenchmarkLab)
         }}
       >
@@ -151,7 +179,7 @@ export function SoftwareVersion(props: SoftwareVersionProps) {
         role="menuitem"
         aria-label="Open the deep-zoom explorer"
         onClick={(ev) => {
-          setOpen(false)
+          close()
           leaveOnPlainClick(ev, openExplorer)
         }}
       >
@@ -167,7 +195,7 @@ export function SoftwareVersion(props: SoftwareVersionProps) {
         class={ui.menuItem}
         role="menuitem"
         onClick={() => {
-          setOpen(false)
+          close()
           props.showBenchmark()
         }}
       >
@@ -183,7 +211,7 @@ export function SoftwareVersion(props: SoftwareVersionProps) {
         class={ui.menuItem}
         role="menuitem"
         onClick={() => {
-          setOpen(false)
+          close()
           props.showDocs()
         }}
       >
@@ -199,7 +227,7 @@ export function SoftwareVersion(props: SoftwareVersionProps) {
         class={ui.menuItem}
         role="menuitem"
         onClick={() => {
-          setOpen(false)
+          close()
           props.showHelp()
         }}
       >
@@ -229,19 +257,25 @@ export function SoftwareVersion(props: SoftwareVersionProps) {
               aria-hidden="true"
             />
             <div
+              ref={menu}
               class={ui.menuPopoverUp}
               role="menu"
               aria-label="Lumen Apeiron menu"
+              on:keydown={onMenuKeyDown}
             >
               {renderMenuItems()}
             </div>
           </Show>
 
           <button
+            ref={trigger}
             type="button"
             class={ui.desktopTrigger}
             classList={{ [ui.desktopTriggerActive as string]: open() }}
-            onClick={() => setOpen(!open())}
+            onClick={() => {
+              if (open()) close()
+              else setOpen(true)
+            }}
             aria-expanded={open()}
             aria-haspopup="menu"
             aria-label={`Lumen Apeiron v${DISPLAY_VERSION} menu`}

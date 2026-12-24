@@ -25,4 +25,10 @@ describe('keyBelongsToTarget', () => {
     // The arrow keys nudge the field; the camera must not also orbit.
     expect(keyBelongsToTarget(el('span', { role: 'slider' }))).toBe(true)
   })
+
+  it('yields to an item of an open menu', () => {
+    // The arrow keys walk the menu; a 3D flame must not pan under it.
+    expect(keyBelongsToTarget(el('button', { role: 'menuitem' }))).toBe(true)
+    expect(keyBelongsToTarget(el('a', { role: 'menuitem' }))).toBe(true)
+  })
 })

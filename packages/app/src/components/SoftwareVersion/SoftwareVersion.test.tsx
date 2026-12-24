@@ -138,6 +138,105 @@ describe('the version menu for assistive tech', () => {
   })
 })
 
+describe('the version menu from the keyboard', () => {
+  afterEach(cleanup)
+
+  function openMenu(actions: { showDocs?: () => void } = {}) {
+    render(() => (
+      <SoftwareVersion
+        showHelp={vi.fn()}
+        showDocs={actions.showDocs ?? vi.fn()}
+        showBenchmark={vi.fn()}
+        onPickGallery={vi.fn()}
+      />
+    ))
+    const pill = screen.getByRole('button', { name: /lumen apeiron.*menu/i })
+    pill.focus()
+    fireEvent.click(pill)
+    return { pill, items: screen.getAllByRole('menuitem') }
+  }
+
+  /** A key where the focus is, and whether the page got to hear it. */
+  function press(key: string, init: KeyboardEventInit = {}) {
+    const heard = vi.fn()
+    document.addEventListener('keydown', heard)
+    const ev = new KeyboardEvent('keydown', {
+      key,
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    })
+    document.activeElement!.dispatchEvent(ev)
+    document.removeEventListener('keydown', heard)
+    return { heard: heard.mock.calls.length > 0, spent: ev.defaultPrevented }
+  }
+
+  it('opens on its first item', () => {
+    const { items } = openMenu()
+    expect(items.length).toBeGreaterThan(3)
+    expect(document.activeElement).toBe(items[0])
+  })
+
+  it('moves with Up, Down, Home and End, round both ends', () => {
+    const { items } = openMenu()
+    const last = items.length - 1
+    const walk = [
+      ['ArrowDown', 1],
+      ['ArrowDown', 2],
+      ['ArrowUp', 1],
+      ['End', last],
+      ['ArrowDown', 0],
+      ['ArrowUp', last],
+      ['Home', 0],
+    ] as const
+    for (const [key, index] of walk) {
+      // Spent and kept: the editor listens for keys on the document.
+      expect(press(key), key).toEqual({ heard: false, spent: true })
+      expect(document.activeElement, key).toBe(items[index])
+    }
+  })
+
+  it('chooses nothing with the Enter that opened it, held down', () => {
+    const { items } = openMenu()
+    // A browser clicks the item in focus on every Enter that is not spent.
+    for (const key of ['Enter', ' ']) {
+      expect(press(key, { repeat: true }), key).toEqual({
+        heard: false,
+        spent: true,
+      })
+    }
+    expect(document.activeElement).toBe(items[0])
+    expect(press('Enter').spent).toBe(false)
+  })
+
+  it('closes on Escape and gives the focus back to the pill', () => {
+    const { pill } = openMenu()
+    expect(press('Escape')).toEqual({ heard: false, spent: true })
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(document.activeElement).toBe(pill)
+  })
+
+  it('closes on Tab and lets it go on from the pill', () => {
+    const { pill } = openMenu()
+    expect(press('Tab').spent).toBe(false)
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(document.activeElement).toBe(pill)
+  })
+
+  it('has given the focus back when an item acts, so what it opens can take it', () => {
+    let focused: Element | null = null
+    const { pill, items } = openMenu({
+      showDocs: () => {
+        focused = document.activeElement
+      },
+    })
+    items.find((item) => item.textContent.includes('Documentation'))!.focus()
+    expect(press(' ')).toEqual({ heard: false, spent: true })
+    expect(focused).toBe(pill)
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
+})
+
 describe('opening Settings and more from outside the menu', () => {
   afterEach(cleanup)
 
