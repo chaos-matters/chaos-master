@@ -247,6 +247,19 @@ describe('ArenaOverlay Component', () => {
     expect(screen.getByText(archetype!.lore)).toBeInstanceOf(HTMLElement)
   })
 
+  it('never brings the opponent on screen back, however often it rolls', () => {
+    const { p2 } = mountArenaOverlay()
+    const rerollBtn = screen.getByRole('button', { name: /Reroll Opponent/i })
+    const names: string[] = []
+    for (let i = 0; i < 40; i++) {
+      fireEvent.click(rerollBtn)
+      names.push(p2()!.name!)
+    }
+    const repeats = names.filter((name, i) => i > 0 && name === names[i - 1])
+    expect(repeats).toEqual([])
+    expect(new Set(names).size).toBeGreaterThan(2)
+  })
+
   it('renders modal container without isClashing class when idle', () => {
     mountArenaOverlay()
     const modal = screen.getByTestId('flame-clash-arena-modal')

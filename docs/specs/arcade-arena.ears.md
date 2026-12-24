@@ -146,7 +146,9 @@ _(`arenaArchetypes.ts:118-129` (`Variation`) documents the rule; the type cannot
 Next Challenger button on the results card — the overlay shall cancel all timers,
 restore the pre-clash document, return the game state to `idle`, clear the winner,
 rounds, battle log, cached simulation and event banner, and only then write the new
-fighter into the Player 2 slot.
+fighter into the Player 2 slot. The new fighter shall be of another archetype than the one
+in the slot (`rerollOpponent`); a named archetype and a given seed go on giving the
+fighter they name.
 
 _(`ArenaOverlay.tsx:315-346` (`handleRerollOpponent`))_
 

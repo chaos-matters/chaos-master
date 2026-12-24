@@ -12,7 +12,7 @@ import { DEFAULT_SEAT } from '@/seats/seatId'
 import { deepClone } from '@/utils/clone'
 import { getWebMcpContext } from '@/webmcp/contextBridge'
 import { animateClash } from '@/webmcp/tools/animateClash'
-import { ARENA_ARCHETYPES, generateArchetypeOpponent, } from '@/webmcp/tools/arenaArchetypes'
+import { ARENA_ARCHETYPES, rerollOpponent, } from '@/webmcp/tools/arenaArchetypes'
 import { calculateFlameStats } from '@/webmcp/tools/scoreFlame'
 import { simulateClash } from '@/webmcp/tools/simulateClash'
 import ui from './ArenaOverlay.module.css'
@@ -32,7 +32,7 @@ import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 import type { GroundedFlameStats } from '@/flame/stats'
 import type { HardwareTier } from '@/utils/hardwareTier'
 import type { TimelineTrack } from '@/utils/timeline'
-import type { ArchetypeId, OpponentArchetype, TacticalStance, } from '@/webmcp/tools/arenaArchetypes'
+import type { OpponentArchetype, TacticalStance, } from '@/webmcp/tools/arenaArchetypes'
 import type { ClashRoundOutcome, SimulateClashResult, } from '@/webmcp/tools/simulateClash'
 
 export { SCHOOL_COLORS }
@@ -334,8 +334,8 @@ export const ArenaOverlay: Component<ArenaOverlayProps> = (props) => {
     }
   }
 
-  // Reroll opponent to a fresh procedural archetype
-  const handleRerollOpponent = (specificArchetype?: ArchetypeId) => {
+  // Reroll opponent to a fresh procedural archetype, never the one on screen
+  const handleRerollOpponent = () => {
     const p1 = props.arena.player1Stats()
     const base = p1?.flame ?? initialFlame
     if (!base) return
@@ -352,7 +352,7 @@ export const ArenaOverlay: Component<ArenaOverlayProps> = (props) => {
       'A new challenger enters the arena! Inspect their traits and prepare for battle.',
     )
 
-    const newOpponent = generateArchetypeOpponent(base, specificArchetype)
+    const newOpponent = rerollOpponent(base, props.arena.player2Stats())
     setOpponentArchetype(newOpponent.archetype)
 
     if (props.arena.setPlayer2Stats) {

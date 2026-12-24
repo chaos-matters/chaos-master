@@ -1,10 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { examples } from '@/flame/examples'
 import { initExample } from '@/flame/examples/initExample'
 import { initExample3D } from '@/flame/examples/initExample3D'
 import { transformVariations } from '@/flame/variations'
 import { transformVariations3D } from '@/flame/variations3D'
-import { ARCHETYPE_IDS, ARENA_ARCHETYPES, generateArchetypeOpponent, TACTICAL_STANCES, } from './arenaArchetypes'
+import { ARCHETYPE_IDS, ARENA_ARCHETYPES, generateArchetypeOpponent, rerollOpponent, TACTICAL_STANCES, } from './arenaArchetypes'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 
 describe('arenaArchetypes', () => {
@@ -218,6 +218,42 @@ describe('arenaArchetypes', () => {
     expect(opponent.powerLevel).toBeGreaterThan(0)
     expect(opponent.flame.transforms).toBeDefined()
     expect(opponent.metrics.complexity).toBeGreaterThan(0)
+  })
+
+  describe('a reroll', () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    /** Every archetype a reroll can bring, one per slot of the draw. */
+    const reachable = (onScreen: { name?: string } | null, slots: number) =>
+      Array.from({ length: slots }, (_, slot) => {
+        vi.spyOn(Math, 'random').mockReturnValue((slot + 0.5) / slots)
+        return rerollOpponent(baseFlame, onScreen).archetype.id
+      })
+
+    it('can bring every archetype but the one on screen', () => {
+      for (const current of ARCHETYPE_IDS) {
+        expect(reachable(ARENA_ARCHETYPES[current], 5)).toEqual(
+          ARCHETYPE_IDS.filter((id) => id !== current),
+        )
+      }
+    })
+
+    it('can bring any of them after a fighter that is no archetype', () => {
+      expect(reachable({ name: 'Nebula from the gallery' }, 6)).toEqual(
+        ARCHETYPE_IDS,
+      )
+      expect(reachable(null, 6)).toEqual(ARCHETYPE_IDS)
+    })
+  })
+
+  it('picks the same archetype for the same seed when none is named', () => {
+    for (let seed = 0; seed < 12; seed++) {
+      expect(
+        generateArchetypeOpponent(baseFlame, undefined, seed).archetype.id,
+      ).toBe(ARCHETYPE_IDS[seed % ARCHETYPE_IDS.length])
+    }
   })
 
   it('generates deterministic opponent given identical seed', () => {
