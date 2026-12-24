@@ -41,6 +41,7 @@ developer history lives in `dev.changelog.md`.
   Takes you already saved keep their name.
 - **A reroll in the Arena brings someone new.** It could bring the same
   opponent twice in a row.
+- **A duel keeps its scores on screen.** Both read 0 behind the result card.
 
 ### Added
 
