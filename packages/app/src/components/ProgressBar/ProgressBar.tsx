@@ -1,6 +1,6 @@
 import { createMemo, Show } from 'solid-js'
 import { animationExportCancel, animationExportProgress, setForceAnimationExportNow, } from '@/flame/renderStats'
-import { isTouchLayout } from '@/stores/workspaceLayoutStore'
+import { deckFits, isTouchLayout } from '@/stores/workspaceLayoutStore'
 import { formatEta } from '@/utils/formatEta'
 import { formatPointCount } from '@/utils/formatPointCount'
 import { ExportActions } from '../ExportJobs/ExportActions'
@@ -48,7 +48,10 @@ export function ProgressBar() {
   return (
     <div
       class={ui.overlay}
-      classList={{ [ui.touch!]: isTouchLayout() }}
+      classList={{
+        [ui.touch!]: isTouchLayout(),
+        [ui.besideDeck!]: deckFits(),
+      }}
       style={{ display: animProgress() ? 'block' : 'none' }}
     >
       <div class={ui.inner}>

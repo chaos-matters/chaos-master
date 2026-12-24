@@ -203,6 +203,11 @@ export const ALWAYS_ON = [
     genre: 'filesystem',
   },
   {
+    file: 'src/components/ProgressBar/progressBarCss.test.ts',
+    why: 'reads ProgressBar.module.css for the rule that keeps the export card off the tablet deck',
+    genre: 'filesystem',
+  },
+  {
     file: 'src/components/Arcade/pilotOverlayCss.test.ts',
     why: 'reads PilotOverlay.module.css',
     genre: 'filesystem',

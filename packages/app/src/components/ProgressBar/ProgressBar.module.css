@@ -30,6 +30,18 @@
   background: var(--la-glass-strong);
 }
 
+/* Beside the tablet's inspector deck the card centres on the part of the
+   canvas on show, not on the screen, where its trailing edge ran over the
+   deck. Positioned in the canvas box (.canvas-container), which ends at the
+   deck while the deck is a page of its own and runs on under it while it
+   floats: --trailing-cover is what it covers then (CanvasViewport.tsx). */
+.besideDeck {
+  position: absolute;
+  left: calc((100% - var(--trailing-cover, 0px)) / 2);
+  width: calc(100% - var(--trailing-cover, 0px) - 3rem);
+  min-width: 0;
+}
+
 [data-theme='light'] .overlay:not(.touch) {
   --tier-1: var(--color-text, #eee);
   --tier-2: var(--color-text-secondary, #888);
