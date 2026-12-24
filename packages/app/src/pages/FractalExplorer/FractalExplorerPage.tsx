@@ -219,34 +219,51 @@ export function FractalExplorerPage() {
     }
   }
 
-  async function savePicture() {
+  /** The picture on screen as a PNG, or undefined before there is one. */
+  async function pictureToSave(): Promise<Blob | undefined> {
     const main = await readers.main?.()
-    if (!main) return
+    if (!main) return undefined
     const julia = split() ? await readers.julia?.() : undefined
     // Stacked panes (a portrait screen) save stacked.
     const sideBySide =
       !mainPane || !juliaPane || juliaPane.offsetLeft > mainPane.offsetLeft
     const canvas = drawShots(julia ? [main, julia] : [main], sideBySide)
+    const png = await new Promise<Blob | null>((resolve) => {
+      if (canvas) canvas.toBlob(resolve, 'image/png')
+      else resolve(null)
+    })
+    if (!png) throw new Error('the browser could not make a PNG')
+    return png
+  }
+
+  async function savePicture() {
     // Named for the moment Save was pressed, not when the encoder finished,
     // and carrying the location of that moment too.
     const saved = location()
     const fileName = explorerFileName(saved, new Date())
-    canvas?.toBlob((blob) => {
-      if (!blob) return
-      void blob
-        .arrayBuffer()
-        .then((buffer) =>
-          addExplorerLocationToPng(new Uint8Array(buffer), saved),
-        )
-        // The picture is still worth having without its location.
-        .catch((err: unknown) => {
-          console.warn('[explorer] could not embed the location', err)
-          return blob
-        })
-        .then((png) => {
-          downloadBlob(png, fileName)
-        })
-    }, 'image/png')
+    let picture: Blob | undefined
+    try {
+      picture = await pictureToSave()
+    } catch (err) {
+      console.warn('[explorer] could not save the picture', err)
+      showToast('Could not save the picture.')
+      return
+    }
+    if (!picture) {
+      showToast('No picture to save yet.')
+      return
+    }
+    let png: Blob = picture
+    try {
+      png = await addExplorerLocationToPng(
+        new Uint8Array(await picture.arrayBuffer()),
+        saved,
+      )
+    } catch (err) {
+      // The picture is still worth having without its location.
+      console.warn('[explorer] could not embed the location', err)
+    }
+    downloadBlob(png, fileName)
   }
 
   const progress = () => status()?.progress ?? 0

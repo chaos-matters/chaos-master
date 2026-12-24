@@ -200,5 +200,10 @@ describe('createDisplays read', () => {
     expect(device.queue.submit).toHaveBeenCalledWith(['commands'])
     expect(target.unmap).toHaveBeenCalledOnce()
     expect(target.destroy).toHaveBeenCalledOnce()
+
+    // A read the device refuses gives its buffer back too.
+    target.mapAsync.mockRejectedValueOnce(new Error('device lost'))
+    await expect(displays.read()).rejects.toThrow('device lost')
+    expect(target.destroy).toHaveBeenCalledTimes(2)
   })
 })
