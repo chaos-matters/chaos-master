@@ -54,8 +54,9 @@ developer history lives in `dev.changelog.md`.
   Animation tab without any keyframes, and the video is as long as the track.
 - **Show mode.** Press H, or the crossed-out eye in the audio panel, the
   floating actions, the phone's top bar or the tablet's rail, and only the
-  flame stays on screen, music still playing. H, Esc, Back or the button in
-  the corner brings everything back as it was.
+  flame stays on screen, music still playing. H, Esc or the button in the
+  corner brings everything back as it was, and so does Back in the Android
+  app.
 
 ## [0.9.15] - 2026-12-10
 

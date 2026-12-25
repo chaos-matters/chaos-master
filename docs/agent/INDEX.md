@@ -147,7 +147,7 @@ file instead of rediscovering the architecture every session.
 | `ShareLinkModal` | [ShareLinkModal.tsx](../../packages/app/src/components/ShareLinkModal/ShareLinkModal.tsx) | _(no header comment)_ |
 | `ShareVariationModal` | [ShareVariationModal.tsx](../../packages/app/src/components/ShareVariationModal/ShareVariationModal.tsx) | _(no header comment)_ |
 | `Shell` | [ShellBar.tsx](../../packages/app/src/components/Shell/ShellBar.tsx) | _(no header comment)_ |
-| `ShowMode` | [ShowModeHost.tsx](../../packages/app/src/components/ShowMode/ShowModeHost.tsx) | The ways in and out of show mode (stores/showMode.ts): the bare H key and Escape, Back (lib/backStack.ts), and the restore button, which... |
+| `ShowMode` | [ShowModeHost.tsx](../../packages/app/src/components/ShowMode/ShowModeHost.tsx) | The ways in and out of show mode (stores/showMode.ts): the bare H key and Escape, Back in the Android app (lib/backStack.ts), and the res... |
 | `Sliders` | [AngleEditor.tsx](../../packages/app/src/components/Sliders/ParametricEditors/AngleEditor.tsx) | _(no header comment)_ |
 | `SoftwareVersion` | [SoftwareVersion.tsx](../../packages/app/src/components/SoftwareVersion/SoftwareVersion.tsx) | _(no header comment)_ |
 | `SonificationPanel` | [SonificationPanel.tsx](../../packages/app/src/components/SonificationPanel/SonificationPanel.tsx) | _(no header comment)_ |
@@ -334,7 +334,7 @@ file instead of rediscovering the architecture every session.
 |---|---|
 | [animationExport.ts](../../packages/app/src/utils/animationExport.ts) | _(no header comment)_ |
 | [audioAnalysis.ts](../../packages/app/src/utils/audioAnalysis.ts) | Audio analysis: FFT bands, beats and onsets for a decoded file and for the live microphone. |
-| [audioExport.ts](../../packages/app/src/utils/audioExport.ts) | The sound of a video export: the loaded track encoded as AAC, or as Opus where the browser has no AAC encoder (Chrome for Linux), muxed i... |
+| [audioExport.ts](../../packages/app/src/utils/audioExport.ts) | A video with sound: the frames and the loaded track (soundEncoder.ts) muxed into one MP4. |
 | [audioMapping.ts](../../packages/app/src/utils/audioMapping.ts) | The audio mapping stage: turns one analysed audio frame into settled target values (feature, envelope, dirty check) without touching a flame. |
 | [audioModulator.ts](../../packages/app/src/utils/audioModulator.ts) | One modulation stream's per-frame step: settles the audio mappings, then holds every target to the comfort caps. |
 | [audioTargets.ts](../../packages/app/src/utils/audioTargets.ts) | Flame writers for the audio mapping stage: resolves each FlameTarget in a flame the caller owns and writes the settled value, held to the... |
