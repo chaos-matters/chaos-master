@@ -1,6 +1,6 @@
-// The start of a background video export with music. The track is analysed
-// first, which takes seconds for a long one, while the renderer already shows
-// the first frame. Mounted as the app mounts it, under the boundary the whole
+// The start of a background video export with music, and what its end says of
+// the sound. The track is analysed first, which takes seconds for a long one,
+// while the renderer already shows the first frame. Mounted as the app mounts it, under the boundary the whole
 // workspace shares; the renderer stands in as a probe that keeps its props.
 import { cleanup, render } from '@solidjs/testing-library'
 import { Suspense } from 'solid-js'
@@ -12,6 +12,7 @@ import { createExportAudioModulation } from '@/utils/exportAudioModulation'
 import { defaultConfig } from '@/utils/timeline'
 import { OffscreenAnimationRender } from './OffscreenAnimationRender'
 import type { JSXElement } from 'solid-js'
+import type { Mock } from 'vitest'
 import type { ExportImageType } from '@/flame/exportImageType'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 import type { AnimationJob } from '@/utils/exportJobs'
@@ -40,12 +41,21 @@ const analysis = vi.hoisted(() => ({
     }),
   },
 }))
-const encoder = vi.hoisted(() => ({
+const encoder = vi.hoisted<{
+  usedFallback: boolean
+  sound: string | undefined
+  encodeFrame: Mock
+  finalize: Mock
+  cancel: Mock
+}>(() => ({
   usedFallback: false,
+  sound: 'opus',
   encodeFrame: vi.fn(() => Promise.resolve()),
+  finalize: vi.fn(),
   cancel: vi.fn(),
 }))
 const setJobError = vi.hoisted(() => vi.fn())
+const setJobResult = vi.hoisted(() => vi.fn())
 
 const passThrough = (props: { children: JSXElement }) => props.children
 vi.mock('@/lib/Root', () => ({
@@ -81,7 +91,9 @@ vi.mock('@/utils/canvasSnapshot', () => ({
 }))
 vi.mock('@/utils/exportJobs', async (original) => ({
   ...(await original<object>()),
+  jobExists: () => true,
   setJobError,
+  setJobResult,
 }))
 
 const FPS = 30
@@ -156,6 +168,42 @@ afterEach(() => {
   cleanup()
   vi.clearAllMocks()
   delete seen.flam3
+})
+
+describe('the end of a background video export with music', () => {
+  /** Runs the four frames of the job and returns what it reported. */
+  async function finished(sound: string | undefined, soundLost: boolean) {
+    encoder.sound = sound
+    encoder.finalize.mockResolvedValue({
+      blob: new Blob(['mp4']),
+      mimeType: 'video/mp4',
+      usedFallback: false,
+      soundLost,
+    })
+    await startExport()
+    analysis.finish()
+    await settle()
+    const canvas = { toBlob: () => {} } as unknown as HTMLCanvasElement
+    for (let i = 0; i < 4; i++) {
+      seen.flam3?.onExportImage(canvas, { finalImageReady: true })
+      await settle()
+    }
+    expect(setJobError).not.toHaveBeenCalled()
+    expect(setJobResult).toHaveBeenCalledOnce()
+    return setJobResult.mock.calls[0]?.[1] as { soundless: boolean }
+  }
+
+  it('has its sound', async () => {
+    expect((await finished('opus', false)).soundless).toBe(false)
+  })
+
+  it('says so when the browser could not take the track', async () => {
+    expect((await finished(undefined, false)).soundless).toBe(true)
+  })
+
+  it('says so when the track failed to encode in the end', async () => {
+    expect((await finished('opus', true)).soundless).toBe(true)
+  })
 })
 
 describe('a background video export with music', () => {

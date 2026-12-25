@@ -12,6 +12,8 @@ export type EncodeResult = {
   blob: Blob
   mimeType: string
   usedFallback: boolean
+  /** The track could not be encoded in the end, so the video has no sound. */
+  soundLost?: boolean
 }
 
 export type AvcProfile = 'high' | 'main' | 'baseline'

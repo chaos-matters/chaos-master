@@ -22,6 +22,7 @@ const encoder = {
       blob: new Blob(),
       mimeType: 'video/mp4',
       usedFallback: false,
+      soundLost: false,
     }),
   ),
   cancel: vi.fn(),
@@ -196,6 +197,37 @@ describe('capturing a rendered frame', () => {
     running.cancel()
     running.renderTick()
     await running.promise
+  })
+})
+
+describe('the message once the video is saved', () => {
+  it.each([
+    { soundLost: false, message: 'Animation exported' },
+    {
+      soundLost: true,
+      message: 'Animation exported without sound. The track did not encode.',
+    },
+  ])('$message', async ({ soundLost, message }) => {
+    encoder.finalize.mockResolvedValueOnce({
+      blob: new Blob(['mp4']),
+      mimeType: 'video/mp4',
+      usedFallback: false,
+      soundLost,
+    })
+    const running = startExport(createTimelineState(), {
+      motionBlurSamples: 1,
+      frameStart: 0,
+      frameEnd: 0,
+    })
+    await settle()
+    setQualityPointCountLimit(() => () => 1000)
+    setAccumulatedPointCountGlobal(1000)
+    running.renderTick({ finalImageReady: true })
+    await settle()
+    running.renderTick()
+
+    expect((await running.promise).size).toBe(3)
+    expect(running.savedMessage()).toBe(message)
   })
 })
 

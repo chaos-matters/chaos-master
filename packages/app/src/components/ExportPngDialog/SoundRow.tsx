@@ -2,8 +2,8 @@
 // looped to the video's length, or None when there is no track or this
 // browser can encode no sound (utils/exportSound.ts words it).
 import { createSignal } from 'solid-js'
-import { canEncodeSound } from '@/utils/audioExport'
 import { exportSoundLabel, exportVideoSeconds } from '@/utils/exportSound'
+import { canEncodeSound } from '@/utils/soundEncoder'
 import ui from './ExportPngDialog.module.css'
 
 export type SoundRowProps = {

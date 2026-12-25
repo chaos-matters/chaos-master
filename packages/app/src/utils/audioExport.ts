@@ -1,175 +1,12 @@
-// The sound of a video export: the loaded track encoded as AAC, or as Opus
-// where the browser has no AAC encoder (Chrome for Linux), muxed into the MP4
-// beside the frames. Encoded when the video is finalized, so it is cut to the
-// video's real length, Stop & Save included, and looped to fill a video that
-// outlasts it, as the export's audio modulation loops the track.
+// A video with sound: the frames and the loaded track (soundEncoder.ts) muxed
+// into one MP4. The track is encoded when the video is finalized, so it is as
+// long as the video really is, Stop & Save included, and a track that fails
+// leaves the video silent.
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer'
+import { chooseSoundCodec, encodeSound, OPUS_RATE, webCodecsSupported, } from './soundEncoder'
 import { AVC_PROFILE_ORDER, computeReorderDelayUs, createVideoEncoder, frameGridUs, getAvcCodecString, getDefaultBitrate, } from './videoEncoder'
+import type { SoundChunk, SoundCodec } from './soundEncoder'
 import type { EncodeResult, VideoEncoderConfig } from './videoEncoder'
-
-// --- Audio encoding ---
-
-export type SoundCodec = 'aac' | 'opus'
-
-/** AAC-LC: the codec string WebCodecs knows AAC by. */
-const AAC_CODEC = 'mp4a.40.2'
-/** Opus runs at 48 kHz; a track at any other rate is resampled for it. */
-const OPUS_RATE = 48_000
-const SOUND_BITRATE = 128_000
-
-function isAudioEncoderSupported(): boolean {
-  return typeof globalThis.AudioEncoder !== 'undefined'
-}
-
-function webCodecsSupported(): boolean {
-  return (
-    typeof globalThis.VideoEncoder !== 'undefined' &&
-    typeof globalThis.VideoFrame !== 'undefined'
-  )
-}
-
-/**
- * The encoder's configuration for `codec`: the probe asks about exactly the
- * one the export then configures. Chrome's Opus encoder hands its OpusHead
- * over as the description, pre-skip included, and the muxer writes that.
- */
-function soundConfig(
-  codec: SoundCodec,
-  numberOfChannels: number,
-  trackRate: number,
-): AudioEncoderConfig {
-  return {
-    codec: codec === 'aac' ? AAC_CODEC : 'opus',
-    numberOfChannels,
-    sampleRate: codec === 'opus' ? OPUS_RATE : trackRate,
-    bitrate: SOUND_BITRATE,
-  }
-}
-
-async function encoderTakes(config: AudioEncoderConfig): Promise<boolean> {
-  try {
-    const support = await AudioEncoder.isConfigSupported(config)
-    return support.supported ?? false
-  } catch {
-    return false
-  }
-}
-
-/**
- * The codec this browser can put `track` into a video with: AAC where it has
- * an AAC encoder, else Opus. Undefined when it has neither, or no WebCodecs
- * for the frames: such an export comes out silent.
- */
-export async function chooseSoundCodec(track: {
-  numberOfChannels: number
-  sampleRate: number
-}): Promise<SoundCodec | undefined> {
-  if (!webCodecsSupported() || !isAudioEncoderSupported()) return undefined
-  for (const codec of ['aac', 'opus'] as const) {
-    const config = soundConfig(codec, track.numberOfChannels, track.sampleRate)
-    if (await encoderTakes(config)) return codec
-  }
-  return undefined
-}
-
-/** Whether this browser can put `track` into a video at all. */
-export async function canEncodeSound(track: {
-  numberOfChannels: number
-  sampleRate: number
-}): Promise<boolean> {
-  return (await chooseSoundCodec(track)) !== undefined
-}
-
-/**
- * Each channel `frames` samples long: the track cut to that length, or
- * looped to fill it.
- */
-export function fitToLength(
-  channels: readonly Float32Array[],
-  frames: number,
-): Float32Array[] {
-  return channels.map((data) => {
-    const out = new Float32Array(frames)
-    if (data.length === 0) return out
-    for (let at = 0; at < frames; at += data.length) {
-      out.set(data.subarray(0, Math.min(data.length, frames - at)), at)
-    }
-    return out
-  })
-}
-
-function channelsOf(buffer: AudioBuffer): Float32Array[] {
-  return Array.from({ length: buffer.numberOfChannels }, (_, i) =>
-    buffer.getChannelData(i),
-  )
-}
-
-/** The track's samples at `sampleRate`, resampled when it has another. */
-async function samplesAt(
-  buffer: AudioBuffer,
-  sampleRate: number,
-): Promise<Float32Array[]> {
-  if (buffer.sampleRate === sampleRate) return channelsOf(buffer)
-  const context = new OfflineAudioContext(
-    buffer.numberOfChannels,
-    Math.max(1, Math.round(buffer.duration * sampleRate)),
-    sampleRate,
-  )
-  const source = context.createBufferSource()
-  source.buffer = buffer
-  source.connect(context.destination)
-  source.start()
-  return channelsOf(await context.startRendering())
-}
-
-/**
- * Encodes `seconds` of the track into `muxer` as `codec`, and resolves once
- * the encoder has handed over its last chunk.
- */
-async function encodeSound(
-  muxer: Muxer<ArrayBufferTarget>,
-  buffer: AudioBuffer,
-  codec: SoundCodec,
-  seconds: number,
-  track: (encoder: AudioEncoder) => void,
-): Promise<void> {
-  const config = soundConfig(codec, buffer.numberOfChannels, buffer.sampleRate)
-  const sampleRate = config.sampleRate
-  const frames = Math.round(seconds * sampleRate)
-  if (frames <= 0) return
-  const channels = fitToLength(await samplesAt(buffer, sampleRate), frames)
-  let failure: Error | undefined
-  const encoder = new AudioEncoder({
-    output: (chunk, meta) => {
-      muxer.addAudioChunk(chunk, meta)
-    },
-    error: (e) => {
-      failure = e instanceof Error ? e : new Error(String(e))
-    },
-  })
-  track(encoder)
-  encoder.configure(config)
-  // Planar data is one buffer holding each channel in turn.
-  const planar = new Float32Array(frames * channels.length)
-  channels.forEach((data, i) => {
-    planar.set(data, i * frames)
-  })
-  const audioData = new AudioData({
-    format: 'f32-planar',
-    sampleRate,
-    numberOfFrames: frames,
-    numberOfChannels: channels.length,
-    timestamp: 0,
-    data: planar,
-  })
-  encoder.encode(audioData)
-  audioData.close()
-  await encoder.flush()
-  encoder.close()
-  if (failure) throw failure
-}
-
-// --- Combined A/V pipeline ---
 
 function createAudioVideoPipeline(
   videoConfig: VideoEncoderConfig,
@@ -182,23 +19,6 @@ function createAudioVideoPipeline(
   finalize: () => Promise<EncodeResult>
   cancel: () => void
 } {
-  const target = new ArrayBufferTarget()
-  const muxer = new Muxer({
-    target,
-    video: {
-      codec: videoConfig.codec,
-      width: videoConfig.width,
-      height: videoConfig.height,
-    },
-    audio: {
-      codec: soundCodec,
-      numberOfChannels: audioBuffer.numberOfChannels,
-      sampleRate: soundCodec === 'opus' ? OPUS_RATE : audioBuffer.sampleRate,
-    },
-    fastStart: 'in-memory',
-    firstTimestampBehavior: 'offset',
-  })
-
   let videoEncoder: VideoEncoder | undefined
   let audioEncoder: AudioEncoder | undefined
   let cancelled = false
@@ -309,6 +129,77 @@ function createAudioVideoPipeline(
     }
   }
 
+  /**
+   * The sound for the frames that were encoded, or nothing when it cannot be
+   * made. The frames are the long part of an export and are done by now, so a
+   * sound that fails leaves a silent video rather than none.
+   */
+  const soundForFrames = async (): Promise<SoundChunk[]> => {
+    try {
+      return await encodeSound(
+        audioBuffer,
+        soundCodec,
+        framesEncoded / fps,
+        (encoder) => {
+          audioEncoder = encoder
+        },
+      )
+    } catch (e) {
+      if (cancelled) throw e
+      console.error('[audioExport] the sound could not be encoded:', e)
+      return []
+    }
+  }
+
+  /** The MP4. One that names a sound track has to have one, so without sound
+   *  it names none. */
+  const layOut = (sound: readonly SoundChunk[]): ArrayBuffer => {
+    const target = new ArrayBufferTarget()
+    const muxer = new Muxer({
+      target,
+      video: {
+        codec: videoConfig.codec,
+        width: videoConfig.width,
+        height: videoConfig.height,
+      },
+      ...(sound.length > 0
+        ? {
+            audio: {
+              codec: soundCodec,
+              numberOfChannels: audioBuffer.numberOfChannels,
+              sampleRate:
+                soundCodec === 'opus' ? OPUS_RATE : audioBuffer.sampleRate,
+            },
+          }
+        : {}),
+      fastStart: 'in-memory',
+      firstTimestampBehavior: 'offset',
+    })
+
+    // Add video chunks with PTS/DTS reorder delay (same logic as videoEncoder.ts)
+    const frameDurationUs = Math.round(1e6 / fps)
+    const reorderDelayUs = computeReorderDelayUs(
+      pendingVideoChunks.map((c) => c.ptsUs),
+      fps,
+    )
+    for (let d = 0; d < pendingVideoChunks.length; d++) {
+      const chunk = pendingVideoChunks[d]!
+      const dtsUs = frameGridUs(d, fps)
+      const ptsUs = chunk.ptsUs + reorderDelayUs
+      muxer.addVideoChunkRaw(
+        chunk.data,
+        chunk.type,
+        ptsUs,
+        frameDurationUs,
+        chunk.meta,
+        ptsUs - dtsUs,
+      )
+    }
+    for (const { chunk, meta } of sound) muxer.addAudioChunk(chunk, meta)
+    muxer.finalize()
+    return target.buffer
+  }
+
   const finalize = async (): Promise<EncodeResult> => {
     if (asyncError) throw asyncError
     if (cancelled && framesEncoded === 0) {
@@ -319,43 +210,24 @@ function createAudioVideoPipeline(
       if (!cancelled && videoEncoder) {
         await videoEncoder.flush()
       }
+      const sound = await soundForFrames()
 
-      // Add video chunks with PTS/DTS reorder delay (same logic as videoEncoder.ts)
-      const frameDurationUs = Math.round(1e6 / fps)
-      const reorderDelayUs = computeReorderDelayUs(
-        pendingVideoChunks.map((c) => c.ptsUs),
-        fps,
-      )
-      for (let d = 0; d < pendingVideoChunks.length; d++) {
-        const chunk = pendingVideoChunks[d]!
-        const dtsUs = frameGridUs(d, fps)
-        const ptsUs = chunk.ptsUs + reorderDelayUs
-        muxer.addVideoChunkRaw(
-          chunk.data,
-          chunk.type,
-          ptsUs,
-          frameDurationUs,
-          chunk.meta,
-          ptsUs - dtsUs,
-        )
+      let file: ArrayBuffer | undefined
+      if (sound.length > 0) {
+        try {
+          file = layOut(sound)
+        } catch (e) {
+          console.error('[audioExport] the file did not take the sound:', e)
+        }
       }
+      const soundLost = file === undefined
+      file ??= layOut([])
       pendingVideoChunks.length = 0
-
-      // The sound, as long as the frames that were encoded.
-      await encodeSound(
-        muxer,
-        audioBuffer,
-        soundCodec,
-        framesEncoded / fps,
-        (encoder) => {
-          audioEncoder = encoder
-        },
-      )
-      muxer.finalize()
       return {
-        blob: new Blob([target.buffer], { type: 'video/mp4' }),
+        blob: new Blob([file], { type: 'video/mp4' }),
         mimeType: 'video/mp4',
         usedFallback: false,
+        soundLost,
       }
     } finally {
       if (!cancelled && videoEncoder) {

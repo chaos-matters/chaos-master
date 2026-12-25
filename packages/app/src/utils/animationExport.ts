@@ -2,6 +2,7 @@ import { untrack } from 'solid-js'
 import { comfortPreset } from '@/comfort/comfortPreference'
 import { DEBUG_MODE } from '@/defaults'
 import { accumulatedPointCount, animationExportProgress, animationExportRunning, forceAnimationExportNow, qualityPointCountLimit, setAnimationExportCancel, setAnimationExportProgress, setAnimationExportRunning, setExportAccumulationFraction, setExportFrame, setExportFrameBrightness, setExportQuality, setForceAnimationExportNow, } from '@/flame/renderStats'
+import { IS_NATIVE } from '@/lib/platform'
 import { DEFAULT_SHUTTER_ANGLE, subFrameLimit, subFrameOffsets, } from '@/utils/motionBlur'
 import { createAudioAnalyzer } from './audioAnalysis'
 import { createAudioVideoEncoder } from './audioExport'
@@ -34,7 +35,7 @@ export type AnimationExportConfig = {
   embedMetadata: boolean
   /** Recording association captured when the export was initiated. */
   session: RecordedSession | undefined
-  /** When set, produce an MP4 with a synced AAC audio track (WebCodecs AudioEncoder). */
+  /** When set, the MP4 gets this track as its sound, as AAC or Opus. */
   audioBuffer?: AudioBuffer
   /** Audio-reactive mappings applied per frame (requires audioBuffer). */
   audioMapping?: AudioMappingEntry[]
@@ -96,8 +97,15 @@ export function createAnimationExport(
         ) => void)
       | undefined,
   ) => void,
-): { cancel: () => void; promise: Promise<Blob> } {
+): {
+  cancel: () => void
+  promise: Promise<Blob>
+  /** What to say once the file is saved. */
+  savedMessage: () => string | undefined
+} {
   let cancelled = false
+  /** The frames are in the file, but the track could not be encoded. */
+  let soundLost = false
 
   const shown = createExportedFlame(baseFlame, setFlameDescriptor)
 
@@ -385,6 +393,7 @@ export function createAnimationExport(
 
         try {
           const result = await encoder.finalize()
+          soundLost = result.soundLost === true
 
           if (config.embedMetadata && !result.usedFallback) {
             const mp4Buffer = await result.blob.arrayBuffer()
@@ -458,5 +467,13 @@ export function createAnimationExport(
 
   setAnimationExportCancel(() => cancel)
 
-  return { cancel, promise }
+  function savedMessage() {
+    if (soundLost) {
+      return 'Animation exported without sound. The track did not encode.'
+    }
+    // The native app reports where the file went itself.
+    return IS_NATIVE ? undefined : 'Animation exported'
+  }
+
+  return { cancel, promise, savedMessage }
 }

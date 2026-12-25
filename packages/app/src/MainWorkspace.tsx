@@ -1821,7 +1821,7 @@ export function MainWorkspace(props: AppProps) {
     await waitForStableCanvasSize(canvas)
 
     // The canvas already renders at the export dimensions.
-    const { promise } = createAnimationExport(
+    const { promise, savedMessage } = createAnimationExport(
       config,
       canvas,
       timeline,
@@ -1835,10 +1835,8 @@ export function MainWorkspace(props: AppProps) {
       .then((blob) => {
         if (blob.size === 0) return // cancelled
         downloadBlob(blob, 'animation.mp4')
-        // The native app reports where the file went itself.
-        if (!IS_NATIVE) {
-          showToast('Animation exported')
-        }
+        const message = savedMessage()
+        if (message !== undefined) showToast(message)
       })
 
       .catch((err: unknown) => {
