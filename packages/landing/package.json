@@ -22,17 +22,17 @@
     "@typegpu/noise": "0.12.1",
     "@typegpu/sdf": "0.12.2",
     "astro": "^7.4.7",
-    "solid-js": "1.9.20",
-    "structurajs": "0.12.6",
+    "solid-js": "1.9.21",
+    "structurajs": "0.12.10",
     "tinyest-for-wgsl": "^0.4.4",
     "typegpu": "0.12.12",
-    "valibot": "1.4.2",
-    "wgpu-matrix": "3.4.2"
+    "valibot": "1.6.0",
+    "wgpu-matrix": "3.4.3"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
     "@vitejs/plugin-basic-ssl": "^2.3.0",
-    "@webgpu/types": "^0.1.69",
+    "@webgpu/types": "^0.1.74",
     "typescript": "^5.9.3",
     "unplugin-typegpu": "^0.12.9",
     "vite-plugin-qrcode": "^0.4.1",
