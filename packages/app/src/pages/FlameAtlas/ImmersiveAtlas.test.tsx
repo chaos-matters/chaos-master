@@ -4,7 +4,7 @@ import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FlameOrb } from './FlameOrb'
 import { ImmersiveAtlas } from './ImmersiveAtlas'
-import { getOrbPreset } from './orbPresets'
+import { getOrbPreset, ORB_PRESETS } from './orbPresets'
 
 vi.mock('./FlameOrb', () => ({
   FlameOrb: vi.fn(() => <canvas data-live-orb />),
@@ -46,9 +46,13 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
+function setHidden(hidden: boolean) {
+  vi.spyOn(document, 'hidden', 'get').mockReturnValue(hidden)
+  document.dispatchEvent(new Event('visibilitychange'))
+}
+
 function mount() {
   const [preset, setPreset] = createSignal(getOrbPreset('verdant'))
-  const [paused, setPaused] = createSignal(false)
   const [reduced, setReduced] = createSignal(false)
   const [reset, setReset] = createSignal(0)
   const [ready, setReady] = createSignal(false)
@@ -59,7 +63,6 @@ function mount() {
     <ImmersiveAtlas
       preset={preset()}
       posters={{}}
-      paused={paused()}
       reducedMotion={reduced()}
       isolated={false}
       resetKey={reset()}
@@ -83,7 +86,6 @@ function mount() {
   return {
     ...result,
     setPreset,
-    setPaused,
     setReduced,
     setReset,
     setReady,
@@ -102,18 +104,18 @@ function expectSettled(position: string) {
 }
 
 describe('immersive atlas scheduling', () => {
-  it('is idle at rest, freezes a flight while paused, and resumes only its remaining time', () => {
+  it('is idle at rest, freezes a flight while hidden, and resumes only its remaining time', () => {
     const scene = mount()
     expect(frames.size).toBe(0)
     scene.setPreset(getOrbPreset('sol'))
     expect(frames.size).toBe(1)
     scene.step(400)
     const held = scene.position()
-    scene.setPaused(true)
+    setHidden(true)
     expect(frames.size).toBe(0)
     scene.step(5000)
     expect(scene.position()).toBe(held)
-    scene.setPaused(false)
+    setHidden(false)
     scene.step(400)
     expect(scene.position()).not.toBe(held)
     expect(frames.size).toBe(1)
@@ -122,14 +124,14 @@ describe('immersive atlas scheduling', () => {
     expect(scene.onTravel).toHaveBeenLastCalledWith(false)
   })
 
-  it('snaps paused/reduced-motion selections without requesting animation frames', () => {
+  it('snaps hidden/reduced-motion selections without requesting animation frames', () => {
     const scene = mount()
-    scene.setPaused(true)
+    setHidden(true)
     scene.setPreset(getOrbPreset('tide'))
     expect(frames.size).toBe(0)
     expectSettled(scene.position())
     expect(scene.container.querySelectorAll('[data-live-orb]')).toHaveLength(0)
-    scene.setPaused(false)
+    setHidden(false)
     expect(scene.container.querySelectorAll('[data-live-orb]')).toHaveLength(1)
     scene.setReduced(true)
     scene.setPreset(getOrbPreset('ember'))
@@ -148,8 +150,8 @@ describe('immersive atlas scheduling', () => {
   })
 
   it.each([false, true])(
-    'preserves ready renderer ownership across reset/resize when paused=%s',
-    (paused) => {
+    'preserves ready renderer ownership across reset/resize when hidden=%s',
+    (hidden) => {
       const scene = mount()
       const poster = () =>
         scene.container.querySelector<HTMLImageElement>('[role="group"] img')!
@@ -158,7 +160,7 @@ describe('immersive atlas scheduling', () => {
       vi.mocked(FlameOrb).mock.lastCall![0].onReady?.()
       scene.setReady(true)
       expect(poster().style.visibility).toBe('hidden')
-      scene.setPaused(paused)
+      setHidden(hidden)
       scene.setReset(1)
       expect(scene.container.querySelector('[data-live-orb]')).toBe(liveCanvas)
       expect(poster().style.visibility).toBe('hidden')
@@ -179,7 +181,7 @@ describe('immersive atlas scheduling', () => {
       )
       expect(scene.container.querySelector('[data-live-orb]')).toBe(liveCanvas)
       expect(poster().style.visibility).toBe('hidden')
-      scene.setPaused(false)
+      setHidden(false)
       expect(FlameOrb).toHaveBeenCalledTimes(initialMounts)
       expect(poster().style.visibility).toBe('hidden')
       expect(scene.onReady).toHaveBeenCalledOnce()
@@ -189,12 +191,9 @@ describe('immersive atlas scheduling', () => {
   it('stops scheduling while hidden and cancels all frames on disposal', () => {
     const scene = mount()
     scene.setPreset(getOrbPreset('sol'))
-    const hidden = vi.spyOn(document, 'hidden', 'get')
-    hidden.mockReturnValue(true)
-    document.dispatchEvent(new Event('visibilitychange'))
+    setHidden(true)
     expect(frames.size).toBe(0)
-    hidden.mockReturnValue(false)
-    document.dispatchEvent(new Event('visibilitychange'))
+    setHidden(false)
     expect(frames.size).toBe(1)
     scene.unmount()
     expect(frames.size).toBe(0)
@@ -228,6 +227,34 @@ describe('immersive atlas scheduling', () => {
     const live = vi.mocked(FlameOrb).mock.lastCall![0]
     expect(live.preset.id).toBe('sol')
     expect(live.takeFocus).toBe(false)
+  })
+
+  // The live canvas is half again as wide as the flame drawn in it, and on a
+  // phone it reaches both edges. It took the taps meant for the small worlds.
+  it('keeps every small world in reach of a finger on a phone', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      width: 393,
+      height: 659,
+    } as DOMRect)
+    const atlas = mount()
+    atlas.setReduced(true)
+    const layer = (element: HTMLElement) => Number(element.style.zIndex)
+    let seen = 0
+    for (const orb of ORB_PRESETS) {
+      atlas.setPreset(orb)
+      const flame = layer(
+        atlas.container.querySelector<HTMLElement>('[role="group"]')!,
+      )
+      for (const button of atlas.container.querySelectorAll(
+        'button[aria-label^="Inspect"]',
+      )) {
+        const world = button.parentElement!
+        if (world.style.visibility !== 'visible') continue
+        seen++
+        expect(layer(world)).toBeGreaterThan(flame)
+      }
+    }
+    expect(seen).toBeGreaterThan(5)
   })
 
   it('gives the live world the whole scene to pinch on', () => {

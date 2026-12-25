@@ -18,10 +18,10 @@ while a take records.
   the scene zoom it too. With its canvas focused the
   arrow keys and `+`/`-` do the same. The info button beside the name opens the
   details: zoom, reset, hiding the other worlds, and keeping the world.
-- **Guided journey** moves on nine seconds after each arrival. Picking a world
-  or steering ends it.
-- Pause freezes the flight, the flame and the journey. A hidden tab suspends
-  them too. With reduced motion a change of world is immediate.
+- **Guided journey** leaves for the next world at once and moves on nine seconds
+  after each arrival. Pressing it again, picking a world or steering ends it.
+- A hidden tab suspends the flight, the flame and the journey. With reduced
+  motion a change of world is immediate.
 - **Keep this discovery** stores the world's id in localStorage on this device.
   The fragment, such as `#verdant`, reopens a world.
 
@@ -32,7 +32,7 @@ while a take records.
   path. `ImmersiveAtlas.tsx` draws the worlds, 1,300 stars and the orbital
   paths with that one projection, only when the camera or the viewport changes.
 - `FlameOrb.tsx` owns a GPU root, a compute gate, the one live canvas and its
-  camera. It refines up to its quality budget and stops when hidden or paused.
+  camera. It refines up to its quality budget and stops when hidden.
 - A world's picture stays up until its live flame has 8 million points, so
   shader construction never falls into a flight. Once it is steered, the first
   batch is enough.

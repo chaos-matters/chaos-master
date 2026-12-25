@@ -14,7 +14,6 @@ import type { OrbPreset } from './orbPresets'
 export interface ImmersiveAtlasProps {
   preset: OrbPreset
   posters: Record<string, string>
-  paused: boolean
   reducedMotion: boolean
   isolated: boolean
   resetKey: number
@@ -163,7 +162,6 @@ export function ImmersiveAtlas(props: ImmersiveAtlasProps) {
   const selectedDiameter = createMemo(
     () => 2 * atlasWorld(props.preset.id).radius * selected().scale,
   )
-  const flamePaused = createMemo(() => props.paused || !documentVisible())
   const stars = createStars()
   let stage!: HTMLDivElement
   let canvas!: HTMLCanvasElement
@@ -195,8 +193,7 @@ export function ImmersiveAtlas(props: ImmersiveAtlasProps) {
 
   function tick(time: number) {
     frame = undefined
-    if (!flight || props.paused || props.reducedMotion || !documentVisible())
-      return
+    if (!flight || props.reducedMotion || !documentVisible()) return
     flight.elapsed += Math.max(0, time - previousFrame)
     previousFrame = time
     const progress = Math.min(1, flight.elapsed / TRAVEL_DURATION_MS)
@@ -213,7 +210,6 @@ export function ImmersiveAtlas(props: ImmersiveAtlasProps) {
     if (
       !flight ||
       frame !== undefined ||
-      props.paused ||
       props.reducedMotion ||
       !documentVisible()
     )
@@ -236,16 +232,10 @@ export function ImmersiveAtlas(props: ImmersiveAtlasProps) {
           setLiveReady(false)
           setLivePreset(undefined)
         }
-        if (
-          !before ||
-          props.reducedMotion ||
-          props.paused ||
-          !documentVisible() ||
-          sameWorld
-        ) {
+        if (!before || props.reducedMotion || !documentVisible() || sameWorld) {
           flight = undefined
           setCamera(destination)
-          if (!props.paused && documentVisible()) setLivePreset(props.preset)
+          if (documentVisible()) setLivePreset(props.preset)
           return
         }
         flight = { from: untrack(camera), to: destination, elapsed: 0 }
@@ -256,15 +246,14 @@ export function ImmersiveAtlas(props: ImmersiveAtlasProps) {
 
   createEffect(() => {
     const reduced = props.reducedMotion
-    const paused = props.paused
     const visible = documentVisible()
     if (reduced && flight) {
       const destination = flight.to
       flight = undefined
       cancelFrame()
       setCamera(destination)
-      if (!paused && visible) setLivePreset(untrack(() => props.preset))
-    } else if (paused || !visible) cancelFrame()
+      if (visible) setLivePreset(untrack(() => props.preset))
+    } else if (!visible) cancelFrame()
     else if (flight) resumeFlight()
     else setLivePreset(untrack(() => props.preset))
   })
@@ -392,7 +381,10 @@ export function ImmersiveAtlas(props: ImmersiveAtlasProps) {
         class={ui.selected}
         style={{
           transform: `translate3d(${selected().x}px, ${selected().y}px, 0)`,
-          'z-index': Math.max(1, 500 - Math.round(selected().depth * 10)),
+          // Under every small world: the live canvas reaches well past its
+          // flame, over the whole width of a phone, and would take their taps.
+          // Screen blending looks the same in either order.
+          'z-index': 0,
         }}
         role="group"
         aria-label={`Selected world: ${props.preset.name}`}
@@ -427,7 +419,7 @@ export function ImmersiveAtlas(props: ImmersiveAtlasProps) {
                   <FlameOrb
                     class={ui.liveOrb}
                     preset={preset}
-                    paused={flamePaused()}
+                    paused={!documentVisible()}
                     resetKey={props.resetKey}
                     zoomStep={props.zoomStep}
                     pinchSurface={stage}
