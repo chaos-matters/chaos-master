@@ -344,7 +344,7 @@ having changed nothing (the video driver throwing with the 1-based step number).
 close any batch it had opened.
 
 _(`recorder/replay.ts:217-221` (`isSessionRecording`), `recorder/player.ts:414-440` (`rejectBeforeStart`),
-`recorder/replayVideo.ts:620-625` (`validatedSession`); guarded by
+`recorder/replayVideo.ts:487-492` (`validatedSession`); guarded by
 `player.test.ts:1142` "preflights every action before opening a batch or loading
 state", `replayVideo.test.ts:150` "rejects an imported action before touching replay state", `recorder.test.ts:1619` "refuses to replay while a recording is active" and
 `player.test.ts:1117` "closes an open replay batch when a recording blocks a seek".)_
@@ -489,7 +489,7 @@ shall still advance at least one output frame between them, and the total frame
 count shall always be large enough to represent the last authored action even
 when the caller asks for no tail.
 
-_(`recorder/replayVideo.ts:424-539` (`buildScheduleSpec`), `recorder/player.ts:142-223` (`closingHoldMs`); guarded by
+_(`recorder/replayVideo.ts:291-406` (`buildScheduleSpec`), `recorder/player.ts:142-223` (`closingHoldMs`); guarded by
 `replayVideo.test.ts:21` "matches replay timestamp clamping, authored holds, and speed", `:56` "gives simultaneous authored actions distinct video frames", `:70` "keeps the final step when an internal caller requests no tail", `:306` "always covers the hold the live player will take", `replayVideoPlayWindows.test.ts:77` "gives a play window its real duration, and an edit inside it its recorded time"
 and `playWindowReplay.test.ts:710` "gives the interface capture the same window the player plays".)_
 
@@ -503,8 +503,8 @@ an encoder is allocated and, for the interface path, before the
 privacy-sensitive screen-share picker is shown. A non-zero `unnamedWriteCount`
 is not such a problem (REQ-RR-042).
 
-_(`recorder/replayVideo.ts:61` (`MAX_REPLAY_VIDEO_DURATION_MS`), `:354-420` (`flameUsesCustomVariation`), `:424-452` (`buildScheduleSpec`), `:501-507` (`durationMs`),
-`:1087-1117` (`createReplayVideoJobSpec`), `recorder/replayInterfaceVideo.ts:318-333` (`captureReplayInterfaceVideo`); guarded by
+_(`recorder/replayVideo.ts:63` (`MAX_REPLAY_VIDEO_DURATION_MS`), `:221-287` (`flameUsesCustomVariation`), `:291-319` (`buildScheduleSpec`), `:368-374` (`durationMs`),
+`:954-984` (`createReplayVideoJobSpec`), `recorder/replayInterfaceVideo.ts:318-333` (`captureReplayInterfaceVideo`); guarded by
 `replayVideo.test.ts:40` "refuses pathological videos before allocating an encoder", `:235` "refuses custom variation code that the portable session cannot package", `:246` "checks custom variations introduced by a later whole-flame step", `:260` "checks custom variation ids carried by semantic add steps", `:275` "refuses an empty take that has no creation sequence to publish", and the last sentence
 by `:214` "publishes a take with uncaptured steps by skipping them, as replay does".)_
 
@@ -520,8 +520,8 @@ or a frame asks for an earlier moment of the step it has already paced past
 (REQ-RR-045). The plate shall be a fixed 1920×1080 landscape, matching the
 framing the editor authors in.
 
-_(`recorder/replayVideo.ts:37-42` (`landscape`), `:611-1071` (`createReplayVideoDriver`), `:768` (`play`), `:871` (`canEnable`), `:925-927` (`APART_FROM_LIVE_GLIDE`),
-`:991-996` (`lastApplied`); guarded by `replayVideo.test.ts:86` "replays registered commands
+_(`recorder/replayVideo.ts:39-44` (`landscape`), `:478-938` (`createReplayVideoDriver`), `:635` (`play`), `:738` (`canEnable`), `:792-794` (`APART_FROM_LIVE_GLIDE`),
+`:858-863` (`lastApplied`); guarded by `replayVideo.test.ts:86` "replays registered commands
 in an isolated world without mutating input", `:114` "preserves timeline write-through and renders the held frame", `:181` "builds a detached landscape MP4 without cropping the editor framing",
 `replayVideoPlayWindows.test.ts:124` "renders the same frame for the same moment, in any order" and `replayGlideSwitches.test.ts:179` (`advanceTimersByTime`).)_
 
@@ -538,7 +538,7 @@ timeline's pose of it, as the editor does. A take records neither rule as a step
 so every step and the frames between steps show the flame the editor shows for the
 same steps. A glide refuses a 3D flame, so no glide moves a 3D distance.
 
-_(`recorder/replayVideo.ts:667` (`createReplayVideoView`), `recorder/replayVideoView.ts:51` (`followAutoExposure`), `:77` (`rollAfterFlyModeChange`),
+_(`recorder/replayVideo.ts:534` (`createReplayVideoView`), `recorder/replayVideoView.ts:51` (`followAutoExposure`), `:77` (`rollAfterFlyModeChange`),
 `flame/autoExposure3D.ts:37` (`followAutoExposure3D`), `lib/flyModeRoll.ts:10` (`rollAfterFlyModeChange`),
 `hooks/useWorkspaceCamera.ts:77` (`followAutoExposure3D`), `lib/WheelZoomCamera3D.tsx:645` (`rollAfterFlyModeChange`); guarded by
 `replayVideoCamera3D.test.tsx:172` "ends on the exposure the editor ends on",
@@ -556,7 +556,7 @@ and stochastic filters — the offscreen renderer shall re-encode the last
 accumulated artwork frame with an updated caption and progress bar instead of
 waiting for a GPU re-render that would correctly never arrive.
 
-_(`recorder/replayVideo.ts:109-126` (`stochasticFilter`),
+_(`recorder/replayVideo.ts:111-128` (`stochasticFilter`),
 `components/ExportJobs/OffscreenAnimationRender.tsx:291-380` (`finish`); the fingerprint is
 guarded by `replayVideo.test.ts:159` "distinguishes visual steps from captions
 that can reuse artwork" — the run loop consuming it is not.)_
@@ -810,7 +810,7 @@ for them, and the embedded session keeps their count and names.
 
 _(`components/SessionRecorder/SessionReplayPanel.tsx:679-686` (`unnamedWriteCount`), `:780-788` (`confirmingSkips`),
 `components/SessionRecorder/UncapturedSteps.tsx:53-82` (`ExportSkipNotice`),
-`recorder/uncapturedSteps.ts:159-172` (`describeExportSkips`), `recorder/replayVideo.ts:1094` (`uncaptured`),
+`recorder/uncapturedSteps.ts:159-172` (`describeExportSkips`), `recorder/replayVideo.ts:961` (`uncaptured`),
 `recorder/replayInterfaceVideo.ts:324` (`uncaptured`); guarded by `replayVideo.test.ts:214` "publishes a take with uncaptured steps by skipping them, as replay does",
 `replayInterfaceVideo.test.ts:162` "records a take with uncaptured steps instead of refusing it", `SessionReplayPanel.test.tsx:302` "lists what an artwork export will skip before it starts",
 `:348` "starts a full-interface capture on the click that accepts the skipped steps".)_
@@ -924,7 +924,7 @@ as before. A window of D seconds lasts D / speed seconds of video, so a long
 one can take a take past the 300 s limit (REQ-RR-029), which a faster speed
 fits.
 
-_(`recorder/replayVideo.ts:442-539` (`createReplayVideoSchedule`), `:548-610` (`replayStateAtFrame`), `:647-659` (`pacer`), `:980-1042` (`advanceTo`),
+_(`recorder/replayVideo.ts:309-406` (`createReplayVideoSchedule`), `:415-477` (`replayStateAtFrame`), `:514-526` (`pacer`), `:847-909` (`advanceTo`),
 `components/ExportJobs/OffscreenAnimationRender.tsx:70` (`takeMs`), `:336` (`advanceTo`); guarded by
 `replayVideoPlayWindows.test.ts:77` "gives a play window its real duration, and an edit inside it its recorded time", `:93` "moves the playhead frame by frame through the window onto the Pause frame", `:114` "applies the edit at the frame the take made it on", `:124` "renders the same frame for the same moment, in any order", `:137` "keeps a take that ended still playing moving through the tail", `:149` "leaves a paused take exactly as it was",
 `:164` "refuses a window longer than the video limit, and fits it at a faster speed".)_
@@ -975,7 +975,7 @@ _(`recorder/replayGlideLease.ts`, `recorder/player.ts:315-317` (`glideLease`), `
 `commands/registry.ts:589-603` (`beforeCommand`), `:598` (`rejectArgs`), `webmcp/tools/executeCommand.ts:292-301` (`presentationSwitch`),
 `flame/glide/types.ts:181-188` (`GlideDriver`),
 `recorder/recorder.ts:425-431` (`isTopLevel`),
-`recorder/replayVideo.ts:925-927` (`APART_FROM_LIVE_GLIDE`), `recorder/synthesize/sandbox.ts:125-127` (`APART_FROM_LIVE_GLIDE`),
+`recorder/replayVideo.ts:792-794` (`APART_FROM_LIVE_GLIDE`), `recorder/synthesize/sandbox.ts:125-127` (`APART_FROM_LIVE_GLIDE`),
 `seats/seat.ts:279-280` (`APART_FROM_LIVE_GLIDE`), `components/Home/portalScript.ts:219-220` (`APART_FROM_LIVE_GLIDE`),
 `components/SessionRecorder/SessionReplayPanel.tsx:187-192` (`exportTookReplay`), `:712-727` (`setExportError`),
 `flame/glide/runtime.ts:423-446` (`captureGlideSwitches`); guarded by `replayGlideSwitches.test.ts:98` "follows the take while it plays and hands them back when it finishes",
@@ -1010,8 +1010,8 @@ schedule (`glideMs`, `glideTiers`), so both replays straighten, frame and
 downshift a glide alike. Two exports of one request shall produce the same job and
 schedule.
 
-_(`recorder/glide.ts:48-50` (`GlideQualityPreference`), `:82-109` (`presetOf`), `recorder/replayVideo.ts:84-86` (`glideMs`),
-`:453-459` (`spec`), `:527-528` (`glideMs`), `:569-577` (`replayFrameQuality`), `:612-615` (`createReplayVideoDriver`), `:1052-1069` (`glidePlanFor`),
+_(`recorder/glide.ts:48-50` (`GlideQualityPreference`), `:82-109` (`presetOf`), `recorder/replayVideo.ts:86-88` (`glideMs`),
+`:320-326` (`spec`), `:394-395` (`glideMs`), `:436-444` (`replayFrameQuality`), `:479-482` (`createReplayVideoDriver`), `:919-936` (`glidePlanFor`),
 `flame/glide/runtime.ts:232-236` (`planned`),
 `components/ExportJobs/OffscreenAnimationRender.tsx:62` (`createReplayVideoDriver`), `:74-90` (`Quality`), `:338` (`setPerFrameQuality`),
 `recorder/player.ts:543-554` (`settled`), `:251` (`viewerGlideSwitches`), `:767` (`viewerGlideSwitches`), `recorder/replayGlideLease.ts:22-24` (`GlideSwitches`),

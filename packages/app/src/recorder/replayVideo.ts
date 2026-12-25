@@ -12,15 +12,17 @@ import { isGlideRefusal } from '@/flame/glide/types'
 import { tryValidateFlame } from '@/flame/schema/flameSchema'
 import { defaultTimelineConfig } from '@/flame/schema/timeline'
 import { deepClone } from '@/utils/clone'
-import { applyTracksToFlame, getUserEndFrame, loopOptsFromConfig, resolveLoopValue, } from '@/utils/timeline'
+import { getUserEndFrame } from '@/utils/timeline'
 import { glideMsForAction, glideOptionsByStep } from './glide'
 import { closingHoldMs, stepGapMs } from './player'
 import { createPlayheadPacer } from './playWindowPace'
 import { planPlayWindows } from './playWindows'
 import { paletteRestoreColorsAfterReplayCommand } from './replayPaletteState'
+import { applyTimelinePose, findKeyframe, removeKeyframe, setKeyframe, writeTimelineValue, } from './replayVideoTimeline'
 import { createReplayVideoView } from './replayVideoView'
 import { validateSession } from './schema'
 import type { ReplayGlideOptions } from './glide'
+import type { MutableTimeline, TimelineSnapshotKeyframe, } from './replayVideoTimeline'
 import type { RecordedAction, RecordedSession, SessionViewSnapshot, TransformColorSnapshot, } from './schema'
 import type { SonificationSnapshot } from './sonificationState'
 import type { CommandContext } from '@/commands/types'
@@ -161,14 +163,6 @@ export function replayVideoVisualFingerprint(
   })
 }
 
-type TimelineSnapshotKeyframe =
-  TimelineSnapshot['tracks'][number]['keyframes'][number]
-type TimelineSnapshotValue = TimelineSnapshotKeyframe['value']
-
-type MutableTimeline = {
-  snapshot: TimelineSnapshot
-}
-
 function nextSetterValue<T>(current: T, next: T | ((value: T) => T)): T {
   return typeof next === 'function' ? (next as (value: T) => T)(current) : next
 }
@@ -210,133 +204,6 @@ function initialAudioSnapshot(session: RecordedSession): AudioWiringSnapshot {
       source: 'file',
     },
   )
-}
-
-function findKeyframe(
-  timeline: MutableTimeline,
-  path: string,
-  frame: number,
-): TimelineSnapshotKeyframe | undefined {
-  return timeline.snapshot.tracks
-    .find((track) => track.parameterPath === path)
-    ?.keyframes.find((keyframe) => keyframe.frame === frame)
-}
-
-function setKeyframe(
-  timeline: MutableTimeline,
-  path: string,
-  frame: number,
-  value: TimelineSnapshotValue,
-  easing?: string,
-  interp?: string,
-): void {
-  const tracks = timeline.snapshot.tracks
-  let track = tracks.find((candidate) => candidate.parameterPath === path)
-  if (!track) {
-    track = { parameterPath: path, keyframes: [] }
-    tracks.push(track)
-  }
-  const existing = track.keyframes.find((keyframe) => keyframe.frame === frame)
-  if (existing) {
-    existing.value = deepClone(value)
-    if (easing !== undefined) {
-      existing.easing = easing as TimelineSnapshotKeyframe['easing']
-    }
-    if (interp !== undefined) {
-      existing.interp = interp as TimelineSnapshotKeyframe['interp']
-    }
-  } else {
-    track.keyframes.push({
-      frame,
-      value: deepClone(value),
-      easing: easing as TimelineSnapshotKeyframe['easing'],
-      interp: interp as TimelineSnapshotKeyframe['interp'],
-    })
-  }
-}
-
-function removeKeyframe(
-  timeline: MutableTimeline,
-  path: string,
-  frame: number,
-): void {
-  timeline.snapshot.tracks = timeline.snapshot.tracks
-    .map((track) =>
-      track.parameterPath === path
-        ? {
-            ...track,
-            keyframes: track.keyframes.filter(
-              (keyframe) => keyframe.frame !== frame,
-            ),
-          }
-        : track,
-    )
-    .filter((track) => track.keyframes.length > 0)
-}
-
-function writeTimelineValue(
-  flame: FlameDescriptor,
-  path: string,
-  value: TimelineSnapshotValue,
-): void {
-  // A few first-level settings are intentionally generic in the editor and
-  // are newer than applyTracksToFlame's explicit list. Preserve those too.
-  if (path === 'blendWeight' && typeof value === 'number') {
-    flame.renderSettings.blendWeight = value
-  } else if (!path.includes('.') && path in flame.renderSettings) {
-    ;(flame.renderSettings as unknown as Record<string, unknown>)[path] =
-      deepClone(value)
-  }
-
-  // Reuse the renderer's canonical path application for camera, transform,
-  // variation and final-transform tracks. Last, so that its schema projection
-  // holds the write above to the domain the live write-through keeps.
-  applyTracksToFlame(
-    [
-      {
-        parameterPath: path,
-        keyframes: [{ frame: 0, value: deepClone(value) }],
-      },
-    ],
-    flame,
-    0,
-  )
-}
-
-function applyTimelinePose(
-  base: FlameDescriptor,
-  timeline: TimelineSnapshot,
-): FlameDescriptor {
-  const posed = deepClone(base)
-  if (!timeline.animationEnabled || !timeline.previewHeld) return posed
-  const frame = timeline.currentFrame ?? timeline.config.startFrame
-  // Keep generic first-level render settings and blendWeight in sync with the
-  // live editor. applyTracksToFlame owns the structured path vocabulary, and
-  // runs last so its schema projection covers these writes too.
-  for (const track of timeline.tracks) {
-    if (track.parameterPath.includes('.')) continue
-    const value = resolveLoopValue(
-      track.keyframes,
-      frame,
-      loopOptsFromConfig(timeline.config, timeline.tracks),
-    )
-    if (
-      value !== null &&
-      (track.parameterPath === 'blendWeight' ||
-        track.parameterPath in posed.renderSettings)
-    ) {
-      ;(posed.renderSettings as unknown as Record<string, unknown>)[
-        track.parameterPath
-      ] = deepClone(value)
-    }
-  }
-  applyTracksToFlame(
-    timeline.tracks,
-    posed,
-    frame,
-    loopOptsFromConfig(timeline.config, timeline.tracks),
-  )
-  return posed
 }
 
 function paletteFromFlame(flame: FlameDescriptor): Palette | undefined {

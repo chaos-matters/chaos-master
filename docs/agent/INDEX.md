@@ -265,6 +265,7 @@ file instead of rediscovering the architecture every session.
 | [replayInterfaceVideo.ts](../../packages/app/src/recorder/replayInterfaceVideo.ts) | _(no header comment)_ |
 | [replaySideState.ts](../../packages/app/src/recorder/replaySideState.ts) | _(no header comment)_ |
 | [replayVideo.ts](../../packages/app/src/recorder/replayVideo.ts) | Register every command a session may contain before building the isolated replay world. |
+| [replayVideoTimeline.ts](../../packages/app/src/recorder/replayVideoTimeline.ts) | The timeline the artwork export keeps for a take: its keyframe edits, and the flame posed at its playhead. |
 | [schema.ts](../../packages/app/src/recorder/schema.ts) | _(no header comment)_ |
 | [snapshotOrigin.ts](../../packages/app/src/recorder/snapshotOrigin.ts) | Why a value-pinned snapshot exists. |
 | [sonificationState.ts](../../packages/app/src/recorder/sonificationState.ts) | _(no header comment)_ |
