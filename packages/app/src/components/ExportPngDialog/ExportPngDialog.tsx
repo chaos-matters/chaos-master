@@ -269,7 +269,7 @@ function RenderDialog(props: RenderDialogProps) {
           }}
           title={
             !props.canRenderVideo
-              ? 'Needs keyframes, or a track in Audio Reactive'
+              ? 'Needs keyframes, or a track that moves the flame'
               : undefined
           }
         >

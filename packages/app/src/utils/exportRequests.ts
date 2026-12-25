@@ -232,7 +232,8 @@ export function normalizeAnimationRenderRequest(
  * The frame range the animation tab opens with: the timeline's start frame up
  * to the last keyframe on any track, so nothing renders past the last
  * meaningful change. With no keyframes at all, `music` that drives the flame
- * sets the length, and without it the configured end frame does.
+ * sets the length. Otherwise the configured end frame does, as for keyframes
+ * that all sit on frame 0.
  */
 export function defaultExportFrameRange(
   tracks: readonly TimelineTrack[],
@@ -246,7 +247,10 @@ export function defaultExportFrameRange(
   )
   const frameStart = config.startFrame
   if (lastKeyframeFrame > 0) return { frameStart, frameEnd: lastKeyframeFrame }
-  if (music === undefined) return { frameStart, frameEnd: config.endFrame }
+  const hasKeyframes = tracks.some((track) => track.keyframes.length > 0)
+  if (music === undefined || hasKeyframes) {
+    return { frameStart, frameEnd: config.endFrame }
+  }
   const frames = Math.round(music.seconds * music.fps)
   return { frameStart, frameEnd: frameStart + Math.max(2, frames) - 1 }
 }
