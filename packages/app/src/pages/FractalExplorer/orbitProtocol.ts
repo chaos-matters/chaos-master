@@ -11,8 +11,7 @@ import type { BlaLevel, ComplexString, FractalKind } from '@chaos-master/core'
 
 /** Main thread to worker. */
 export type OrbitCommand =
-  | ({ readonly type: 'request' } & OrbitRequest)
-  | { readonly type: 'cancel' }
+  ({ readonly type: 'request' } & OrbitRequest) | { readonly type: 'cancel' }
 
 export interface OrbitRequest {
   readonly id: number

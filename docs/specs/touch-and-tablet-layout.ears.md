@@ -92,7 +92,7 @@ never desktop unless the preference says so (REQ-TL-005).
 
 _(`workspaceLayoutStore.ts:6-8` (`WIDE_LAYOUT_MIN_WIDTH`), `:48-64` (`classifyLayout`). `WIDE_LAYOUT_MIN_WIDTH`
 (769) is a separate, older threshold that drives only the initial
-`sidebarHidden` / `showTimeline` values at `workspaceLayoutStore.ts:240-253`
+`sidebarHidden` / `showTimeline` values at `workspaceLayoutStore.ts:239-252`
 (`showTimeline`) — it does not participate in phone/tablet classification.
 Guarded by `workspaceLayoutStore.test.ts:101-107` "keeps the width rules for a fine pointer"
 and, for devices, `:34-88` (`classifyLayout`).)_
@@ -101,7 +101,7 @@ and, for devices, `:34-88` (`classifyLayout`).)_
 
 > **Superseded** by #95 (`fac9214a`). The store now follows one `resize`
 > listener and a `(pointer: coarse)` `change` listener
-> (`workspaceLayoutStore.ts:167-176` (`setViewport`)), and `MainWorkspace`
+> (`workspaceLayoutStore.ts:166-175` (`setViewport`)), and `MainWorkspace`
 > registers no media-query pair of its own. The requirement below describes the
 > code at `a5c2f26f`.
 
@@ -121,7 +121,7 @@ two raw signals, seeds them on mount, and removes its listeners in `onCleanup`.)
 ### REQ-TL-003 — No `window`, no touch layout
 
 > **Superseded** by #95 (`fac9214a`). With no `window` the store now assumes a
-> 1024 x 768 window (`workspaceLayoutStore.ts:155-159` (`readWindow`)), which
+> 1024 x 768 window (`workspaceLayoutStore.ts:154-158` (`readWindow`)), which
 > `classifyLayout` puts in the tablet band. The requirement below describes the
 > code at `a5c2f26f`.
 
@@ -142,7 +142,7 @@ The touch layout preference shall be one of `'auto' | 'touch' | 'desktop'`,
 default `'auto'`, and shall persist to `localStorage` under
 `chaos-master-chaos-touch-layout-pref`, written on every set.
 
-_(`workspaceLayoutStore.ts:135-136` (`touchLayoutPreference`), with the `chaos-master-` prefix applied at
+_(`workspaceLayoutStore.ts:134-135` (`touchLayoutPreference`), with the `chaos-master-` prefix applied at
 `persistentSignal.ts:5` (`PREFIX`), `:66-71` (`persistedSet`). A storage failure — private mode, quota — is
 swallowed at `persistentSignal.ts:18-24` (`writeStored`), so the preference degrades to
 session-only rather than breaking the layout.)_
@@ -201,7 +201,7 @@ _(`workspaceLayoutStore.ts:117`, `:123`.)_
 that only needs "is this a touch layout" shall read it rather than re-deriving
 the union.
 
-_(`workspaceLayoutStore.ts:205` (`isTouchLayout`); read by `Toast.tsx:20` (`toastRegionTouch`), `:30` (`toastTouch`),
+_(`workspaceLayoutStore.ts:204` (`isTouchLayout`); read by `Toast.tsx:20` (`toastRegionTouch`), `:30` (`toastTouch`),
 `ExportJobTracker.tsx:55` (`trackerTouch`), and
 `MainWorkspace.tsx:3924` (`isTouchLayout`), `:3934` (`isTouchLayout`), `:3928` (`isTouchLayout`), `:3937` (`isTouchLayout`). Guarded by
 `workspaceLayoutStore.test.ts:215-216` (`isTouchLayout`), `:232-233` (`isTouchLayout`).)_
@@ -231,7 +231,7 @@ nor `isTablet()` holds, the app shall raise a **sticky** toast offering "Switch
 to Touch" and "Keep Desktop", each of which writes the corresponding preference
 — so the offer cannot recur once either button is pressed.
 
-_(`MainWorkspace.tsx:1484-1508` (`isTouchDevice`), `workspaceLayoutStore.ts:70-82` (`isTouchDevice`). The toast is
+_(`MainWorkspace.tsx:1484-1508` (`isTouchDevice`), `workspaceLayoutStore.ts:70-81` (`isTouchDevice`). The toast is
 sticky rather than timed, so ignoring it leaves the preference `'auto'` and the
 offer returns on the next mount.)_
 

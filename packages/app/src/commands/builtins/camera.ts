@@ -47,8 +47,7 @@ function clampRadius(value: number): number {
  */
 function dimensionsOf(ctx: CommandContext): 2 | 3 {
   const read = ctx.flameDescriptor as
-    | CommandContext['flameDescriptor']
-    | undefined
+    CommandContext['flameDescriptor'] | undefined
   return read?.().renderSettings.dimensions === 3 ? 3 : 2
 }
 

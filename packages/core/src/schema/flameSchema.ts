@@ -511,11 +511,7 @@ export type TransformRecord = Record<TransformId, TransformFunction>
 export const FlameLayer = schema2D.FlameLayer
 export type FlameLayer = v.InferOutput<typeof FlameLayer>
 export type FlameBlendMode =
-  | 'normal'
-  | 'add'
-  | 'multiply'
-  | 'screen'
-  | 'overlay'
+  'normal' | 'add' | 'multiply' | 'screen' | 'overlay'
 
 export const FlameDescriptor = schema2D.FlameDescriptor
 /** A flame, with the fields only a fight flame carries (see above). */

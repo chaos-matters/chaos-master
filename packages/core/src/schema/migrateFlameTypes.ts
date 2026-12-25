@@ -147,13 +147,11 @@ export function migrateFlameVariationTypes<T>(data: T): T {
 
   const obj = data as Record<string, unknown>
   const renderSettings = obj.renderSettings as
-    | Record<string, unknown>
-    | undefined
+    Record<string, unknown> | undefined
   const is3D = renderSettings?.dimensions === 3
 
   const transforms = obj.transforms as
-    | Record<string, Record<string, unknown>>
-    | undefined
+    Record<string, Record<string, unknown>> | undefined
 
   if (typeof transforms === 'object' && transforms !== null) {
     for (const transform of Object.values(transforms)) {
@@ -165,8 +163,7 @@ export function migrateFlameVariationTypes<T>(data: T): T {
       }
 
       const variations = transform.variations as
-        | Record<string, Record<string, unknown>>
-        | undefined
+        Record<string, Record<string, unknown>> | undefined
 
       if (typeof variations !== 'object' || variations === null) continue
 

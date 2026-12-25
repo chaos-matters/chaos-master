@@ -87,8 +87,8 @@ export function TouchControlSurface(props: TouchControlSurfaceProps) {
   const [addingVar, setAddingVar] = createSignal(false)
   const [varQuery, setVarQuery] = createSignal('')
 
-  const dims = createMemo(
-    (): Dims => ((props.flame().renderSettings.dimensions ?? 2) === 3 ? 3 : 2),
+  const dims = createMemo((): Dims =>
+    (props.flame().renderSettings.dimensions ?? 2) === 3 ? 3 : 2,
   )
 
   const [galleryListEl, setGalleryListEl] = createSignal<HTMLDivElement>()

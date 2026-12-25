@@ -43,8 +43,7 @@ function FighterStatsList(props: {
   readonly effectivePower: number
   readonly metrics?: ArenaFighterStats['metrics']
   readonly curStance:
-    | (typeof TACTICAL_STANCES)[keyof typeof TACTICAL_STANCES]
-    | null
+    (typeof TACTICAL_STANCES)[keyof typeof TACTICAL_STANCES] | null
   readonly symmetryScore: number
   readonly isP1: boolean
 }) {

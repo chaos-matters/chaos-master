@@ -25,10 +25,7 @@ import type { UndoTarget } from '@/utils/undoRouting'
 
 /** What a keyframe can hold. Mirrors the timeline's own union. */
 type KeyframeValue =
-  | number
-  | string
-  | [number, number, number]
-  | [number, number, number, number]
+  number | string | [number, number, number] | [number, number, number, number]
 export interface DirectorCandidate {
   flame: FlameDescriptor
   fitness?: number

@@ -11,12 +11,7 @@ export type AppTab = 'home' | 'workspace' | 'arcade'
 
 /** The Arcade panels a deep link (or a tool) can open the hub on. */
 export type ArcadeMode =
-  | 'teach'
-  | 'cinema'
-  | 'duel'
-  | 'beats'
-  | 'director'
-  | 'arena'
+  'teach' | 'cinema' | 'duel' | 'beats' | 'director' | 'arena'
 
 /**
  * The tab lives in the URL fragment (`#home`, `#arcade`, `#arcade=teach`)

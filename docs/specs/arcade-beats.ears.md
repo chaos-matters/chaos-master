@@ -18,7 +18,7 @@ the seam Beats mode touches.
 - `packages/app/src/arcade/bundledTracks.ts` — the two-track CC0 catalogue, its lookup and its fetch helper
 - `packages/app/src/webmcp/tools/arcadeBeats.ts` — `arcade_start_beats`, `arcade_get_audio_catalog`, `arcade_set_audio_mapping`, `arcade_end_beats`
 - `packages/app/src/commands/builtins/audio.ts` — `audio.applySnapshot` and the disable-first wiring swap every Beats mapping goes through
-- `packages/app/src/commands/types.ts:212-231` — the `ctx.audio` facade contract, including `canEnable` as a workspace-supplied resource authorization
+- `packages/app/src/commands/types.ts:209-228` — the `ctx.audio` facade contract, including `canEnable` as a workspace-supplied resource authorization
 - `packages/app/src/recorder/replay.ts:39-52` — `canEnableReplayAudio`, the only implementation of that authorization
 - `packages/app/src/MainWorkspace.tsx:3285-3302` (`audio`) — the live facade: signals, and `canEnable` wired to the decoded buffer, track name and live analyzer
 - `packages/app/src/MainWorkspace.tsx:3113-3120` (`adoptAudioBuffer`) — the one writer of the audio buffer and track name, which the audio panel and Beats mode (`loadBundledTrack`, `:3141` (`decodeBundledTrack`)) both go through

@@ -12,8 +12,7 @@ export const RNG_IMPLEMENTATION_IDS = {
 } as const
 
 export type RngImplementationId =
-  | RendererRandomImplementationId
-  | typeof RNG_IMPLEMENTATION_IDS.lcg32
+  RendererRandomImplementationId | typeof RNG_IMPLEMENTATION_IDS.lcg32
 
 export const RNG_SEED_POLICY_IDS = {
   legacyPersisted: 'legacy-persisted-plus-point-index-hash-v1',

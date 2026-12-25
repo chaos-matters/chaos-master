@@ -42,8 +42,7 @@ export const listCommands: WebMcpTool = {
     }
 
     const rawInput = input as
-      | { prefix?: string; limit?: number; offset?: number }
-      | undefined
+      { prefix?: string; limit?: number; offset?: number } | undefined
     const prefix =
       typeof rawInput?.prefix === 'string' ? rawInput.prefix : undefined
 

@@ -467,8 +467,7 @@ function variationAtoms(input: VariationAtomInput): void {
           read: (flame) =>
             (
               variationAt(flame, transformId, variationId) as
-                | { params?: Record<string, unknown> }
-                | undefined
+                { params?: Record<string, unknown> } | undefined
             )?.params?.[name],
           expected: value,
         })

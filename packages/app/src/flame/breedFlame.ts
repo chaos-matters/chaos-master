@@ -15,11 +15,7 @@ import type { FlameDescriptor } from './schema/flameSchema'
 // ── Types ──────────────────────────────────────────────────────────────────
 
 export type CrossoverMode =
-  | 'uniform'
-  | 'weighted'
-  | 'shuffle'
-  | 'alternate'
-  | 'smart'
+  'uniform' | 'weighted' | 'shuffle' | 'alternate' | 'smart'
 
 /** Every crossover mode, in display order (single source for UI chip rows). */
 export const CROSSOVER_MODES: CrossoverMode[] = [

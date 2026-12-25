@@ -97,7 +97,10 @@ export function parametricVariation<
     paramDefaults,
     editor,
     fn: tgpu
-      .fn([vec2f, VariationInfo, paramStruct], vec2f)(impl)
+      .fn(
+        [vec2f, VariationInfo, paramStruct],
+        vec2f,
+      )(impl)
       .$name(variationKey),
   }
 }

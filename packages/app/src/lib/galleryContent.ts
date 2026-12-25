@@ -12,10 +12,7 @@ export type GallerySection = 'hero' | 'gallery' | 'motion' | 'capability'
 export type GalleryCollection = 'foundation' | 'original' | 'remix' | 'artist'
 export type GallerySubmissionSource = 'curated' | 'discord'
 export type GalleryModerationStatus =
-  | 'curated'
-  | 'pending'
-  | 'approved'
-  | 'rejected'
+  'curated' | 'pending' | 'approved' | 'rejected'
 
 export const GALLERY_COLLECTIONS: {
   id: GalleryCollection

@@ -66,12 +66,7 @@ export type GlideChannel =
 
 /** What kind of change this is, which is what decides how long it takes. */
 export type GlideChangeClass =
-  | 'none'
-  | 'scalar'
-  | 'camera'
-  | 'variation'
-  | 'transform'
-  | 'whole'
+  'none' | 'scalar' | 'camera' | 'variation' | 'transform' | 'whole'
 
 /**
  * Something the planner decided that the caller may want to know about.
@@ -203,12 +198,7 @@ export type GlideDriver = {
  * usually omits it and lets the planner classify the diff itself.
  */
 export type GlideStepHint =
-  | 'cut'
-  | 'scalar'
-  | 'camera'
-  | 'variation'
-  | 'transform'
-  | 'whole'
+  'cut' | 'scalar' | 'camera' | 'variation' | 'transform' | 'whole'
 
 export const GLIDE_STEP_HINTS = [
   'cut',

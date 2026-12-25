@@ -190,8 +190,8 @@ describe('the live frame processor', () => {
         [...modulation, ...nodeGraph, ...meters].sort((a, b) => a - b),
       )
       // What the modulation loop read: its first read at each of its times.
-      const seen = modulation.map(
-        (time) => shared.find((read) => read.time === time)!,
+      const seen = modulation.map((time) =>
+        shared.find((read) => read.time === time)!,
       )
       const polls = (times: number[]) =>
         times.map((time, c) => Math.round((time - CLICK_TIMES[c]!) * 30))
@@ -476,8 +476,8 @@ describe('the live events', () => {
           ...every(20, 30 * 20).map((time) => time + 0.008),
         ].sort((a, b) => a - b),
       )
-      const three = modulation.map(
-        (time) => shared.find((read) => read.time === time)!,
+      const three = modulation.map((time) =>
+        shared.find((read) => read.time === time)!,
       )
       // At most 0.1 a second of each.
       expect([eventCounts(one), eventCounts(three)]).toEqual([

@@ -76,8 +76,7 @@ const [duelSidebarOpen, setDuelSidebarOpen] = createSignal(false)
 export { duelSidebarOpen, setDuelSidebarOpen }
 
 export function runningDuel():
-  | Extract<DuelState, { phase: 'running' }>
-  | undefined {
+  Extract<DuelState, { phase: 'running' }> | undefined {
   const state = duel()
   return state.phase === 'running' ? state : undefined
 }

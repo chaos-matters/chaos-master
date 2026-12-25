@@ -222,8 +222,7 @@ export function writeGlidePath(
 
   if (parts[0] === 'transform' && parts.length === 4 && parts[2] === 'color') {
     const color = transforms[parts[1]!]?.color as
-      | Record<string, number>
-      | undefined
+      Record<string, number> | undefined
     if (color) color[parts[3]!] = value
     return
   }

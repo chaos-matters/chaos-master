@@ -32,8 +32,8 @@ function lazyWindow<M, T>(load: () => Promise<M>, create: (module: M) => T) {
   let kept: Promise<T> | undefined
 
   return async function instance(): Promise<T | undefined> {
-    const loading = (kept ??= fetchWindow().then(
-      (module) => runWithOwner(owner, () => create(module))!,
+    const loading = (kept ??= fetchWindow().then((module) =>
+      runWithOwner(owner, () => create(module))!,
     ))
     try {
       return await loading

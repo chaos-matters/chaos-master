@@ -66,8 +66,8 @@ export function DuelChips(props: {
   let hoverTimer: number | undefined
   // One accessor for the shape and variations panels both, and a memo: a
   // scrub of the affine must not re-run every tile's preview branch.
-  const dims = createMemo(
-    (): Dims => ((props.flame().renderSettings.dimensions ?? 2) === 3 ? 3 : 2),
+  const dims = createMemo((): Dims =>
+    (props.flame().renderSettings.dimensions ?? 2) === 3 ? 3 : 2,
   )
 
   const transformIds = () =>

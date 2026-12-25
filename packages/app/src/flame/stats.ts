@@ -12,12 +12,7 @@ import { detectSymmetryFolds } from './symmetryDetection'
 import type { FlameDescriptor } from './schema/flameSchema'
 
 export type FlameSchool =
-  | 'Order'
-  | 'Crystal'
-  | 'Void'
-  | 'Vortex'
-  | 'Tide'
-  | 'Arcane'
+  'Order' | 'Crystal' | 'Void' | 'Vortex' | 'Tide' | 'Arcane'
 
 export type TacticalStance = 'balanced' | 'resonance' | 'bastion' | 'entropy'
 

@@ -6,12 +6,7 @@ import type { RecordedAction } from './schema'
 export type ReplayAffineMode = 'preAffine' | 'postAffine' | 'final'
 export type ReplayAffineTab = 'grid' | 'list'
 export type ReplayEditorSurface =
-  | 'affine'
-  | 'color'
-  | 'metadata'
-  | 'palette'
-  | 'randomizer'
-  | 'render'
+  'affine' | 'color' | 'metadata' | 'palette' | 'randomizer' | 'render'
 export type ReplayColorView = 'grid' | 'list'
 
 /**

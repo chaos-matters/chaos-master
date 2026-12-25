@@ -42,8 +42,7 @@ function paramNames(type: string, in3D: boolean): string[] | undefined {
     : transformVariations[type]
   const schema = (
     variation as
-      | { DescriptorSchema?: { entries?: Record<string, unknown> } }
-      | undefined
+      { DescriptorSchema?: { entries?: Record<string, unknown> } } | undefined
   )?.DescriptorSchema?.entries?.params
   // `params` is an object schema, or that schema wrapped in `v.optional` when
   // the variation ships defaults. Both carry the names on `entries`.

@@ -1,8 +1,5 @@
 export type PointerGestureEndReason =
-  | 'pointerup'
-  | 'pointercancel'
-  | 'lostpointercapture'
-  | 'stopped'
+  'pointerup' | 'pointercancel' | 'lostpointercapture' | 'stopped'
 
 type PointerGestureOptions = {
   pointerDownEvent: PointerEvent

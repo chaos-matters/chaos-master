@@ -19,7 +19,7 @@ engine itself beyond the tracks the arena writes into it, or `VariationPreview` 
 - `packages/app/src/components/ArenaOverlay.tsx` — the HUD, fighter slots, spectator pacing, results, champion-card export
 - `packages/app/src/components/ArenaOverlay.module.css` — full-screen immersion, `isClashing`, shake and shockwave presentation
 - `packages/app/src/MainWorkspace.tsx:3131-3250` (`initialStartClash`) — the arena facade on the command context, `selectFighter`, and the placeholder `startClash`
-- `packages/app/src/commands/types.ts:57-140` — `ArenaFighterStats` and the optional `arena` facade shape
+- `packages/app/src/commands/types.ts:54-137` — `ArenaFighterStats` and the optional `arena` facade shape
 - `packages/app/src/flame/schoolVariations.ts` — the variation lists behind the schools, and the type a variation counts as
 - `packages/app/src/flame/stats.ts` — grounded stats, school classification, deterministic combat resolution
 - `packages/app/src/flame/symmetry.ts` — `applySymmetryToFlame`, behind the C1–C8 pills, and the builders it shares with the `flame.applySymmetry` command
@@ -161,9 +161,9 @@ gallery and symmetry handlers shall additionally return early if invoked.
 
 _(`ArenaOverlay.tsx:375` (`openGalleryForFighter`), `:424` (`handleSyncActiveFlame`),
 `:453` (`handleApplySymmetry`), and the `disabled` bindings in
-`ArenaOverlay/ArenaFighterCard.tsx`, all fed by `:229` (`isClashing`): the symmetry pills at
-`:153` (`isClashing`), the stances at `:194` (`isClashing`), Reroll Opponent at `:373` (`isClashing`), Sync Active at
-`:384` (`isClashing`) and From Gallery at `:395` (`isClashing`). Both fighter cards are this one
+`ArenaOverlay/ArenaFighterCard.tsx`, all fed by `:228` (`isClashing`): the symmetry pills at
+`:152` (`isClashing`), the stances at `:193` (`isClashing`), Reroll Opponent at `:372` (`isClashing`), Sync Active at
+`:383` (`isClashing`) and From Gallery at `:394` (`isClashing`). Both fighter cards are this one
 component, mounted at `ArenaOverlay.tsx:737` (`ArenaFighterCard`) and `:799` (`ArenaFighterCard`).)_
 
 ### REQ-AA-012 — Either fighter slot can be re-seeded from the editor or the gallery
@@ -185,7 +185,7 @@ active shall reset the flame to C1 instead — and shall recompute the fighter's
 grounded stats and power level from the rewritten flame.
 
 _(`ArenaOverlay.tsx:429-460` (`handleApplySymmetry`), pill wiring at
-`ArenaOverlay/ArenaFighterCard.tsx:143-163` (`onApplySymmetry`), one card per fighter;
+`ArenaOverlay/ArenaFighterCard.tsx:142-162` (`onApplySymmetry`), one card per fighter;
 `applySymmetryToFlame` deletes every existing `_sym__` transform before adding
 `folds - 1` new ones, `symmetry.ts:125-129` (`_sym__`).)_
 
@@ -202,7 +202,7 @@ chance and power level through `COMBAT_COEFFICIENTS`, with beauty taken as
 that fills the plane; the stat block and the cards keep the dimension itself (the Menger
 sponge reads 2.73).
 
-_(`stats.ts:98-112` (`COMBAT_COEFFICIENTS`) (the coefficients), `:334-356` (`solveMoranDimension`), `:392-554` (`calculateGroundedStats`), `:460` (`dimensionPerSpace`) (per space))_
+_(`stats.ts:93-107` (`COMBAT_COEFFICIENTS`) (the coefficients), `:329-351` (`solveMoranDimension`), `:387-549` (`calculateGroundedStats`), `:455` (`dimensionPerSpace`) (per space))_
 
 ### REQ-AA-015 — A transformless flame gets the fallback stat block
 
@@ -211,7 +211,7 @@ fixed block `{ dimension 1.0, stability 0.8, entropy 0.5, nonlinearity 0.3,
 symmetryOrder 1, beauty 50, school 'Order', hp/maxHp 180, atk 45, def 40, critChance
 0.15, powerLevel 500 }` rather than dividing by zero.
 
-_(`stats.ts:398-414` (`transforms`))_
+_(`stats.ts:393-409` (`transforms`))_
 
 ### REQ-AA-016 — Explicit symmetry transforms outrank angle detection
 
@@ -223,7 +223,7 @@ pre-affine rotation angles, returning the largest `k ∈ {8,6,5,4,3,2}` whose `2
 spacing matches within `0.18` rad, and falling back to 2 when symmetry-family variations
 are present and 1 when they are not.
 
-_(`stats.ts:362-388` (`detectRotationalSymmetryOrder`), `:499-505` (`symTransforms`), `symmetryDetection.ts` (`detectSymmetryFolds`))_
+_(`stats.ts:357-383` (`detectRotationalSymmetryOrder`), `:494-500` (`symTransforms`), `symmetryDetection.ts` (`detectSymmetryFolds`))_
 
 ### REQ-AA-017 — Only visible transforms contribute to grounded stats
 
@@ -231,7 +231,7 @@ _(`stats.ts:362-388` (`detectRotationalSymmetryOrder`), `:499-505` (`symTransfor
 visible, so that an agent-supplied descriptor scores the same as the identical flame
 after schema validation.
 
-> **Known deviation:** `packages/app/src/flame/stats.ts:428` (`visible`) — the loop reads
+> **Known deviation:** `packages/app/src/flame/stats.ts:423` (`visible`) — the loop reads
 > `if (!t.visible) continue`, so every transform of an unvalidated agent-supplied flame
 > is skipped and the fighter falls through to the REQ-AA-015 fallback block. The
 > schema materialises `visible: true` (`packages/core/src/schema/flameSchema.ts:275`)
@@ -254,10 +254,10 @@ map (bubbleVar is Void, and so is bubble3D) and the 3D registry's name twins of 
 `1.25` on the advantage cycle Vortex > Order > Void > Crystal > Tide > Vortex, `0.8`
 against it, a flat `1.1` when the attacker is Arcane, and `1.0` otherwise.
 
-_(`stats.ts:74-96` (`SCHOOL_ADVANTAGE`), `:117-163` (`classifySchool`); the lists and the drawn type at
+_(`stats.ts:69-91` (`SCHOOL_ADVANTAGE`), `:112-158` (`classifySchool`); the lists and the drawn type at
 `flame/schoolVariations.ts:22-30` (`LIVE_2D_TO_3D`), `:118` (`drawnType`); the fighter cards show `+25%` style advantage badges from
 the same function, `ArenaOverlay.tsx:186-199` (`p1Advantage`), passed to the cards at `:741` (`p1Advantage`)
-and `:803` (`p2Advantage`) and rendered at `ArenaOverlay/ArenaFighterCard.tsx:313-316` (`advantage`).)_
+and `:803` (`p2Advantage`) and rendered at `ArenaOverlay/ArenaFighterCard.tsx:312-315` (`advantage`).)_
 
 ### REQ-AA-019 — The clash flame stages both fighters under prefixed keys
 
@@ -357,7 +357,7 @@ the round tally alone — more round wins, ties are `draw` — and shall pass th
 `resolveClashCombat` as `territoryWinner`, so the HP battle log narrates the same victor
 the territory scoring chose even where remaining HP would have said otherwise.
 
-_(`simulateClash.ts:156-163` (`determineOverallWinner`), `:346-371` (`simulateRounds`); `stats.ts:676-692` (`draw`) applies the override before
+_(`simulateClash.ts:156-163` (`determineOverallWinner`), `:346-371` (`simulateRounds`); `stats.ts:671-687` (`draw`) applies the override before
 its own HP comparison.)_
 
 ### REQ-AA-028 — Combat resolution is deterministic, stanced, and never zero-damage
@@ -369,7 +369,7 @@ the stance modifiers (`balanced 1.0/1.0/1.0`, `resonance 1.25/0.95/1.0`, `bastio
 ±15% fluctuation and a floor of 12, and — absent a `territoryWinner` — break the match
 by remaining HP, then round wins, then beauty, then `draw`.
 
-_(`stats.ts:559-704` (`resolveClashCombat`); an unknown stance falls back to `balanced`, `:598-599`.)_
+_(`stats.ts:554-699` (`resolveClashCombat`); an unknown stance falls back to `balanced`, `:593-594`.)_
 
 ### REQ-AA-029 — Agent-supplied simulation parameters are bounded
 
@@ -540,7 +540,7 @@ rounds. **If** the flame editor has no active flame, or the HUD has not yet publ
 `startClash`, **then** it shall return an error rather than hanging.
 
 > **Known deviation:** `packages/app/src/webmcp/tools/arenaStartClash.ts:95-98` (`result`) forwards
-> `rounds: raw.rounds ?? 3` and `packages/app/src/commands/types.ts:135-138` carries it,
+> `rounds: raw.rounds ?? 3` and `packages/app/src/commands/types.ts:132-135` carries it,
 > but the only implementation reads `opts?.stance` alone
 > (`packages/app/src/components/ArenaOverlay.tsx:486-495`) and `runSimulation` hard-codes
 > `rounds: 3` (`ArenaOverlay.tsx:547`) and `framesPerRound: 30` (`:569` (`framesPerRound`)). A

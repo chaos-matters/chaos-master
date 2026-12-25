@@ -41,10 +41,7 @@ export function runTimelineSnapshotMutation<R>(
 }
 
 type KeyframeValue =
-  | number
-  | string
-  | [number, number, number]
-  | [number, number, number, number]
+  number | string | [number, number, number] | [number, number, number, number]
 
 /** Capture exactly the state `timeline.loadTimeline` restores. */
 export function snapshotTimeline(timeline: TimelineState): TimelineSnapshot {

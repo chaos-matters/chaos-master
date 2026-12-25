@@ -287,11 +287,9 @@ export function extractFlameUniforms3D({
       ]) => {
         const isVisible = visible
         const pAffine = preAffine as
-          | Record<string, number | undefined>
-          | undefined
+          Record<string, number | undefined> | undefined
         const postAff = postAffine as
-          | Record<string, number | undefined>
-          | undefined
+          Record<string, number | undefined> | undefined
 
         const mapAffine = (
           aff: Record<string, number | undefined> | undefined,
@@ -363,8 +361,7 @@ export function extractFlameUniforms3D({
               recordEntries(variations ?? {})
                 .filter(([, v]) => {
                   const vtype = (v as Record<string, unknown>).type as
-                    | string
-                    | undefined
+                    string | undefined
                   return (
                     vtype !== undefined &&
                     resolveVariationType3D(vtype, from2D) !== undefined

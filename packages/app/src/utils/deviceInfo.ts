@@ -23,8 +23,7 @@ export function getWebglRenderer(): string | undefined {
       const debugInfo = gl.getExtension('WEBGL_debug_renderer_info')
       if (debugInfo) {
         const unmasked = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) as
-          | string
-          | null
+          string | null
         if (unmasked) renderer = unmasked
       }
     }
