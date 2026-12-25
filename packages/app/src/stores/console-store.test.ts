@@ -103,10 +103,11 @@ describe('console-store', () => {
 
   it('does not re-wrap console when the module is re-executed', async () => {
     const first = await import('./console-store')
-    first.clearConsoleLogs()
     vi.resetModules()
     const second = await import('./console-store')
     expect(second).not.toBe(first)
+    // Solid is re-executed with it and warns about a second instance.
+    first.clearConsoleLogs()
 
     console.log('once')
 
