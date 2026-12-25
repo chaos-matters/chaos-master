@@ -71,8 +71,7 @@ export function deckFitsWidth(width: number): boolean {
 export function isTouchDevice(): boolean {
   if (typeof window === 'undefined') return false
   const nav = window.navigator as
-    | (Navigator & { msMaxTouchPoints?: number })
-    | undefined
+    (Navigator & { msMaxTouchPoints?: number }) | undefined
   return (
     'ontouchstart' in window ||
     (typeof nav !== 'undefined' &&

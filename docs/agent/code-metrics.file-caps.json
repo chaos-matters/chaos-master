@@ -1,15 +1,15 @@
 {
   "packages/app/src/MainWorkspace.tsx": 4401,
   "packages/app/src/benchmarks/validation.ts": 1175,
-  "packages/app/src/components/AffineEditor/AffineEditor.tsx": 1140,
+  "packages/app/src/components/AffineEditor/AffineEditor.tsx": 1139,
   "packages/app/src/components/ArenaOverlay.tsx": 839,
-  "packages/app/src/components/AudioReactivePanel/AudioReactivePanel.tsx": 1217,
+  "packages/app/src/components/AudioReactivePanel/AudioReactivePanel.tsx": 1216,
   "packages/app/src/components/AudioWiringModal/AudioWiringModal.tsx": 1177,
   "packages/app/src/components/AudioWiringModal/NodeGraphView.tsx": 1107,
   "packages/app/src/components/BenchmarkModal/BenchmarkModal.tsx": 860,
   "packages/app/src/components/Duel/DuelChips.tsx": 925,
   "packages/app/src/components/ExportPngDialog/ExportPngDialog.tsx": 1473,
-  "packages/app/src/components/FlameRandomizerCard/FlameRandomizerCard.tsx": 1318,
+  "packages/app/src/components/FlameRandomizerCard/FlameRandomizerCard.tsx": 1316,
   "packages/app/src/components/Home/HomeFlame.tsx": 1189,
   "packages/app/src/components/Home/HomeTab.tsx": 928,
   "packages/app/src/components/LoadFlameModal/LoadFlameModal.tsx": 1346,
@@ -26,9 +26,9 @@
   "packages/app/src/flame/variations/docs/content.rest.ts": 807,
   "packages/app/src/flame/variations/parametric/synthVar.tsx": 850,
   "packages/app/src/flame/variations/utils.ts": 1233,
-  "packages/app/src/pages/Benchmarks/BenchmarksPage.tsx": 2790,
+  "packages/app/src/pages/Benchmarks/BenchmarksPage.tsx": 2789,
   "packages/app/src/recorder/recorder.ts": 1088,
   "packages/app/src/recorder/replayVideo.ts": 1222,
   "packages/app/src/utils/sonification.ts": 811,
-  "packages/app/src/utils/timeline.ts": 2183
+  "packages/app/src/utils/timeline.ts": 2180
 }

@@ -204,8 +204,7 @@ describe('compileCustomVariationCode - external names', () => {
     try {
       const result = compileCustomVariationCode(body)
       const payload = spy.mock.calls.at(-1)?.[1] as
-        | { ast?: { externalNames?: unknown } }
-        | undefined
+        { ast?: { externalNames?: unknown } } | undefined
       return { result, externalNames: payload?.ast?.externalNames }
     } finally {
       spy.mockRestore()

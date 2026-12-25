@@ -806,8 +806,7 @@ export function AffineEditor(props: {
   enableChangeTracking?: boolean
   /** One-way follow-cam request; the epoch makes repeated modes observable. */
   replayModeRequest?: () =>
-    | { mode?: ReplayAffineMode; tab: ReplayAffineTab; epoch: number }
-    | undefined
+    { mode?: ReplayAffineMode; tab: ReplayAffineTab; epoch: number } | undefined
   /** Mirrors the actual user-selected surface back to the workspace so a
    * replay transaction can restore it exactly on Undo. */
   onEditorStateChange?: (state: {

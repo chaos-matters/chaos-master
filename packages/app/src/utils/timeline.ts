@@ -447,8 +447,7 @@ function lerpKfValues(
   }
   if (Array.isArray(from) && Array.isArray(to) && from.length === to.length) {
     return from.map((v, i) => v + ((to as number[])[i]! - v) * t) as
-      | [number, number, number]
-      | [number, number, number, number]
+      [number, number, number] | [number, number, number, number]
   }
   // Strings / booleans can't blend — hold, then snap to the target at t === 1.
   return t >= 1 ? to : from
@@ -579,8 +578,7 @@ function interpolateArrayKeyframe(
     ) as [number, number, number] | [number, number, number, number]
   }
   return prevArr.map((v, i) => v + (nextArr[i]! - v) * easedT) as
-    | [number, number, number]
-    | [number, number, number, number]
+    [number, number, number] | [number, number, number, number]
 }
 
 /**
@@ -1977,8 +1975,7 @@ function applyRenderSettingTracks(
   })
   applyTrackString(trackMap, 'colorInitMode', frame, loop, (v) => {
     flame.renderSettings.colorInitMode = v as
-      | 'colorInitZero'
-      | 'colorInitPosition'
+      'colorInitZero' | 'colorInitPosition'
   })
   applyTrackString(trackMap, 'pointInitMode', frame, loop, (v) => {
     flame.renderSettings.pointInitMode =

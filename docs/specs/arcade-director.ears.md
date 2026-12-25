@@ -19,7 +19,7 @@ Arcade modes.
 - `packages/app/src/webmcp/tools/arcadeDirector.ts` — `director_propose`, `open_art_director`, `director_get_feedback`, `director_get_taste_profile`, and candidate normalisation
 - `packages/app/src/components/DirectorOverlay.tsx` — the modal: rating capture, tag chips, Breed Selected, Mutate Best, Load Candidate
 - `packages/app/src/hooks/useWorkspaceArtDirector.tsx` — session signals, seeding, modal lifecycle, `selectCandidate`
-- `packages/app/src/commands/types.ts:32-55` (`DirectorCandidate`), `:109-115` (`director`) — `DirectorCandidate`, `DirectorState`, the optional `director` member of `CommandContext`
+- `packages/app/src/commands/types.ts:29-52` (`DirectorCandidate`), `:106-112` (`director`) — `DirectorCandidate`, `DirectorState`, the optional `director` member of `CommandContext`
 - `packages/app/src/arcade/topics.ts:364-394` — `DIRECTOR_PRESETS` and `directorPromptCard`
 - `packages/app/src/components/Arcade/ArcadeModePanel.tsx:371-412` (`director`) — the Director tab and its "Launch Art Director Overlay" button
 - `packages/app/src/webmcp/tools/index.ts:99-100` (`directorGetFeedback`), `:131-132` (`directorPropose`) — registration order
@@ -110,7 +110,7 @@ the replay renderer or a duel rival seat installs — **then** they shall return
 `{ error: 'Director context not found in workspace.' }` instead of throwing.
 
 _(`arcadeDirector.ts:10-12` (`NOT_READY`), `:132-135` (`getWebMcpContext`), `:207-210` (`getWebMcpContext`); the optional member is
-declared at `commands/types.ts:109-115` (`director`). `director_get_taste_profile` needs no
+declared at `commands/types.ts:106-112` (`director`). `director_get_taste_profile` needs no
 context at all — see REQ-AD-030.)_
 
 ### REQ-AD-007 — `director_propose` replaces the whole generation
@@ -422,7 +422,7 @@ neither carries any transform, **then** `breedFlames` shall return no children
 rather than throwing inside the modal — and the overlay shall advance to the
 next generation with an empty candidate grid.
 
-_(`flame/breedFlame.ts:487-507` (`cfg`) and its comment about validation throwing inside
+_(`flame/breedFlame.ts:483-503` (`cfg`) and its comment about validation throwing inside
 a modal; `DirectorOverlay.tsx:154-168` (`offspring`) applies the result unguarded, so the user
 sees `Candidates (0)` and must reopen or re-propose. Guarded on the helper side
 by `breedFlame.test.ts:257` "returns no children instead of throwing when parents differ"; the overlay's handling of the empty result is not.)_

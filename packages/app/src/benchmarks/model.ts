@@ -7,9 +7,7 @@ export const BENCHMARK_RESULT_SCHEMA_VERSION =
 
 export type JsonPrimitive = boolean | number | string | null
 export type JsonValue =
-  | JsonPrimitive
-  | { readonly [key: string]: JsonValue }
-  | readonly JsonValue[]
+  JsonPrimitive | { readonly [key: string]: JsonValue } | readonly JsonValue[]
 export type JsonObject = Readonly<Record<string, JsonValue>>
 
 export type BenchmarkMode = 'comparison' | 'single'
@@ -75,12 +73,7 @@ export interface BenchmarkFlameV1 {
   readonly id: string
   readonly label: string
   readonly source:
-    | 'builtin'
-    | 'gallery'
-    | 'generated'
-    | 'recent'
-    | 'synthetic'
-    | 'upload'
+    'builtin' | 'gallery' | 'generated' | 'recent' | 'synthetic' | 'upload'
   /**
    * Digest of the canonical serialized flame. The optional snapshot makes an
    * exported manifest self-contained while the digest keeps comparisons cheap.
@@ -102,11 +95,7 @@ export interface BenchmarkWorkloadV1 {
 
 export interface BenchmarkImplementationV1 {
   readonly kind:
-    | 'point-initializer'
-    | 'renderer'
-    | 'reconstruction'
-    | 'rng'
-    | 'variation'
+    'point-initializer' | 'renderer' | 'reconstruction' | 'rng' | 'variation'
   readonly id: string
   readonly label: string
   /**
@@ -194,8 +183,7 @@ export interface ComparisonBenchmarkManifestV1 extends BenchmarkManifestBaseV1 {
 }
 
 export type BenchmarkManifestV1 =
-  | ComparisonBenchmarkManifestV1
-  | SingleBenchmarkManifestV1
+  ComparisonBenchmarkManifestV1 | SingleBenchmarkManifestV1
 
 export interface BenchmarkDeviceSnapshotV1 {
   readonly adapter: string

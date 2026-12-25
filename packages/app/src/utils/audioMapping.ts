@@ -44,10 +44,7 @@ export type RenderSettingKey =
 export type AffineKey = 'a' | 'b' | 'c' | 'd' | 'e' | 'f'
 
 export type TransformPropertyKey =
-  | 'probability'
-  | 'colorX'
-  | 'colorY'
-  | 'colorSpeed'
+  'probability' | 'colorX' | 'colorY' | 'colorSpeed'
 
 /**
  * Encodes the exact target path in a FlameDescriptor to drive from audio. A

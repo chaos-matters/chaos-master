@@ -97,7 +97,10 @@ export function parametricVariation3D<
     paramDefaults,
     editor,
     fn: tgpu
-      .fn([vec3f, VariationInfo3D, paramStruct], vec3f)(impl)
+      .fn(
+        [vec3f, VariationInfo3D, paramStruct],
+        vec3f,
+      )(impl)
       .$name(variationKey),
   }
 }

@@ -5,8 +5,7 @@ import { validateAudioMappingEntriesWithErrors } from '@/flame/schema/audioWirin
 import type { AudioMappingEntry } from '@/utils/audioAnalysis'
 
 export type WiringImport =
-  | { ok: true; mappings: AudioMappingEntry[] }
-  | { ok: false; error: string }
+  { ok: true; mappings: AudioMappingEntry[] } | { ok: false; error: string }
 
 /** Complaints shown in full; any beyond these are only counted. */
 const SHOWN_COMPLAINTS = 3

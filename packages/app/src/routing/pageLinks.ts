@@ -97,8 +97,7 @@ export const openExplorer: (() => void) | undefined = IS_NATIVE
  * the native build, like the others.
  */
 export const openExplorerAt:
-  | ((location: ExplorerLocation) => Promise<void>)
-  | undefined = IS_NATIVE
+  ((location: ExplorerLocation) => Promise<void>) | undefined = IS_NATIVE
   ? undefined
   : (location) =>
       leaveFor('explorer', `${EXPLORER_PATH}${formatExplorerHash(location)}`)

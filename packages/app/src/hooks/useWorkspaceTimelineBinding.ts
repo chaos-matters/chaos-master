@@ -77,8 +77,7 @@ const CAMERA_GETTERS: Record<
   'camera.zoom': (rs) => rs.camera?.zoom ?? 1,
   'camera.rotation': (rs) =>
     ((rs.camera as Record<string, unknown> | undefined)?.rotation as
-      | number
-      | undefined) ?? 0,
+      number | undefined) ?? 0,
   'camera3D.theta': (rs) => rs.camera3D?.theta ?? 0,
   'camera3D.phi': (rs) => rs.camera3D?.phi ?? Math.PI / 2,
   'camera3D.radius': (rs) => rs.camera3D?.radius ?? 5,
@@ -195,8 +194,7 @@ function getFlameVariationSetting(
   if (parts.length === 2 && parts[0] !== 'transform' && parts[0] !== 'camera') {
     const [transformId, variationId] = parts as [string, string]
     const transform = transforms[transformId] as
-      | { variations?: Record<string, { weight?: number }> }
-      | undefined
+      { variations?: Record<string, { weight?: number }> } | undefined
     const variation = transform?.variations?.[variationId]
     if (variation?.weight !== undefined) return variation.weight
   }
@@ -378,8 +376,7 @@ function setFlameVariationSetting(
   } else if (parts.length === 2 && parts[0] !== 'camera') {
     const [transformId, variationId] = parts as [string, string]
     const transform = transforms[transformId] as
-      | { variations?: Record<string, { weight?: number }> }
-      | undefined
+      { variations?: Record<string, { weight?: number }> } | undefined
     const variation = transform?.variations?.[variationId]
     if (variation) {
       variation.weight = value as number

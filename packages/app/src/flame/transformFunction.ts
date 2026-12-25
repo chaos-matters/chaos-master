@@ -191,8 +191,7 @@ export function extractFlameUniforms({
               recordEntries(variations ?? {})
                 .filter(([, v]) => {
                   const vtype = (v as Record<string, unknown>).type as
-                    | string
-                    | undefined
+                    string | undefined
                   // Must mirror the createFlameWgsl filter — the uniform
                   // buffer layout has to match the generated struct.
                   return (

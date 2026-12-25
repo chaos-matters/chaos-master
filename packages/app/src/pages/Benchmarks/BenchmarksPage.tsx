@@ -1160,11 +1160,10 @@ export function BenchmarksPage() {
       ? RNG_IMPLEMENTATION_IDS.legacy
       : RNG_IMPLEMENTATION_IDS.xoroshiro64ss,
   )
-  const selectedRng = createMemo(
-    () =>
-      RNG_IMPLEMENTATION_LIST.find(
-        (implementation) => implementation.id === selectedRngId(),
-      )!,
+  const selectedRng = createMemo(() =>
+    RNG_IMPLEMENTATION_LIST.find(
+      (implementation) => implementation.id === selectedRngId(),
+    )!,
   )
   const isComparison = createMemo(
     () => customLabEnabled() || rngComparison() || algorithm() === 'compare',

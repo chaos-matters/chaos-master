@@ -336,8 +336,7 @@ export function QuickVariationPicker(props: QuickVariationPickerProps) {
                   <For each={types}>
                     {(type) => {
                       let longPressTimer:
-                        | ReturnType<typeof setTimeout>
-                        | undefined
+                        ReturnType<typeof setTimeout> | undefined
                       let didLongPress = false
 
                       function onTouchStart(_e: TouchEvent) {
@@ -456,8 +455,7 @@ export function QuickVariationPicker(props: QuickVariationPickerProps) {
                           // never spawn a canvas per off-screen variation.
                           const nearViewport = trackTileVisibility(tileEl)
                           let longPressTimer:
-                            | ReturnType<typeof setTimeout>
-                            | undefined
+                            ReturnType<typeof setTimeout> | undefined
                           let didLongPress = false
 
                           function onTouchStart(_e: TouchEvent) {

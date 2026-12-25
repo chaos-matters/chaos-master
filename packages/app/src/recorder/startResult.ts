@@ -11,5 +11,4 @@ export type SessionRecordingStartFailureReason =
   | 'workspace-not-recordable'
 
 export type SessionRecordingStartResult =
-  | { ok: true }
-  | { ok: false; reason: SessionRecordingStartFailureReason }
+  { ok: true } | { ok: false; reason: SessionRecordingStartFailureReason }

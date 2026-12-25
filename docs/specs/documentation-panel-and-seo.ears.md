@@ -536,7 +536,7 @@ it.
 > `packages/app/src/webmcp/tools/` contains `arcadeBeats.ts`,
 > `arcadeDirector.ts`, `openArena.ts`, `arenaStartClash.ts` and the rest
 > alongside the three that are named, and
-> `packages/app/src/lib/activeTab.ts:13-19` (`ArcadeMode`) lists six modes. An assistant
+> `packages/app/src/lib/activeTab.ts:13-14` (`ArcadeMode`) lists six modes. An assistant
 > fetching the file is told authoritatively that half the Arcade has no agent
 > tools. Prefer a formulation that does not enumerate. Tracked in
 > [docs/agent/BUGS.md](../agent/BUGS.md).

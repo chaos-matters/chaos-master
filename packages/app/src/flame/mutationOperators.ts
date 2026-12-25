@@ -19,8 +19,7 @@ import type { TransformVariationType } from './variations'
 import type { TransformVariationType3D } from './variations3D'
 
 export type VariationPool = (
-  | TransformVariationType
-  | TransformVariationType3D
+  TransformVariationType | TransformVariationType3D
 )[]
 
 export interface EffectiveMutationRates {

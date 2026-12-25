@@ -962,8 +962,7 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
                               target: {
                                 ...mapping().target,
                                 matrix: e.currentTarget.value as
-                                  | 'preAffine'
-                                  | 'postAffine',
+                                  'preAffine' | 'postAffine',
                               } as FlameTarget,
                             })
                           }}

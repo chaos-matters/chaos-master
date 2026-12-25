@@ -9,10 +9,7 @@ import type { Atom, AtomGroup } from './atoms'
  * reads like a print coming up in a tray.
  */
 export type SynthesisStrategy =
-  | 'perTransform'
-  | 'layered'
-  | 'sculpt'
-  | 'surprise'
+  'perTransform' | 'layered' | 'sculpt' | 'surprise'
 
 export const SYNTHESIS_STRATEGIES: readonly SynthesisStrategy[] = [
   'perTransform',

@@ -87,8 +87,8 @@ export function deriveBenchmarkComparison(
   return comparePairedMeasurements(
     {
       baseline: pairIndexes.map((pairIndex) => baselineByPair.get(pairIndex)!),
-      candidate: pairIndexes.map(
-        (pairIndex) => candidateByPair.get(pairIndex)!,
+      candidate: pairIndexes.map((pairIndex) =>
+        candidateByPair.get(pairIndex)!,
       ),
     },
     {

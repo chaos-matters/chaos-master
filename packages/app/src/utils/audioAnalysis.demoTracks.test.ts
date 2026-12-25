@@ -17,7 +17,7 @@ function readWav(name: string): {
   let channels = 1
   let sampleRate = 0
   let data = bytes.subarray(0, 0)
-  for (let at = 12; at + 8 <= bytes.length; ) {
+  for (let at = 12; at + 8 <= bytes.length;) {
     const id = bytes.toString('ascii', at, at + 4)
     const size = bytes.readUInt32LE(at + 4)
     if (id === 'fmt ') {

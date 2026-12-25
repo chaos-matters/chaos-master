@@ -59,7 +59,6 @@ export function heldFirstArg(path: string) {
 /** Read defensively: a context assembled without a flame is 2D. */
 function dimensionsOf(ctx: CommandContext): unknown {
   const read = ctx.flameDescriptor as
-    | CommandContext['flameDescriptor']
-    | undefined
+    CommandContext['flameDescriptor'] | undefined
   return read?.().renderSettings.dimensions
 }

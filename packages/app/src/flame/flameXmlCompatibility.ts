@@ -2,9 +2,7 @@ import { parseFlameXmlDocumentWithReport } from './flameXml'
 import type { FlameDescriptor } from './schema/flameSchema'
 
 export type FlameXmlCompatibilityStatus =
-  | 'importable'
-  | 'importable-with-loss'
-  | 'invalid'
+  'importable' | 'importable-with-loss' | 'invalid'
 
 export type FlameXmlCompatibilityInput = {
   path: string

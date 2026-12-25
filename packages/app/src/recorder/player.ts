@@ -442,8 +442,7 @@ export function createSessionPlayer(
   /** A step that ran, one its command refused (`skipped`, with why), or one
    *  that cannot be replayed. */
   type ActionExecution =
-    | { ok: true; skipped?: string }
-    | { ok: false; error: unknown }
+    { ok: true; skipped?: string } | { ok: false; error: unknown }
 
   /** Execute without publishing transport state. Replay stays unrecorded. */
   function executeAction(

@@ -356,8 +356,7 @@ export function FlameRandomizerCard(props: FlameRandomizerCardProps) {
     minVariations: minVariations(),
     maxVariations: maxVariations(),
     allowedVariations: [...selectedVariations()] as (
-      | TransformVariationType
-      | TransformVariationType3D
+      TransformVariationType | TransformVariationType3D
     )[],
     dimensions: props.flame.renderSettings.dimensions,
   })
@@ -895,8 +894,7 @@ export function FlameRandomizerCard(props: FlameRandomizerCardProps) {
                     <For
                       each={
                         [...Object.keys(MUTATION_PRESETS), 'Custom'] as (
-                          | MutationPresetName
-                          | 'Custom'
+                          MutationPresetName | 'Custom'
                         )[]
                       }
                     >

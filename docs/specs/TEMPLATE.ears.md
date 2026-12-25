@@ -114,7 +114,7 @@ values the timeline is writing.
 
 _(`packages/app/src/components/WorkspaceSidebar/WorkspaceSidebar.tsx:201` (`sidebarLocked`) —
 note the lock keys off `isPlaying()` alone, which is narrower than
-`isDrivingView()` at `packages/app/src/utils/timeline.ts:775`.)_
+`isDrivingView()` at `packages/app/src/utils/timeline.ts:773`.)_
 
 Where a state has a precise definition in code, name it and cite it. "While the
 timeline is driving the view" means `animationEnabled() && (isPlaying() ||
