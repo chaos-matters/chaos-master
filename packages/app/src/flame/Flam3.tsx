@@ -17,11 +17,10 @@ import { Camera3DContext } from '../lib/Camera3DContext'
 import { CameraContext } from '../lib/CameraContext'
 import { useCanvas } from '../lib/CanvasContext'
 import { useLiveRootContext } from '../lib/RootContext'
-import { createAdaptiveBlurPipeline } from './adaptiveBlurPipeline'
+import { createAdaptiveFilter, densityQualityK } from './adaptiveFilter'
 import { flameBackgroundColor } from './backgroundColor'
 import { clashTeamsOf, clashTeamsSignature } from './clashTeams'
 import { ColorGradingUniforms, createColorGradingPipeline, } from './colorGrading'
-import { createDensityEstimationPipeline } from './densityEstimationPipeline'
 import { drawModeToImplFn } from './drawMode'
 import { createFrameBrightnessPass } from './frameBrightnessPass'
 import { createIFSPipeline } from './ifsPipeline'
@@ -417,63 +416,24 @@ export function Flam3(props: Flam3Props) {
   // Create adaptive filter pipelines only when output buffers change (e.g. resize).
   // Quality/curve uniform updates are handled separately below to avoid
   // recreating GPU pipelines on every slider change.
-  const runAdaptiveFilter = createMemo(() => {
+  const adaptiveFilter = createMemo(() => {
     const o = outputTextures()
     if (!o) {
       return undefined
     }
-    const {
-      textureSize,
-      accumulationBuffer,
-      postprocessBuffer,
-      filterParamsBuffer,
-    } = o
-    const flame = untrack(animatedFlame)
-    const storedQuality = flame.renderSettings.densityEstimationQuality ?? 5
-    const qualityK =
-      storedQuality > 1 ? storedQuality : 0.5 + (1 - storedQuality) * 19.5
-    const estimatorCurve = flame.renderSettings.estimatorCurve ?? 0.5
-    const densityPipeline = createDensityEstimationPipeline(
-      root,
-      textureSize,
-      accumulationBuffer,
-      filterParamsBuffer,
-      qualityK,
-      estimatorCurve,
-    )
-    const blurPipeline = createAdaptiveBlurPipeline(
-      root,
-      textureSize,
-      accumulationBuffer,
-      filterParamsBuffer,
-      postprocessBuffer,
-    )
+    const settings = untrack(animatedFlame).renderSettings
+    const filter = createAdaptiveFilter(root, o, settings)
     onCleanup(() => {
-      densityPipeline.destroy()
-      blurPipeline.destroy()
+      filter.destroy()
     })
-    return {
-      run: (pass: GPUComputePassEncoder) => {
-        densityPipeline.run(pass)
-        blurPipeline.run(pass)
-      },
-      densityPipeline,
-    }
+    return filter
   })
+  /** Another number whenever the points in the accumulation buffer are others. */
+  let pointsVersion = 0
 
   // Update density estimation uniforms without recreating pipelines.
   createEffect(() => {
-    const filter = runAdaptiveFilter()
-    if (!filter) return
-    const storedQuality =
-      animatedFlame().renderSettings.densityEstimationQuality ?? 5
-    // Map 0-1 quality slider (1=best) to qualityK (0.5=best, 20=worst).
-    // Values > 1 are old-format direct qualityK for backward compatibility.
-    const qualityK =
-      storedQuality > 1 ? storedQuality : 0.5 + (1 - storedQuality) * 19.5
-    const estimatorCurve = animatedFlame().renderSettings.estimatorCurve ?? 0.5
-    filter.densityPipeline.setQualityK(qualityK)
-    filter.densityPipeline.setEstimatorCurve(estimatorCurve)
+    adaptiveFilter()?.update(animatedFlame().renderSettings)
   })
 
   /** Where accumulation stops: the quality limit, or this step's share of it. */
@@ -781,10 +741,7 @@ export function Flam3(props: Flam3Props) {
         pipeline.setStochasticFilterRadius(0)
         return
       }
-      const storedQuality =
-        animatedFlame().renderSettings.densityEstimationQuality ?? 5
-      const qualityK =
-        storedQuality > 1 ? storedQuality : 0.5 + (1 - storedQuality) * 19.5
+      const qualityK = densityQualityK(animatedFlame().renderSettings)
       const radius = Math.max(0.5, qualityK / 2)
       pipeline.setStochasticFilterRadius(radius)
     })
@@ -1050,13 +1007,8 @@ export function Flam3(props: Flam3Props) {
         Number.isFinite(rawInv) && rawInv > 0 ? rawInv : 0
       writeColorGradingUniforms()
       if (props.adaptiveFilterEnabled && !props.stochasticFilterEnabled) {
-        const passDesc: GPUComputePassDescriptor =
-          timestampWrites.adaptiveFilterMs
-            ? { timestampWrites: timestampWrites.adaptiveFilterMs }
-            : {}
-        const pass = encoder.beginComputePass(passDesc)
-        runAdaptiveFilter()?.run(pass)
-        pass.end()
+        const filterWrites = timestampWrites.adaptiveFilterMs
+        adaptiveFilter()?.run(encoder, pointsVersion, filterWrites)
       }
 
       // An export's final image: at its limit, the last sub-frame in.
@@ -1154,6 +1106,7 @@ export function Flam3(props: Flam3Props) {
       >,
       timestampWrites: ReturnType<typeof timestampQuery.timestampWrites>,
     ): void {
+      if (clearRequested || status.iterationCount > 0) pointsVersion++
       if (clearRequested) {
         clearRequested = false
         encoder.clearBuffer(accumulationBuffer.buffer)
@@ -1273,7 +1226,7 @@ export function Flam3(props: Flam3Props) {
       const timestampWrites = timestampQuery.timestampWrites(frameId)
       recordTickPasses(encoder, status, colorGradingPipeline_, timestampWrites)
 
-      timestampQuery.write(encoder, Math.max(status.iterationCount, 1))
+      timestampQuery.write(encoder, status.iterationCount)
       device.queue.submit([encoder.finish()])
 
       handlePostSubmit(exportMode, status, currentExportCb, frameId)

@@ -24,18 +24,22 @@ export function createTimestampQuery<T extends string>(
         Object.fromEntries(
           timestampNames.map((name) => [name, undefined]),
         ) as Record<T, undefined>,
+      /** `div`: how many batches of points the frame draws; 0 for a redraw without any. */
       write: (encoder: GPUCommandEncoder, div = 1) => {
         writeTimes.push({ time: globalThis.performance.now(), div })
       },
       read: () => {
         const item = writeTimes.shift()
-        if (item !== undefined) {
+        // A redraw without points says nothing about how long they take. Read
+        // as if it did, a cheap one let the next edit start with several
+        // times the points a slow GPU draws in a frame.
+        if (item !== undefined && item.div > 0) {
           const durationMs = globalThis.performance.now() - item.time
           // Assign total time divided by iterations to the first timestamp (ifsMs)
           // Without GPU timestamps, we measure CPU-to-GPU wall latency which includes constant
           // browser/scheduling overhead. Enforce a minimum floor on the calculated per-iteration
           // time to prevent the estimator from escalating iteration count to 1000 under scheduling latency.
-          const calculatedIfsMs = durationMs / Math.max(item.div, 1)
+          const calculatedIfsMs = durationMs / item.div
           timings[timestampNames[0] as T] = Math.max(calculatedIfsMs, 0.25)
         }
       },

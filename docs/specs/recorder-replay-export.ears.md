@@ -686,7 +686,7 @@ snapshotted, as a background export does.
 
 _(`utils/exportedFlame.ts:34` (`forFrame`), `:51` (`followCamera`), `utils/animationExport.ts:254` (`applySubFrame`), `:400` (`createMetadataPayload`),
 `flame/renderStats.ts:116` (`exportFrame`), `utils/renderedFlame.ts:71` (`rendered`), `:101` (`cameraShown`),
-`components/CanvasViewport/CanvasViewport.tsx:227` (`renderedZoom`), `flame/Flam3.tsx:569` (`enabled`); guarded by
+`components/CanvasViewport/CanvasViewport.tsx:227` (`renderedZoom`), `flame/Flam3.tsx:529` (`enabled`); guarded by
 `animationExport.test.ts:343` "scales the flame as authored on every frame, not the frame before",
 `:367` "keeps a camera move made while it renders, and only the move, where the user may steer: %s",
 `:430` "draws a row on the final transform, and leaves none behind",
@@ -901,7 +901,7 @@ _(`recorder/playWindows.ts:83-150` (`planPlayWindows`), `recorder/playWindowPace
 `:303-314` (`createPlayerPlayWindows`), `:348-355` (`preserveBaseline`), `:400-423` (`rejectAction`), `:477-492` (`runStep`), `:574-579` (`reset`), `:634-678` (`finish`),
 `:706-707` (`holdAt`), `:743-745` (`holdAt`), `:752-759` (`stop`), `recorder/timelineActions.ts:161-167` (`togglePlay`),
 `recorder/replayPlayback.ts:13-35` (`timelineReplayPlayback`), `recorder/replay.ts:189-202` (`playback`),
-`hooks/useWorkspaceReplay.ts:462-465` (`replayTarget`), `flame/Flam3.tsx:595-604` (`createEffect`), `:1235-1242` (`isAutoFpsReady`),
+`hooks/useWorkspaceReplay.ts:462-465` (`replayTarget`), `flame/Flam3.tsx:555-564` (`createEffect`), `:1188-1195` (`isAutoFpsReady`),
 `utils/timeline.ts:730-732` (`setIsPlaying`); guarded by `playWindows.test.ts`,
 `playWindowPace.test.ts`, and `playWindowReplay.test.ts:210` "plays five seconds
 as five seconds and lands on the Pause frame with no jump", `:254` "wraps a looping playback as often as the take did", `:290` "reproduces a render loop slower than the configured fps",

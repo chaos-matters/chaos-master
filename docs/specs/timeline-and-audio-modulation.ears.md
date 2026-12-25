@@ -48,6 +48,8 @@ not a gap.
   — that limit on the GPU: the pass that measures the frame on a grid with the colour pass's
   own grading, the window of frames shown, the factor found on that grid, and the colour pass
   that scales the light by it (REQ-TA-045)
+- `packages/app/src/flame/adaptiveFilter.ts` — the density filter of a canvas, run for new points
+  or another setting of its own only (REQ-TA-049)
 - `packages/app/src/utils/exportAudioModulation.ts` — the modulation an export replays
   and writes into each frame it renders
 - `packages/app/src/utils/audioWiringPresets.ts` — render-only and flame-aware presets
@@ -56,7 +58,7 @@ not a gap.
   included, and the authored zoom every gesture writes (REQ-TA-046)
 - `packages/app/src/components/AudioWiringModal/AudioWiringModal.tsx` — the wiring editor
   (connect/replace, defaults, its own undo stack, import/export, shortcuts)
-- `packages/app/src/flame/Flam3.tsx:551-603` (`deepClone`), `:1234-1241` (`isAutoFpsReady`) — where the timeline overlay is
+- `packages/app/src/flame/Flam3.tsx:511-563` (`deepClone`), `:1187-1194` (`isAutoFpsReady`) — where the timeline overlay is
   applied to the rendered flame and where playback advances
 - `packages/app/src/components/Timeline/hooks/useSeekScrubber.ts` — scrub gesture
 
@@ -481,7 +483,7 @@ consumer that overlays animated values onto the rendered flame shall gate on tha
 accessor rather than on `isPlaying()` alone — otherwise a frame reached by
 clicking or stepping renders its camera but not its transforms.
 
-_(`utils/timeline.ts:775-776` (`isDrivingView`); consumed at `Flam3.tsx:578-581` (`isActive`).)_
+_(`utils/timeline.ts:775-776` (`isDrivingView`); consumed at `Flam3.tsx:538-541` (`isActive`).)_
 
 ### REQ-TA-025 — A seeked frame outlives the gesture that reached it
 
@@ -509,7 +511,7 @@ time the current frame reaches target quality, and the timeline shall report the
 achieved rate as an exponential moving average (`0.8` prior, `0.2` new sample),
 reported as `undefined` whenever playback stops.
 
-_(`Flam3.tsx:579-602` (`createEffect`) and `:1234-1241` (`isAutoFpsReady`); `utils/timeline.ts:1438-1459` (`advanceFrame`), `:759-763` (`resetFpsMeter`).)_
+_(`Flam3.tsx:539-562` (`createEffect`) and `:1187-1194` (`isAutoFpsReady`); `utils/timeline.ts:1438-1459` (`advanceFrame`), `:759-763` (`resetFpsMeter`).)_
 
 ### REQ-TA-027 — Playback without loop stops at the end
 
@@ -990,7 +992,7 @@ _(`comfort/frameBrightness.ts:230` (`limitFrame`), `:279` (`nearerScale`), `:129
 `flame/colorGrading.ts:176` (`gradeTexel`), `:457` (`fragment`),
 `utils/renderedFlame.ts:61` (`lastValues`), `:72` (`frameBrightness`),
 `utils/exportAudioModulation.ts:62` (`frameBrightness`),
-`flame/Flam3.tsx:1068` (`frameBrightnessPass`), `:1112` (`holding`), `:582` (`timelinePose`),
+`flame/Flam3.tsx:1020` (`frameBrightnessPass`), `:1064` (`holding`), `:542` (`timelinePose`),
 `utils/animationExport.ts:183` (`setExportFrameBrightness`),
 `components/ExportJobs/OffscreenAnimationRender.tsx:127` (`frameBrightness`); guarded by
 `frameBrightness.test.ts:138` "holds a slow square wave of 0.2 to 0.4 inside the %s range at %i fps",
@@ -1255,7 +1257,7 @@ An export that renders on this canvas shall run to the end whichever page covers
 it.
 
 _(`createInteractiveRenderDriver.ts:52` (`covered`), `:113-120` (`wasCovered`),
-`CanvasViewport.tsx:206` (`behindPage`), `Flam3.tsx:1291` (`covered`). Guarded
+`CanvasViewport.tsx:206` (`behindPage`), `Flam3.tsx:1244` (`covered`). Guarded
 by `createInteractiveRenderDriver.covered.test.ts:96` "draws nothing while
 covered, however often a change asks it to", `:107` "draws the flame as it is
 then on the first frame after the page goes", `:125` "draws once when the page
@@ -1264,6 +1266,25 @@ behind a dialog once, and then waits", `:146` "draws nothing for a canvas built
 while covered, until the page goes", `CanvasViewport.wiring.test.tsx:338` "draws
 nothing under Home or the Arcade, and an image export still draws" and `:357`
 "draws nothing under a duel, until the sidebar is raised over it".)_
+
+### REQ-TA-049 — A redraw that only grades keeps the filtered points
+
+**When** a redraw brings the canvas no new points and no change to the density
+filter's quality or curve, as music on exposure, vibrancy or the palette does 30
+times a second, the canvas shall grade the filtered points it has and shall not
+filter them again. **When** points were added or cleared, or either setting of the
+filter changed, the next picture shown shall be filtered first. Where a build
+estimates the time of a batch of points without GPU timestamps, as the released
+one does, a redraw without points shall not count towards it.
+
+_(`flame/adaptiveFilter.ts:40` (`createAdaptiveFilter`), `:31` (`densityQualityK`),
+`flame/Flam3.tsx:1109` (`pointsVersion`), `utils/createTimestampQuery.ts:36` (`item.div`). Guarded by
+`Flam3.filterOnce.test.tsx:185` "is graded anew for %s without being filtered again",
+`:205` "is filtered again for a setting of the filter",
+`:212` "is filtered from its first new points on after an edit",
+`:193` "tells the estimate of a batch that a redraw drew none",
+`adaptiveFilter.test.ts:37` "filters the points it is given once, however often they are shown" and
+`createTimestampQuery.test.ts:34` "stays where it is over redraws without points".)_
 
 ---
 
