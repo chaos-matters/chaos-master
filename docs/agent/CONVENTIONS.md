@@ -115,8 +115,8 @@ and 84.89% line coverage against the app's 53.22%.
 
 `pnpm arch` enforces it with three rules. `core-stays-pure` refuses Solid,
 `@webgpu/*` and any other workspace package. `core-declared-deps-only` refuses
-every import that is not one of core's declared `dependencies` (valibot,
-structurajs, typegpu): no dev dependency, no package only the root or the app
+every import that is not one of core's declared `dependencies` (valibot and
+typegpu): no dev dependency, no package only the root or the app
 declares, no Node built-in. `core-typegpu-frozen` keeps typegpu to the three
 core files that import it today, `math/affineTransform.ts`,
 `math/affineTransform3D.ts` and `utils/schemaUtil.ts`, until BUGS.md #33 is

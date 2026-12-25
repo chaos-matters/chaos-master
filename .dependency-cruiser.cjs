@@ -34,7 +34,7 @@ module.exports = {
     },
     {
       // Core may import what packages/core/package.json lists under
-      // `dependencies` (valibot, structurajs, typegpu), and nothing else.
+      // `dependencies` (valibot, typegpu), and nothing else.
       // dependency-cruiser reads the package.json closest to the importing
       // file, so for core that is core's own manifest.
       //
