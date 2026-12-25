@@ -7,10 +7,116 @@ changelog surfaced in the About panel lives in `CHANGELOG.md`.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.9.16] - 2026-12-25
+
+The first feature release since 0.9.13: 0.9.14 and 0.9.15 only moved
+dependencies. Audio with a comfort setting, a recorder on phones and tablets,
+show mode, videos of the music alone, and the fixes from three rounds of
+checks (#185 to #216). No change to the worker's bindings, its database or
+its routes, so a deploy needs no manual step.
+
+### Added
+
+- **audio:** the comfort governor. Every audio-driven target moves at a
+  per-second cap from the Subtle, Standard or Intense preset, in the editor
+  and in both export paths, and a target that leaves the wiring eases home
+  (`comfort/`, `utils/audioModulator.ts`) (#192)
+- **audio:** a whole-frame brightness limiter: a compute pass measures the
+  mean light of the graded picture and holds what the music adds to the
+  preset's cap per half second (`flame/frameBrightnessPass.ts`,
+  `comfort/frameBrightness.ts`) (#195)
+- **audio:** share links and Recents carry the wiring the user made; a link
+  opens with audio off (#192)
+- **export:** a video from a track alone: without keyframes the range is the
+  track's length (`components/ExportPngDialog/videoRange.ts`) (#213), and a
+  Sound row says what the video gets (#211)
+- **show mode:** `components/ShowMode`: the chrome is hidden and inert, not
+  unmounted, and `blockShowMode` keeps it out where its way back would be
+  covered (#212)
+- **audio:** Ember Drift and Cyber Pulse in the audio panel (#211)
+- **bench:** `pnpm bench`, an A/B performance runner for startup, GPU, UI and
+  shader compile times (`scripts/bench`) (#187)
+- **recorder:** one start and stop for the dock and the touch layouts
+  (`recorder/personTake.ts`); Record and Stop and save in the phone rail's
+  More, with a recording dot on the More button; the dock on the tablet deck,
+  hidden by default on `recorder/deck-visible`; a Stop chip over Home and the
+  Arcade while a take runs behind them
+
+### Changed
+
+- **audio:** exposure and zoom rows hold factors on the flame's own value.
+  Older wiring is restated once, on the flame it opens with
+  (`utils/audioWiringUpgrade.ts`) (#192)
+- **audio:** band levels span [0, 1] in decibels against each band's own
+  range, beats and onsets are picked against a local threshold at the real
+  frame rate, and the microphone is analysed raw, Hann-windowed and on the
+  audio clock (#192)
+- **deps:** TypeGPU 0.12.0 to 0.12.12 with its plugins (#186), Vite 8.3.5 to
+  8.3.8 for GHSA-p4f5-76q4-ffq7 (#193), semver and postcss-selector-parser
+  patches (#209)
+- **canvas:** the first measured size is taken on the next task instead of
+  after the 200 ms resize debounce, so the first frame comes sooner (#191)
+- **editor:** the canvas draws nothing while Home, the Arcade hub or a duel
+  covers it, and those pages keep Tab to themselves (#201)
+- **lint:** eslint gets a 6144 MB heap, and built bundles stay out of its
+  program (#185)
 
 ### Fixed
 
+- **export:** a main-canvas video draws its frames over the open flame and
+  never into it, so autosave, Recents, history and edits made meanwhile see
+  the flame as it is (`utils/exportedFlame.ts`) (#196)
+- **export:** sound in AAC where the browser encodes it and in Opus
+  otherwise, cut or looped to the video's length, with the encoder's last
+  chunks waited for (`utils/audioExport.ts`) (#211)
+- **recorder:** Randomize and Mutate from the rail, the deck and the agent
+  tools store the flame they made instead of a seed; a glide cut short ends
+  its step where the flame stopped; Art Director and Arena loads are steps
+  (#197)
+- **recorder:** an artwork video of a 3D take runs the editor's auto-exposure
+  and roll rules (`recorder/replayVideoView.ts`) (#198)
+- **recorder:** a step the editor refuses is skipped with its reason, and a
+  take names the audio file it needs (`recorder/replaySkip.ts`) (#200)
+- **commands:** a handler that refuses says why through `rejectArgs`;
+  `execute_command` and the generator tools answer with the reason, spend no
+  Arcade step and add nothing to the take (#200)
+- **home:** on the phone's section rail only the sections scroll, so Back to
+  the editor stays in view (#205)
+- **drop:** a `.json` that holds a flame opens as that flame, with its
+  animation and wiring (#192)
+- **flames:** a damaged animation is read in one place
+  (`utils/animationPayload.ts`), and the flame opens without it (#200)
+- **share:** one short link per setting and one picture for all cards; copy
+  buttons report what the clipboard did (`utils/clipboard.ts`) (#199)
+- **worker:** `$` patterns in a flame's name stay literal in the card text, and
+  a card's expired text is written again (#188, #202)
+- **worker:** the CSP lets the export card play a finished video (`media-src`
+  blob:) and MathJax load its zero-width font (`font-src` data:), and the
+  Permissions-Policy drops `browsing-topics`, which browsers warn about (#202)
+- **variations:** Tunnel, Flora and Apollony no longer pass a negative base to
+  `pow()` (BUGS row 67) (#189)
+- **gizmo:** an axis click takes the short way round; an agent's exposure
+  moves the base Auto exposure works from; removing the palette after a
+  Mutate keeps the colours on screen; cleared timeline boxes keep their value
+  (#204)
+- **touch:** 44 px targets across Home, dialogs, the hub, the gallery, the
+  Benchmark Lab and the explorer, and a vertical swipe that starts on a
+  slider scrolls (`utils/rangeTouchHold.ts`) (#188, #205)
+- **theme:** contrast fixes for both themes, measured per text and icon
+  (#207, #208)
+- **home:** no freeze when the last section scrolls in with reduced motion on
+  (#206)
+- **tour:** a step's timers stop when the tour unmounts (#210)
+- **arcade:** a take is named after its mode from one table, so Beats is no
+  longer filed as a lesson (`arcade/pilotActions.ts` `TAKE_KIND`), and
+  `notePilotStep` never answers below 0 (#216)
+- **arena, duel:** a reroll draws from the archetypes not in the slot
+  (`webmcp/tools/arenaArchetypes.ts` `rerollOpponent`), and the stage keeps
+  the last live verdict until the card has its own (#216)
+- **menu:** the version menu has the keys of a menu (`utils/menuKeys.ts`), and
+  the 3D camera leaves a menu item's keys alone (`keyBelongsToTarget`) (#216)
+- **export:** the main canvas's progress card centres beside the tablet deck
+  (`--trailing-cover`) (#216)
 - **recorder:** leaving for the explorer, the Benchmark Lab or a dropped
   deep-zoom picture asks first while a person's take records, and a yes saves
   the take before the tab leaves (`routing/pageLinks.ts` `guardRunningTake`);
@@ -45,14 +151,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **show mode:** blocked while the GPU is gone, a flame failed to draw, the
   audio wiring editor is open or the welcome screen shows, and the bare F key
   leaves the hidden sidebar alone (`blockShowMode` callers)
-
-### Added
-
-- **recorder:** one start and stop for the dock and the touch layouts
-  (`recorder/personTake.ts`); Record and Stop and save in the phone rail's
-  More, with a recording dot on the More button; the dock on the tablet deck,
-  hidden by default on `recorder/deck-visible`; a Stop chip over Home and the
-  Arcade while a take runs behind them
 
 ## [0.9.15] - 2026-12-10
 

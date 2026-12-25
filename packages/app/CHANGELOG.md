@@ -3,50 +3,7 @@
 What's new in Lumen Apeiron. Concise highlights for each release; the full
 developer history lives in `dev.changelog.md`.
 
-## [Unreleased]
-
-### Fixed
-
-- **Leaving never loses a take.** Opening the explorer or the Benchmark Lab
-  while you record asks first, and leaving saves the take to Recordings. A
-  reload or a closed tab asks too, and if the page goes anyway, or crashes,
-  the take is in Recordings the next time you open the editor.
-- **Undo right after Record.** An undo or redo that reaches back before the
-  take is recorded like any other, so the replay follows it.
-- **The audio panel names your track.** Its status bar said No track, and
-  the track row Audio Track, once the panel was closed and opened again or
-  the track came from Beats. Both name the track now, and the bar labels
-  the flame and the track.
-- **Play and pause look like the rest of the app.** Android drew the audio
-  panel's as emoji, and a few fold arrows too. They are icons now.
-- **The tablet recorder opens in its corner.** It came back wherever it was
-  last dragged, on the desktop layout too, which could be over the flame.
-- **Room around Randomize.** On a tablet its label all but touched the
-  button's edge. The three buttons share the space evenly now.
-- **Videos keep their sound in Chrome for Linux.** It has no AAC encoder,
-  so a video rendered with a track came out silent; there the sound goes in
-  as Opus. The sound ends with the video, Stop & Save included, a shorter
-  track loops to fill it, and a background render that can't carry sound
-  says No sound.
-- **Drop a .flame file on the editor.** Apophysis and flam3 files open
-  there now, as they do in Load Flame.
-- **An import tells you what it left out.** Flames whose animation is
-  damaged come in without it, and the message counts them.
-- **A window that can't load says so.** Offline, or on a page opened before
-  an update, Help, Share and the others did nothing on a click, and nothing
-  on the next. Now a message says so, and once
-  you're back online the next click, or a reload, opens it.
-- **Save PNG in the explorer says when it can't save.**
-- **Beats takes are filed under Beats.** The library called them Lesson.
-  Takes you already saved keep their name.
-- **A reroll in the Arena brings someone new.** It could bring the same
-  opponent twice in a row.
-- **A duel keeps its scores on screen.** Both read 0 behind the result card.
-- **The version menu works from the keyboard.** It opens on its first item,
-  the arrow keys, Home and End move through it, and Escape goes back to the
-  version.
-- **The export progress keeps off the tablet's side deck.** It centres on the
-  part of the canvas you can see.
+## [0.9.16] - 2026-12-25
 
 ### Added
 
@@ -55,18 +12,91 @@ developer history lives in `dev.changelog.md`.
   tablet with the side deck, More shows and hides the recorder, library and
   replay included. A take that runs behind Home or the Arcade keeps a Stop on
   screen.
+- **A comfort setting for music.** Subtle, Standard and Intense in the audio
+  panel set how fast music may move the brightness, the colours and the zoom;
+  Subtle holds the zoom still. All three also limit how far music can flash
+  the whole picture, in the editor and in videos. Subtle is the default when
+  your system asks for reduced motion.
 - **Demo tracks in the audio panel.** With no track loaded, Ember Drift and
   Cyber Pulse load with one click.
-- **A Sound row in Render Flame.** The Animation tab names the track the
-  video gets, and says when it is cut or looped to the video's length, or
-  that this browser can't add sound.
 - **Videos of the music alone.** With a track loaded, Render Flame opens its
   Animation tab without any keyframes, and the video is as long as the track.
+  A Sound row names the track and says when it is cut or looped, or that this
+  browser can't add sound.
 - **Show mode.** Press H, or the crossed-out eye in the audio panel, the
   floating actions, the phone's top bar or the tablet's rail, and only the
   flame stays on screen, music still playing. H, Esc or the button in the
   corner brings everything back as it was, and so does Back in the Android
   app.
+
+### Changed
+
+- **Music moves the flame you made.** Exposure and zoom rows multiply the
+  flame's own value instead of replacing it, so one wiring suits a dark flame
+  and a bright one. The band levels span their whole range, and beats and
+  onsets follow the music more closely. Recordings with older wiring keep the
+  brightness and zoom range they were saved with.
+- **The wiring travels with the flame.** Share links and Recents keep the
+  audio wiring you made. A link opens with the music off.
+- **A readable light theme.** Captions, units and hints are readable in both
+  themes, the panels and dialogs that were dark on dark follow the light one,
+  and errors are red.
+- **Bigger touch targets.** On touch screens more controls get at least
+  44 px: on Home, in the Arcade hub, the Flame Gallery, the Benchmark Lab and
+  the explorer, plus sliders and the close button of dialogs. A swipe that
+  starts on a slider scrolls the page and leaves the slider alone.
+
+### Fixed
+
+- **Leaving never loses a take.** Opening the explorer or the Benchmark Lab
+  while you record asks first, and leaving saves the take to Recordings. A
+  reload or a closed tab asks too, where the browser can, and if the page
+  goes anyway, or crashes, the take is in Recordings the next time you open
+  the editor.
+- **Replays end on the flame you saw.** Randomize and Mutate from the phone,
+  the tablet or an agent, a change cut short by an edit, and flames loaded in
+  Art Director or Arena play back as they were. The video of a 3D take has
+  the editor's brightness and horizon.
+- **A video render leaves your flame alone.** Its frames no longer reach the
+  open flame, Recents or undo, and an edit you make during the render stays.
+- **Videos keep their sound in Chrome for Linux.** It has no AAC encoder, so
+  a video rendered with a track came out silent; there the sound goes in as
+  Opus. The sound ends with the video, Stop & Save included.
+- **The microphone stops when you do.** Switching to a file or closing the
+  panel could leave it on.
+- **Copy buttons say what happened.** They say Copied only when the text is
+  on the clipboard, and hand you the text when the browser refuses. Escape
+  closes only the dialog on top.
+- **Things that failed without a word now say so.** A flame with a damaged
+  animation opens without it, in a backup import too; a replay names the
+  steps it skipped and the audio file it needs; a window that didn't load
+  asks you to try again or reload; Save PNG in the explorer says when it
+  can't save.
+- **More files open when you drop them on the editor.** `.flame` files do, as
+  in Load Flame, and so does a `.json` that holds a flame.
+- **Back to the editor stays in view on phones.** On Home it sat past the
+  right edge of the screen.
+- **Tunnel, Flora and Apollony draw on every graphics card.** Flora drew
+  almost nothing on some.
+- **Share cards and links.** A dollar sign in a flame's name survives in the
+  preview, sharing a flame again brings back a card text that had expired, and
+  a finished background video plays in its export card.
+- **Home, the Arcade and duels cover the editor for the keyboard too.** Tab
+  stays on the page you see, and the hidden canvas stops drawing. Home no
+  longer freezes when reduce motion is on.
+- **A sound that fails no longer costs the video.** The video is saved
+  without it, and the export says so.
+- **The Arcade.** A take recorded in Beats is filed under Beats, a reroll in
+  the Arena brings a different opponent each time, and both scores stay on
+  screen when a duel ends.
+- **The version menu works from the keyboard,** with the arrow keys, Home,
+  End and Escape.
+- **Many small ones.** The first flame shows sooner, the orientation gizmo
+  turns the short way, the export progress keeps off the tablet's side deck,
+  a cleared timeline box keeps its value, a replay follows an undo made right
+  after Record, removing the palette after Mutate keeps the new flame's
+  colours on phones and tablets, the audio panel names its track, and Android
+  shows icons where it drew emoji.
 
 ## [0.9.15] - 2026-12-10
 
