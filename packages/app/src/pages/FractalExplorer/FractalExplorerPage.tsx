@@ -219,11 +219,12 @@ export function FractalExplorerPage() {
     }
   }
 
-  /** The picture on screen as a PNG, or undefined before there is one. */
+  /** The picture on screen as a PNG, or undefined before all of it is there. */
   async function pictureToSave(): Promise<Blob | undefined> {
     const main = await readers.main?.()
     if (!main) return undefined
     const julia = split() ? await readers.julia?.() : undefined
+    if (split() && !julia) return undefined
     // Stacked panes (a portrait screen) save stacked.
     const sideBySide =
       !mainPane || !juliaPane || juliaPane.offsetLeft > mainPane.offsetLeft

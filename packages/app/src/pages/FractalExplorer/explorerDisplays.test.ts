@@ -159,6 +159,24 @@ describe('createDisplays destroy', () => {
 })
 
 describe('createDisplays read', () => {
+  it('has nothing to save until pixels of this picture are finished', async () => {
+    const { displays, drawAt } = setup()
+    // Coloured while the orbit is still being worked out.
+    drawAt(SMALL)
+    await expect(displays.read()).resolves.toBeUndefined()
+
+    // A jump, and a step of the picture before that ends after it.
+    const before = displays.picture()
+    displays.markPixels(before)
+    drawAt(SMALL)
+    displays.markPixels(before)
+    await expect(displays.read()).resolves.toBeUndefined()
+
+    // This root cannot read a buffer, so getting that far is an error.
+    displays.markPixels(displays.picture())
+    await expect(displays.read()).rejects.toThrow('unwrap')
+  })
+
   afterEach(() => {
     vi.unstubAllGlobals()
   })
@@ -190,6 +208,7 @@ describe('createDisplays read', () => {
     await expect(displays.read()).resolves.toBeUndefined()
 
     displays.begin({ width: 1, height: 1 })
+    displays.markPixels(displays.picture())
     const result = await displays.read()
     expect(Array.from(result!.data)).toEqual([1, 2, 3, 4])
     expect(result!.size).toEqual({ width: 1, height: 1 })
