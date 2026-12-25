@@ -46,6 +46,13 @@ describe('the default export frame range', () => {
     ).toEqual({ frameStart: 0, frameEnd: 359 })
   })
 
+  it('keeps the configured end for keyframes on frame 0 alone, music or not', () => {
+    const music = { seconds: 12, fps: 30 }
+    expect(defaultExportFrameRange([track(0)], defaultConfig(), music)).toEqual(
+      { frameStart: 0, frameEnd: 90 },
+    )
+  })
+
   it('keeps the last keyframe when there is music too', () => {
     expect(
       defaultExportFrameRange([track(0, 120)], defaultConfig(), {
