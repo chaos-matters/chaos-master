@@ -254,7 +254,7 @@ as a sibling of the canvas viewport, and shall mount neither `TouchHUD` nor
 Undo, Redo and Save image (a tap saves, a hold opens the export options). A
 tablet narrower than that gets the rail layout of REQ-TL-011 instead.
 
-_(`MainWorkspace.tsx:3852-3885` (`deckFits`); `TabletInspectorDeck.tsx:137-196` (`header`). #95
+_(`MainWorkspace.tsx:3852-3885` (`deckFits`); `TabletInspectorDeck.tsx:138-197` (`header`). #95
 deleted the unmounted `TabletSplitLayout` wrapper this requirement used to
 mention.)_
 
@@ -397,10 +397,10 @@ collapse.)_
 ### REQ-TL-022 — The phone HUD carries five controls and reflects history state
 
 > **Superseded** by #95 (`fac9214a`) and #96 (`68a4ef51`). The top bar holds
-> Library, the title, Undo, Redo and More (`TouchHUD.tsx:83-189` (`topHud`)); there
+> Library, the title, Undo, Redo and More (`TouchHUD.tsx:84-199` (`topHud`)); there
 > is no Snapshot, and More is the shared list from `buildMoreMenu`
-> (`TouchHUD.tsx:48` (`buildMoreMenu`)). Undo and Redo are still disabled from
-> `canUndo` / `canRedo` (`:131` (`canUndo`), `:148` (`canRedo`)). The requirement
+> (`TouchHUD.tsx:49` (`buildMoreMenu`)). Undo and Redo are still disabled from
+> `canUndo` / `canRedo` (`:132` (`canUndo`), `:149` (`canRedo`)). The requirement
 > below describes the code at `a5c2f26f`.
 
 <!-- cite-check: pinned 9dfe19c7 -->
@@ -428,8 +428,8 @@ single auditable command. The More items are the shared list from
 `buildMoreMenu` (#96), and the save button needs its `onSnapshot` handler: the
 `flame.quickExport` fallback it once had named a command nobody registered.
 
-_(`TouchHUD.tsx:135-138` (`onUndo`), `:152-155` (`onRedo`);
-`TabletInspectorDeck.tsx:194-196` (`onUndo`), `:210-212` (`onRedo`);
+_(`TouchHUD.tsx:136-139` (`onUndo`), `:153-156` (`onRedo`);
+`TabletInspectorDeck.tsx:195-197` (`onUndo`), `:211-213` (`onRedo`);
 `TouchControlSurface.tsx:607-608` (`onMutate`), `:620-621` (`onRandomize`).)_
 
 ### REQ-TL-024 — Popovers dismiss on an outside tap
@@ -438,7 +438,7 @@ _(`TouchHUD.tsx:135-138` (`onUndo`), `:152-155` (`onRedo`);
 backdrop shall be rendered beneath it, and tapping that backdrop shall close the
 popover — a touch layout has no hover-out to rely on.
 
-_(`TouchHUD.tsx:72-78` (`popoverBackdrop`); `TouchSurface.module.css:196-202` (`.popoverBackdrop`) fixes the
+_(`TouchHUD.tsx:73-79` (`popoverBackdrop`); `TouchSurface.module.css:213-219` (`.popoverBackdrop`) fixes the
 backdrop at `z-index: 41`, below the popovers' 60 and above the rail's 40.)_
 
 ### REQ-TL-025 — The control surface owns its tab, and honours a new `initialTab`
@@ -618,6 +618,18 @@ _(`SoftwareVersion.tsx:63-75` (`onMenuKeyDown`), `utils/menuKeys.ts:24` (`handle
 `SoftwareVersion.test.tsx:147` "the version menu from the keyboard" and
 `lib/keyBelongsToTarget.test.ts:29` "yields to an item of an open menu".)_
 
+### REQ-TL-049 — An animated flame can be paused on a touch layout
+
+**While** the flame has an animation that is switched on, the phone's top bar
+and the tablet inspector's header shall offer one button that pauses it and
+plays it again; without one, or with it switched off, neither shall show the
+button. **While** a video renders it shall pause playback but not start it.
+On the phone it sits under the pill, where a 320 px screen still has
+room for it, and gives way while the More list or the title tooltip is open.
+
+_(`PlaybackButton.tsx:9-40` (`PlaybackButton`, `animationExportRunning`), mounted by `TouchHUD.tsx` and
+`TabletInspectorDeck.tsx`. Guarded by `PlaybackButton.test.tsx`.)_
+
 ### REQ-TL-040 — The phone's More menu records, and says when it is recording
 
 **Where** the editor uses the rail layout (a phone, or a tablet narrower than
@@ -629,7 +641,7 @@ Record and Stop shall be the same start and stop the dock uses
 neither.
 
 _(`useWorkspaceTake.tsx:116` (`recorderItem`), `moreMenuItems.ts:116`
-(`recorderItem`), `TouchHUD.tsx:169` (`personTakeRunning`). Guarded by
+(`recorderItem`), `TouchHUD.tsx:170` (`personTakeRunning`). Guarded by
 `useWorkspaceTake.test.tsx:121` "offers Record, then Stop and save while the take
 runs", `:140` "offers nothing while an agent takes the recorder",
 `moreMenuItems.test.ts:126` "puts the recorder row right after Save for later,
@@ -683,7 +695,7 @@ _(`editorCover.ts:21` (`pageOverEditor`) on `WorkspaceSidebar.tsx:201`
 `SoftwareVersion.tsx:270` (`pageOverEditor`), `DebugPanel.tsx:32`
 (`pageOverEditor`), `CanvasViewport.tsx:279` (`pageOverEditor`), whose subtree
 holds the bottom bar with the timeline, `EditorRail.tsx:297` (`pageOverEditor`),
-`TouchHUD.tsx:86` (`pageOverEditor`) and `TabletInspectorDeck.tsx:149`
+`TouchHUD.tsx:87` (`pageOverEditor`) and `TabletInspectorDeck.tsx:150`
 (`pageOverEditor`), and `editorCover.ts:12` (`duelFillsScreen`) on
 `NavRail.tsx:53` (`duelFillsScreen`). Guarded by `editorCover.test.ts:49` "is a
 duel too, until its stage steps aside for the sidebar",

@@ -9,6 +9,7 @@ import glass from '@/styles/designSystem/glass.module.css'
 import { createDragHandler } from '@/utils/createDragHandler'
 import { createLongPress } from '@/utils/createLongPress'
 import { persistentSignal } from '@/utils/persistentSignal'
+import { PlaybackButton } from './PlaybackButton'
 import ui from './TabletDeck.module.css'
 import { TouchControlSurface } from './TouchControlSurface'
 import type { Accessor } from 'solid-js'
@@ -220,6 +221,7 @@ export function TabletInspectorDeck(props: TabletInspectorDeckProps) {
           >
             <Redo class={ui.iconButtonIcon} />
           </button>
+          <PlaybackButton class={ui.iconButton} iconClass={ui.iconButtonIcon} />
           <button
             type="button"
             class={ui.iconButton}

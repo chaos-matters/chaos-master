@@ -67,9 +67,27 @@
   transform: scale(0.94);
 }
 
-.hudButton:disabled {
+.hudButton:disabled,
+.playbackButton:disabled {
   color: var(--la-ink-4);
   cursor: default;
+}
+
+/* Pause and play for an animated flame, a round glass button of its own. */
+.playbackButton {
+  composes: chrome from '@/styles/designSystem/glass.module.css';
+  position: absolute;
+  top: calc(100% + var(--la-s-2));
+  right: 0;
+  width: var(--la-tap);
+  height: var(--la-tap);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--la-ink);
+  border-radius: var(--la-r-pill);
+  cursor: pointer;
+  touch-action: manipulation;
 }
 
 /* A take is recording and its Stop is in More. */

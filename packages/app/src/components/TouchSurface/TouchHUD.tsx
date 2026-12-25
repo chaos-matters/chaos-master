@@ -8,6 +8,7 @@ import { personTakeRunning } from '@/recorder/personTake'
 import { MoreMenu } from '../Shell/MoreMenu'
 import { buildMoreMenu } from '../Shell/moreMenuItems'
 import { ShowModeButton } from '../ShowMode/ShowModeButton'
+import { PlaybackButton } from './PlaybackButton'
 import ui from './TouchSurface.module.css'
 import type { Accessor } from 'solid-js'
 import type { MoreMenuHandlers } from '../Shell/moreMenuItems'
@@ -182,6 +183,15 @@ export function TouchHUD(props: TouchHUDProps) {
             </Show>
           </button>
         </div>
+
+        {/* Under the pill, where the narrowest phone still has room for it.
+            The popovers open over the same spot. */}
+        <Show when={!moreMenuOpen() && !showTitleTooltip()}>
+          <PlaybackButton
+            class={ui.playbackButton}
+            iconClass={ui.hudButtonIcon}
+          />
+        </Show>
 
         {/* Beside the pill, not in it: glass inside the pill's blur could
             only sample the pill, so the list would show no glass. The frame
