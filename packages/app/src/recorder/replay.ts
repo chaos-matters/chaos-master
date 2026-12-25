@@ -107,10 +107,9 @@ export type ReplayTarget = {
   /**
    * Clear transient presentation state before the replay transaction starts.
    *
-   * This intentionally runs before `beginBatch`: hover previews may have
-   * temporarily replaced the visible document, and restoring them after the
-   * session baseline loads would overwrite that baseline. A sandbox with no
-   * transient UI can leave this unset.
+   * The workspace ends the partner gallery's hover preview and closes the
+   * gallery here, before `beginBatch`. A sandbox with no transient UI can
+   * leave this unset.
    */
   prepare?: () => void
   /** Prime user-activation-gated resources synchronously from replay controls. */

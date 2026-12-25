@@ -15,6 +15,7 @@ import { createLazyShareLinkModal } from '@/components/WorkspaceModalsHost/lazyM
 import { examples } from '@/flame/examples'
 import { cancelSessionRecording, notePreviewStarted, reportDocumentWrite, startSessionRecording, stopSessionRecording, } from '@/recorder/recorder'
 import { createSeatCommandContext } from '@/seats/seat'
+import { setAutosaveRecents } from '@/utils/autosaveSettings'
 import { deepClone } from '@/utils/clone'
 import { createStoreHistory } from '@/utils/createStoreHistory'
 import { loadRecentFlamesForRewrite } from '@/utils/recentFlames'
@@ -44,6 +45,9 @@ function makeWorkspace(intent: () => BlendIntent) {
       journal: true,
       onEntryPushed: reportDocumentWrite,
       onPreviewStarted: notePreviewStarted,
+      onBeforeDocumentWrite: () => {
+        endPreview()
+      },
       onBeforeTimeTravel: () => {
         endPreview()
       },
@@ -58,7 +62,6 @@ function makeWorkspace(intent: () => BlendIntent) {
   })
   const blendPick = useWorkspaceBlendPick({
     flame: () => flame,
-    setSilently: history.setSilently,
     execute: (id, ...args) => {
       executeCommand(id, ctx, ...args)
     },
@@ -67,7 +70,6 @@ function makeWorkspace(intent: () => BlendIntent) {
   endPreview = blendPick.end
   const autosave = useWorkspaceAutosave({
     flameDescriptor: flame,
-    savedFlame: blendPick.withoutPreview,
     getTracks: () => [],
     getConfig: () => undefined,
     agentDriving: () => false,
@@ -89,12 +91,6 @@ function makeWorkspace(intent: () => BlendIntent) {
     blendPick,
     autosave,
     showShareLinkModal,
-    /** What captureRecorderStartExtras does before a take reads the flame. */
-    beforeTake: blendPick.end,
-    /** What a scripted render does before it copies the flame. */
-    beforeScriptedRender: blendPick.end,
-    /** What a 2D/3D switch puts aside. */
-    stashed: () => deepClone(unwrap(blendPick.withoutPreview())),
   }
 }
 
@@ -116,6 +112,10 @@ const READERS: Record<
     window.dispatchEvent(new Event('pagehide'))
     return stored()
   },
+  'the 30-second autosave': () => {
+    vi.advanceTimersByTime(30_000)
+    return stored()
+  },
   'the save when the native app is paused': ({ autosave }) => {
     expect(autosave.saveOnPause().outcome).toBe('saved')
     return stored()
@@ -133,18 +133,14 @@ const READERS: Record<
     expect(shared).toHaveLength(1)
     return shared[0]!
   },
-  'a take that starts': ({ flame, beforeTake }) => {
-    beforeTake()
+  'a take that starts': ({ flame }) => {
     startSessionRecording(deepClone(unwrap(flame)))
     const session = stopSessionRecording()
     expect(session).toBeDefined()
     return session!.initial
   },
-  'a scripted render': ({ flame, beforeScriptedRender }) => {
-    beforeScriptedRender()
-    return deepClone(unwrap(flame))
-  },
-  'the flame a 2D/3D switch puts aside': ({ stashed }) => stashed(),
+  // The flame a scripted render copies, and the one a 2D/3D switch puts aside.
+  'a plain copy of the document': ({ flame }) => deepClone(unwrap(flame)),
   'the document after an undo and a redo': ({ flame, history }) => {
     history.undo()
     history.redo()
@@ -159,8 +155,9 @@ const READERS: Record<
 let dispose: (() => void) | undefined
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  vi.useFakeTimers()
   localStorage.clear()
+  setAutosaveRecents('on')
   shared.length = 0
 })
 
@@ -169,6 +166,7 @@ afterEach(() => {
   dispose?.()
   dispose = undefined
   vi.useRealTimers()
+  setAutosaveRecents('unset')
   localStorage.clear()
 })
 

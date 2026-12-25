@@ -183,9 +183,8 @@ describe('SessionRecorderControls start feedback', () => {
     unmount()
   })
 
-  // The workspace ends a gallery hover preview in `startExtras`
-  // (MainWorkspace's captureRecorderStartExtras), so a take has to read the
-  // document after it, not before.
+  // What `startExtras` captures belongs to the document the take starts from,
+  // so the take reads the document after it, not before.
   it('starts the take from the document as startExtras leaves it', () => {
     const [flame, setFlame] = createStore(deepClone(examples.example1))
     setFlame('renderSettings', 'blendFlame', deepClone(examples.example2))

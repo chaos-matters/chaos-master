@@ -1,9 +1,9 @@
 /**
  * The blend gallery's hover preview against a take and against 3D, on a GPU.
  *
- * Hovering a tile writes its blend into the document, silently, so the canvas
- * can show it. A take the agent started right then recorded that preview as
- * the flame it starts from, and replayed from a blend nobody picked. And in
+ * Hovering a tile shows its blend on the canvas, over the document. When the
+ * preview was written into the document instead, a take the agent started
+ * right then recorded it as the flame it starts from. And in
  * 3D, where Blend previews nothing, the badge over the canvas still named the
  * tile as if the canvas showed it.
  *
@@ -48,8 +48,7 @@ async function newestTakeStart(page: Page) {
     db.close()
     const newest = rows.sort((a, b) => b.timestamp - a.timestamp)[0]
     const initial = newest?.session.initial as
-      | { renderSettings?: { blendFlame?: unknown } }
-      | undefined
+      { renderSettings?: { blendFlame?: unknown } } | undefined
     return {
       name: newest?.name,
       blended: initial?.renderSettings?.blendFlame !== undefined,

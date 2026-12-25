@@ -87,6 +87,7 @@ import { useCompactMode } from './contexts/CompactModeContext'
 import { useTheme } from './contexts/ThemeContext'
 import { TimelineContextProvider } from './contexts/TimelineContext'
 import { DEFAULT_RENDER_INTERVAL_MS, IS_DEV } from './defaults'
+import { DEFAULT_BLEND_WEIGHT } from './flame/blend'
 import { example1 } from './flame/examples/example1'
 import { example34 } from './flame/examples/example34'
 import { initExample } from './flame/examples/initExample'
@@ -114,6 +115,7 @@ import { pageMenuHandlers } from './routing/pageLinks'
 import { createAnimationExport, holdPlayheadOnExportFrame, } from './utils/animationExport'
 import { createAudioAnalyzer } from './utils/audioAnalysis'
 import { defaultAudioMapping } from './utils/audioWiringPresets'
+import { createBlendWeights } from './utils/blendWeights'
 import { downloadBlob } from './utils/blob'
 import { captureFinalFrame } from './utils/captureFinalFrame'
 import { deepClone } from './utils/clone'
@@ -504,6 +506,15 @@ export function MainWorkspace(props: AppProps) {
     openReplaySession(session)
   }
   const initialFlame = resolveInitialFlame(props)
+  // Above the history, whose hooks below end the hover: a flame can be loaded
+  // before this body is through.
+  const blendPick = useWorkspaceBlendPick({
+    flame: () => flameDescriptor,
+    execute: (id, ...args) => {
+      executeCommand(id, cmdContext, ...args)
+    },
+    intent: () => blendIntent(),
+  })
   const [flameDescriptor, setFlameDescriptor, history] = createStoreHistory(
     createStore(deepClone(initialFlame)),
     // The main flame history joins the app-wide undo journal so Ctrl+Z can
@@ -524,10 +535,13 @@ export function MainWorkspace(props: AppProps) {
       // Before the write, not after it: the transition's own entry is still
       // the newest one here, and it is the one that has to end where the
       // document is about to stop.
-      onBeforeDocumentWrite: yieldGlideToDocumentWrite,
+      // The gallery's hover comes off the canvas, which shows the change.
+      onBeforeDocumentWrite: () => {
+        blendPick.end()
+        yieldGlideToDocumentWrite()
+      },
       // Time travel is a change too, and one computed from the entry's own end
-      // state, so it lands the transition instead of taking it off. The
-      // gallery's hover preview comes off first for the same reason.
+      // state, so it lands the transition instead of taking it off.
       onBeforeTimeTravel: () => {
         settleGlideBeforeTimeTravel()
         blendPick.end()
@@ -709,6 +723,8 @@ export function MainWorkspace(props: AppProps) {
     return tryValidateFlame(stored)
   })
   const blendWeight = () => flameDescriptor.renderSettings.blendWeight ?? 0
+  /** The partner the canvas blends in: the hovered one before the picked one. */
+  const canvasBlendFlame = () => blendPick.partner() ?? blendFlame()
   const setBlendFlame = (flame: FlameDescriptor | undefined) => {
     executeCommand('flame.setBlendFlame', cmdContext, flame ?? null)
   }
@@ -1327,8 +1343,7 @@ export function MainWorkspace(props: AppProps) {
    * cross-dissolves A into B. Combine with "Seamless Loop" for an A→B→A cycle.
    */
   function setupMorph(endFlame: FlameDescriptor) {
-    // One flame-history entry for the composition (blend flame + weight),
-    // taken after the hover preview is put back so undo returns to before it...
+    // One flame-history entry for the composition (blend flame + weight)...
     blendPick.commit(() => {
       executeCommand('flame.setupMorph', cmdContext, endFlame)
     })
@@ -1348,15 +1363,6 @@ export function MainWorkspace(props: AppProps) {
     recorderTimeline.goToFrame(cfg.startFrame)
     showToast('Morph ready — press Play to animate A → B', 3500)
   }
-
-  const blendPick = useWorkspaceBlendPick({
-    flame: () => flameDescriptor,
-    setSilently: history.setSilently,
-    execute: (id, ...args) => {
-      executeCommand(id, cmdContext, ...args)
-    },
-    intent: blendIntent,
-  })
 
   const { showVariationSelector, varSelectorModalIsOpen } =
     createVariationSelector(history, props.hardwareTier)
@@ -1430,7 +1436,9 @@ export function MainWorkspace(props: AppProps) {
     }
   })
 
-  const renderedFlame = createRenderedFlame(effectiveFlame, audioModulation)
+  /** `effectiveFlame` for the canvas, which alone shows a hovered partner. */
+  const canvasFlame = createMemo(() => blendPick.over(effectiveFlame()))
+  const renderedFlame = createRenderedFlame(canvasFlame, audioModulation)
 
   const finalRenderInterval = () =>
     // Home covers the workspace while it is showing, so the canvas has nothing
@@ -1603,33 +1611,19 @@ export function MainWorkspace(props: AppProps) {
   const timeline = createTimelineState({ seatId: 'player' })
 
   /*
-   * Below `timeline` on purpose, and the guard in
-   * src/eagerComputationOrder.test.ts keeps it there.
-   *
-   * `createMemo` runs its callback once, straight away. From further up this
-   * body it read `timeline` before the line above had run, which is a
-   * ReferenceError -- hidden for as long as `blendFlame()` was falsy and
-   * short-circuited the read. A flame that ARRIVES blended (a share link, a
-   * restored draft, a PNG at startup) makes it truthy on that first run, and
-   * the component died there: every share link of a blended flame opened the
-   * crash screen instead (tests/blend-mount.ci.spec.ts).
-   *
-   * Its one reader is the canvas further down, so the move costs nothing.
+   * Below `timeline` on purpose: the memo in here reads it straight away when
+   * a flame ARRIVES blended (a share link, a restored draft, a PNG at
+   * startup), and from further up this body that was a ReferenceError behind
+   * the crash screen (tests/blend-mount.ci.spec.ts). Handing `timeline` over
+   * as it is lets TypeScript refuse the call any earlier.
    */
-  const resolvedBlendWeight = createMemo(() => {
-    if (
-      blendFlame() &&
-      timeline.animationEnabled() &&
-      timeline.tracks().length > 0
-    ) {
-      const val = timeline.resolveValueAtPath(
-        'blendWeight',
-        timeline.currentFrame(),
-      )
-      if (val !== null && typeof val === 'number') return val
-    }
-    return blendWeight()
-  })
+  const { document: resolvedBlendWeight, canvas: canvasBlendWeight } =
+    createBlendWeights(timeline, {
+      picked: () => blendFlame() !== undefined,
+      stored: blendWeight,
+      hovered: () => blendPick.partner() !== undefined,
+      preview: DEFAULT_BLEND_WEIGHT,
+    })
 
   const captureTimelineSnapshot = (): TimelineSnapshot => ({
     config: deepClone(timeline.config()),
@@ -1665,7 +1659,7 @@ export function MainWorkspace(props: AppProps) {
     setPlaybackTime,
     fileAnalyzer,
     replaySuspendsAudioModulation,
-    effectiveFlame,
+    canvasFlame,
   )
   renderedFlame.followRunning(audioModulating)
   useWorkspaceGlassBusy({ timeline, history, exportStore, audioModulating })
@@ -2750,7 +2744,6 @@ export function MainWorkspace(props: AppProps) {
     saveOnPause,
   } = useWorkspaceAutosave({
     flameDescriptor,
-    savedFlame: blendPick.withoutPreview,
     getTracks: () => timeline.tracks(),
     // The timeline is part of the document: a change to the frame rate or
     // the end frame alone is unsaved work like any other.
@@ -2818,10 +2811,10 @@ export function MainWorkspace(props: AppProps) {
         // dimension; restore the target dimension's own pair so 2D and 3D
         // each keep independent animations.
         if (current === 3) {
-          stashedFlame3D = deepClone(blendPick.withoutPreview())
+          stashedFlame3D = deepClone(flameDescriptor)
           stashedTracks3D = deepClone(timeline.tracks())
         } else {
-          stashedFlame2D = deepClone(blendPick.withoutPreview())
+          stashedFlame2D = deepClone(flameDescriptor)
           stashedTracks2D = deepClone(timeline.tracks())
         }
         // Fly mode only makes sense in 3D.
@@ -3043,12 +3036,10 @@ export function MainWorkspace(props: AppProps) {
 
   /**
    * The same snapshot for the dock's Record and the `ctx.recorder.start` seam
-   * every Arcade take starts through. A gallery hover preview ends first, so
-   * a take starts from the document the canvas then shows. Wall-clock
-   * playback is not authored session state and is deliberately absent.
+   * every Arcade take starts through. Wall-clock playback is not authored
+   * session state and is deliberately absent.
    */
   function captureRecorderStartExtras(): SessionStartExtras {
-    blendPick.end()
     return {
       timeline: cmdContext.timeline.edit?.snapshot(),
       audio: cmdContext.audio?.snapshot(),
@@ -3337,7 +3328,6 @@ export function MainWorkspace(props: AppProps) {
     exportJobs: {
       queueState: exportQueueState,
       renderImage: (request) => {
-        blendPick.end()
         const frame = timeline.currentFrame()
         const flame = deepClone(flameDescriptor)
         const tracks = deepClone(timeline.tracks())
@@ -3370,7 +3360,6 @@ export function MainWorkspace(props: AppProps) {
         })
       },
       renderAnimation: (request) => {
-        blendPick.end()
         const tracks = deepClone(timeline.tracks())
         const config = deepClone(timeline.config())
         const { frameStart, frameEnd } = resolveExportFrameRange(
@@ -3705,8 +3694,8 @@ export function MainWorkspace(props: AppProps) {
               onExportImage={onExportImage}
               theme={theme}
               selectedPalette={selectedPalette}
-              blendFlame={blendFlame}
-              resolvedBlendWeight={resolvedBlendWeight}
+              blendFlame={canvasBlendFlame}
+              resolvedBlendWeight={canvasBlendWeight}
               isPlaying={timeline.isPlaying}
               effectiveZoom={effectiveZoom}
               setFlameZoom={setFlameZoom}
@@ -4014,7 +4003,6 @@ export function MainWorkspace(props: AppProps) {
               blendIntent={blendIntent}
               setupMorph={setupMorph}
               breedPreviewChild={blendPick.breedChild}
-              endBreedPreview={blendPick.end}
               _requestModal={_requestModal}
               showToast={showToast}
               executeFlameLoad={executeFlameLoad}

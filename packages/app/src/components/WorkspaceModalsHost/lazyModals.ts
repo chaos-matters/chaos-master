@@ -162,8 +162,8 @@ export function createLazyShareLinkModal(
   getTracks: () => TimelineTrack[],
   getConfig: () => TimelineConfig,
   captureOgImage?: () => Promise<Blob | null>,
-  /** Ends the gallery's hover preview, before the modal reads the document
-   *  and captures the canvas for the link's preview card. */
+  /** Ends the gallery's hover preview, before the modal captures the canvas
+   *  for the link's preview card. */
   endPreview?: () => void,
   /** The audio wiring the dialog offers to send along. */
   getAudioWiring?: () => AudioMapping,

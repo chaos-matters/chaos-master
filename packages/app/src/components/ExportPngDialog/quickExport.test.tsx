@@ -215,11 +215,12 @@ describe('the flash export', () => {
 })
 
 /**
- * The partner gallery writes its hover preview into the document, and the
- * canvas draws it. An export pressed inside the gallery's 120 ms leave delay,
- * or Ctrl+E with the pointer resting on a tile, captured a partner nobody
- * picked, and filed it in Recents. The export ends the preview first, so the
- * pixels, the flame inside them and Recents all show the document.
+ * The canvas draws the partner gallery's hover preview, and an export takes
+ * its pixels. Pressed inside the gallery's 120 ms leave delay, or by Ctrl+E
+ * with the pointer resting on a tile, it would capture a partner nobody
+ * picked. The export ends the preview first, so the pixels, the flame inside
+ * them and Recents all show the document. A document that changes as the
+ * preview ends stands in for the canvas here.
  */
 describe('an export over the gallery hover preview', () => {
   /** A document with a hovered partner in it, and the end that takes it off. */

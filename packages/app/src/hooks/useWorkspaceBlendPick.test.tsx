@@ -6,13 +6,13 @@
  *
  * Then the hover itself, against everything that can happen under a pointer
  * resting on a tile: an undo or a redo, a load or a replay replacing the
- * document, and the gallery switching to another picker. Its preview is
- * written into the document silently, so whatever goes wrong with it goes
- * wrong where no undo reaches.
+ * document, and the gallery switching to another picker. The preview is drawn
+ * over the document, so each case asks two things: that the document holds
+ * what was done to it, and that the canvas no longer shows the partner.
  */
 import '@/commands/builtins'
 import { fireEvent, render, screen } from '@solidjs/testing-library'
-import { createRoot, createSignal } from 'solid-js'
+import { createMemo, createRoot, createSignal } from 'solid-js'
 import { createStore, unwrap } from 'solid-js/store'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { executeCommand, executeReplayCommand } from '@/commands/registry'
@@ -40,8 +40,9 @@ vi.mock('@/utils/recentFlames', () => ({
 
 /** A workspace-shaped world: the app's history with the recorder's hooks, a
  *  real command context over it, and the hook MainWorkspace uses, told which
- *  picker the gallery serves and ended before every undo and redo the way
- *  MainWorkspace ends it (galleryPreviewWiring.test.ts holds it to that). */
+ *  picker the gallery serves and ended before every authored write, undo and
+ *  redo the way MainWorkspace ends it (galleryPreviewWiring.test.ts holds it
+ *  to that). */
 function makeWorkspace() {
   let endPreview = () => {}
   const [flame, setFlame, history] = createStoreHistory(
@@ -50,6 +51,9 @@ function makeWorkspace() {
       journal: true,
       onEntryPushed: reportDocumentWrite,
       onPreviewStarted: notePreviewStarted,
+      onBeforeDocumentWrite: () => {
+        endPreview()
+      },
       onBeforeTimeTravel: () => {
         endPreview()
       },
@@ -65,7 +69,6 @@ function makeWorkspace() {
   const [intent, setIntent] = createSignal<BlendIntent>('blend')
   const blendPick = useWorkspaceBlendPick({
     flame: () => flame,
-    setSilently: history.setSilently,
     execute: (id, ...args) => {
       executeCommand(id, ctx, ...args)
     },
@@ -157,16 +160,18 @@ describe('a blend partner picked in the gallery', () => {
     const partner = tile('example2')
 
     fireEvent.mouseEnter(partner)
-    // The hover shows the blend and is not an edit.
-    expect(workspace.flame.renderSettings.blendWeight).toBe(
-      DEFAULT_BLEND_WEIGHT,
+    // The canvas shows the blend, and the document has not changed.
+    expect(workspace.blendPick.partner()).toEqual(
+      tryValidateFlame(deepClone(examples.example2)),
     )
+    expect(plain(workspace)).toEqual(before)
     expect(workspace.history.hasUndo()).toBe(false)
 
     fireEvent.click(partner)
     const session = stopSessionRecording()
     if (!session) throw new Error('expected a finished take')
 
+    expect(workspace.blendPick.partner()).toBeUndefined()
     expect(workspace.flame.renderSettings.blendWeight).toBe(
       DEFAULT_BLEND_WEIGHT,
     )
@@ -240,7 +245,7 @@ describe('a blend partner picked in the gallery', () => {
     expect(plain(workspace)).toEqual(picked)
   })
 
-  it('puts the document back when the gallery goes away under the pointer', () => {
+  it('ends when the gallery goes away under the pointer', () => {
     // Closing the sidebar (F, Ctrl+S), another panel taking its place, the
     // Home hand-off: all of them remove the gallery while a tile may still be
     // hovered, and none of them goes through its close button. The pointer
@@ -252,13 +257,12 @@ describe('a blend partner picked in the gallery', () => {
     const { unmount } = renderGallery(workspace, (name) => names.push(name))
 
     fireEvent.mouseEnter(tile('example2'))
-    expect(workspace.flame.renderSettings.blendWeight).toBe(
-      DEFAULT_BLEND_WEIGHT,
-    )
+    expect(workspace.blendPick.partner()).toBeDefined()
     unmount()
     const session = stopSessionRecording()
     if (!session) throw new Error('expected a finished take')
 
+    expect(workspace.blendPick.partner()).toBeUndefined()
     expect(plain(workspace)).toEqual(before)
     expect(workspace.history.hasUndo()).toBe(false)
     expect(names.at(-1)).toBeNull()
@@ -266,9 +270,8 @@ describe('a blend partner picked in the gallery', () => {
     expect(plain(replayInto(session))).toEqual(plain(workspace))
   })
 
-  it('puts the document back when the page is hidden mid-hover', () => {
-    // A tab switch fires no pointer event at all, and a hidden page is where
-    // the autosave interval and the pagehide flush keep writing the document.
+  it('ends when the page is hidden mid-hover', () => {
+    // A tab switch fires no pointer event at all.
     const workspace = workspaceRoot()
     const before = plain(workspace)
     const { unmount } = renderGallery(workspace)
@@ -276,6 +279,7 @@ describe('a blend partner picked in the gallery', () => {
 
     const showPage = hidePage()
     try {
+      expect(workspace.blendPick.partner()).toBeUndefined()
       expect(plain(workspace)).toEqual(before)
       expect(workspace.history.hasUndo()).toBe(false)
     } finally {
@@ -284,11 +288,12 @@ describe('a blend partner picked in the gallery', () => {
     }
   })
 
-  it('puts back exactly what a hover replaced when the pointer leaves', () => {
+  it('leaves nothing behind when the pointer leaves', () => {
     const workspace = workspaceRoot()
     const before = plain(workspace)
     workspace.blendPick.preview(deepClone(examples.example2))
     workspace.blendPick.preview(null)
+    expect(workspace.blendPick.partner()).toBeUndefined()
     // A document that never had a weight does not gain one.
     expect(plain(workspace)).toEqual(before)
   })
@@ -316,7 +321,8 @@ describe('an undo or a redo under a hovered tile', () => {
     workspace.blendPick.preview(deepClone(examples.example2))
     workspace.history.undo()
 
-    // Not the undone document with the hover still written into it.
+    // And the canvas shows the undo, not the partner over it.
+    expect(workspace.blendPick.partner()).toBeUndefined()
     expect(plain(workspace)).toEqual(before)
     workspace.blendPick.preview(null)
     expect(plain(workspace)).toEqual(before)
@@ -357,6 +363,7 @@ describe('a document replaced under a hovered tile', () => {
 
     workspace.history.replace(deepClone(examples.example4), 'Load flame')
     const loaded = plain(workspace)
+    expect(workspace.blendPick.partner()).toBeUndefined()
     workspace.blendPick.preview(null)
 
     expect(plain(workspace)).toEqual(loaded)
@@ -401,6 +408,7 @@ describe('a document replaced under a hovered tile', () => {
 
       workspace.history.replace(deepClone(examples.example4), 'Load flame')
       const loaded = plain(workspace)
+      expect(workspace.blendPick.breedChild()).toBeUndefined()
       workspace.blendPick.preview(null)
 
       expect(plain(workspace)).toEqual(loaded)
@@ -437,6 +445,7 @@ describe('a hover in Evolve and Diff', () => {
     workspace.setIntent('evolve')
     workspace.blendPick.preview(deepClone(examples.example3))
 
+    expect(workspace.blendPick.partner()).toBeUndefined()
     expect(plain(workspace)).toEqual(before)
   })
 })
@@ -475,6 +484,76 @@ describe('Breed after a quick switch', () => {
   })
 })
 
+describe('what the canvas draws under a breed hover', () => {
+  const breeding = (base: FlameDescriptor) => {
+    vi.useFakeTimers()
+    const workspace = workspaceRoot()
+    workspace.history.replace(deepClone(base), 'Load flame')
+    workspace.setIntent('breed')
+    workspace.blendPick.preview(deepClone(examples.example2))
+    return workspace
+  }
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('is the document itself until the child is ready, and once it is gone', () => {
+    const workspace = breeding(examples.example4)
+    expect(workspace.blendPick.over(workspace.flame)).toBe(workspace.flame)
+
+    vi.advanceTimersByTime(BREED_PREVIEW_DELAY_MS)
+    const child = workspace.blendPick.breedChild()
+    expect(child).toBeDefined()
+    expect(workspace.blendPick.over(workspace.flame).transforms).toBe(
+      child?.transforms,
+    )
+
+    workspace.blendPick.preview(null)
+    expect(workspace.blendPick.over(workspace.flame)).toBe(workspace.flame)
+  })
+
+  it('keeps the camera and the light the document has now, not when the hover began', () => {
+    // The 3D auto-exposure and the timeline write the document silently under
+    // a resting pointer.
+    const workspace = breeding(examples.example4)
+    vi.advanceTimersByTime(BREED_PREVIEW_DELAY_MS)
+
+    workspace.history.setSilently((draft) => {
+      draft.renderSettings.exposure = 0.77
+    })
+
+    expect(workspace.blendPick.breedChild()).toBeDefined()
+    expect(
+      workspace.blendPick.over(workspace.flame).renderSettings.exposure,
+    ).toBe(0.77)
+  })
+
+  it('still follows them after a frame of music has copied it', () => {
+    const workspace = breeding(examples.example4)
+    vi.advanceTimersByTime(BREED_PREVIEW_DELAY_MS)
+    const shown = workspace.blendPick.over(workspace.flame)
+    // What createRenderedFlame does for every frame of modulation.
+    expect(deepClone(shown).renderSettings).toEqual(
+      plain(workspace).renderSettings,
+    )
+    createRoot((dispose) => {
+      const exposure = createMemo(() => shown.renderSettings.exposure)
+      workspace.history.setSilently((draft) => {
+        draft.renderSettings.exposure = 0.77
+      })
+      expect(exposure()).toBe(0.77)
+      dispose()
+    })
+  })
+
+  it('never appears for a tile that was left before it was ready', () => {
+    const workspace = breeding(examples.example4)
+    workspace.blendPick.preview(null)
+    vi.advanceTimersByTime(BREED_PREVIEW_DELAY_MS)
+    expect(workspace.blendPick.breedChild()).toBeUndefined()
+  })
+})
+
 describe('the badge over the canvas', () => {
   // The gallery's order: the preview first, then the tile's name.
   /** A 3D flame in the workspace: blending renders nothing there. */
@@ -493,14 +572,13 @@ describe('the badge over the canvas', () => {
   })
 
   it.each(['blend', 'morph'] as const)(
-    'names nothing for %s in 3D, where the hover writes nothing',
+    'names nothing for %s in 3D, where the hover shows nothing',
     (intent) => {
       const workspace = workspaceRoot()
       workspace.setIntent(intent)
       in3D(workspace)
-      const before = plain(workspace)
       workspace.blendPick.preview(deepClone(examples.example2))
-      expect(plain(workspace)).toEqual(before)
+      expect(workspace.blendPick.partner()).toBeUndefined()
 
       workspace.blendPick.name('example2')
       expect(workspace.blendPick.badge()).toBeNull()
@@ -509,14 +587,13 @@ describe('the badge over the canvas', () => {
 
   it('ends the last preview when the next tile is a 3D flame', () => {
     const workspace = workspaceRoot()
-    const before = plain(workspace)
     workspace.blendPick.preview(deepClone(examples.example2))
     const flame3D = deepClone(examples.example3)
     flame3D.renderSettings.dimensions = 3
     workspace.blendPick.preview(flame3D)
     workspace.blendPick.name('example3')
 
-    expect(plain(workspace)).toEqual(before)
+    expect(workspace.blendPick.partner()).toBeUndefined()
     expect(workspace.blendPick.badge()).toBeNull()
   })
 
