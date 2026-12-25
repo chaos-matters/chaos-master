@@ -17,6 +17,7 @@ export type OverwriteOccasion = 'save' | LeavingFor
 export const PAGE_NAME: Record<LeavingFor, string> = {
   benchmarks: 'The Benchmark Lab',
   explorer: 'The explorer',
+  flameAtlas: 'Flame atlas',
 }
 
 type ConfirmOverwriteRecentModalProps = {

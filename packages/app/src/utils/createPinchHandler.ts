@@ -110,6 +110,9 @@ export function createPinchHandler(createHandlers: CreatePinchHandler) {
       passive: false,
     })
     document.addEventListener('touchend', onTouchEnd, { signal })
+    // The system can take the touches away: an app switch, a notification
+    // shade. Left open, the next pinch would go on from the old distance.
+    document.addEventListener('touchcancel', onTouchEnd, { signal })
     signal.addEventListener('abort', () => {
       onTouchEnd()
     })

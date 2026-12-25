@@ -5,8 +5,8 @@
  */
 import { DEFAULT_LOCATION, formatExplorerHash } from '@chaos-master/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { BENCHMARKS_PATH, EXPLORER_PATH } from './appPath'
-import { askBeforeLeaving, guardRunningTake, openBenchmarkLab, openExplorer, openExplorerAt, } from './pageLinks'
+import { BENCHMARKS_PATH, EXPLORER_PATH, FLAME_ATLAS_PATH } from './appPath'
+import { askBeforeLeaving, guardRunningTake, openBenchmarkLab, openExplorer, openExplorerAt, openFlameAtlas, } from './pageLinks'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -16,6 +16,7 @@ describe('page links', () => {
   it.each([
     ['the Benchmark Lab', openBenchmarkLab, BENCHMARKS_PATH],
     ['the explorer', openExplorer, EXPLORER_PATH],
+    ['the flame atlas', openFlameAtlas, FLAME_ATLAS_PATH],
   ])('opens %s in this tab', (_, open, path) => {
     const assign = vi.fn()
     vi.stubGlobal('location', { assign })
@@ -56,6 +57,12 @@ describe('leaving for a page of its own while the editor has a say', () => {
     ],
     ['the explorer link', () => openExplorer?.(), 'explorer', EXPLORER_PATH],
     [
+      'the atlas link',
+      () => openFlameAtlas?.(),
+      'flameAtlas',
+      FLAME_ATLAS_PATH,
+    ],
+    [
       'a dropped picture',
       () => openExplorerAt?.(julia),
       'explorer',
@@ -76,6 +83,7 @@ describe('leaving for a page of its own while the editor has a say', () => {
   it.each([
     ['the Benchmark Lab link', () => openBenchmarkLab?.()],
     ['the explorer link', () => openExplorer?.()],
+    ['the atlas link', () => openFlameAtlas?.()],
     ['a dropped picture', () => openExplorerAt?.(julia)],
   ])('stays when the editor says no, by %s', async (_, leave) => {
     const assign = vi.fn()
@@ -153,6 +161,7 @@ describe('leaving for a page of its own while a take records', () => {
   it.each([
     ['the Benchmark Lab link', () => openBenchmarkLab?.(), 'benchmarks'],
     ['the explorer link', () => openExplorer?.(), 'explorer'],
+    ['the atlas link', () => openFlameAtlas?.(), 'flameAtlas'],
     ['a dropped picture', () => openExplorerAt?.(julia), 'explorer'],
   ])('saves the take, then leaves, by %s', async (_, leave, page) => {
     const { order, assign } = world('leave', true)

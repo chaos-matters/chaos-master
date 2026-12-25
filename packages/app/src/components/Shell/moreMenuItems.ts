@@ -1,4 +1,4 @@
-import { Book, Bookmark, DeepZoom, Download, GaugeMax, Info, Menu, Share, SidebarPanel, Stopwatch, Zap, } from '@/icons'
+import { Book, Bookmark, DeepZoom, Download, GaugeMax, Globe, Info, Menu, Share, SidebarPanel, Stopwatch, Zap, } from '@/icons'
 import { setActiveTab } from '@/lib/activeTab'
 import type { Component } from 'solid-js'
 
@@ -36,6 +36,7 @@ export interface MoreMenuHandlers {
   onOpenBenchmark?: () => void
   onOpenBenchmarkLab?: () => void
   onOpenExplorer?: () => void
+  onOpenFlameAtlas?: () => void
   onOpenSettings?: () => void
   onDesktopLayout?: () => void
   /**
@@ -103,6 +104,7 @@ export function buildMoreMenu(
       run: handlers.onOpenBenchmarkLab,
     },
     { label: 'Deep zoom', Icon: DeepZoom, run: handlers.onOpenExplorer },
+    { label: 'Flame atlas', Icon: Globe, run: handlers.onOpenFlameAtlas },
     { label: 'Settings and more', Icon: Info, run: handlers.onOpenSettings },
     { label: 'Desktop layout', Icon: Menu, run: handlers.onDesktopLayout },
   ]

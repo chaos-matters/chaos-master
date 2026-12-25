@@ -110,7 +110,7 @@ import { captureTransformColors, runPaletteRestoreTransition, } from './recorder
 import { snapshotOrigin, snapshotOriginLabel } from './recorder/snapshotOrigin'
 import { applySonificationSnapshot, closeAuthoredSonificationPanel, shouldStopHiddenSonification, SONIFICATION_SNAPSHOT_VERSION, } from './recorder/sonificationState'
 import { createRecorderAwareTimeline, runTimelineSnapshotMutation, } from './recorder/timelineActions'
-import { openBenchmarkLab, openExplorer } from './routing/pageLinks'
+import { pageMenuHandlers } from './routing/pageLinks'
 import { createAnimationExport, holdPlayheadOnExportFrame, } from './utils/animationExport'
 import { createAudioAnalyzer } from './utils/audioAnalysis'
 import { defaultAudioMapping } from './utils/audioWiringPresets'
@@ -3666,8 +3666,7 @@ export function MainWorkspace(props: AppProps) {
     onOpenBenchmark: () => {
       void showBenchmark()
     },
-    onOpenBenchmarkLab: openBenchmarkLab,
-    onOpenExplorer: openExplorer,
+    ...pageMenuHandlers,
     onDesktopLayout: () => {
       setTouchLayoutPreference('desktop')
       showToast('Switched to the desktop layout', 3500)

@@ -1,5 +1,6 @@
+// Standalone pages match their exact public and static-host URL spellings.
 import { describe, expect, it } from 'vitest'
-import { isBenchmarksPath, isClashPath, isExplorerPath, PAGE_ROUTES, pageRouteOf, } from './appPath'
+import { isBenchmarksPath, isClashPath, isExplorerPath, isFlameAtlasPath, PAGE_ROUTES, pageRouteOf, } from './appPath'
 
 describe('isBenchmarksPath', () => {
   it.each(['/benchmarks', '/benchmarks/', '/benchmarks/index.html'])(
@@ -25,7 +26,7 @@ describe('isExplorerPath', () => {
     },
   )
 
-  it.each(['/', '/explorer', '/explore/deep', '/benchmarks'])(
+  it.each(['/', '/explorer', '/explore/deep', '/flame-atlas', '/benchmarks'])(
     'does not match %s',
     (pathname) => {
       expect(isExplorerPath(pathname)).toBe(false)
@@ -47,6 +48,27 @@ describe('isClashPath', () => {
       expect(isClashPath(pathname)).toBe(false)
     },
   )
+})
+
+describe('isFlameAtlasPath', () => {
+  it.each(['/flame-atlas', '/flame-atlas/', '/flame-atlas/index.html'])(
+    'matches %s',
+    (pathname) => {
+      expect(isFlameAtlasPath(pathname)).toBe(true)
+    },
+  )
+
+  it.each([
+    '/',
+    '/explore',
+    '/explore/',
+    '/flame-atlas-preview',
+    '/flame-atlas/deep',
+    '/flame-atlas//index.html',
+    '/FLAME-ATLAS',
+  ])('does not match %s', (pathname) => {
+    expect(isFlameAtlasPath(pathname)).toBe(false)
+  })
 })
 
 describe('pageRouteOf', () => {
