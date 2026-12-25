@@ -71,9 +71,10 @@ export function WorkspaceRecorderDock(props: {
 /**
  * The tablet deck layout's recorder. Hidden until asked for from More, on its
  * own preference (`deckRecorderVisible`), and up whatever that says while a
- * take runs, so the take's Stop is always on screen. Never while an agent's
- * take runs, the same rule as the desktop bottom bar's: the pilot's own Stop
- * is the one on screen then.
+ * take runs, so the take's Stop is on screen whenever the controls are: show
+ * mode hides it with the rest, and a tap shows the way back. Never while an
+ * agent's take runs, the same rule as the desktop bottom bar's: the pilot's
+ * own Stop is the one on screen then.
  *
  * It sits in the canvas's bottom leading corner beside the navigation rail:
  * the deck holds the trailing edge, the rail the leading one, and nothing of

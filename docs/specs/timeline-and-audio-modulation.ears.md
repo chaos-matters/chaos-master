@@ -498,7 +498,7 @@ untracked camera keeps the frame held, its `camera.rotation` included.
 
 _(`commands/builtins/renderSettings.ts:141-154` (`tracksDriveAny`), `:188-194` (`camera3D`), `:216-222` (`camera`), `:268-273` (`setPreviewHeld`);
 `utils/timeline.ts:1438-1506` (`advanceFrame`), `:1711-1712` (`clearAllTracks`), `:1756-1757` (`loadTracks`);
-`useSeekScrubber.ts:11-17` (`finishSeek`), `:33-36` (`finishSeek`), `:68-70` (`onCleanup`); `MainWorkspace.tsx:2324-2330` (`pause`).)_
+`useSeekScrubber.ts:11-17` (`finishSeek`), `:33-36` (`finishSeek`), `:68-70` (`onCleanup`); `MainWorkspace.tsx:2322-2328` (`pause`).)_
 
 ### REQ-TA-026 — Playback advances at the configured rate, or on quality with Auto FPS
 
@@ -772,7 +772,7 @@ a non-blocking replacement toast naming the displaced source for 2.5 s. **If** t
 target is already wired to that same source, **then** the editor shall select the
 existing wire and change nothing.
 
-_(`AudioWiringModal.tsx:315-339` (`doConnect`).)_
+_(`AudioWiringModal.tsx:247-271` (`doConnect`).)_
 
 ### REQ-TA-036 — A new wire is audible by default
 
@@ -800,12 +800,12 @@ refused mapping shall change nothing, so it shall not take the workspace back
 from a timed replay either.
 
 _(`wiringImport.ts:14-33` (`parseWiringImport`), `packages/core/src/schema/audioWiring.ts:128-136` (`validateAudioMappingEntriesWithErrors`),
-`AudioWiringModal.tsx:684-708` (`applyImport`), `commands/builtins/audio.ts:115-120` (`rejectArgs`), `commands/registry.ts:537-541` (`refusal`), `:597-602` (`rejectArgs`); guarded by
+`AudioWiringModal.tsx:616-640` (`applyImport`), `commands/builtins/audio.ts:115-120` (`rejectArgs`), `commands/registry.ts:537-541` (`refusal`), `:597-602` (`rejectArgs`); guarded by
 `AudioWiringModal.import.test.tsx:55` "keeps the panel open and says why when a row does not fit",
 `:67` "keeps the panel open when the workspace refuses the wiring" and
 `commands/builtins/audio.test.ts:224` "is refused before it is recorded, and the caller hears so" and
 `commands/registry.test.ts:487` "leave a replay preview alone, while an accepted one hands it back". The editor keeps its own
-50-entry undo stack at `AudioWiringModal.tsx:177` (`MAX_UNDO`), `:353-361` (`saveForUndo`), cleared of redo on every mutating operation.)_
+50-entry undo stack at `AudioWiringModal.tsx:109` (`MAX_UNDO`), `:285-293` (`saveForUndo`), cleared of redo on every mutating operation.)_
 
 ### REQ-TA-038 — Editor shortcuts never steal keys from a text field
 
@@ -815,7 +815,7 @@ one layer per press, in the order import panel → pending paste → active drag
 pending connection → selected wire → close the modal. **While** a dialog is open
 over the editor, Escape shall be the dialog's and change nothing in the editor.
 
-_(`AudioWiringModal.tsx:521-579` (`isEditableTarget`); the dialog's turn is
+_(`AudioWiringModal.tsx:453-511` (`isEditableTarget`); the dialog's turn is
 `lib/openDialog.ts:6` (`dialogIsOpen`), guarded by `openDialog.test.tsx`.)_
 
 ### REQ-TA-039 — Audio-driven motion is held to a comfort preset
@@ -917,10 +917,10 @@ _(`useAudioReactive.ts:261-294` (`analyzerFrameRate`), `exportAudioModulation.ts
 `:235` "hears a real analyzer's music at the output frame of its time" and
 `exportAudioWiring.test.ts:45` "carries the eased, governed values, not the mapped ones",
 `audioModulationOverlay.test.ts:242` "stays off the frames a main-canvas export draws",
-`OffscreenAnimationRender.audio.test.tsx:164` "leaves the workspace on the page while the track is analysed",
-`:170` "draws the first frame again once it knows the music",
-`:187` "starts that frame on an empty buffer where motion blur holds one" and
-`:196` "puts a failed analysis on the job".)_
+`OffscreenAnimationRender.audio.test.tsx:205` "leaves the workspace on the page while the track is analysed",
+`:211` "draws the first frame again once it knows the music",
+`:228` "starts that frame on an empty buffer where motion blur holds one" and
+`:237` "puts a failed analysis on the job".)_
 
 The preset shall be chosen in the Audio Reactive panel's Comfort control and
 remembered across sessions. With no choice made it shall be `subtle` when the
@@ -987,7 +987,7 @@ _(`comfort/frameBrightness.ts:230` (`limitFrame`), `:279` (`nearerScale`), `:129
 `utils/renderedFlame.ts:61` (`lastValues`), `:72` (`frameBrightness`),
 `utils/exportAudioModulation.ts:62` (`frameBrightness`),
 `flame/Flam3.tsx:1068` (`frameBrightnessPass`), `:1112` (`holding`), `:582` (`timelinePose`),
-`utils/animationExport.ts:175` (`setExportFrameBrightness`),
+`utils/animationExport.ts:183` (`setExportFrameBrightness`),
 `components/ExportJobs/OffscreenAnimationRender.tsx:127` (`frameBrightness`); guarded by
 `frameBrightness.test.ts:138` "holds a slow square wave of 0.2 to 0.4 inside the %s range at %i fps",
 `:104` "holds a picture on white by dimming it: more light never means a darker frame",
@@ -1037,13 +1037,13 @@ the points a still frame stops at, and under a tenth of them for a sixth to a fi
 time, so the picture is grainier while the zoom moves.
 
 _(`utils/renderedFlame.ts:84` (`zoomFactor`), `components/Duel/SeatView.tsx:54` (`viewZoom`),
-`components/CanvasViewport/CanvasViewport.tsx:226` (`renderedZoom`), `:355` (`viewZoom`),
+`components/CanvasViewport/CanvasViewport.tsx:226` (`renderedZoom`), `:324` (`viewZoom`),
 `lib/WheelZoomCamera2D.tsx:110` (`viewZoom`), `:27` (`viewZoom`); guarded by
 `WheelZoomCamera2D.viewZoom.test.tsx:106` "shows the view zoom and writes the authored zoom by exactly the wheel step",
 `:114` "leaves the camera alone when a frame of music keeps the zoom where it was",
 `:127` "keeps the point under the pointer where the picture shows it" and
 `renderedFlame.test.ts:138` "is a factor on the flame own zoom, and 1 without a zoom row" and
-`CanvasViewport.wiring.test.tsx:163` "shows the zoom the music makes of the flame, and gestures keep the authored one".)_
+`CanvasViewport.wiring.test.tsx:183` "shows the zoom the music makes of the flame, and gestures keep the authored one".)_
 
 ### REQ-TA-040 — A target keeps pointing at what it was wired to
 
@@ -1176,7 +1176,7 @@ its gradient.
 
 _(`jsonQueryParam.ts:193-210` (`buildSharePayload`), `:317` (`parseAudioWiring`),
 `audioWiringParse.ts:8-14` (`parseAudioWiring`), `lib/audioWiringLoad.ts:13-19` (`restoreLoadedAudioWiring`),
-`MainWorkspace.tsx:2923` (`restoreLoadedAudioWiring`), `utils/shareLink.ts:33-41` (`userAudioWiring`), `ShareLinkModal.tsx:58-62` (`sharedAudioWiring`); guarded by
+`MainWorkspace.tsx:2921` (`restoreLoadedAudioWiring`), `utils/shareLink.ts:33-41` (`userAudioWiring`), `ShareLinkModal.tsx:58-62` (`sharedAudioWiring`); guarded by
 `jsonQueryParam.test.ts:50` "travels with the flame",
 `:58` "is dropped on its own when it does not fit, and the flame still opens",
 `:70` "is absent from a link made before links carried it",
@@ -1187,7 +1187,7 @@ _(`jsonQueryParam.ts:193-210` (`buildSharePayload`), `:317` (`parseAudioWiring`)
 `lib/audioWiringLoad.test.ts:47` "puts the rows back and leaves audio off".)_
 
 _(`recentFlames.ts:128-140` (`readStoredEntry`), `useWorkspaceAutosave.ts:144` (`getAudioMapping`),
-`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2701` (`restoreLoadedAudioWiring`),
+`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2699` (`restoreLoadedAudioWiring`),
 `:813` (`restoreLoadedAudioWiring`), `pauseSave.ts:246` (`audio`), `ExportJobHost.tsx:88-94` (`saveImageJobToRecents`),
 `ExportPngDialog.tsx:1118` (`getAudioMapping`), `:1320` (`getAudioMapping`); guarded by
 `recentFlames.test.ts:764` "comes back with the entry Save for Later stored it in",
@@ -1224,7 +1224,7 @@ opened without its animation: the animation data is damaged." A link whose flame
 opened shall not say that it reverted to the default flame.
 
 _(`utils/animationPayload.ts:31` (`readAnimation`), `:76` (`onTimelineFrames`), `:115` (`readConfig`),
-`utils/timeline.ts:347` (`clampTimelineConfig`), `MainWorkspace.tsx:2937` (`ANIMATION_DAMAGED_MESSAGE`),
+`utils/timeline.ts:347` (`clampTimelineConfig`), `MainWorkspace.tsx:2935` (`ANIMATION_DAMAGED_MESSAGE`),
 `useAppDragAndDrop.ts:111` (`animationDamaged`), `LoadFlameModal.tsx:791` (`animationDamaged`). Guarded by
 `animationPayload.test.ts:75` "leaves out an animation with a track that has no keyframes",
 `:96` "brings settings an older build wrote into range",
@@ -1254,8 +1254,8 @@ covered, however often a change asks it to", `:107` "draws the flame as it is
 then on the first frame after the page goes", `:125` "draws once when the page
 goes while a dialog keeps the canvas parked", `:136` "still draws a change
 behind a dialog once, and then waits", `:146` "draws nothing for a canvas built
-while covered, until the page goes", `CanvasViewport.wiring.test.tsx:318` "draws
-nothing under Home or the Arcade, and an image export still draws" and `:337`
+while covered, until the page goes", `CanvasViewport.wiring.test.tsx:338` "draws
+nothing under Home or the Arcade, and an image export still draws" and `:357`
 "draws nothing under a duel, until the sidebar is raised over it".)_
 
 ---

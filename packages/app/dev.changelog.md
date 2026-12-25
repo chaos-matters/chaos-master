@@ -37,6 +37,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   read-back destroys its staging buffer
 - **logo:** the favicon is made in one place (`utils/icoFromPng.ts`), which
   decodes the picture once and revokes its object URL
+- **export:** a track that fails to encode leaves a silent video instead of
+  none: the sound is encoded before the MP4 is laid out, and `soundLost` on
+  `EncodeResult` tells the tracker and the toast (`utils/audioExport.ts`)
+- **export:** keyframes on frame 0 alone keep the timeline's length with music
+  loaded (`utils/exportRequests.ts` `defaultExportFrameRange`)
+- **show mode:** blocked while the GPU is gone, a flame failed to draw, the
+  audio wiring editor is open or the welcome screen shows, and the bare F key
+  leaves the hidden sidebar alone (`blockShowMode` callers)
 
 ### Added
 
