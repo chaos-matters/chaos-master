@@ -50,9 +50,17 @@ export function createDisplays(root: TgpuRoot) {
   let backdrop: Display | undefined
   /** The display has been coloured since `begin`. */
   let drawn = false
+  /** Counts the pictures begun, so a late step cannot speak for the next. */
+  let picture = 0
+  /** Some pixels of this picture are finished. Coloured alone is not enough: a
+   *  picture waiting for its orbit is coloured with the plain background, or
+   *  with what is left of the one before. */
+  let hasPixels = false
 
   /** Make a display of `size` current for a new picture. */
   function begin(size: GridSize) {
+    picture += 1
+    hasPixels = false
     // The old backdrop, when the display replaces it and it is the right
     // size, becomes the new display.
     let spare: Display | undefined
@@ -75,11 +83,12 @@ export function createDisplays(root: TgpuRoot) {
     drawn = false
   }
 
-  /** The picture on screen as RGBA bytes, for saving. */
+  /** The picture on screen as RGBA bytes, for saving; undefined before any of
+   *  it is there. */
   async function read(): Promise<
     { data: Uint8ClampedArray<ArrayBuffer>; size: GridSize } | undefined
   > {
-    if (!display) return undefined
+    if (!display || !hasPixels) return undefined
     const shown = display
     const bytes = shown.size.width * shown.size.height * 4
     const data = await readBack(root.device, root.unwrap(shown.buffer), bytes)
@@ -97,6 +106,10 @@ export function createDisplays(root: TgpuRoot) {
       drawn = true
     },
     drawn: () => drawn,
+    picture: () => picture,
+    markPixels: (of: number) => {
+      if (of === picture) hasPixels = true
+    },
     display: () => display,
     backdrop: () => backdrop,
     read,

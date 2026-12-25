@@ -634,6 +634,24 @@ describe('FractalExplorerPage save that cannot work', () => {
     })
   })
 
+  it('says so while one of the two panes has no picture', async () => {
+    open({ ...DEFAULT_LOCATION, split: true })
+    stubs.renderers[0]!.onReady?.({
+      readDisplay: () =>
+        Promise.resolve({
+          data: new Uint8ClampedArray(4),
+          size: { width: 1, height: 1 },
+        }),
+    })
+    stubs.renderers[1]!.onReady?.({
+      readDisplay: () => Promise.resolve(undefined),
+    })
+    fireEvent.click(screen.getByText('Save PNG'))
+    await vi.waitFor(() => {
+      expect(stubs.showToast).toHaveBeenCalledWith('No picture to save yet.')
+    })
+  })
+
   it('says the picture could not be read', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     try {

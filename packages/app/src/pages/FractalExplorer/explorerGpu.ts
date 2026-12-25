@@ -308,6 +308,8 @@ export function createExplorerGpu(root: TgpuRoot, format: GPUTextureFormat) {
     iterateUniforms.patch({ stepBudget: budget })
     const group = iterateGroup
     const readBack = !stagingBusy
+    const picture = displays.picture()
+    const pixelCount = size.width * size.height
     let t0 = 0
     const errors = deviceErrors(device, () => {
       const encoder = device.createCommandEncoder({ label: 'explorerStep' })
@@ -344,6 +346,9 @@ export function createExplorerGpu(root: TgpuRoot, format: GPUTextureFormat) {
     // and the counter reads stale: never let that pass for progress.
     const failure = await errors
     if (failure !== undefined) throw new Error(failure)
+    if (context && active !== undefined && active < pixelCount) {
+      displays.markPixels(picture)
+    }
     return { active, gpuMs: performance.now() - t0 }
   }
 
