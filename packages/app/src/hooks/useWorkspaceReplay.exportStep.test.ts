@@ -22,7 +22,7 @@ import { createReplayVideoDriver } from '@/recorder/replayVideo'
 import { SESSION_FORMAT_VERSION } from '@/recorder/schema'
 import { replaySessionHeadless } from '@/recorder/synthesize/replaySandbox'
 import { deepClone } from '@/utils/clone'
-import { dismissJob, enqueueAnimationJob, enqueueImageJob, exportJobs, } from '@/utils/exportJobs'
+import { dismissJob, enqueueAnimationJob, enqueueImageJob, exportJobs, exportQueueState, } from '@/utils/exportJobs'
 import { createMockCommandContext } from '@/webmcp/testUtils'
 import { useWorkspaceReplay } from './useWorkspaceReplay'
 import type { UseWorkspaceReplayParams } from './useWorkspaceReplay'
@@ -168,6 +168,7 @@ function renderTake(): RecordedSession {
 /** The workspace's export host, queueing into the real job store. */
 function withExportHost(cmdContext: CommandContext) {
   const host = {
+    queueState: exportQueueState,
     renderImage: vi.fn(() => {
       enqueueImageJob({ name: 'live' } as ImageJobSpec)
     }),

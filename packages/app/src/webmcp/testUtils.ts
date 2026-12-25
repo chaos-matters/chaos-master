@@ -8,6 +8,7 @@
  */
 
 import { vi } from 'vitest'
+import { editorModules } from '@/commands/editorModules'
 import type { CommandContext, DirectorState } from '@/commands/types'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 import type { HistorySetter } from '@/utils/createStoreHistory'
@@ -86,6 +87,7 @@ export function createMockCommandContext(): CommandContext {
   }
 
   return {
+    ...editorModules(),
     beforeCommand: vi.fn(),
     flameDescriptor: () => flame,
     setFlameDescriptor: vi.fn(setFlameDescriptor),

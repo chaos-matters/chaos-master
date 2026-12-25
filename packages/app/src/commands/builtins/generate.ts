@@ -1,9 +1,7 @@
 import { generateSeededRandomFlame, mutateFlameSeeded, MUTATION_PRESETS, } from '@/flame/randomize'
 import { isFlameGraphWithinLimits, isSafeFlameEntityId, MAX_FLAME_TRANSFORMS, tryValidateFlame, } from '@/flame/schema/flameSchema'
 import { isVariationTypeFor, randomFlameVariationTypes, } from '@/flame/variationRegistry'
-import { recorderStream } from '@/recorder/recorder'
 import { snapshotOrigin, snapshotOriginLabel } from '@/recorder/snapshotOrigin'
-import { DEFAULT_SEAT } from '@/seats/seatId'
 import { deepClone } from '@/utils/clone'
 import { registerCommand } from '../registry'
 import { TOO_LARGE_REFUSAL } from './flame/helpers'
@@ -253,7 +251,7 @@ function recordGeneratedFlame(
   const label = snapshotOriginLabel(origin)
   // The palette stash as the command left it: empty in the editor.
   const paletteRestoreColors = deepClone(ctx.paletteRestoreColors?.() ?? {})
-  recorderStream(ctx.seatId ?? DEFAULT_SEAT).replaceCurrentRecordedAction(
+  ctx.log?.replaceCurrentRecordedAction(
     'flame.load',
     [deepClone(flame), label, paletteRestoreColors, origin],
     label,

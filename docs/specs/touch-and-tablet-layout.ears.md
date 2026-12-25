@@ -23,8 +23,8 @@ desktop sidebar, the timeline, the Arena/Arcade overlays, or the export pipeline
 - `packages/app/src/stores/workspaceLayoutStore.ts` — breakpoint constants,
   `classifyLayout`, the `isPhone` / `isTablet` / `isTouchLayout` / `deckFits`
   memos, the persisted `touchLayoutPreference`, and `createWorkspaceLayoutStore`
-- `packages/app/src/MainWorkspace.tsx` — the `railLayout` memo (`:347`
-  (`railLayout`)), the touch-device offer toast (`:1483-1507` (`isTouchDevice`)),
+- `packages/app/src/MainWorkspace.tsx` — the `railLayout` memo (`:348`
+  (`railLayout`)), the touch-device offer toast (`:1484-1508` (`isTouchDevice`)),
   the layout class string (`:3685` (`railLayout`)) and every `isPhone()` /
   `isTablet()` / `isTouchLayout()` mount gate
 - `packages/app/src/App.module.css` — `.layout`, `.phoneLayout`, `.tabletLayout`,
@@ -231,7 +231,7 @@ nor `isTablet()` holds, the app shall raise a **sticky** toast offering "Switch
 to Touch" and "Keep Desktop", each of which writes the corresponding preference
 — so the offer cannot recur once either button is pressed.
 
-_(`MainWorkspace.tsx:1483-1507` (`isTouchDevice`), `workspaceLayoutStore.ts:70-82` (`isTouchDevice`). The toast is
+_(`MainWorkspace.tsx:1484-1508` (`isTouchDevice`), `workspaceLayoutStore.ts:70-82` (`isTouchDevice`). The toast is
 sticky rather than timed, so ignoring it leaves the preference `'auto'` and the
 offer returns on the next mount.)_
 
@@ -242,7 +242,7 @@ offer returns on the next mount.)_
 `EditorRail`, and shall mount neither the desktop sidebar, the bottom bar, nor
 the floating action cluster.
 
-_(`MainWorkspace.tsx:343` (`railLayout`) defines the layout; `:3827-3861` (`railLayout`) mounts the pair; `:3734` (`isPhone`), `:3965` (`isPhone`) and `:4254` (`showArena`)
+_(`MainWorkspace.tsx:344` (`railLayout`) defines the layout; `:3827-3861` (`railLayout`) mounts the pair; `:3734` (`isPhone`), `:3965` (`isPhone`) and `:4254` (`showArena`)
 gate the three desktop surfaces on `!isPhone() && !isTablet()`.)_
 
 ### REQ-TL-012 — Tablet chrome is the inspector deck alone

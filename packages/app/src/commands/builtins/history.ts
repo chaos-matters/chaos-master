@@ -1,6 +1,5 @@
 import { tryValidateFlame } from '@/flame/schema/flameSchema'
 import { tryValidateTimelineSnapshot } from '@/flame/schema/timeline'
-import { isUndoTargetWithinRecording, replaceCurrentRecordedAction, reportUnreplayable, } from '@/recorder/recorder'
 import { tryValidateTransformColorSnapshot } from '@/recorder/schema'
 import { deepClone } from '@/utils/clone'
 import { registerCommand } from '../registry'
@@ -55,7 +54,7 @@ function replaceRecordedHistoryAction(
       if (paletteRestoreColors !== undefined) {
         args.push(deepClone(paletteRestoreColors))
       }
-      replaceCurrentRecordedAction(
+      ctx.log?.replaceCurrentRecordedAction(
         'recorder.restoreWorkspaceSnapshot',
         args,
         label,
@@ -67,7 +66,7 @@ function replaceRecordedHistoryAction(
   if (paletteRestoreColors !== undefined) {
     args.push(deepClone(paletteRestoreColors))
   }
-  replaceCurrentRecordedAction('flame.load', args, label)
+  ctx.log?.replaceCurrentRecordedAction('flame.load', args, label)
 }
 
 /**
@@ -104,7 +103,7 @@ function recordableHistoryTarget(
   target: UndoTarget | undefined,
 ): target is UndoTarget {
   if (target === undefined || target.seq === null) return false
-  if (isUndoTargetWithinRecording(target)) return true
+  if (ctx.log?.isUndoTargetWithinRecording(target)) return true
   return target.system === 'flame' || ctx.timeline.edit !== undefined
 }
 
@@ -137,7 +136,7 @@ registerCommand({
     const target = ctx.history?.peekUndoTarget?.()
     const replayable = recordableHistoryTarget(ctx, target)
     if (!replayable)
-      reportUnreplayable(unreplayableHistoryReason('Undo', target))
+      ctx.log?.reportUnreplayable(unreplayableHistoryReason('Undo', target))
     ctx.history?.undo()
     if (replayable) replaceRecordedHistoryAction(ctx, target.system, 'Undo')
   },
@@ -152,7 +151,7 @@ registerCommand({
     const target = ctx.history?.peekRedoTarget?.()
     const replayable = recordableHistoryTarget(ctx, target)
     if (!replayable)
-      reportUnreplayable(unreplayableHistoryReason('Redo', target))
+      ctx.log?.reportUnreplayable(unreplayableHistoryReason('Redo', target))
     ctx.history?.redo()
     if (replayable) replaceRecordedHistoryAction(ctx, target.system, 'Redo')
   },

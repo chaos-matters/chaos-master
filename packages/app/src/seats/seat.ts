@@ -2,6 +2,7 @@ import { createRoot } from 'solid-js'
 import { createStore } from 'solid-js/store'
 import { vec2f } from 'typegpu/data'
 import { clamp } from 'typegpu/std'
+import { pushNarration } from '@/arcade/narration'
 import { executeCommand } from '@/commands/registry'
 import { createCommandWorld, DENIED } from '@/commands/worlds'
 import { camera3DDefault, MAX_CAMERA_ZOOM_VALUE, MIN_CAMERA_ZOOM_VALUE, } from '@/flame/schema/flameSchema'
@@ -292,6 +293,9 @@ export function createSeatCommandContext(seat: {
     recorder: DENIED,
     exportJobs: DENIED,
     arcade: DENIED,
+    // There is one agent, so one voice. The steps are the seat's own.
+    narrate: pushNarration,
+    log: recorderStream(seat.id ?? DEFAULT_SEAT),
     modal: DENIED,
     // A duel refuses transitions; the only glide is the viewer workspace's.
     glideSwitches: DENIED,

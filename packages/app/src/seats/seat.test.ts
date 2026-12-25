@@ -81,6 +81,24 @@ describe("a seat's history", () => {
   })
 })
 
+describe("an undo in a seat's take", () => {
+  it("is marked in that take and not in the viewer's", () => {
+    const player = createSeat('player', createTestFlame())
+    const rival = createSeat('rival', createTestFlame())
+    player.stream.start(player.flame())
+    rival.stream.start(rival.flame())
+    executeCommand('flame.setExposure', rival.ctx, 0.75)
+
+    executeCommand('history.undo', rival.ctx)
+
+    // A seat's history has no journal stamps, so its undo can't be replayed.
+    expect(rival.stream.uncapturedSteps()).toHaveLength(1)
+    expect(player.stream.uncapturedSteps()).toHaveLength(0)
+    player.dispose()
+    rival.dispose()
+  })
+})
+
 describe('disposing a seat', () => {
   it('takes its bridge entry with it', () => {
     const seat = createSeat('rival', createTestFlame())

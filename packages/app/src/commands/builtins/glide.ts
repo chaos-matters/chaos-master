@@ -11,14 +11,13 @@
  * timeline — the runtime holds the plan and the exporter takes it as data, so
  * the dope sheet someone is authoring in is never disturbed.
  *
- * The two switches write to the context's own `glideSwitches` when it has
- * them, and `glide.toFlame` animates through its own `glideRuntime`: a replay
- * world apart from the workspace keeps a private pair and no runtime, so
- * exporting or checking a take never changes the viewer's switches or canvas.
+ * The two switches write to the context's `glideSwitches` and `glide.toFlame`
+ * animates through its `glideRuntime`. A world apart from the workspace has
+ * neither (commands/worlds.ts), so exporting or checking a take never changes
+ * the viewer's switches or canvas.
  */
 
 import { isGlideQualityPreference } from '@/flame/glide/quality'
-import { getGlideRuntime, setGlideEnabled, setGlideQualityPreference, } from '@/flame/glide/runtime'
 import { MAX_GLIDE_MS } from '@/flame/glide/types'
 import { tryValidateFlame } from '@/flame/schema/flameSchema'
 import { deepClone } from '@/utils/clone'
@@ -47,7 +46,7 @@ registerCommand({
   presentationSwitch: true,
   execute(ctx, on?: unknown) {
     if (typeof on !== 'boolean') return
-    ;(ctx.glideSwitches?.setEnabled ?? setGlideEnabled)(on)
+    ctx.glideSwitches?.setEnabled(on)
   },
 })
 
@@ -62,7 +61,7 @@ registerCommand({
   presentationSwitch: true,
   execute(ctx, tier?: unknown) {
     if (!isGlideQualityPreference(tier)) return
-    ;(ctx.glideSwitches?.setQuality ?? setGlideQualityPreference)(tier)
+    ctx.glideSwitches?.setQuality(tier)
   },
 })
 
@@ -87,7 +86,7 @@ registerCommand({
   // replay's own default (`DEFAULT_REPLAY_GLIDE_MS`) is not that number.
   normalizeArgs(ctx, args) {
     if (args.length !== 1) return args
-    const runtime = (ctx.glideRuntime ?? getGlideRuntime)()
+    const runtime = ctx.glideRuntime?.()
     const target = tryValidateFlame(deepClone(args[0]))
     if (!runtime || !target) return args
     return [args[0], runtime.plannedDurationMs(target)]
@@ -111,7 +110,7 @@ registerCommand({
   execute(ctx, descriptor?: unknown, durationMs?: unknown) {
     const target = tryValidateFlame(deepClone(descriptor))
     if (!target) return
-    const runtime = (ctx.glideRuntime ?? getGlideRuntime)()
+    const runtime = ctx.glideRuntime?.()
     const ms = glideMsArg(durationMs)
     // Settle anything already in flight FIRST, so this edit lands on a settled
     // document rather than baking a half-interpolated one in — and keep what

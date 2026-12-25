@@ -21,6 +21,7 @@ function exportContext(withHost = true) {
     ...(withHost
       ? {
           exportJobs: {
+            queueState: exportQueueState,
             renderImage: (request: NormalizedImageRender) => {
               images.push(request)
             },
@@ -219,6 +220,15 @@ describe('export.jobStatus', () => {
     expect(report('export.jobStatus', ctx)).toMatchObject({
       pending: 0,
       error: { id, message: 'VideoEncoder rejected the configuration' },
+    })
+  })
+
+  it('says so where the world has no export host', () => {
+    const { ctx } = exportContext(false)
+    queueAnimationJob()
+
+    expect(report('export.jobStatus', ctx)).toEqual({
+      error: 'This workspace has no export host.',
     })
   })
 

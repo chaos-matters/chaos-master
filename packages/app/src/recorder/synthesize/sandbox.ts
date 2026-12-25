@@ -140,6 +140,8 @@ export function createFlameSandbox(initial: FlameDescriptor): FlameSandbox {
     recorder: DENIED,
     exportJobs: DENIED,
     arcade: DENIED,
+    narrate: DENIED,
+    log: DENIED,
     modal: DENIED,
     // Nothing here glides, and a take's Glide steps must not reach the
     // viewer's editor while the sandbox checks a plan.

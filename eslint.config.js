@@ -366,6 +366,39 @@ export default defineConfig(
     ...tseslint.configs.disableTypeChecked,
   },
   {
+    // A command uses what its world gives it (commands/worlds.ts). These modules
+    // are the viewer's own, one per page: a command that imports them reaches
+    // the viewer from a video export or a check of a take.
+    files: ['packages/app/src/commands/builtins/**/*.ts'],
+    ignores: ['**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/arcade/narration'],
+              allowImportNames: ['MAX_NARRATION_CHARS'],
+              message: 'Use ctx.narrate.',
+            },
+            {
+              group: ['**/flame/glide/runtime'],
+              message: 'Use ctx.glideSwitches and ctx.glideRuntime.',
+            },
+            {
+              group: ['**/utils/exportJobs'],
+              message: 'Use ctx.exportJobs.',
+            },
+            {
+              group: ['**/recorder/recorder', '**/editorModules'],
+              message: 'Use ctx.log.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Node dev/build scripts (e.g. the Playwright poster-capture tool). Allow the
     // Node globals plus the browser globals referenced inside page.evaluate /
     // waitForFunction callbacks, and unrestricted console output.

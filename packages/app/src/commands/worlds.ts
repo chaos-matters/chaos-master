@@ -15,7 +15,6 @@
  * (`audio.loadBundledTrack`, `view.showTimeline`) stay optional: a world that
  * gives its own audio may still leave one out without a word.
  */
-import { APART_FROM_LIVE_GLIDE } from '@/flame/glide/runtime'
 import type { CommandContext } from './types'
 
 /** This world has no such part; a command that needs it does nothing there.
@@ -41,18 +40,15 @@ export type WorldDeclaration = Omit<
   modal: CommandContext['modal'] | Denied
 }
 
-/** What a command finds in place of a denied part it reads without asking.
- *  An absent Glide part would mean the viewer's (commands/builtins/glide.ts). */
-const STAND_INS: Readonly<Record<string, unknown>> = {
-  modal: { open: () => {} },
-  ...APART_FROM_LIVE_GLIDE,
-}
+/** What a command finds in place of a denied modal, the one part it uses
+ *  without asking whether it is there. */
+const NO_MODAL: CommandContext['modal'] = { open: () => {} }
 
 /** `declared` without its denied parts. */
 function granted(declared: object): object {
   const parts = Object.entries(declared).flatMap(([name, part]) => {
     if (part !== DENIED) return [[name, part]]
-    return Object.hasOwn(STAND_INS, name) ? [[name, STAND_INS[name]]] : []
+    return name === 'modal' ? [[name, NO_MODAL]] : []
   })
   return Object.fromEntries(parts)
 }

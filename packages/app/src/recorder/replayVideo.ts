@@ -12,6 +12,7 @@ import { isGlideRefusal } from '@/flame/glide/types'
 import { tryValidateFlame } from '@/flame/schema/flameSchema'
 import { defaultTimelineConfig } from '@/flame/schema/timeline'
 import { deepClone } from '@/utils/clone'
+import { nextSetterValue } from '@/utils/nextSetterValue'
 import { getUserEndFrame } from '@/utils/timeline'
 import { glideMsForAction, glideOptionsByStep } from './glide'
 import { closingHoldMs, stepGapMs } from './player'
@@ -161,10 +162,6 @@ export function replayVideoVisualFingerprint(
     // transition.
     glideT: state.glideT,
   })
-}
-
-function nextSetterValue<T>(current: T, next: T | ((value: T) => T)): T {
-  return typeof next === 'function' ? (next as (value: T) => T)(current) : next
 }
 
 export function replayVideoInitialTimelineSnapshot(
@@ -799,6 +796,8 @@ export function createReplayVideoDriver(
     recorder: DENIED,
     exportJobs: DENIED,
     arcade: DENIED,
+    narrate: DENIED,
+    log: DENIED,
     modal: DENIED,
     // This world's glides come from the export request and its own plans: a
     // take's Glide steps change nothing here, and never the viewer's.

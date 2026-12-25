@@ -233,6 +233,8 @@ export function createPortalDriver(start: FlameDescriptor): PortalDriver {
     recorder: DENIED,
     exportJobs: DENIED,
     arcade: DENIED,
+    narrate: DENIED,
+    log: DENIED,
     modal: DENIED,
     // Tours animate through `animateValue`; no Glide step reaches the editor.
     glideSwitches: DENIED,

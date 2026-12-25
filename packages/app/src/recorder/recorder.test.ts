@@ -5,6 +5,7 @@ import { createRoot, createSignal } from 'solid-js'
 import { createStore } from 'solid-js/store'
 import { vec2f } from 'typegpu/data'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { editorModules } from '@/commands/editorModules'
 import { executeCommand, executeReplayCommand } from '@/commands/registry'
 import { examples } from '@/flame/examples'
 import { MAX_FLAME_TRANSFORMS } from '@/flame/schema/flameSchema'
@@ -63,6 +64,7 @@ function makeHeadlessWorld(start: FlameDescriptor) {
   const [blendWeight, setBlendWeight] = createSignal(0)
 
   const ctx: CommandContext = {
+    ...editorModules(),
     flameDescriptor: () => flame,
     setFlameDescriptor,
     blendFlame,

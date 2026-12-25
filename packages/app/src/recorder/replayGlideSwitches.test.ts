@@ -1,6 +1,7 @@
 import '@/commands/builtins'
 import { createRoot } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { editorModules } from '@/commands/editorModules'
 import { executeCommand, executeReplayCommand } from '@/commands/registry'
 import { createPortalDriver } from '@/components/Home/portalScript'
 import { examples } from '@/flame/examples'
@@ -51,12 +52,12 @@ const switches = () => ({
 
 /** The viewer runs a switch command live, through their own agent. */
 function flipAsViewer(id: string, value: unknown) {
-  executeCommand(id, {} as CommandContext, value)
+  executeCommand(id, editorModules() as unknown as CommandContext, value)
 }
 
 /** A workspace-shaped target whose commands reach the live switches. */
 function makeTarget(failOn?: number) {
-  const ctx = {} as CommandContext
+  const ctx = editorModules() as unknown as CommandContext
   let takeover: (() => void) | undefined
   let executed = 0
   let loaded = 0
@@ -319,6 +320,7 @@ describe('the replay player and the Glide switches', () => {
   // it: any command but a Glide switch hands a playing replay back first.
   const liveCtx = (takeOver: () => void) =>
     ({
+      ...editorModules(),
       beforeCommand: takeOver,
       modal: { open: () => {} },
     }) as unknown as CommandContext
