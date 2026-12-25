@@ -1,8 +1,7 @@
-/* A boundless cosmic scene framed only by fine celestial instruments. */
+/* A boundless scene under the app's own chrome: glass pills and a glass panel
+   with the tokens and the shapes of the explorer page. Text on a pill is ink,
+   text on the panel ink or ink-2; accent marks edges and fills, never text. */
 .page {
-  --ink: #f0eee9;
-  --muted: #bac5cc;
-  --gold: #dac6a0;
   position: relative;
   isolation: isolate;
   width: 100%;
@@ -10,8 +9,8 @@
   min-height: 320px;
   overflow: hidden;
   background: #02060b;
-  color: var(--ink);
-  font-family: Inter, system-ui, sans-serif;
+  color: var(--la-ink);
+  font-family: var(--la-font-body);
   font-size: 13px;
   line-height: 1.5;
   color-scheme: dark;
@@ -26,27 +25,27 @@
 .page a {
   -webkit-tap-highlight-color: transparent;
 }
-.page button {
+/* One class' weight, so a control's own rule below wins. */
+.page :where(button) {
   color: inherit;
   font: inherit;
   cursor: pointer;
 }
-.page a {
+.page :where(a) {
   color: inherit;
   text-decoration: none;
 }
-.page button:disabled {
-  opacity: 0.38;
+.page :where(button:disabled) {
+  opacity: 0.4;
   cursor: default;
 }
 .page :is(button, a, canvas):focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 5px;
+  outline: 2px solid var(--la-accent);
+  outline-offset: 2px;
 }
-.page button svg,
-.page a svg {
-  width: 18px;
-  height: 18px;
+.page :where(button, a) :where(svg) {
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
 }
 
@@ -106,9 +105,9 @@
   min-height: 48px;
 }
 .brand svg {
-  width: 50px !important;
-  height: 50px !important;
-  color: var(--gold);
+  width: 50px;
+  height: 50px;
+  color: var(--la-accent);
 }
 .brand span {
   text-transform: uppercase;
@@ -132,50 +131,48 @@
   width: 3px;
   height: 3px;
   border-radius: 50%;
-  background: var(--ink);
+  background: var(--la-ink);
 }
 .headerTools {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.headerTools button,
-.studio {
+.journey {
+  composes: chrome from '@/styles/designSystem/glass.module.css';
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  border: 1px solid transparent;
-  background: rgb(1 6 12 / 0.25);
-  border-radius: 2px;
-}
-.headerTools button:hover,
-.studio:hover {
-  background: rgb(9 19 31 / 0.85);
-  border-color: rgb(218 198 160 / 0.25);
-}
-.journey {
-  padding: 0 14px;
-}
-.journey[aria-pressed='true'] {
-  color: var(--gold);
-  border-color: rgb(218 198 160 / 0.35);
+  gap: var(--la-s-2);
+  min-height: var(--la-tap);
+  padding: 0 var(--la-s-4);
+  border-radius: var(--la-r-pill);
 }
 .iconButton {
+  composes: chrome from '@/styles/designSystem/glass.module.css';
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--la-tap);
+  height: var(--la-tap);
+  padding: 0;
+  border-radius: var(--la-r-pill);
+}
+.studio {
+  composes: chrome from '@/styles/designSystem/glass.module.css';
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 10px;
-  border: 0;
-  background: transparent;
+  gap: var(--la-s-1);
+  min-height: var(--la-tap);
+  padding: 0 var(--la-s-4) 0 var(--la-s-3);
+  border-radius: var(--la-r-pill);
 }
-.studio {
-  padding: 0 8px;
-  color: var(--muted) !important;
-  margin-left: 10px;
+/* The edge, not the glyph, as on the explorer's buttons. */
+:is(.journey, .iconButton, .studio):hover,
+.journey[aria-pressed='true'],
+.iconButton[aria-expanded='true'] {
+  border-color: var(--la-accent);
 }
 
 .hud {
@@ -206,11 +203,11 @@
 .identityRule {
   width: 48px;
   height: 1px;
-  background: var(--gold);
+  background: var(--la-accent);
   opacity: 0.7;
 }
 .identity p {
-  color: var(--muted);
+  color: var(--la-ink-2);
   font-size: 11px;
   margin: 13px 0 0;
 }
@@ -239,17 +236,16 @@
 }
 .step {
   z-index: 1;
-  width: 44px;
-  height: 44px;
+  width: var(--la-tap);
+  height: var(--la-tap);
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--la-r-pill);
   background: transparent;
 }
 .step:hover {
-  color: var(--gold);
-  background: rgb(5 14 23 / 0.8);
+  background: var(--la-glass);
 }
 .world {
   position: relative;
@@ -272,19 +268,19 @@
   pointer-events: none;
 }
 .world[aria-pressed='true'] {
-  border-color: var(--gold);
+  border-color: var(--la-accent);
   transform: scale(1.15);
 }
 .world[aria-pressed='true']::before {
   content: '';
   position: absolute;
   inset: -6px;
-  border: 1px solid rgb(218 198 160 / 0.24);
+  border: 1px solid var(--la-accent-edge);
   border-radius: 50%;
   pointer-events: none;
 }
 .world:hover {
-  border-color: rgb(218 198 160 / 0.5);
+  border-color: var(--la-accent-edge);
 }
 .worldName {
   position: absolute;
@@ -292,19 +288,19 @@
   left: 50%;
   transform: translateX(-50%);
   font-size: 11px;
-  color: var(--muted);
+  color: var(--la-ink-2);
   white-space: nowrap;
 }
 .world[aria-pressed='true'] .worldName {
-  color: var(--ink);
+  color: var(--la-ink);
 }
 .saved {
   position: absolute;
-  width: 11px !important;
-  height: 11px !important;
+  width: 11px;
+  height: 11px;
   top: -5px;
   right: -5px;
-  color: var(--gold);
+  color: var(--la-accent);
 }
 
 .destination {
@@ -324,21 +320,8 @@
   font-weight: 400;
   line-height: 1.3;
 }
-.inspect {
-  width: 44px;
-  height: 44px;
-  padding: 12px;
-  border: 1px solid rgb(225 230 237 / 0.22);
-  border-radius: 50%;
-  background: rgb(3 9 17 / 0.5);
-}
-.inspect:hover,
-.inspect[aria-expanded='true'] {
-  border-color: var(--gold);
-  color: var(--gold);
-}
 .liveStatus {
-  color: var(--muted);
+  color: var(--la-ink-2);
   font-size: 11px;
 }
 .liveStatus::before {
@@ -370,7 +353,7 @@
 }
 .passage span {
   display: block;
-  color: var(--muted);
+  color: var(--la-ink-2);
   font-size: 11px;
   letter-spacing: 0.2em;
 }
@@ -385,7 +368,7 @@
   display: block;
   height: 1px;
   width: 44px;
-  background: var(--gold);
+  background: var(--la-accent);
   margin: 14px auto;
 }
 .journeyNote {
@@ -393,7 +376,7 @@
   bottom: 156px;
   left: 50%;
   transform: translateX(-50%);
-  color: var(--muted);
+  color: var(--la-ink-2);
   font-size: 11px;
   letter-spacing: 0.08em;
   white-space: nowrap;
@@ -401,6 +384,7 @@
 }
 
 .inspector {
+  composes: panel onGlass from '@/styles/designSystem/glass.module.css';
   position: absolute;
   z-index: 6;
   right: max(42px, env(safe-area-inset-right));
@@ -409,90 +393,88 @@
   max-height: calc(100dvh - 260px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
-  padding: 18px 22px 22px;
-  color: var(--ink);
-  background: rgb(3 10 19 / 0.96);
-  border: 1px solid rgb(199 205 213 / 0.2);
-  border-radius: 2px;
-  box-shadow: 0 12px 34px rgb(0 0 0 / 0.35);
+  padding: var(--la-s-2) var(--la-s-4) var(--la-s-4);
+  border-radius: var(--la-r-md);
 }
 .inspectorHeading {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  color: var(--muted);
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  font: var(--la-t-label);
+  letter-spacing: var(--la-t-label-track);
+  text-transform: uppercase;
+  color: var(--la-ink-2);
 }
 .inspectorHeading .iconButton {
-  margin-right: -10px;
+  margin-right: calc(-1 * var(--la-s-2));
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
 }
 .inspector h3 {
-  margin: 8px 0;
-  font-size: 29px;
-  font-weight: 400;
+  margin: 0;
+  font: var(--la-t-title);
+  letter-spacing: var(--la-t-title-track);
 }
 .subtitle {
-  color: var(--orb-accent);
-  font-size: 11px;
-  margin: 4px 0 18px;
+  margin: var(--la-s-1) 0 var(--la-s-3);
+  font: var(--la-t-caption);
+  color: var(--la-ink-2);
 }
 .description {
-  color: #ced4db;
-  font-size: 12px;
-  line-height: 1.8;
+  margin: 0;
+  font: var(--la-t-body-sm);
 }
 .recipe {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 14px;
-  color: var(--muted);
-  font-size: 11px;
-  padding: 12px 0 20px;
+  gap: var(--la-s-1) var(--la-s-3);
+  padding: var(--la-s-3) 0 var(--la-s-4);
+  font: var(--la-t-caption);
+  color: var(--la-ink-2);
 }
-.collect {
+.action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: var(--la-s-2);
+  min-width: var(--la-tap);
+  min-height: var(--la-tap);
+  padding: 0 var(--la-s-3);
+  border: 1px solid var(--la-hairline);
+  border-radius: var(--la-r-pill);
+  background: var(--la-surface-2);
+  color: var(--la-ink);
+  font: var(--la-t-caption);
+  white-space: nowrap;
+}
+.action:hover:enabled,
+.action[aria-pressed='true'] {
+  border-color: var(--la-accent);
+}
+/* The panel's one filled button, until the world is kept. */
+.collect {
+  composes: action;
   width: 100%;
-  padding: 11px 15px;
-  min-height: 44px;
-  border: 1px solid rgb(218 198 160 / 0.55);
-  background: #182027;
 }
-.collect:hover {
-  background: #242d35;
-}
-.collect[aria-pressed='true'] {
-  color: var(--gold);
+.collect[aria-pressed='false'] {
+  border-color: var(--la-accent-edge);
+  background: var(--la-accent);
+  color: var(--la-accent-ink);
 }
 .tools {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 20px;
+  gap: var(--la-s-2);
+  margin-top: var(--la-s-3);
 }
 .tools button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 8px;
-  border: 1px solid rgb(213 221 231 / 0.22);
-  background: #0a131e;
-  font-size: 11px;
-}
-.tools button:hover:enabled {
-  border-color: var(--gold);
+  flex: 1 0 auto;
 }
 .detailHint {
-  color: var(--muted);
-  font-size: 11px;
-  margin-top: 18px;
+  margin: var(--la-s-4) 0 0;
+  font: var(--la-t-caption);
+  color: var(--la-ink-2);
 }
 /* A finger has neither a wheel nor keys, and the zoom buttons are above. */
 @media (pointer: coarse) {
@@ -503,23 +485,27 @@
 .deepZoom {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  gap: 8px;
-  color: var(--gold) !important;
-  font-size: 11px;
+  gap: var(--la-s-1);
+  min-height: var(--la-tap);
+  margin-top: var(--la-s-2);
+  font: var(--la-t-caption);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .notice {
+  composes: chrome from '@/styles/designSystem/glass.module.css';
   position: absolute;
   z-index: 8;
   bottom: 160px;
   left: 50%;
   transform: translateX(-50%);
+  width: max-content;
   max-width: min(440px, 90vw);
-  padding: 10px 16px;
+  padding: var(--la-s-3) var(--la-s-4);
   text-align: center;
-  background: #101c2b;
-  border: 1px solid #41536a;
-  font-size: 12px;
+  background: var(--la-glass-strong);
+  border-radius: var(--la-r-md);
+  font: var(--la-t-body-sm);
   opacity: 0;
   pointer-events: none;
 }
@@ -527,28 +513,22 @@
   opacity: 1;
 }
 .gpuError {
+  composes: chrome from '@/styles/designSystem/glass.module.css';
   position: absolute;
-  z-index: 7;
+  /* Under the details panel, whose heading and close button it reaches on a
+     phone. */
+  z-index: 5;
   left: 50%;
   top: 92px;
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--la-s-3);
   max-width: calc(100% - 40px);
-  padding: 4px 12px 4px 18px;
-  background: #0e1824;
-  border: 1px solid #374657;
-  font-size: 11px;
-}
-.gpuError button {
-  border: 0;
-  min-height: 44px;
-  background: transparent;
-  color: var(--gold);
-  white-space: nowrap;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  padding: var(--la-s-2) var(--la-s-2) var(--la-s-2) var(--la-s-4);
+  background: var(--la-glass-strong);
+  border-radius: var(--la-r-md);
+  font: var(--la-t-caption);
 }
 .failure {
   display: grid;
@@ -557,12 +537,13 @@
   gap: 12px;
   padding: 24px;
   background: #02060b;
-  color: #f0eee9;
-  font-family: Inter, sans-serif;
+  color: var(--la-ink);
+  font: var(--la-t-body-sm);
   text-align: center;
 }
 .failure a {
-  color: #dac6a0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 @media (max-width: 1100px) {
@@ -605,8 +586,8 @@
     gap: 8px;
   }
   .brand svg {
-    width: 38px !important;
-    height: 38px !important;
+    width: 38px;
+    height: 38px;
   }
   .brand span {
     max-width: 120px;
@@ -615,24 +596,16 @@
     line-height: 1.9;
     letter-spacing: 0.22em;
   }
-  .headerTools {
-    gap: 0;
-  }
-  .headerTools button,
-  .studio {
-    background: rgb(2 7 13 / 0.5);
-  }
   .journey {
-    width: 44px;
-    padding: 10px;
+    width: var(--la-tap);
+    padding: 0;
   }
   .journey span,
   .studio span {
     display: none;
   }
   .studio {
-    margin: 0;
-    width: 44px;
+    width: var(--la-tap);
     padding: 0;
   }
   .hud {
@@ -682,7 +655,6 @@
     bottom: max(210px, calc(env(safe-area-inset-bottom) + 192px));
     width: auto;
     max-height: calc(100dvh - 296px);
-    padding: 10px 18px 16px;
   }
   .journeyNote,
   .notice {
@@ -697,8 +669,6 @@
   .gpuError {
     top: 80px;
     width: calc(100% - 32px);
-    font-size: 11px;
-    gap: 8px;
   }
   .nebula {
     object-position: 60% center;
@@ -718,8 +688,8 @@
     font-size: 11px;
   }
   .brand svg {
-    width: 31px !important;
-    height: 31px !important;
+    width: 31px;
+    height: 31px;
   }
   .hud {
     left: 16px;

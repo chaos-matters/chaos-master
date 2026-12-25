@@ -47,7 +47,6 @@ export function FlameAtlasPage() {
   const [selected, setSelected] = createSignal(
     getOrbPreset(window.location.hash.slice(1)),
   )
-  const [paused, setPaused] = createSignal(false)
   const [ready, setReady] = createSignal(false)
   const [error, setError] = createSignal<string>()
   const [resetKey, setResetKey] = createSignal(0)
@@ -72,18 +71,14 @@ export function FlameAtlasPage() {
   const status = createMemo(() =>
     error()
       ? 'Captured world'
-      : paused()
-        ? 'Scene paused'
-        : traveling()
-          ? 'In passage'
-          : ready()
-            ? 'Live 3D flame'
-            : 'Forming the flame…',
+      : traveling()
+        ? 'In passage'
+        : ready()
+          ? 'Live 3D flame'
+          : 'Forming the flame…',
   )
-  // There is no live world to move while one is paused or on its way.
-  const steeringDisabled = createMemo(
-    () => !!error() || paused() || traveling(),
-  )
+  // There is no live world to move while one is on its way.
+  const steeringDisabled = createMemo(() => !!error() || traveling())
 
   function select(orb: OrbPreset, fromJourney = false) {
     if (!fromJourney) setGuided(false)
@@ -103,7 +98,7 @@ export function FlameAtlasPage() {
   }
 
   createEffect(() => {
-    if (!guided() || paused() || !visible() || traveling()) return
+    if (!guided() || !visible() || traveling()) return
     void selected().id
     const timer = window.setTimeout(() => {
       next(1, true)
@@ -206,9 +201,7 @@ export function FlameAtlasPage() {
     <main
       ref={page}
       class={ui.page}
-      style={{ '--orb-accent': selected().accent }}
       data-traveling={traveling()}
-      data-paused={paused()}
       data-reduced-motion={reducedMotion()}
     >
       <img
@@ -223,7 +216,6 @@ export function FlameAtlasPage() {
         <ImmersiveAtlas
           preset={selected()}
           posters={POSTERS}
-          paused={paused()}
           reducedMotion={reducedMotion()}
           isolated={isolated()}
           resetKey={resetKey()}
@@ -256,23 +248,13 @@ export function FlameAtlasPage() {
             onClick={() => {
               const start = !guided()
               setGuided(start)
-              if (start) setPaused(false)
+              if (start) next(1, true)
             }}
           >
             <Show when={guided()} fallback={<PlayPause aria-hidden="true" />}>
               <Pause aria-hidden="true" />
             </Show>
             <span>{guided() ? 'End journey' : 'Guided journey'}</span>
-          </button>
-          <button
-            class={ui.iconButton}
-            aria-label={paused() ? 'Resume scene' : 'Pause scene'}
-            aria-pressed={paused()}
-            onClick={() => setPaused(!paused())}
-          >
-            <Show when={paused()} fallback={<Pause aria-hidden="true" />}>
-              <PlayPause aria-hidden="true" />
-            </Show>
           </button>
           <button
             class={ui.iconButton}
@@ -348,7 +330,7 @@ export function FlameAtlasPage() {
         <div class={ui.destination}>
           <span
             class={ui.liveStatus}
-            data-live={ready() && !paused() && !error() && !traveling()}
+            data-live={ready() && !error() && !traveling()}
           >
             {status()}
           </span>
@@ -356,7 +338,7 @@ export function FlameAtlasPage() {
             <h2>{selected().name}</h2>
             <button
               ref={inspectButton}
-              class={ui.inspect}
+              class={ui.iconButton}
               aria-label={
                 details() ? 'Close world details' : 'Inspect world details'
               }
@@ -406,6 +388,7 @@ export function FlameAtlasPage() {
           </button>
           <div class={ui.tools}>
             <button
+              class={ui.action}
               aria-label="Zoom out"
               disabled={steeringDisabled()}
               onClick={() => {
@@ -416,6 +399,7 @@ export function FlameAtlasPage() {
               <Minus aria-hidden="true" />
             </button>
             <button
+              class={ui.action}
               aria-label="Zoom in"
               disabled={steeringDisabled()}
               onClick={() => {
@@ -426,7 +410,8 @@ export function FlameAtlasPage() {
               <Plus aria-hidden="true" />
             </button>
             <button
-              disabled={!!error() || paused()}
+              class={ui.action}
+              disabled={!!error()}
               onClick={() => {
                 setGuided(false)
                 setResetKey((key) => key + 1)
@@ -436,6 +421,7 @@ export function FlameAtlasPage() {
               Reset view
             </button>
             <button
+              class={ui.action}
               aria-pressed={isolated()}
               onClick={() => setIsolated(!isolated())}
             >
@@ -463,6 +449,7 @@ export function FlameAtlasPage() {
             Live rendering is unavailable. Explore the captured worlds.
           </span>
           <button
+            class={ui.action}
             onClick={() => {
               window.location.reload()
             }}
@@ -472,11 +459,7 @@ export function FlameAtlasPage() {
         </div>
       </Show>
       <Show when={guided() && !traveling()}>
-        <div class={ui.journeyNote}>
-          {paused()
-            ? 'Journey paused'
-            : 'A passage through five possible worlds'}
-        </div>
+        <div class={ui.journeyNote}>A passage through five possible worlds</div>
       </Show>
     </main>
   )

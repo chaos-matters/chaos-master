@@ -177,26 +177,27 @@ describe('FlameAtlasPage navigation and inspection', () => {
 })
 
 describe('FlameAtlasPage scene controls', () => {
-  it('preserves pause across selection and reset, until explicitly resumed', () => {
+  // A second button paused the scene, where nothing moves by itself: it only
+  // turned into another play icon beside the journey's.
+  it('has a single play button, which becomes the pause of what it started', () => {
+    open('#sol')
+    const controls = () =>
+      screen
+        .getAllByRole('button', { name: /journey|play|pause|resume/i })
+        .map((button) => button.getAttribute('aria-label'))
+    expect(controls()).toEqual(['Start guided journey'])
+    click('Start guided journey')
+    expect(controls()).toEqual(['End guided journey'])
+    click('End guided journey')
+    expect(controls()).toEqual(['Start guided journey'])
+  })
+
+  it('counts zoom steps both ways and resets the view', () => {
     open('#ember')
-    click('Pause scene')
-    click('Travel to Tide')
     details()
-    expect(scene().paused).toBe(true)
-    // A paused world draws nothing new, so there is nothing to move or reset.
-    click('Reset view')
-    expect(scene().resetKey).toBe(0)
-    expect(scene().preset.id).toBe('tide')
-    expect(screen.getByText('Scene paused')).toBeTruthy()
-    expect(
-      screen.getByRole<HTMLButtonElement>('button', { name: 'Zoom in' })
-        .disabled,
-    ).toBe(true)
-    click('Resume scene')
     click('Zoom in')
     click('Zoom in')
     click('Zoom out')
-    expect(scene().paused).toBe(false)
     expect(scene().zoomStep).toBe(1)
     click('Reset view')
     expect(scene().resetKey).toBe(1)
@@ -299,60 +300,64 @@ describe('FlameAtlasPage scene controls', () => {
 })
 
 describe('FlameAtlasPage guided journey', () => {
-  it('cancels the old dwell when a journey is ended and restarted', () => {
+  // The first world used to stay for nine seconds, so Play seemed dead.
+  it('leaves for the next world the moment it starts', () => {
     open('#sol')
     click('Start guided journey')
-    vi.advanceTimersByTime(8000)
-    click('End guided journey')
-    vi.advanceTimersByTime(20_000)
-    expect(scene().preset.id).toBe('sol')
-    click('Start guided journey')
-    vi.advanceTimersByTime(8000)
-    click('End guided journey')
-    click('Start guided journey')
-    vi.advanceTimersByTime(8999)
-    expect(scene().preset.id).toBe('sol')
-    vi.advanceTimersByTime(1)
-    expect(scene().preset.id).toBe('verdant')
-  })
-
-  it('starts explicitly, resumes a paused scene and waits nine settled seconds between worlds', () => {
-    open('#sol')
-    vi.advanceTimersByTime(30_000)
-    expect(scene().preset.id).toBe('sol')
-    click('Pause scene')
-    click('Start guided journey')
-    expect(scene().paused).toBe(false)
-    scene().onTravelChange?.(true)
-    vi.advanceTimersByTime(20_000)
-    expect(scene().preset.id).toBe('sol')
-    scene().onTravelChange?.(false)
-    vi.advanceTimersByTime(8999)
-    expect(scene().preset.id).toBe('sol')
-    vi.advanceTimersByTime(1)
     expect(scene().preset.id).toBe('verdant')
     expect(
       screen.getByRole('button', { name: 'End guided journey' }),
     ).toBeTruthy()
   })
 
-  it('starts a fresh dwell after pausing or returning from a hidden tab', () => {
+  it('cancels the old dwell when a journey is ended and restarted', () => {
     open('#sol')
     click('Start guided journey')
     vi.advanceTimersByTime(8000)
-    click('Pause scene')
+    click('End guided journey')
+    vi.advanceTimersByTime(20_000)
+    expect(scene().preset.id).toBe('verdant')
+    click('Start guided journey')
+    vi.advanceTimersByTime(8000)
+    click('End guided journey')
+    click('Start guided journey')
+    expect(scene().preset.id).toBe('tide')
+    vi.advanceTimersByTime(8999)
+    expect(scene().preset.id).toBe('tide')
+    vi.advanceTimersByTime(1)
+    expect(scene().preset.id).toBe('irchiinnuss')
+  })
+
+  it('starts explicitly and waits nine settled seconds between worlds', () => {
+    open('#sol')
     vi.advanceTimersByTime(30_000)
     expect(scene().preset.id).toBe('sol')
-    click('Resume scene')
+    click('Start guided journey')
+    scene().onTravelChange?.(true)
+    vi.advanceTimersByTime(20_000)
+    expect(scene().preset.id).toBe('verdant')
+    scene().onTravelChange?.(false)
+    vi.advanceTimersByTime(8999)
+    expect(scene().preset.id).toBe('verdant')
+    vi.advanceTimersByTime(1)
+    expect(scene().preset.id).toBe('ember')
+    expect(
+      screen.getByRole('button', { name: 'End guided journey' }),
+    ).toBeTruthy()
+  })
+
+  it('starts a fresh dwell after returning from a hidden tab', () => {
+    open('#sol')
+    click('Start guided journey')
     vi.advanceTimersByTime(8000)
     setHidden(true)
     vi.advanceTimersByTime(30_000)
-    expect(scene().preset.id).toBe('sol')
+    expect(scene().preset.id).toBe('verdant')
     setHidden(false)
     vi.advanceTimersByTime(8999)
-    expect(scene().preset.id).toBe('sol')
-    vi.advanceTimersByTime(1)
     expect(scene().preset.id).toBe('verdant')
+    vi.advanceTimersByTime(1)
+    expect(scene().preset.id).toBe('ember')
   })
 
   it.each([
@@ -408,7 +413,7 @@ describe('FlameAtlasPage guided journey', () => {
       fireEvent.keyDown(target, { key: 'ArrowRight' })
       fireEvent.touchMove(target, { touches: [{ clientX: 0, clientY: 0 }] })
       vi.advanceTimersByTime(9000)
-      expect(scene().preset.id).toBe('verdant')
+      expect(scene().preset.id).toBe('ember')
     },
   )
 
@@ -426,7 +431,7 @@ describe('FlameAtlasPage guided journey', () => {
     vi.advanceTimersByTime(30_000)
     expect(document.title).toBe(title)
     expect(stage.reducedMotion).toBe(false)
-    expect(stage.preset.id).toBe('sol')
+    expect(stage.preset.id).toBe('verdant')
     expect(window.location.hash).toBe('#tide')
   })
 })
