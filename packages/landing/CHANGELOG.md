@@ -6,6 +6,22 @@ Versioned independently from the app. Tag a release as `vA.B.C-web` (e.g.
 
 This file is internal (not surfaced anywhere on the site).
 
+## [0.3.3] — 2026-12-25
+
+### Fixed
+
+- The Privacy and Help pages start below the header on phones. It covered the
+  upper half of "Back to Lumen Apeiron", its middle included (#203).
+- Phones narrower than 372 px no longer scroll sideways once the Studio demo
+  has loaded, and "Launch app" in the header stays on one line there (#203).
+- Links and buttons get at least 44 px on touch screens. With a mouse the
+  page looks as it did (#203).
+
+### Changed
+
+- TypeGPU 0.12.0 -> 0.12.12 with its plugins (#186), and Vite 8.3.5 -> 8.3.8
+  (#193), both shared with app 0.9.16.
+
 ## [0.3.2] — 2026-12-10
 
 ### Security
