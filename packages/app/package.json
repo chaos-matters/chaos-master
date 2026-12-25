@@ -61,7 +61,7 @@
     "@vitest/coverage-v8": "5.1.2",
     "esbuild": "^0.28.2",
     "eslint": "^9.39.4",
-    "eslint-plugin-solid": "^0.14.5",
+    "eslint-plugin-solid": "^0.20.1",
     "fake-indexeddb": "^6.2.9",
     "vite-plugin-qrcode": "^0.4.1",
     "wrangler": "^4.157.0"

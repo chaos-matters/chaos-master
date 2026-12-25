@@ -506,7 +506,6 @@ export type FightTransformFields = { team?: 'A' | 'B'; from2D?: true }
 export const TransformFunction = schema2D.TransformFunction
 export type TransformFunction = v.InferOutput<typeof TransformFunction> &
   FightTransformFields
-const TransformRecord = schema2D.TransformRecord
 export type TransformRecord = Record<TransformId, TransformFunction>
 
 export const FlameLayer = schema2D.FlameLayer

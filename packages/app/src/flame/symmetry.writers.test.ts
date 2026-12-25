@@ -51,10 +51,7 @@ function layouts(flame: FlameDescriptor, key: 'preAffine' | 'postAffine') {
   const found = new Set(
     symIds(flame).map((tid) =>
       affineLayout(
-        flame.transforms[tid as keyof typeof flame.transforms]![key] as Record<
-          string,
-          number
-        >,
+        flame.transforms[tid as keyof typeof flame.transforms]![key],
       ),
     ),
   )

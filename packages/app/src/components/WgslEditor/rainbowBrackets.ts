@@ -1,4 +1,5 @@
 import { Decoration, ViewPlugin } from '@codemirror/view'
+import type { Range } from '@codemirror/state'
 import type { DecorationSet, EditorView, ViewUpdate } from '@codemirror/view'
 
 const BRACKET_COLORS = [
@@ -22,7 +23,7 @@ const CLOSING_BRACKETS = new Set(Object.values(BRACKET_PAIRS))
 const OPENING_BRACKETS = new Set(Object.keys(BRACKET_PAIRS))
 
 function rainbowBrackets(view: EditorView): DecorationSet {
-  const decorations: { from: number; to: number; value: Decoration }[] = []
+  const decorations: Range<Decoration>[] = []
   const text = view.state.doc.toString()
   const depthStack: { pos: number; char: string }[] = []
 
@@ -36,16 +37,13 @@ function rainbowBrackets(view: EditorView): DecorationSet {
       if (!opener || BRACKET_PAIRS[opener.char] !== ch) continue
       const depth = depthStack.length
       const color = BRACKET_COLORS[depth % BRACKET_COLORS.length]
-      decorations.push({
-        from: opener.pos,
-        to: opener.pos + 1,
-        value: Decoration.mark({ attributes: { style: `color: ${color}` } }),
+      const mark = Decoration.mark({
+        attributes: { style: `color: ${color}` },
       })
-      decorations.push({
-        from: i,
-        to: i + 1,
-        value: Decoration.mark({ attributes: { style: `color: ${color}` } }),
-      })
+      decorations.push(
+        mark.range(opener.pos, opener.pos + 1),
+        mark.range(i, i + 1),
+      )
     }
   }
 
