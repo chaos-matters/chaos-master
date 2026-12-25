@@ -890,7 +890,7 @@ export function createLogoFaviconGenerator(
     img.src = entry.thumbnail
   }
 
-  async function saveIco(png: Blob) {
+  async function saveIco(png: Blob | null) {
     try {
       downloadBlob(await icoFromPng(png), 'favicon.ico')
     } catch (err) {
@@ -910,9 +910,9 @@ export function createLogoFaviconGenerator(
       const pngBlob = await new Promise<Blob | null>((r) => {
         c.toBlob(r, 'image/png')
       })
-      if (!pngBlob) return
       await saveIco(pngBlob)
     }
+    img.onerror = () => void saveIco(null)
     img.src = entry.thumbnail
   }
 
@@ -1095,7 +1095,7 @@ export function createLogoFaviconGenerator(
       )
       if (canvas === null) return
       canvas.toBlob((blob) => {
-        if (blob !== null) void saveIco(blob)
+        void saveIco(blob)
       }, 'image/png')
     }
 
