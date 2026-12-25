@@ -6,7 +6,7 @@
 // tells a canvas that has converged whether it still holds the light.
 import { createRoot } from 'solid-js'
 import { tgpu } from 'typegpu'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createColorGradingPipeline } from './colorGrading'
 import { drawModeToImplFn } from './drawMode'
 import { createFrameBrightnessPass, createFrameMeasure, } from './frameBrightnessPass'
@@ -130,66 +130,152 @@ describe('the frame brightness pass', () => {
 })
 
 describe('a canvas that has converged', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
   afterEach(() => {
     vi.useRealTimers()
   })
 
-  it('is told the light is held until the factor read back after a frame is 1', async () => {
-    vi.useFakeTimers()
-    const captured: Captured = { scale: 0.9 }
+  const encoder = {
+    beginComputePass: () => ({ end: () => {} }),
+  } as unknown as GPUCommandEncoder
+  const step = { mode: 0, seconds: 1 / 60, range: 0.04, window: 0.5 }
+
+  /** Long enough for a frame to be read back. */
+  const STANDS = 60
+
+  /** A canvas's limit on a colour pass of its own, which counts its reads. */
+  function limited(captured: Captured, control: FrameBrightnessControl) {
     const root = mockRoot(captured)
-    const encoder = {
-      beginComputePass: () => ({ end: () => {} }),
-    } as unknown as GPUCommandEncoder
-    const step = { mode: 0, seconds: 1 / 60, range: 0.04, window: 0.5 }
-    const control = scripted(step)
-    let dispose = () => {}
-    const { pass, grading } = createRoot((d) => {
-      dispose = d
-      return {
-        grading: createColorGradingPipeline(
-          root,
-          root.fakeBuffer,
-          [256, 144],
-          root.fakeBuffer,
-          'bgra8unorm',
-          drawModeToImplFn.light,
-          undefined,
-          root.fakeBuffer,
-        ),
-        pass: createFrameBrightnessPass(root, control),
+    const read = vi.spyOn(root.fakeBuffer, 'read')
+    return createRoot((dispose) => {
+      const grading = createColorGradingPipeline(
+        root,
+        root.fakeBuffer,
+        [256, 144],
+        root.fakeBuffer,
+        'bgra8unorm',
+        drawModeToImplFn.light,
+        undefined,
+        root.fakeBuffer,
+      )
+      const pass = createFrameBrightnessPass(root, control)
+      const record = () => {
+        pass.record(encoder, INFO, grading)
       }
+      return { pass, record, read, dispose }
     })
+  }
+
+  it('is told the light is held until the factor read back after a frame is 1', async () => {
+    const captured: Captured = { scale: 0.9 }
+    const control = scripted(step)
+    const { pass, record, dispose } = limited(captured, control)
+    /** Records a frame and leaves it standing. */
+    const show = async () => {
+      record()
+      await vi.advanceTimersByTimeAsync(STANDS)
+    }
     expect(pass.holding()).toBe(false)
-    pass.record(encoder, INFO, grading)
-    await vi.runAllTimersAsync()
+    await show()
     expect(pass.holding()).toBe(true)
     // A held frame shows at the factor it has: nothing to read.
     control.next = 'hold'
-    pass.record(encoder, INFO, grading)
-    await vi.runAllTimersAsync()
+    await show()
     expect(pass.holding()).toBe(true)
     captured.scale = 1
     control.next = step
-    pass.record(encoder, INFO, grading)
-    await vi.runAllTimersAsync()
+    await show()
     expect(pass.holding()).toBe(false)
     captured.scale = 0.8
-    pass.record(encoder, INFO, grading)
-    await vi.runAllTimersAsync()
+    await show()
     expect(pass.holding()).toBe(true)
     // A paused track rebases: presenting again would not let it go.
     control.next = { ...step, mode: 1 }
-    pass.record(encoder, INFO, grading)
-    await vi.runAllTimersAsync()
+    await show()
     expect(pass.holding()).toBe(false)
     control.next = step
-    pass.record(encoder, INFO, grading)
-    await vi.runAllTimersAsync()
+    await show()
     expect(pass.holding()).toBe(true)
     // Off is factor 1 at once.
     control.next = 'off'
-    pass.record(encoder, INFO, grading)
+    record()
+    expect(pass.holding()).toBe(false)
+    dispose()
+  })
+
+  it('reads nothing back while the music moves the picture', async () => {
+    const { pass, record, read, dispose } = limited(
+      { scale: 0.9 },
+      scripted(step),
+    )
+    // 30 frames a second, each up to a refresh of a 60 Hz screen late.
+    for (let frame = 0; frame < 60; frame++) {
+      record()
+      await vi.advanceTimersByTimeAsync(frame % 2 ? 50 : 17)
+      expect(pass.holding()).toBe(false)
+    }
+    expect(read).not.toHaveBeenCalled()
+    // One frame that comes too late is read, and the ones after it are not.
+    record()
+    await vi.advanceTimersByTimeAsync(STANDS)
+    expect(pass.holding()).toBe(true)
+    for (let frame = 0; frame < 60; frame++) {
+      record()
+      expect(pass.holding()).toBe(false)
+      await vi.advanceTimersByTimeAsync(33)
+    }
+    expect(read).toHaveBeenCalledTimes(1)
+    dispose()
+  })
+
+  it.each([60, 120, 165, 240])(
+    'shows a held picture again some 15 times a second on a %i Hz screen',
+    async (hz) => {
+      const { pass, record, dispose } = limited({ scale: 0.9 }, scripted(step))
+      record()
+      await vi.advanceTimersByTimeAsync(100)
+      let repeats = 0
+      for (let frame = 0; frame < hz * 2; frame++) {
+        if (pass.holding()) {
+          record()
+          repeats++
+        }
+        await vi.advanceTimersByTimeAsync(1000 / hz)
+      }
+      expect(repeats / 2).toBeGreaterThanOrEqual(14)
+      expect(repeats / 2).toBeLessThanOrEqual(18)
+      dispose()
+    },
+  )
+
+  it('reads nothing once it is gone', async () => {
+    const { record, read, dispose } = limited({ scale: 0.9 }, scripted(step))
+    record()
+    dispose()
+    await vi.advanceTimersByTimeAsync(STANDS)
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it('hears nothing from a read a newer frame overtook', async () => {
+    const { pass, record, read, dispose } = limited(
+      { scale: 0.9 },
+      scripted(step),
+    )
+    let answer = (_light: { scale: number; light: number }) => {}
+    read.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve
+        }),
+    )
+    record()
+    await vi.advanceTimersByTimeAsync(STANDS)
+    expect(read).toHaveBeenCalledTimes(1)
+    record()
+    answer({ scale: 0.9, light: 0 })
+    await vi.advanceTimersByTimeAsync(1)
     expect(pass.holding()).toBe(false)
     dispose()
   })

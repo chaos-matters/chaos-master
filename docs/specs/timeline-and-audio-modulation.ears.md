@@ -959,14 +959,17 @@ flame under the overlay, that frame shall show at the factor the frame before ha
 every frame in the window shall move by the light it adds: the change shows at once, and
 the music stays held from there. **While** the track is paused, every frame shall do so, so
 the factor holds and does not drift. **While** the music plays on a picture that has
-stopped changing, the canvas shall keep presenting until the factor it reads back after a
-frame is 1, so a still picture is not left dimmed or lifted. **When** the overlay comes
-down, the next frame shall show as graded and the next overlay shall start over; **while**
-none is up, the measure shall not run, and the canvas shall show, byte for byte, what the
-colour pass drew before this limit existed. A timeline that moves the flame on every frame
-rebases every frame, so while one plays, the limit holds the music only on the frames
-between its steps. Each canvas that draws the flame shall be held by the frames it showed
-itself: the player's half of a duel is held as the workspace's canvas is, and apart from it.
+stopped changing, the canvas shall show it again, some 15 times a second whatever the
+screen's rate, until the factor it reads back from a frame is 1, so a still picture is not
+left dimmed or lifted. The factor shall be read back only from a frame that stood for 58
+ms: **while** the music moves the picture 30 times a second, nothing is. **When** the
+overlay comes down, the next frame shall show as graded and the next overlay shall start
+over; **while** none is up, the measure shall not run, and the canvas shall show, byte for
+byte, what the colour pass drew before this limit existed. A timeline that moves the flame
+on every frame rebases every frame, so while one plays, the limit holds the music only on
+the frames between its steps. Each canvas that draws the flame shall be held by the frames
+it showed itself: the player's half of a duel is held as the workspace's canvas is, and
+apart from it.
 
 **While** an export renders with music, on the main canvas or in the background, the limit
 shall step once per output frame, 1 / fps long, at that frame's final image: progress
@@ -981,8 +984,9 @@ _(`comfort/frameBrightness.ts:230` (`limitFrame`), `:279` (`nearerScale`), `:129
 `:32` (`FRAME_ESTIMATE_MARGIN`), `:59` (`WINDOW_SLACK_SECONDS`),
 `frameBrightnessControl.ts:66` (`createLiveFrameBrightness`),
 `:118` (`createExportFrameBrightness`),
-`flame/frameBrightnessPass.ts:198` (`createFrameBrightnessPass`), `:49` (`createFrameMeasure`),
-`:91` (`limitEntry`), `:155` (`solveEntry`), `:274` (`holding`),
+`flame/frameBrightnessPass.ts:209` (`createFrameBrightnessPass`), `:59` (`createFrameMeasure`),
+`:101` (`limitEntry`), `:165` (`solveEntry`), `:32` (`STANDS_MS`),
+`:271` (`holding`),
 `flame/colorGrading.ts:176` (`gradeTexel`), `:457` (`fragment`),
 `utils/renderedFlame.ts:61` (`lastValues`), `:72` (`frameBrightness`),
 `utils/exportAudioModulation.ts:62` (`frameBrightness`),
@@ -1012,8 +1016,11 @@ _(`comfort/frameBrightness.ts:230` (`limitFrame`), `:279` (`nearerScale`), `:129
 `colorGrading.resolve.test.ts:88` "grades as it always has and scales the light only while the limit runs",
 `:102` "is measured with one grade of its own per texel",
 `:113` "finds the factor on the texels it measured, and records the light the frame shows at it",
-`:137` "is told the light is held until the factor read back after a frame is 1",
-`:199` "builds no new measure: one per draw mode serves every colour pass" and
+`:171` "is told the light is held until the factor read back after a frame is 1",
+`:208` "reads nothing back while the music moves the picture",
+`:234` "shows a held picture again some 15 times a second on a %i Hz screen",
+`:261` "hears nothing from a read a newer frame overtook",
+`:285` "builds no new measure: one per draw mode serves every colour pass" and
 `exportAudioModulation.test.ts:285` "steps once per output frame, and rebases a frame whose flame the timeline changed".)_
 
 ### REQ-TA-046 — The canvas shows a zoom row, and every gesture keeps the authored zoom
