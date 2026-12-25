@@ -6,6 +6,7 @@ import { ICO_SIZES, icoFromPng } from './icoFromPng'
 const png = new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' })
 let open: Set<string>
 let made: number
+let context: { drawImage: () => void } | null
 
 beforeEach(() => {
   open = new Set()
@@ -18,9 +19,10 @@ beforeEach(() => {
   vi.spyOn(URL, 'revokeObjectURL').mockImplementation((url) => {
     open.delete(url)
   })
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
-    drawImage: vi.fn(),
-  } as never)
+  context = { drawImage: vi.fn() }
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+    () => context as never,
+  )
   vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
     this: HTMLCanvasElement,
     done,
@@ -50,6 +52,19 @@ describe('icoFromPng', () => {
     expect(widths).toEqual(ICO_SIZES)
     expect(made).toBe(1)
     expect(open.size).toBe(0)
+  })
+
+  it('makes no empty icon when there is nothing to draw on', async () => {
+    decodes(() => Promise.resolve())
+    context = null
+
+    await expect(icoFromPng(png)).rejects.toThrow('could not draw')
+    expect(open.size).toBe(0)
+  })
+
+  it('says so when the browser gave no picture', async () => {
+    await expect(icoFromPng(null)).rejects.toThrow('no picture')
+    expect(made).toBe(0)
   })
 
   it('releases a picture it cannot read', async () => {

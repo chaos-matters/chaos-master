@@ -17,8 +17,9 @@ async function frameAt(image: HTMLImageElement, size: number) {
   const canvas = document.createElement('canvas')
   canvas.width = size
   canvas.height = size
-  canvas.getContext('2d')?.drawImage(image, 0, 0, size, size)
-  const png = await toPng(canvas)
+  const context = canvas.getContext('2d')
+  context?.drawImage(image, 0, 0, size, size)
+  const png = context && (await toPng(canvas))
   if (!png) throw new Error(`could not draw the icon at ${size} px`)
   return {
     width: size,
@@ -27,8 +28,12 @@ async function frameAt(image: HTMLImageElement, size: number) {
   } satisfies IcoFrame
 }
 
-/** Throws when the picture cannot be read or drawn. */
-export async function icoFromPng(png: Blob): Promise<Blob> {
+/**
+ * Throws when the picture cannot be read or drawn, or is `null`: the browser
+ * gave none.
+ */
+export async function icoFromPng(png: Blob | null): Promise<Blob> {
+  if (!png) throw new Error('no picture to make the icon from')
   const url = URL.createObjectURL(png)
   try {
     const image = new Image()
