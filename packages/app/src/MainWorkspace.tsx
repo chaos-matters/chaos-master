@@ -4,6 +4,7 @@ import { createStore } from 'solid-js/store'
 import { vec2f } from 'typegpu/data'
 import { decodeBundledTrack } from '@/arcade/bundledTracks'
 import { agentDriving } from '@/arcade/pilot'
+import { editorModules } from '@/commands/editorModules'
 import { executeCommand } from '@/commands/registry'
 import { createCommandWorld } from '@/commands/worlds'
 import { useKeyframeTarget } from '@/contexts/KeyframeTargetContext'
@@ -90,7 +91,7 @@ import { example1 } from './flame/examples/example1'
 import { example34 } from './flame/examples/example34'
 import { initExample } from './flame/examples/initExample'
 import { initExample3D } from './flame/examples/initExample3D'
-import { createGlideRuntime, LIVE_GLIDE, setGlideRuntime, settleGlideBeforeTimeTravel, yieldGlideToDocumentWrite, } from './flame/glide/runtime'
+import { createGlideRuntime, setGlideRuntime, settleGlideBeforeTimeTravel, yieldGlideToDocumentWrite, } from './flame/glide/runtime'
 import { identityFinalTransform } from './flame/identityFinalTransform'
 import { newDefaultTransform } from './flame/newTransform'
 import { generateRandomFlame, mutateFlame, randomizeAllColors, randomRange, } from './flame/randomize'
@@ -118,7 +119,7 @@ import { captureFinalFrame } from './utils/captureFinalFrame'
 import { deepClone } from './utils/clone'
 import { createStoreHistory } from './utils/createStoreHistory'
 import { sendFlameToDiscord } from './utils/discordWebhook'
-import { enqueueAnimationJob, enqueueImageJob } from './utils/exportJobs'
+import { enqueueAnimationJob, enqueueImageJob, exportQueueState, } from './utils/exportJobs'
 import { sessionForExport, snapshotExportSession, } from './utils/exportPreferences'
 import { resolveExportFrameRange } from './utils/exportRequests'
 import { drivingTrackSeconds } from './utils/exportSound'
@@ -3250,9 +3251,7 @@ export function MainWorkspace(props: AppProps) {
         removeTrack: timeline.removeTrack,
         clearTracks: timeline.clearAllTracks,
         setLoopMode: timeline.setLoopMode,
-        setAutoKeyframe: (on) => {
-          timeline.setAutoKeyframe(on)
-        },
+        setAutoKeyframe: timeline.setAutoKeyframe,
         snapshot: () => ({
           config: deepClone(timeline.config()),
           currentFrame: timeline.currentFrame(),
@@ -3336,6 +3335,7 @@ export function MainWorkspace(props: AppProps) {
     // here exactly as the export modal fills it, so a scripted render and a
     // clicked one produce the same file. See commands/builtins/export.ts.
     exportJobs: {
+      queueState: exportQueueState,
       renderImage: (request) => {
         blendPick.end()
         const frame = timeline.currentFrame()
@@ -3414,7 +3414,7 @@ export function MainWorkspace(props: AppProps) {
       },
       qualityPreset: () => qualityPreset(),
     },
-    ...LIVE_GLIDE,
+    ...editorModules(),
   })
 
   useWorkspaceCommands(cmdContext)

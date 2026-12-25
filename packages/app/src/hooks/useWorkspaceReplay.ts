@@ -471,6 +471,8 @@ export function useWorkspaceReplay(params: UseWorkspaceReplayParams) {
       recorder: LIVE,
       exportJobs: replayRunsExports() ? LIVE : DENIED,
       arcade: LIVE,
+      narrate: LIVE,
+      log: LIVE,
       modal: DENIED,
       glideSwitches: LIVE,
       glideRuntime: LIVE,

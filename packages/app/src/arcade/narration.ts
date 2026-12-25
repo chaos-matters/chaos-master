@@ -5,7 +5,8 @@ import { createSignal } from 'solid-js'
  *
  * Written only by the `lesson.note` command, never by a tool directly, so a
  * narration line is recorded like any other step and replays as a caption.
- * Read by the pilot overlay's live rail.
+ * Read by `arcade_status`, for the agent. The rail people read shows the pilot
+ * log instead.
  */
 export const MAX_NARRATION_CHARS = 400
 export const MAX_NARRATION_LOG = 200

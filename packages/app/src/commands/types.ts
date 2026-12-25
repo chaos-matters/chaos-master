@@ -18,6 +18,7 @@ import type { SonificationSnapshot } from '@/recorder/sonificationState'
 import type { SessionRecordingStartResult } from '@/recorder/startResult'
 import type { SeatId } from '@/seats/seatId'
 import type { HistorySetter } from '@/utils/createStoreHistory'
+import type { ExportQueueState } from '@/utils/exportQueueState'
 import type { NormalizedAnimationRender, NormalizedImageRender, } from '@/utils/exportRequests'
 import type { TimelineTrack } from '@/utils/timeline'
 import type { UndoTarget } from '@/utils/undoRouting'
@@ -300,6 +301,8 @@ export interface CommandContext {
    * that instead of pretending to queue.
    */
   exportJobs?: {
+    /** The export queue as it stands, for a script that polls it. */
+    queueState: () => ExportQueueState
     /** Queue an offscreen PNG render of the current flame. */
     renderImage: (request: NormalizedImageRender) => void
     /**
@@ -316,14 +319,27 @@ export interface CommandContext {
     toast: (text: string) => void
     qualityPreset: () => string
   }
-  /** A replay world's own Glide switches (the artwork export, the synthesize
-   *  sandbox), so a take's never reach the viewer's. Absent: the viewer's. */
+  /** Says a sentence as the agent. `arcade_status` reports the last one. */
+  narrate?: (text: string) => void
+  /** The log this world's commands are recorded in, for a command that puts
+   *  what it left behind in place of what it was asked to do. */
+  log?: {
+    isUndoTargetWithinRecording: (target: UndoTarget | undefined) => boolean
+    /** `onlyIf`: only when the step being recorded is this command. */
+    replaceCurrentRecordedAction: (
+      id: string,
+      args: readonly unknown[],
+      label?: string,
+      onlyIf?: string,
+    ) => void
+    reportUnreplayable: (reason: string) => void
+  }
+  /** The Glide switches a Glide step flips. */
   glideSwitches?: {
     setEnabled: (enabled: boolean) => void
     setQuality: (quality: GlideQualityPreference) => void
   }
-  /** Its own glide runtime, for `glide.toFlame`: none, so a take's glide
-   *  never animates the live canvas. Absent: the workspace's. */
+  /** What animates `glide.toFlame`. Without it the step lands in one move. */
   glideRuntime?: () => GlideDriver | undefined
 }
 

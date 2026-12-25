@@ -568,7 +568,7 @@ function replaceCurrentRecordedActionIn(
  * log quietly claiming a fidelity it does not have. Two callers today:
  *
  *  - `history.undo`/`history.redo`, when the entry they would apply was not
- *    created during this recording (see {@link isUndoTargetWithinRecording}),
+ *    created during this recording (see {@link RecorderStream.isUndoTargetWithinRecording}),
  *  - the workspace, when it mounts while a recording started against a
  *    different document is still active.
  */
@@ -1031,26 +1031,12 @@ export function recordSyntheticAction(
   player().recordSyntheticAction(id, args, label)
 }
 
-export function replaceCurrentRecordedAction(
-  id: string,
-  args: readonly unknown[],
-  label?: string,
-): void {
-  player().replaceCurrentRecordedAction(id, args, label)
-}
-
 export function reportUnreplayable(reason: string): void {
   player().reportUnreplayable(reason)
 }
 
 export function reportUnreplayableOnce(key: string, reason: string): void {
   player().reportUnreplayableOnce(key, reason)
-}
-
-export function isUndoTargetWithinRecording(
-  target: UndoTarget | undefined,
-): boolean {
-  return player().isUndoTargetWithinRecording(target)
 }
 
 export function reportDocumentWrite(

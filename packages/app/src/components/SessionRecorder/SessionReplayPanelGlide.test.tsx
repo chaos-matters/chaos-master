@@ -1,6 +1,7 @@
 import '@/commands/builtins'
 import { fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { editorModules } from '@/commands/editorModules'
 import { executeReplayCommand } from '@/commands/registry'
 import { examples } from '@/flame/examples'
 import { glideEnabled, glideQualityPreference, restoreGlideSwitches, } from '@/flame/glide/runtime'
@@ -45,7 +46,7 @@ function makeSession(): RecordedSession {
 }
 
 function makeTarget(): ReplayTarget {
-  const ctx = {} as CommandContext
+  const ctx = editorModules() as unknown as CommandContext
   return {
     loadInitial: () => {},
     execute: (id, args) => executeReplayCommand(id, ctx, ...args),

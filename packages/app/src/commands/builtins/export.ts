@@ -14,9 +14,10 @@
  * the palette, blend flame, timeline and recorded session a job snapshots.
  */
 
-import { exportQueueState } from '@/utils/exportJobs'
 import { normalizeAnimationRenderRequest, normalizeImageRenderRequest, } from '@/utils/exportRequests'
 import { registerCommand } from '../registry'
+
+const NO_EXPORT_HOST = { error: 'This workspace has no export host.' }
 
 registerCommand({
   id: 'export.png',
@@ -78,9 +79,7 @@ registerCommand({
     ctx.exportJobs?.renderImage(parsed.request)
   },
   report: (ctx) =>
-    ctx.exportJobs === undefined
-      ? { error: 'This workspace has no export host.' }
-      : exportQueueState(),
+    ctx.exportJobs === undefined ? NO_EXPORT_HOST : ctx.exportJobs.queueState(),
 })
 
 registerCommand({
@@ -112,9 +111,7 @@ registerCommand({
     ctx.exportJobs?.renderAnimation(parsed.request)
   },
   report: (ctx) =>
-    ctx.exportJobs === undefined
-      ? { error: 'This workspace has no export host.' }
-      : exportQueueState(),
+    ctx.exportJobs === undefined ? NO_EXPORT_HOST : ctx.exportJobs.queueState(),
 })
 
 registerCommand({
@@ -130,5 +127,5 @@ registerCommand({
   validateReplayArgs: (args) =>
     args.length === 0 ? undefined : 'export status takes no arguments',
   execute() {},
-  report: () => exportQueueState(),
+  report: (ctx) => ctx.exportJobs?.queueState() ?? NO_EXPORT_HOST,
 })

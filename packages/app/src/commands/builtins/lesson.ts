@@ -1,4 +1,4 @@
-import { MAX_NARRATION_CHARS, pushNarration } from '@/arcade/narration'
+import { MAX_NARRATION_CHARS } from '@/arcade/narration'
 import { registerCommand } from '../registry'
 
 /**
@@ -29,7 +29,7 @@ registerCommand({
     }
     return undefined
   },
-  execute(_ctx, text?: unknown) {
-    if (isNarrationText(text)) pushNarration(text)
+  execute(ctx, text?: unknown) {
+    if (isNarrationText(text)) ctx.narrate?.(text)
   },
 })

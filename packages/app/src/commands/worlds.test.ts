@@ -9,9 +9,10 @@
 import '@/commands/builtins'
 import { createRoot } from 'solid-js'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, } from 'vitest'
+import { editorModules } from '@/commands/editorModules'
 import { createPortalDriver } from '@/components/Home/portalScript'
 import { examples } from '@/flame/examples'
-import { getGlideRuntime, glideEnabled, setGlideEnabled, setGlideRuntime, } from '@/flame/glide/runtime'
+import { glideEnabled, setGlideEnabled, setGlideRuntime, } from '@/flame/glide/runtime'
 import { useWorkspaceReplay } from '@/hooks/useWorkspaceReplay'
 import { createReplayVideoDriver } from '@/recorder/replayVideo'
 import { SESSION_FORMAT_VERSION } from '@/recorder/schema'
@@ -43,12 +44,19 @@ beforeEach(() => {
   seen = undefined
 })
 
-/** The editor's context, with every part there is to pass on or to deny. */
-function editorContext(): CommandContext {
+/** The editor's context, with every part there is to pass on or to deny. A new
+ *  part is missing here until it is added, and that does not compile. */
+type EveryPart = CommandContext &
+  Required<Pick<CommandContext, WorldPart>> & {
+    timeline: Required<CommandContext['timeline']>
+  }
+
+function editorContext(): EveryPart {
   const part = {} as never
   const base = createMockCommandContext()
   return {
     ...base,
+    ...editorModules(),
     timeline: {
       ...base.timeline,
       setPreviewHeld: part,
@@ -58,6 +66,7 @@ function editorContext(): CommandContext {
       setTimeScale: () => {},
       edit: part,
     },
+    beforeCommand: () => {},
     modal: { open: openEditorDialog },
     seatId: 'player',
     paletteRestoreColors: () => ({}),
@@ -141,11 +150,14 @@ const WHO_HAS: Record<Part, World[]> = {
   'timeline.setAutoFps': [REPLAY, EXPORT],
   'timeline.setTimeScale': [REPLAY, EXPORT],
   'timeline.edit': [REPLAY, EXPORT],
-  // These three are never missing: a world that denies one gets a stand-in, so
-  // what counts is whether the editor's own is reached.
-  modal: [],
+  // There is one agent, so a duel's rival speaks with its voice.
+  narrate: [REPLAY, SEAT],
+  log: [REPLAY, SEAT],
   glideSwitches: [REPLAY],
   glideRuntime: [REPLAY],
+  // Never missing: a world that denies it gets one that opens nothing, so what
+  // counts is whether the editor's own is reached.
+  modal: [],
 }
 
 const REACHES: Partial<Record<Part, (ctx: CommandContext) => boolean>> = {
@@ -162,7 +174,7 @@ const REACHES: Partial<Record<Part, (ctx: CommandContext) => boolean>> = {
   glideRuntime: (ctx) => {
     const viewers = {} as never
     setGlideRuntime(viewers)
-    return (ctx.glideRuntime ?? getGlideRuntime)() === viewers
+    return ctx.glideRuntime?.() === viewers
   },
 }
 

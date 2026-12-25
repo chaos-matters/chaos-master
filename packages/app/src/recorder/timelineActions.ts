@@ -1,4 +1,5 @@
 import { deepClone } from '@/utils/clone'
+import { nextSetterValue } from '@/utils/nextSetterValue'
 import { breakRecordingCoalescing, invalidateLastFinishedSession, recordSyntheticAction, withRecordingSuppressed, } from './recorder'
 import { snapshotOriginLabel } from './snapshotOrigin'
 import type { SnapshotOrigin } from './snapshotOrigin'
@@ -55,12 +56,6 @@ export function snapshotTimeline(timeline: TimelineState): TimelineSnapshot {
     previewHeld: timeline.previewHeld(),
     tracks: deepClone(timeline.tracks()),
   }
-}
-
-function nextSetterValue<T>(current: T, value: T | ((previous: T) => T)): T {
-  return typeof value === 'function'
-    ? (value as (previous: T) => T)(current)
-    : value
 }
 
 /**
