@@ -1,4 +1,5 @@
 import { executeReplayCommand, preflightReplayCommand, } from '@/commands/registry'
+import { DENIED, LIVE, narrowCommandWorld } from '@/commands/worlds'
 import { qualityPresets } from '@/components/Quality/QualityPresets'
 import { getGlideRuntime } from '@/flame/glide/runtime'
 import { applyReplayAudioWiring, missingReplayAudioFile, sessionMayEnableSonification, } from '@/recorder/replay'
@@ -454,12 +455,34 @@ export function useWorkspaceReplay(params: UseWorkspaceReplayParams) {
    * hand-written `export.renderImage` queued a real render. The step still
    * runs, spotlight and all, like the worlds of replayVideo.ts and sandbox.ts.
    */
-  const replayContext = (): CommandContext => ({
-    ...cmdContext,
-    withNewFlame: undefined,
-    modal: { open: () => {} },
-    exportJobs: replayRunsExports() ? cmdContext.exportJobs : undefined,
-  })
+  const replayContext = (): CommandContext =>
+    narrowCommandWorld(cmdContext, {
+      seatId: LIVE,
+      beforeCommand: LIVE,
+      paletteRestoreColors: LIVE,
+      // The take's own steps say what the palette stash holds.
+      withNewFlame: DENIED,
+      director: LIVE,
+      arena: LIVE,
+      audio: LIVE,
+      sonification: LIVE,
+      view: LIVE,
+      history: LIVE,
+      recorder: LIVE,
+      exportJobs: replayRunsExports() ? LIVE : DENIED,
+      arcade: LIVE,
+      modal: DENIED,
+      glideSwitches: LIVE,
+      glideRuntime: LIVE,
+      timeline: {
+        setPreviewHeld: LIVE,
+        pause: LIVE,
+        isPlaying: LIVE,
+        setAutoFps: LIVE,
+        setTimeScale: LIVE,
+        edit: LIVE,
+      },
+    })
 
   const replayTarget: ReplayTarget = {
     // The replay moves the playhead through a take's play windows at the pace

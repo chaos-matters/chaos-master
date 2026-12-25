@@ -3,7 +3,7 @@ import { createStore } from 'solid-js/store'
 import { vec2f } from 'typegpu/data'
 import { clamp } from 'typegpu/std'
 import { executeCommand } from '@/commands/registry'
-import { APART_FROM_LIVE_GLIDE } from '@/flame/glide/runtime'
+import { createCommandWorld, DENIED } from '@/commands/worlds'
 import { camera3DDefault, MAX_CAMERA_ZOOM_VALUE, MIN_CAMERA_ZOOM_VALUE, } from '@/flame/schema/flameSchema'
 import { recorderStream } from '@/recorder/recorder'
 import { deepClone } from '@/utils/clone'
@@ -194,10 +194,9 @@ export function createSeat(id: SeatId, initial: FlameDescriptor): Seat {
  * The CommandContext for a seat with no editor chrome.
  *
  * Same shape the Home portal builds (see components/Home/portalScript.ts),
- * but over a real history and a real timeline. Optional members the workspace
- * fills — `arcade`, `recorder`, `view`, `audio`, `sonification`, `history`,
- * `director`, `arena` — are absent on purpose: a seat has no hub to open, no
- * dock, and no panels, and every command guards on their presence.
+ * but over a real history and a real timeline. The parts it denies are denied
+ * on purpose: a seat has no hub to open, no dock, and no panels, and every
+ * command guards on their presence.
  */
 export function createSeatCommandContext(seat: {
   id?: SeatId
@@ -210,7 +209,7 @@ export function createSeatCommandContext(seat: {
   >
 }): CommandContext {
   const { timeline, history } = seat
-  return {
+  return createCommandWorld({
     seatId: seat.id ?? DEFAULT_SEAT,
     flameDescriptor: seat.flame,
     setFlameDescriptor: seat.setFlame,
@@ -230,14 +229,16 @@ export function createSeatCommandContext(seat: {
     // A seat has one undo system, not two, so there is nothing to route
     // between and `seq` carries no meaning here. Without this `get_undo_state`
     // still answered — confidently, and wrongly, "nothing to undo".
-    history: history && {
-      undo: history.undo,
-      redo: history.redo,
-      peekUndoTarget: () =>
-        history.hasUndo() ? { system: 'flame', seq: null } : undefined,
-      peekRedoTarget: () =>
-        history.hasRedo() ? { system: 'flame', seq: null } : undefined,
-    },
+    history:
+      (history && {
+        undo: history.undo,
+        redo: history.redo,
+        peekUndoTarget: () =>
+          history.hasUndo() ? { system: 'flame', seq: null } : undefined,
+        peekRedoTarget: () =>
+          history.hasRedo() ? { system: 'flame', seq: null } : undefined,
+      }) ??
+      DENIED,
     timeline: {
       tracks: timeline.tracks,
       setTracks: timeline.setTracks,
@@ -271,12 +272,29 @@ export function createSeatCommandContext(seat: {
           interp as Parameters<typeof timeline.addKeyframe>[4],
         )
       },
+      pause: DENIED,
+      isPlaying: DENIED,
+      setAutoFps: DENIED,
+      setTimeScale: DENIED,
+      edit: DENIED,
     },
     camera: {
       center: () => {},
     },
-    modal: { open: () => {} },
+    beforeCommand: DENIED,
+    paletteRestoreColors: DENIED,
+    withNewFlame: DENIED,
+    director: DENIED,
+    arena: DENIED,
+    audio: DENIED,
+    sonification: DENIED,
+    view: DENIED,
+    recorder: DENIED,
+    exportJobs: DENIED,
+    arcade: DENIED,
+    modal: DENIED,
     // A duel refuses transitions; the only glide is the viewer workspace's.
-    ...APART_FROM_LIVE_GLIDE,
-  }
+    glideSwitches: DENIED,
+    glideRuntime: DENIED,
+  })
 }

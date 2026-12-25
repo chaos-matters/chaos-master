@@ -436,6 +436,15 @@ export function restoreGlideSwitches(switches: GlideSwitches): void {
   setGlideQualityPreference(switches.quality)
 }
 
+/** The viewer's own Glide, for the editor's context and what plays over it. */
+export const LIVE_GLIDE = {
+  glideSwitches: {
+    setEnabled: setGlideEnabled,
+    setQuality: setGlideQualityPreference,
+  },
+  glideRuntime: getGlideRuntime,
+}
+
 /** The Glide of a context apart from the workspace (the artwork export, the
  *  sandbox, a duel seat, the Home portal): switches that change nothing and no
  *  runtime, so its Glide steps never reach the viewer's and `glide.toFlame`

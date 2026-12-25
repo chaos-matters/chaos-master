@@ -4,9 +4,9 @@
 import '@/commands/builtins'
 import { vec2f } from 'typegpu/data'
 import { executeReplayCommand, preflightReplayCommand, } from '@/commands/registry'
+import { createCommandWorld, DENIED } from '@/commands/worlds'
 import { planGlide } from '@/flame/glide/plan'
 import { glideFrameQuality, resolveGlideQuality } from '@/flame/glide/quality'
-import { APART_FROM_LIVE_GLIDE } from '@/flame/glide/runtime'
 import { sampleGlide } from '@/flame/glide/sample'
 import { isGlideRefusal } from '@/flame/glide/types'
 import { tryValidateFlame } from '@/flame/schema/flameSchema'
@@ -539,7 +539,7 @@ export function createReplayVideoDriver(
       executeReplayCommand('flame.setRenderSetting', context, path, value),
   })
 
-  const context: CommandContext = {
+  const context: CommandContext = createCommandWorld({
     flameDescriptor: () => flame,
     setFlameDescriptor,
     paletteRestoreColors: () => paletteRestoreColors,
@@ -633,6 +633,8 @@ export function createReplayVideoDriver(
         return value
       },
       play: () => {},
+      pause: DENIED,
+      isPlaying: DENIED,
       setLoop: (loop) => {
         timeline.snapshot.config.loop = loop
       },
@@ -787,11 +789,22 @@ export function createReplayVideoDriver(
         })
       },
     },
-    modal: { open: () => {} },
+    seatId: DENIED,
+    beforeCommand: DENIED,
+    // The take's own steps say what the palette stash holds.
+    withNewFlame: DENIED,
+    director: DENIED,
+    arena: DENIED,
+    history: DENIED,
+    recorder: DENIED,
+    exportJobs: DENIED,
+    arcade: DENIED,
+    modal: DENIED,
     // This world's glides come from the export request and its own plans: a
     // take's Glide steps change nothing here, and never the viewer's.
-    ...APART_FROM_LIVE_GLIDE,
-  }
+    glideSwitches: DENIED,
+    glideRuntime: DENIED,
+  })
 
   function frameState(
     index: number,

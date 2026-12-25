@@ -7,11 +7,10 @@ import { createSignal, untrack } from 'solid-js'
 import { createStore, produce, reconcile } from 'solid-js/store'
 import { vec2f } from 'typegpu/data'
 import { executeCommand } from '@/commands/registry'
+import { createCommandWorld, DENIED } from '@/commands/worlds'
 import { DEFAULT_ANIMATION_DURATION_MS } from '@/components/SpotlightTour/tourTypes'
-import { APART_FROM_LIVE_GLIDE } from '@/flame/glide/runtime'
 import { withRecordingSuppressed } from '@/recorder/recorder'
 import { deepClone } from '@/utils/clone'
-import type { CommandContext } from '@/commands/types'
 import type { TourContext, TourGuide, TourStep, } from '@/components/SpotlightTour/tourTypes'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 import type { HistorySetter } from '@/utils/createStoreHistory'
@@ -179,7 +178,7 @@ export function createPortalDriver(start: FlameDescriptor): PortalDriver {
     }
   }
 
-  const commandContext: CommandContext = {
+  const commandContext = createCommandWorld({
     flameDescriptor: () => flame,
     setFlameDescriptor,
     blendFlame,
@@ -208,6 +207,12 @@ export function createPortalDriver(start: FlameDescriptor): PortalDriver {
       setLoop: () => {},
       setFps: () => {},
       addKeyframe: () => {},
+      setPreviewHeld: DENIED,
+      pause: DENIED,
+      isPlaying: DENIED,
+      setAutoFps: DENIED,
+      setTimeScale: DENIED,
+      edit: DENIED,
     },
     camera: {
       center: () => {
@@ -215,10 +220,24 @@ export function createPortalDriver(start: FlameDescriptor): PortalDriver {
         setPosition(vec2f(0, 0))
       },
     },
-    modal: { open: () => {} },
+    seatId: DENIED,
+    beforeCommand: DENIED,
+    paletteRestoreColors: DENIED,
+    withNewFlame: DENIED,
+    director: DENIED,
+    arena: DENIED,
+    audio: DENIED,
+    sonification: DENIED,
+    view: DENIED,
+    history: DENIED,
+    recorder: DENIED,
+    exportJobs: DENIED,
+    arcade: DENIED,
+    modal: DENIED,
     // Tours animate through `animateValue`; no Glide step reaches the editor.
-    ...APART_FROM_LIVE_GLIDE,
-  }
+    glideSwitches: DENIED,
+    glideRuntime: DENIED,
+  })
 
   /** Running `animateValue` loops — each entry snaps to its end value. */
   const activeAnimations = new Set<() => void>()

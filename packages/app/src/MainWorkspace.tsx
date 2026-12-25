@@ -5,6 +5,7 @@ import { vec2f } from 'typegpu/data'
 import { decodeBundledTrack } from '@/arcade/bundledTracks'
 import { agentDriving } from '@/arcade/pilot'
 import { executeCommand } from '@/commands/registry'
+import { createCommandWorld } from '@/commands/worlds'
 import { useKeyframeTarget } from '@/contexts/KeyframeTargetContext'
 import { useToast } from '@/contexts/ToastContext'
 import { detectSymmetryFolds, detectSymmetryType, } from '@/flame/symmetryDetection'
@@ -89,7 +90,7 @@ import { example1 } from './flame/examples/example1'
 import { example34 } from './flame/examples/example34'
 import { initExample } from './flame/examples/initExample'
 import { initExample3D } from './flame/examples/initExample3D'
-import { createGlideRuntime, setGlideRuntime, settleGlideBeforeTimeTravel, yieldGlideToDocumentWrite, } from './flame/glide/runtime'
+import { createGlideRuntime, LIVE_GLIDE, setGlideRuntime, settleGlideBeforeTimeTravel, yieldGlideToDocumentWrite, } from './flame/glide/runtime'
 import { identityFinalTransform } from './flame/identityFinalTransform'
 import { newDefaultTransform } from './flame/newTransform'
 import { generateRandomFlame, mutateFlame, randomizeAllColors, randomRange, } from './flame/randomize'
@@ -163,7 +164,6 @@ import type { SonificationConfig } from './utils/sonification'
 import type { EasingCurve, KeyframeInterpolation, TimelineConfig, TimelineTrack, } from './utils/timeline'
 import type { TrackLoad } from './utils/trackLoads'
 import type { BundledTrack } from '@/arcade/bundledTracks'
-import type { CommandContext } from '@/commands/types'
 import type { CommunityShowcaseRequest } from '@/lib/communityShowcase'
 
 export type { ExportImageInfo, ExportImageType } from '@/flame/exportImageType'
@@ -3141,7 +3141,7 @@ export function MainWorkspace(props: AppProps) {
     adoptAudioBuffer(await decodeBundledTrack(track), track.name, load)
   }
 
-  const cmdContext: CommandContext = {
+  const cmdContext = createCommandWorld({
     seatId: 'player',
     beforeCommand: () => {
       history.takeOverOwnedPreview()
@@ -3164,7 +3164,6 @@ export function MainWorkspace(props: AppProps) {
       open: showSidebar,
       setOpen: setShowSidebar,
     },
-
     director: {
       open: directorOpen,
       setOpen: setDirectorOpen,
@@ -3415,7 +3414,8 @@ export function MainWorkspace(props: AppProps) {
       },
       qualityPreset: () => qualityPreset(),
     },
-  }
+    ...LIVE_GLIDE,
+  })
 
   useWorkspaceCommands(cmdContext)
 

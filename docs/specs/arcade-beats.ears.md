@@ -20,7 +20,7 @@ the seam Beats mode touches.
 - `packages/app/src/commands/builtins/audio.ts` — `audio.applySnapshot` and the disable-first wiring swap every Beats mapping goes through
 - `packages/app/src/commands/types.ts:211-230` — the `ctx.audio` facade contract, including `canEnable` as a workspace-supplied resource authorization
 - `packages/app/src/recorder/replay.ts:39-52` — `canEnableReplayAudio`, the only implementation of that authorization
-- `packages/app/src/MainWorkspace.tsx:3287-3304` (`audio`) — the live facade: signals, and `canEnable` wired to the decoded buffer, track name and live analyzer
+- `packages/app/src/MainWorkspace.tsx:3286-3303` (`audio`) — the live facade: signals, and `canEnable` wired to the decoded buffer, track name and live analyzer
 - `packages/app/src/MainWorkspace.tsx:3112-3119` (`adoptAudioBuffer`) — the one writer of the audio buffer and track name, which the audio panel and Beats mode (`loadBundledTrack`, `:3140` (`decodeBundledTrack`)) both go through
 - `packages/app/src/components/AudioReactivePanel/trackPick.ts:19-42` (`loadTrack`) — file and demo-track decode, and their failure paths
 - `packages/app/src/utils/useAudioReactive.ts` — what "enabled" actually gates: modulation, not transport
@@ -251,7 +251,7 @@ track name; **if** it names `source: 'mic'`, only when a live analyzer already
 exists. Otherwise the wiring is applied with reactivity left off.
 
 _(`commands/builtins/audio.ts:75` (`mayEnable`); `recorder/replay.ts:39-52` (`canEnableReplayAudio`); live wiring at
-`MainWorkspace.tsx:3298-3303` (`canEnable`))_
+`MainWorkspace.tsx:3297-3302` (`canEnable`))_
 
 ### REQ-AB-020 — A mapping call that could not enable reactivity says so
 

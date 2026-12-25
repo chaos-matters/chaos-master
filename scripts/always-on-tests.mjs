@@ -57,6 +57,11 @@ export const ALWAYS_ON = [
     genre: 'filesystem',
   },
   {
+    file: 'src/commands/worlds.test.ts',
+    why: 'reads all of src/ for a CommandContext built outside commands/worlds.ts',
+    genre: 'filesystem',
+  },
+  {
     file: 'src/commands/builtins/refusals.test.ts',
     why: 'walks src/commands/builtins for a console warning where a command should refuse through rejectArgs',
     genre: 'filesystem',
