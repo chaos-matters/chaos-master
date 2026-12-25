@@ -357,7 +357,7 @@ attributes those writes to the replay's own preview owner, and inside
 `withDeferredEffects` so intermediate states never create heavyweight resources —
 and the whole run shall commit as exactly one undoable entry.
 
-_(`recorder/replay.ts:182-221` (`withDeferredEffects`), `hooks/useWorkspaceReplay.ts:533-604` (`currentPaletteColors`); guarded by
+_(`recorder/replay.ts:182-221` (`withDeferredEffects`), `hooks/useWorkspaceReplay.ts:556-627` (`currentPaletteColors`); guarded by
 `player.test.ts:529` "collapses a whole run into one undo step" and `:346`
 "defers target side effects across an entire seek rebuild".)_
 
@@ -385,7 +385,7 @@ source, or a loaded file buffer whose current track name is a non-empty exact
 match for the recorded `trackName` for a `file` source. A missing recorded track
 name shall never be treated as a wildcard.
 
-_(`recorder/replay.ts:39-92` (`canEnableReplayAudio`), `hooks/useWorkspaceReplay.ts:293` (`upgradeLegacyWiring`); guarded by `replay.test.ts:20` "enables a loaded file only when its name matches the session", `:37` "restores wiring without acquiring or relabelling a mismatched file", `:76` "keeps file reactivity off when no buffer is loaded",
+_(`recorder/replay.ts:39-92` (`canEnableReplayAudio`), `hooks/useWorkspaceReplay.ts:294` (`upgradeLegacyWiring`); guarded by `replay.test.ts:20` "enables a loaded file only when its name matches the session", `:37` "restores wiring without acquiring or relabelling a mismatched file", `:76` "keeps file reactivity off when no buffer is loaded",
 `:86` "never treats a missing recorded file identity as a wildcard", `:96` "requires an existing live analyzer for microphone replay",
 `useWorkspaceReplay.legacyWiring.test.ts:40` "gives a legacy row the keys of the transform at its position".)_
 
@@ -402,7 +402,7 @@ transform that exists in the restored flame and is not a generated `_sym__` row
 (and, for quick-pick, a variation that still exists on it).
 
 _(`recorder/replaySideState.ts:54-88` (`normalizeReplayPresentation`), `:90-105` (`replaySideStateChanged`),
-`hooks/useWorkspaceReplay.ts:299-374` (`restoreReplaySideState`), `:558-604` (`withBatchWrite`); guarded by
+`hooks/useWorkspaceReplay.ts:300-375` (`restoreReplaySideState`), `:581-627` (`withBatchWrite`); guarded by
 `replaySideState.test.ts:75` "restores only transform presentation that belongs to the restored flame", `:110` "drops picker state whose exact transform or variation no longer exists", `:128` "does not retain side-effect snapshots for a flame-only replay", `:135` "retains side effects when timeline silent-write state changed", `:145` "retains follow-cam timeline expansion so Undo can restore collapse", `:152` "retains palette restore colours so replay Undo and Redo restore the stash", `:161` "retains authored sonification state for replay Undo and Redo".)_
 
 ### REQ-RR-023 — Palette provenance moves with the replayed document
@@ -416,7 +416,7 @@ the action predates provenance; `flame.removePalette` clears it; and
 empty.
 
 _(`recorder/replayPaletteState.ts:37-68` (`paletteRestoreColorsAfterReplayCommand`), `:72-95` (`runPaletteRestoreTransition`),
-`hooks/useWorkspaceReplay.ts:518-531` (`setStochasticFilterEnabled`); guarded by
+`hooks/useWorkspaceReplay.ts:541-554` (`setStochasticFilterEnabled`); guarded by
 `replayPaletteState.test.ts:10` "captures the first palette apply exactly and preserves it across palette switches", `:35` "clears stale colours at load and remove boundaries", `:66` "restores serialized provenance for history-compressed replay actions", `:90` "keeps legacy workspace restores but clears legacy document loads", `:111` "moves load provenance with the replaced document through undo and redo", `:144` "moves palette apply/remove provenance through ordinary undo and redo".)_
 
 ### REQ-RR-024 — The command vocabulary wins over a session's saved hint
@@ -469,7 +469,7 @@ switch the affine mode/tab and colour view, and expand the floating actions —
 and **if** the step removes a transform, it shall clear the selection instead of
 selecting it.
 
-_(`recorder/focusPreparation.ts:373-457` (`applyContainerPreparation`), `hooks/useWorkspaceReplay.ts:375-445` (`prepareReplayFocus`);
+_(`recorder/focusPreparation.ts:373-457` (`applyContainerPreparation`), `hooks/useWorkspaceReplay.ts:376-446` (`prepareReplayFocus`);
 the derivation is guarded across `focusPreparation.test.ts`, the workspace
 application is not.)_
 
@@ -504,7 +504,7 @@ privacy-sensitive screen-share picker is shown. A non-zero `unnamedWriteCount`
 is not such a problem (REQ-RR-042).
 
 _(`recorder/replayVideo.ts:63` (`MAX_REPLAY_VIDEO_DURATION_MS`), `:221-287` (`flameUsesCustomVariation`), `:291-319` (`buildScheduleSpec`), `:368-374` (`durationMs`),
-`:954-984` (`createReplayVideoJobSpec`), `recorder/replayInterfaceVideo.ts:318-333` (`captureReplayInterfaceVideo`); guarded by
+`:967-997` (`createReplayVideoJobSpec`), `recorder/replayInterfaceVideo.ts:318-333` (`captureReplayInterfaceVideo`); guarded by
 `replayVideo.test.ts:40` "refuses pathological videos before allocating an encoder", `:235` "refuses custom variation code that the portable session cannot package", `:246` "checks custom variations introduced by a later whole-flame step", `:260` "checks custom variation ids carried by semantic add steps", `:275` "refuses an empty take that has no creation sequence to publish", and the last sentence
 by `:214` "publishes a take with uncaptured steps by skipping them, as replay does".)_
 
@@ -520,8 +520,8 @@ or a frame asks for an earlier moment of the step it has already paced past
 (REQ-RR-045). The plate shall be a fixed 1920×1080 landscape, matching the
 framing the editor authors in.
 
-_(`recorder/replayVideo.ts:39-44` (`landscape`), `:478-938` (`createReplayVideoDriver`), `:635` (`play`), `:738` (`canEnable`), `:792-794` (`APART_FROM_LIVE_GLIDE`),
-`:858-863` (`lastApplied`); guarded by `replayVideo.test.ts:86` "replays registered commands
+_(`recorder/replayVideo.ts:39-44` (`landscape`), `:478-951` (`createReplayVideoDriver`), `:635` (`play`), `:740` (`canEnable`), `:804-806` (`glideSwitches`),
+`:871-876` (`lastApplied`); guarded by `replayVideo.test.ts:86` "replays registered commands
 in an isolated world without mutating input", `:114` "preserves timeline write-through and renders the held frame", `:181` "builds a detached landscape MP4 without cropping the editor framing",
 `replayVideoPlayWindows.test.ts:124` "renders the same frame for the same moment, in any order" and `replayGlideSwitches.test.ts:179` (`advanceTimersByTime`).)_
 
@@ -753,7 +753,7 @@ shall refuse the step live (`agentCallable: false`).
 _(`utils/timeline.ts:1438-1474` (`advanceFrame`), `:1494-1528` (`play`), `recorder/recorder.ts:269-273` (`stopIn`),
 `:760-809` (`Playback`), `recorder/documentWriteHook.ts:89-105` (`playbackProbes`),
 `recorder/transportStep.ts:14-29` (`TIMELINE_PLAYBACK_COMMAND_ID`), `commands/builtins/timeline.ts:503-532` (`reportTimelinePlaybackIn`),
-`commands/registry.ts:651-655` (`agentCallable`), `hooks/useWorkspaceReplay.ts:482-486` (`loadInitial`); guarded
+`commands/registry.ts:651-655` (`agentCallable`), `hooks/useWorkspaceReplay.ts:505-509` (`loadInitial`); guarded
 by `timelineActions.test.ts:613` "records Space pressed twice as two steps and
 replays to the paused frame", `:659` "pins the frame a playback stops on when
 it reaches the end by itself", `:694` "records a pause that a workspace flow
@@ -810,7 +810,7 @@ for them, and the embedded session keeps their count and names.
 
 _(`components/SessionRecorder/SessionReplayPanel.tsx:679-686` (`unnamedWriteCount`), `:780-788` (`confirmingSkips`),
 `components/SessionRecorder/UncapturedSteps.tsx:53-82` (`ExportSkipNotice`),
-`recorder/uncapturedSteps.ts:159-172` (`describeExportSkips`), `recorder/replayVideo.ts:961` (`uncaptured`),
+`recorder/uncapturedSteps.ts:159-172` (`describeExportSkips`), `recorder/replayVideo.ts:974` (`uncaptured`),
 `recorder/replayInterfaceVideo.ts:324` (`uncaptured`); guarded by `replayVideo.test.ts:214` "publishes a take with uncaptured steps by skipping them, as replay does",
 `replayInterfaceVideo.test.ts:162` "records a take with uncaptured steps instead of refusing it", `SessionReplayPanel.test.tsx:302` "lists what an artwork export will skip before it starts",
 `:348` "starts a full-interface capture on the click that accepts the skipped steps".)_
@@ -901,7 +901,7 @@ _(`recorder/playWindows.ts:83-150` (`planPlayWindows`), `recorder/playWindowPace
 `:303-314` (`createPlayerPlayWindows`), `:348-355` (`preserveBaseline`), `:400-423` (`rejectAction`), `:477-492` (`runStep`), `:574-579` (`reset`), `:634-678` (`finish`),
 `:706-707` (`holdAt`), `:743-745` (`holdAt`), `:752-759` (`stop`), `recorder/timelineActions.ts:161-167` (`togglePlay`),
 `recorder/replayPlayback.ts:13-35` (`timelineReplayPlayback`), `recorder/replay.ts:189-202` (`playback`),
-`hooks/useWorkspaceReplay.ts:462-465` (`replayTarget`), `flame/Flam3.tsx:555-564` (`createEffect`), `:1188-1195` (`isAutoFpsReady`),
+`hooks/useWorkspaceReplay.ts:487-490` (`replayTarget`), `flame/Flam3.tsx:555-564` (`createEffect`), `:1188-1195` (`isAutoFpsReady`),
 `utils/timeline.ts:730-732` (`setIsPlaying`); guarded by `playWindows.test.ts`,
 `playWindowPace.test.ts`, and `playWindowReplay.test.ts:210` "plays five seconds
 as five seconds and lands on the Pause frame with no jump", `:254` "wraps a looping playback as often as the take did", `:290` "reproduces a render loop slower than the configured fps",
@@ -924,7 +924,7 @@ as before. A window of D seconds lasts D / speed seconds of video, so a long
 one can take a take past the 300 s limit (REQ-RR-029), which a faster speed
 fits.
 
-_(`recorder/replayVideo.ts:309-406` (`createReplayVideoSchedule`), `:415-477` (`replayStateAtFrame`), `:514-526` (`pacer`), `:847-909` (`advanceTo`),
+_(`recorder/replayVideo.ts:309-406` (`createReplayVideoSchedule`), `:415-477` (`replayStateAtFrame`), `:514-526` (`pacer`), `:860-922` (`advanceTo`),
 `components/ExportJobs/OffscreenAnimationRender.tsx:70` (`takeMs`), `:336` (`advanceTo`); guarded by
 `replayVideoPlayWindows.test.ts:77` "gives a play window its real duration, and an edit inside it its recorded time", `:93` "moves the playhead frame by frame through the window onto the Pause frame", `:114` "applies the edit at the frame the take made it on", `:124` "renders the same frame for the same moment, in any order", `:137` "keeps a take that ended still playing moving through the tail", `:149` "leaves a paused take exactly as it was",
 `:164` "refuses a window longer than the video limit, and fits it at a faster speed".)_
@@ -961,7 +961,7 @@ back when the capture succeeds, is cancelled, or fails while the replay runs.
 The artwork export's driver, the
 synthesize sandbox, a duel seat and the Home portal shall give their command
 context switches of its own that change nothing, and no glide runtime
-(`APART_FROM_LIVE_GLIDE`), so a Glide step run there never reaches the
+(both `DENIED` there, REQ-RR-061), so a Glide step run there never reaches the
 viewer's switches and a `glide.toFlame` never settles or animates the live
 canvas: the step lands on its flame in one move there, and the artwork export
 glides it on its own plans (REQ-RR-045). A seat and the portal have canvases of
@@ -975,10 +975,10 @@ _(`recorder/replayGlideLease.ts`, `recorder/player.ts:315-317` (`glideLease`), `
 `commands/registry.ts:589-603` (`beforeCommand`), `:598` (`rejectArgs`), `webmcp/tools/executeCommand.ts:292-301` (`presentationSwitch`),
 `flame/glide/types.ts:181-188` (`GlideDriver`),
 `recorder/recorder.ts:425-431` (`isTopLevel`),
-`recorder/replayVideo.ts:792-794` (`APART_FROM_LIVE_GLIDE`), `recorder/synthesize/sandbox.ts:125-127` (`APART_FROM_LIVE_GLIDE`),
-`seats/seat.ts:279-280` (`APART_FROM_LIVE_GLIDE`), `components/Home/portalScript.ts:219-220` (`APART_FROM_LIVE_GLIDE`),
+`recorder/replayVideo.ts:804-806` (`glideSwitches`), `recorder/synthesize/sandbox.ts:144-146` (`glideSwitches`),
+`seats/seat.ts:296-297` (`glideSwitches`), `components/Home/portalScript.ts:237-238` (`glideSwitches`),
 `components/SessionRecorder/SessionReplayPanel.tsx:187-192` (`exportTookReplay`), `:712-727` (`setExportError`),
-`flame/glide/runtime.ts:423-446` (`captureGlideSwitches`); guarded by `replayGlideSwitches.test.ts:98` "follows the take while it plays and hands them back when it finishes",
+`flame/glide/runtime.ts:423-455` (`captureGlideSwitches`); guarded by `replayGlideSwitches.test.ts:98` "follows the take while it plays and hands them back when it finishes",
 `:111` "hands them back when the replay is closed midway", `:122` "hands them back when a step fails", `:136` "hands them back when the viewer takes the document over", `:160` (`isFinished`), `:166` "keeps a switch the viewer flips while paused, though the take flips it again", `:187` "resumes a paused replay where
 it paused after a live glide.setQuality", `:212` "seeks forward from a paused replay after a live flip without a rebuild", `:230` "keeps the last finished take on the document it describes", `:261` "still rebuilds a paused replay after a live edit", `:281` "keeps the switch the viewer flips and puts back the one they left", `:301` "keeps the viewer's flip through a seek that rebuilds the take",
 `:330` "plays on through a live glide.setQuality, and keeps the flip", `:351`
@@ -1011,7 +1011,7 @@ downshift a glide alike. Two exports of one request shall produce the same job a
 schedule.
 
 _(`recorder/glide.ts:48-50` (`GlideQualityPreference`), `:82-109` (`presetOf`), `recorder/replayVideo.ts:86-88` (`glideMs`),
-`:320-326` (`spec`), `:394-395` (`glideMs`), `:436-444` (`replayFrameQuality`), `:479-482` (`createReplayVideoDriver`), `:919-936` (`glidePlanFor`),
+`:320-326` (`spec`), `:394-395` (`glideMs`), `:436-444` (`replayFrameQuality`), `:479-482` (`createReplayVideoDriver`), `:932-949` (`glidePlanFor`),
 `flame/glide/runtime.ts:232-236` (`planned`),
 `components/ExportJobs/OffscreenAnimationRender.tsx:62` (`createReplayVideoDriver`), `:74-90` (`Quality`), `:338` (`setPerFrameQuality`),
 `recorder/player.ts:543-554` (`settled`), `:251` (`viewerGlideSwitches`), `:767` (`viewerGlideSwitches`), `recorder/replayGlideLease.ts:22-24` (`GlideSwitches`),
@@ -1032,7 +1032,7 @@ that same replay, so it queues none either. The artwork export's driver and the
 synthesize sandbox have no export host to begin with. Outside a replay,
 `execute_command` shall still queue the render.
 
-_(`hooks/useWorkspaceReplay.ts:185-187` (`replayRunsExports`), `:448-460` (`workspace`),
+_(`hooks/useWorkspaceReplay.ts:186-188` (`replayRunsExports`), `:449-485` (`workspace`),
 `commands/builtins/export.ts:75-79` (`execute`),
 `:109-113` (`execute`), `commands/types.ts:291-311` (`Background`); guarded by
 `useWorkspaceReplay.exportStep.test.ts:187` "queues nothing when the live
@@ -1245,6 +1245,21 @@ Guarded by `replayAudioNeeded.test.tsx:73` "names a file the take wants on and t
 loaded", `:96` "notes the first step that wanted it, once", `:111` "notes a take that starts with
 it on" and `:126` "says so once on screen, and marks its step".)_
 
+### REQ-RR-061 — A command world says what it may do
+
+Commands run in the editor, in a live replay, in the artwork export, in the
+synthesize sandbox, in a duel seat and in the Home portal, each against a
+command context of its own. Each of these worlds shall name every part of the
+context it can do without: it gives its own, or it denies it. **When** a
+command needs a part its world denies, it shall change nothing outside that
+world. A part added to the context or to its timeline shall not compile until
+every world has decided about it. Optional members inside a part, such as
+`audio.loadBundledTrack`, are not named: they are missing where a world's own
+part leaves them out.
+
+_(`commands/worlds.ts:24` (`DENIED`), `:36-42` (`WorldDeclaration`), `:61-64` (`createCommandWorld`), `:89-98` (`narrowCommandWorld`); guarded by
+`commands/worlds.test.ts:178` "the rights of a command world", `:212` "exists in tests only")_
+
 ---
 
 ## Coverage gaps
@@ -1259,14 +1274,14 @@ unguarded.
 | REQ-RR-007 | The Arcade-pilot exemption for seeks (`recorder.ts:744` (`reportTimelineTransportIn`)) has no test of its own; the same exemption for Play and Pause is guarded (REQ-RR-040). |
 | REQ-RR-011 | The facade is tested; the **MainWorkspace wiring** that decides whether the facade is used at all is not — which is how its deviation (fixed in #90) shipped.                 |
 | REQ-RR-016 | Nothing constructs a prototype-bearing `paletteRestoreColors` and asserts the session is rejected rather than emptied.                                                        |
-| REQ-RR-027 | `focusPreparation.test.ts` covers derivation only. Nothing tests `useWorkspaceReplay.ts:375-445` (`prepareReplayFocus`), which applies it — that hook has no test file.       |
+| REQ-RR-027 | `focusPreparation.test.ts` covers derivation only. Nothing tests `useWorkspaceReplay.ts:376-446` (`prepareReplayFocus`), which applies it — that hook has no test file.       |
 | REQ-RR-031 | The fingerprint is tested; the state-run loop in `OffscreenAnimationRender.tsx` that consumes it is not.                                                                      |
 | REQ-RR-032 | `OffscreenAnimationRender.audio.test.tsx` covers the start of an export with music only; the MediaRecorder refusal is not tested.                                             |
 | REQ-RR-036 | `utils/motionBlur.test.ts` re-derives the arithmetic inline and imports nothing from `animationExport.ts`; it stays green for any change to the export driver.                |
 | REQ-RR-037 | `utils/motionBlur.test.ts` pins the sub-frame rule; blur itself is verified by measurement only (#91).                                                                        |
 | REQ-RR-038 | The finish, the cancel, a failure and a steered camera are tested (`animationExport.test.ts`).                                                                                |
 | REQ-RR-039 | No test file for any of the four drivers it cites.                                                                                                                            |
-| REQ-RR-044 | The `pacedPlayback` guards in `Flam3.tsx` and the `useWorkspaceReplay.ts:482` (`loadInitial`) wiring are untested; tests use a stand-in render loop. Measured on a GPU.       |
+| REQ-RR-044 | The `pacedPlayback` guards in `Flam3.tsx` and the `useWorkspaceReplay.ts:505` (`loadInitial`) wiring are untested; tests use a stand-in render loop. Measured on a GPU.       |
 
 Partially guarded, worth naming: REQ-RR-019, REQ-RR-022 and REQ-RR-023 are
 covered where their logic lives in `recorder/`, but the `useWorkspaceReplay.ts`

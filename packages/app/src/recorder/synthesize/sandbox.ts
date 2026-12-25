@@ -7,7 +7,7 @@ import { createSignal } from 'solid-js'
 import { createStore, produce, reconcile } from 'solid-js/store'
 import { vec2f } from 'typegpu/data'
 import { executeReplayCommand } from '@/commands/registry'
-import { APART_FROM_LIVE_GLIDE } from '@/flame/glide/runtime'
+import { createCommandWorld, DENIED } from '@/commands/worlds'
 import { deepClone } from '@/utils/clone'
 import { withRecordingSuppressed } from '../recorder'
 import type { CommandContext } from '@/commands/types'
@@ -85,7 +85,7 @@ export function createFlameSandbox(initial: FlameDescriptor): FlameSandbox {
     }
   }
 
-  const context: CommandContext = {
+  const context = createCommandWorld({
     flameDescriptor: () => flame,
     setFlameDescriptor,
     blendFlame,
@@ -114,6 +114,12 @@ export function createFlameSandbox(initial: FlameDescriptor): FlameSandbox {
       setLoop: () => {},
       setFps: () => {},
       addKeyframe: () => {},
+      setPreviewHeld: DENIED,
+      pause: DENIED,
+      isPlaying: DENIED,
+      setAutoFps: DENIED,
+      setTimeScale: DENIED,
+      edit: DENIED,
     },
     camera: {
       center: () => {
@@ -121,11 +127,25 @@ export function createFlameSandbox(initial: FlameDescriptor): FlameSandbox {
         setPosition(vec2f(0, 0))
       },
     },
-    modal: { open: () => {} },
+    seatId: DENIED,
+    beforeCommand: DENIED,
+    paletteRestoreColors: DENIED,
+    withNewFlame: DENIED,
+    director: DENIED,
+    arena: DENIED,
+    audio: DENIED,
+    sonification: DENIED,
+    view: DENIED,
+    history: DENIED,
+    recorder: DENIED,
+    exportJobs: DENIED,
+    arcade: DENIED,
+    modal: DENIED,
     // Nothing here glides, and a take's Glide steps must not reach the
     // viewer's editor while the sandbox checks a plan.
-    ...APART_FROM_LIVE_GLIDE,
-  }
+    glideSwitches: DENIED,
+    glideRuntime: DENIED,
+  })
 
   return {
     flame: () => deepClone(flame),
