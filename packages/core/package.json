@@ -24,9 +24,9 @@
   },
   "license": "AGPL-3.0-only",
   "dependencies": {
-    "structurajs": "0.12.6",
+    "structurajs": "0.12.10",
     "typegpu": "0.12.12",
-    "valibot": "1.4.2"
+    "valibot": "1.6.0"
   },
   "devDependencies": {
     "@stryker-mutator/core": "^10.1.1",
