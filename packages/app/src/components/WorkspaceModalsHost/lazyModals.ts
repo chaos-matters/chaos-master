@@ -1,5 +1,6 @@
 import { createSignal, getOwner, runWithOwner } from 'solid-js'
 import { useOptionalToast } from '@/contexts/ToastContext'
+import { withStyles } from '@/lib/withStyles'
 import type { createDiscordShareModal } from '@/components/DiscordShareModal/DiscordShareModal'
 import type { SidebarLayoutMode } from '@/components/HelpModal/HelpModal'
 import type { QuickPickerMode } from '@/components/QuickVariationPicker/QuickVariationPicker'
@@ -21,15 +22,17 @@ export const WINDOW_NOT_LOADED_MESSAGE =
  * The fetch can fail: the connection is gone, or a new release replaced the
  * files this page still asks for. The person who clicked is told, the caller
  * gets undefined (nothing opened), and the failed fetch is not kept, so the
- * next click tries again.
+ * next click tries again. A browser that remembers a failed module for the life
+ * of the page (Chrome and Firefox before 155) needs the reload.
  */
 function lazyWindow<M, T>(load: () => Promise<M>, create: (module: M) => T) {
   const owner = getOwner()
   const toast = useOptionalToast()
+  const fetchWindow = withStyles(load)
   let kept: Promise<T> | undefined
 
   return async function instance(): Promise<T | undefined> {
-    const loading = (kept ??= load().then(
+    const loading = (kept ??= fetchWindow().then(
       (module) => runWithOwner(owner, () => create(module))!,
     ))
     try {
