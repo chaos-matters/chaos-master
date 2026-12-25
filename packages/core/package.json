@@ -24,7 +24,6 @@
   },
   "license": "AGPL-3.0-only",
   "dependencies": {
-    "structurajs": "0.12.10",
     "typegpu": "0.12.12",
     "valibot": "1.6.0"
   },
