@@ -12,6 +12,7 @@ const LABELS = [
   'Quick GPU benchmark',
   'Benchmark Lab',
   'Deep zoom',
+  'Flame atlas',
   'Settings and more',
   'Desktop layout',
 ]
@@ -44,6 +45,7 @@ describe('buildMoreMenu', () => {
       onOpenBenchmark: vi.fn(),
       onOpenBenchmarkLab: vi.fn(),
       onOpenExplorer: vi.fn(),
+      onOpenFlameAtlas: vi.fn(),
       onOpenSettings: vi.fn(),
       onDesktopLayout: vi.fn(),
     }
@@ -84,6 +86,7 @@ describe('buildMoreMenu', () => {
         'onOpenBenchmark',
         'onOpenBenchmarkLab',
         'onOpenExplorer',
+        'onOpenFlameAtlas',
         'onOpenSettings',
         'onDesktopLayout',
       ].map((name) => [name, () => {}]),

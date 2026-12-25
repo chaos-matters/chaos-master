@@ -1098,22 +1098,22 @@ take did", `:818` "the raw setter it replaces left the replay playing (the bug)"
 ### REQ-RR-051 — Leaving the editor while a person's take records asks first
 
 **When** a person's take records and the editor is about to be left for a page
-of the app's own (the Benchmark Lab or the explorer, from either menu, or a
-deep-zoom picture dropped on the editor), the app shall ask about the take
-before any other question; **if** the answer to any question is to stay,
+of the app's own (the Benchmark Lab, the explorer or the flame atlas, from
+either menu, or a deep-zoom picture dropped on the editor), the app shall ask
+about the take before any other question; **if** the answer to any question is to stay,
 **then** the take shall keep recording; **otherwise** the take shall be
 stopped and saved to Recordings, and the tab shall leave only once that save
 has settled. **While** any take records, a reload, a tab close or a history
 jump shall ask through the browser's own prompt, from one `beforeunload`
 listener for an agent's take and a person's alike.
 
-_(`pageLinks.ts:63` (`guardRunningTake`), `:72-78` (`leaveFor`);
+_(`pageLinks.ts:62` (`guardRunningTake`), `:71-77` (`leaveFor`);
 `leaveSitePrompt.ts:46` (`alsoAskWhile`), called in `useWorkspaceTake.tsx:89`
 (`personTakeRunning`). The prompt does not import the recorder, because the app
 entry loads it on every route: `lazyBoundaries.test.ts:281` "keeps the recorder, the renderer and
-the UI out of the entry". Guarded by `pageLinks.test.ts:157` "saves the take,
-then leaves, by %s", `:172` "stays, with the take recording, when the
-person answers Stay", `:183` "keeps the take recording when a later question is
+the UI out of the entry". Guarded by `pageLinks.test.ts:161` "saves the take,
+then leaves, by %s", `:176` "stays, with the take recording, when the
+person answers Stay", `:187` "keeps the take recording when a later question is
 answered with Stay", `leaveSitePrompt.test.ts:77` "asks while the editor says a
 take records, for as long as the editor is there" and
 `useWorkspaceTake.test.tsx:254` "asks through the browser while a take a person

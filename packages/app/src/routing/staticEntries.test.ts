@@ -3,7 +3,7 @@
  * at the folder URL a static host redirects to and at the bare route URL.
  */
 import { describe, expect, it } from 'vitest'
-import { BENCHMARKS_PATH, CLASH_PATH, EXPLORER_PATH } from './appPath'
+import { BENCHMARKS_PATH, CLASH_PATH, EXPLORER_PATH, FLAME_ATLAS_PATH, } from './appPath'
 import { nestedIndexHtml, redirectPageHtml, staticEntryFiles, withPageUrl, } from './staticEntries'
 
 const ORIGIN = 'https://example.test'
@@ -70,12 +70,33 @@ describe('staticEntryFiles', () => {
   const files = staticEntryFiles(BUILT_INDEX)
 
   it('writes the nested page into each page route folder', () => {
-    for (const route of [BENCHMARKS_PATH, EXPLORER_PATH, CLASH_PATH]) {
+    for (const route of [
+      BENCHMARKS_PATH,
+      EXPLORER_PATH,
+      CLASH_PATH,
+      FLAME_ATLAS_PATH,
+    ]) {
       expect(files[`${route.slice(1)}/index.html`]).toBe(
         withPageUrl(nestedIndexHtml(BUILT_INDEX), route),
       )
     }
   })
+
+  it.each(['/flame-atlas', '/flame-atlas/', '/flame-atlas/index.html'])(
+    'loads the root assets with its own canonical URL from %s',
+    (pathname) => {
+      const page = files['flame-atlas/index.html'] ?? ''
+      expect(page).toContain(
+        '<link rel="canonical" href="https://lumenapeiron.com/flame-atlas" />',
+      )
+      expect(page).toContain(
+        '<meta property="og:url" content="https://lumenapeiron.com/flame-atlas" />',
+      )
+      expect(resolveAll(page, `${ORIGIN}${pathname}`)).toEqual(
+        resolveAll(withPageUrl(BUILT_INDEX, '/flame-atlas'), `${ORIGIN}/`),
+      )
+    },
+  )
 
   it('names each route, not the home page, as the canonical URL', () => {
     const page = files['explore/index.html'] ?? ''
@@ -100,6 +121,7 @@ describe('staticEntryFiles', () => {
       'benchmarks/index.html',
       'clash/index.html',
       'explore/index.html',
+      'flame-atlas/index.html',
     ])
   })
 })

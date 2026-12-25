@@ -81,7 +81,7 @@ _(`lazyModals.ts:42` (`kept = undefined`), `:43` (`showToast`); guarded by
 activated, the menu shall close before the launcher is invoked, so the expanded
 menu is never left behind the dialog.
 
-_(`SoftwareVersion.tsx:209-223` (`showDocs`) and `:210-226` (`showHelp`) — each handler calls
+_(`SoftwareVersion.tsx:227-241` (`showDocs`) and `:228-244` (`showHelp`) — each handler calls
 `setOpen(false)` before `props.showDocs()` / `props.showHelp()`.)_
 
 ### REQ-DS-004 — The panel opens on Variations with tablist semantics

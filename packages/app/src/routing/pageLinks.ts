@@ -1,25 +1,24 @@
 /**
- * Menu handlers that leave the editor for a page of its own, the Benchmark
- * Lab or the explorer. The pages are web only (DESIGN.md, decision 1), so
- * the native app is not offered them: its handlers are undefined, which
- * hides the menu items.
+ * Menu handlers that leave the editor for a page of its own: the Benchmark
+ * Lab, the explorer or the flame atlas. The pages are web only (DESIGN.md,
+ * decision 1), so in the native app these handlers are undefined, which
+ * hides the touch layouts' menu items.
  *
  * Leaving is a plain same-tab navigation, so the editor's work reaches
  * Recents the way it does for any departure: the autosave's pagehide flush
- * (hooks/useWorkspaceAutosave.ts). Every way to either page, its item in
- * either menu (the touch layouts' More menu and the desktop version menu)
- * and, for the explorer, a deep-zoom PNG dropped on the editor, asks first
- * when that flush would push a kept flame off a full Recents
- * (`askBeforeLeaving`), and asks first while a take records
- * (`guardRunningTake`).
+ * (hooks/useWorkspaceAutosave.ts). Every way to one of them, its item in a
+ * menu (the touch layouts' More menu, the desktop version menu) and, for the
+ * explorer, a deep-zoom PNG dropped on the editor, asks first when that flush
+ * would push a kept flame off a full Recents (`askBeforeLeaving`), and asks
+ * first while a take records (`guardRunningTake`).
  */
 import { formatExplorerHash } from '@chaos-master/core'
 import { IS_NATIVE } from '@/lib/platform'
-import { BENCHMARKS_PATH, EXPLORER_PATH } from './appPath'
+import { BENCHMARKS_PATH, EXPLORER_PATH, FLAME_ATLAS_PATH } from './appPath'
 import type { ExplorerLocation } from '@chaos-master/core'
 
 /** The pages of their own the editor can be left for. */
-export type LeavingFor = 'benchmarks' | 'explorer'
+export type LeavingFor = 'benchmarks' | 'explorer' | 'flameAtlas'
 
 /**
  * The editor's say in leaving for a page of its own, while an editor is
@@ -90,6 +89,19 @@ export const openExplorer: (() => void) | undefined = IS_NATIVE
   : () => {
       void leaveFor('explorer', EXPLORER_PATH)
     }
+
+export const openFlameAtlas: (() => void) | undefined = IS_NATIVE
+  ? undefined
+  : () => {
+      void leaveFor('flameAtlas', FLAME_ATLAS_PATH)
+    }
+
+/** The same three under the names the touch layouts' More menu takes. */
+export const pageMenuHandlers = {
+  onOpenBenchmarkLab: openBenchmarkLab,
+  onOpenExplorer: openExplorer,
+  onOpenFlameAtlas: openFlameAtlas,
+}
 
 /**
  * Opens the explorer at a location, in this tab: what dropping a deep-zoom

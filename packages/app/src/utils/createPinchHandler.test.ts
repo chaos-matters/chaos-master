@@ -68,4 +68,18 @@ describe('createPinchHandler', () => {
     document.dispatchEvent(touchEvent('touchend'))
     dispose()
   })
+
+  it.each(['touchend', 'touchcancel'])('starts afresh after a %s', (end) => {
+    const { startPinch, createHandlers, onPinchMove, dispose } = start()
+    startPinch(touchEvent('touchstart', p(0, 0), p(6, 8)))
+    document.dispatchEvent(touchEvent(end))
+
+    document.dispatchEvent(touchEvent('touchmove', p(0, 0), p(30, 40)))
+    expect(onPinchMove).not.toHaveBeenCalled()
+    startPinch(touchEvent('touchstart', p(0, 0), p(30, 40)))
+    expect(createHandlers).toHaveBeenLastCalledWith(
+      expect.objectContaining({ distance: 50 }),
+    )
+    dispose()
+  })
 })

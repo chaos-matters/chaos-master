@@ -1391,6 +1391,24 @@ describe('worker frontend routing', () => {
     expect(res.headers.get('location')).toBe('https://x.test/explore?from=menu')
   })
 
+  it.each(['GET', 'HEAD'])(
+    'redirects %s on the flame atlas trailing slash while preserving the query',
+    async (method) => {
+      const res = await worker.fetch(
+        new Request('https://x.test/flame-atlas/?world=verdant', {
+          method,
+        }),
+        makeEnv(),
+        ctx,
+      )
+
+      expect(res.status).toBe(308)
+      expect(res.headers.get('location')).toBe(
+        'https://x.test/flame-atlas?world=verdant',
+      )
+    },
+  )
+
   it.each(['/api', '/api/not-a-real-route'])(
     'keeps unknown API route %s as a JSON 404 response',
     async (pathname) => {
@@ -1406,26 +1424,29 @@ describe('worker frontend routing', () => {
     },
   )
 
-  it('delegates the canonical benchmark route to the asset binding', async () => {
-    const assetFetch = vi.fn(() =>
-      Promise.resolve(
-        new Response('<html><body>benchmark app</body></html>', {
-          headers: { 'Content-Type': 'text/html' },
-        }),
-      ),
-    )
-    const request = new Request('https://x.test/benchmarks')
+  it.each(['/benchmarks', '/flame-atlas', '/flame-atlas/index.html'])(
+    'delegates %s to the asset binding',
+    async (pathname) => {
+      const assetFetch = vi.fn(() =>
+        Promise.resolve(
+          new Response('<html><body>page app</body></html>', {
+            headers: { 'Content-Type': 'text/html' },
+          }),
+        ),
+      )
+      const request = new Request(`https://x.test${pathname}`)
 
-    const res = await worker.fetch(
-      request,
-      makeEnv({ ASSETS: { fetch: assetFetch } }),
-      ctx,
-    )
+      const res = await worker.fetch(
+        request,
+        makeEnv({ ASSETS: { fetch: assetFetch } }),
+        ctx,
+      )
 
-    expect(res.status).toBe(200)
-    expect(assetFetch).toHaveBeenCalledOnce()
-    expect(assetFetch).toHaveBeenCalledWith(request)
-  })
+      expect(res.status).toBe(200)
+      expect(assetFetch).toHaveBeenCalledOnce()
+      expect(assetFetch).toHaveBeenCalledWith(request)
+    },
+  )
 })
 
 describe('worker — CSP script nonce', () => {

@@ -1,3 +1,4 @@
+// Version menu disclosure, navigation links and host visibility behavior.
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { closeDuelView } from '@/arcade/duel'
@@ -37,6 +38,11 @@ describe('SoftwareVersion component', () => {
     const labLink = screen.getByRole('menuitem', { name: 'Open Benchmark Lab' })
     expect(labLink).toBeTruthy()
     expect(labLink.getAttribute('href')).toBe('/benchmarks')
+
+    const atlasLink = screen.getByRole('menuitem', {
+      name: 'Open the flame atlas',
+    })
+    expect(atlasLink.getAttribute('href')).toBe('/flame-atlas')
 
     const arcadeLink = screen.getByRole('menuitem', {
       name: 'Open Lumen Arcade',
@@ -289,6 +295,7 @@ describe('where the version menu is offered', () => {
 describe.each([
   ['Deep zoom', 'Open the deep-zoom explorer', '/explore', 'explorer'],
   ['Benchmark Lab', 'Open Benchmark Lab', '/benchmarks', 'benchmarks'],
+  ['Flame atlas', 'Open the flame atlas', '/flame-atlas', 'flameAtlas'],
 ])('the %s link', (_, label, href, page) => {
   afterEach(() => {
     cleanup()
