@@ -30,8 +30,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   replay leaves makes a command refuse (`commands/registry.ts`
   `runLiveCommand`)
 - **modals:** a window whose chunk does not load is fetched again on the next
-  click and says so (`WorkspaceModalsHost/lazyModals.ts` `lazyWindow`)
-- **explorer:** Save PNG reports a missing or unreadable picture, and a failed
+  click and says so (`WorkspaceModalsHost/lazyModals.ts` `lazyWindow`), with
+  the stylesheets that failed (`lib/withStyles.ts`)
+- **explorer:** Save PNG reports a missing or unreadable picture, one still
+  waiting for its orbit included (`explorerDisplays.ts` `markPixels`), and a failed
   read-back destroys its staging buffer
 - **logo:** the favicon is made in one place (`utils/icoFromPng.ts`), which
   decodes the picture once and revokes its object URL

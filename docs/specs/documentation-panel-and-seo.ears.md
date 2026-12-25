@@ -55,9 +55,9 @@ import the modal chunk, construct the launcher inside the captured owner via
 `runWithOwner` so it can read the app's modal context, and memoise the resulting
 promise, so that every later invocation reuses the same module and launcher.
 
-_(`lazyModals.ts:58-70` (`createLazyShowDocumentation`) over `:26-50` (`lazyWindow`); the owner is captured at `:27` (`getOwner`) and re-entered at `:33` (`runWithOwner`)
+_(`lazyModals.ts:61-73` (`createLazyShowDocumentation`) over `:28-53` (`lazyWindow`); the owner is captured at `:29` (`getOwner`) and re-entered at `:36` (`runWithOwner`)
 because `createShowDocumentation` calls `useRequestModal` during construction —
-`DocumentationModal.tsx:98` (`requestModal`). `createLazyShowHelp` at `lazyModals.ts:72-112`
+`DocumentationModal.tsx:98` (`requestModal`). `createLazyShowHelp` at `lazyModals.ts:75-115`
 follows the same shape.)_
 
 ### REQ-DS-002 — A failed panel chunk load is recoverable
@@ -65,12 +65,14 @@ follows the same shape.)_
 **If** the dynamic import of the documentation or help chunk rejects — a stale
 hashed chunk after a redeploy, or a dropped connection — **then** the launcher
 shall clear its memoised promise and surface the failure to the user, so that a
-subsequent click retries the import instead of silently doing nothing.
+subsequent click retries the import instead of silently doing nothing. The
+retry shall ask again for the stylesheets that failed too: the bundler's loader
+asks for each once per page, and would open the panel without them.
 
-Every window the editor loads on first use goes through the same code, so this
-holds for all of them. The caller gets `undefined`, as when nothing was chosen.
+The windows in `lazyModals.ts` share this code. Those the workspace loads with
+Solid's `lazy` do not. The caller gets `undefined`, as when nothing was chosen.
 
-_(`lazyModals.ts:39` (`kept = undefined`), `:40` (`showToast`); guarded by
+_(`lazyModals.ts:42` (`kept = undefined`), `:43` (`showToast`); guarded by
 `lazyModals.failedLoad.test.tsx:33` "says so, opens nothing, and loads on the next click".)_
 
 ### REQ-DS-003 — Both panels launch from the version menu, which closes first

@@ -34,7 +34,8 @@ developer history lives in `dev.changelog.md`.
   damaged come in without it, and the message counts them.
 - **A window that can't load says so.** Offline, or on a page opened before
   an update, Help, Share and the others did nothing on a click, and nothing
-  on the next. Now a message says so, and the next click tries again.
+  on the next. Now a message says so, and once
+  you're back online the next click, or a reload, opens it.
 - **Save PNG in the explorer says when it can't save.**
 
 ### Added
