@@ -314,7 +314,7 @@ export function OffscreenAnimationRender(props: { job: AnimationJob }) {
         height: resizeHeight,
         frames: frameIndex,
         posterUrl,
-        soundless,
+        soundless: soundless || result.soundLost === true,
       })
     } catch (err) {
       setJobError(job.id, err instanceof Error ? err.message : String(err))
