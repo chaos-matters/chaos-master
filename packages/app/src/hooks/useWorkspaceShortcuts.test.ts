@@ -20,6 +20,7 @@ import { executeCommand } from '@/commands/registry'
 import { examples } from '@/flame/examples'
 import { cancelSessionRecording, startSessionRecording, stopSessionRecording, } from '@/recorder/recorder'
 import { createRecorderAwareTimeline } from '@/recorder/timelineActions'
+import { enterShowMode, exitShowMode } from '@/stores/showMode'
 import { createTimelineState } from '@/utils/timeline'
 import { createMockCommandContext } from '@/webmcp/testUtils'
 import { useWorkspaceShortcuts } from './useWorkspaceShortcuts'
@@ -359,6 +360,19 @@ describe('the sidebar key', () => {
     press('KeyF', 'f')
 
     expect(toggleSidebar).toHaveBeenCalledTimes(2)
+  })
+
+  it('F leaves the sidebar alone in show mode, which has hidden it', () => {
+    const { toggleSidebar } = mount()
+    enterShowMode()
+    try {
+      expect(press('KeyF', 'f').defaultPrevented).toBe(false)
+      expect(toggleSidebar).not.toHaveBeenCalled()
+    } finally {
+      exitShowMode()
+    }
+    press('KeyF', 'f')
+    expect(toggleSidebar).toHaveBeenCalledOnce()
   })
 
   it.each([

@@ -5,6 +5,7 @@ import { ToastHost } from '@/components/Toast/Toast'
 import { ToastProvider } from '@/contexts/ToastContext'
 import { examples } from '@/flame/examples'
 import { cancelSessionRecording, startSessionRecording, stopSessionRecording, } from '@/recorder/recorder'
+import { showModeBlocked } from '@/stores/showMode'
 import { recorderOffset, recorderSavePending, recorderVisible, setFollowCamEnabled, setRecorderCollapsed, setRecorderExportPending, setRecorderFadeOnPlayback, setRecorderOffset, setRecorderOpacity, setRecorderSavePending, setRecorderVisible, } from './recorderUi'
 import { calculateFloatingPanelPlacement, SessionRecorderDock, } from './SessionRecorderDock'
 import type { ReplayTarget } from '@/recorder/replay'
@@ -138,7 +139,7 @@ describe('SessionRecorderDock caption persistence', () => {
     unmount()
   })
 
-  it('recedes while a timed replay advances and returns when paused', async () => {
+  it('recedes and keeps show mode away while a timed replay advances, until paused', async () => {
     startSessionRecording(examples.example1)
     const recorded = stopSessionRecording()
     if (!recorded) throw new Error('expected a recorded session')
@@ -177,6 +178,7 @@ describe('SessionRecorderDock caption persistence', () => {
     await waitFor(() => {
       expect(dock?.style.getPropertyValue('--recorder-opacity')).toBe('0.25')
     })
+    expect(showModeBlocked()).toBe(true)
 
     fireEvent.click(
       screen.getByRole<HTMLButtonElement>('button', { name: 'Pause' }),
@@ -184,6 +186,7 @@ describe('SessionRecorderDock caption persistence', () => {
     await waitFor(() => {
       expect(dock?.style.getPropertyValue('--recorder-opacity')).toBe('1')
     })
+    expect(showModeBlocked()).toBe(false)
 
     unmount()
   })

@@ -3,7 +3,7 @@
 // the root carries it as data-show-mode, App.module.css hides the chrome from
 // it, and the framing drops its covers. Never persisted and never recorded as
 // a step: it changes what is on screen, not the flame. ShowModeHost gives the
-// ways in and out (H, Escape, Back, the restore button).
+// ways in and out (H, Escape, the restore button, Back in the Android app).
 import { createSignal } from 'solid-js'
 import type { Accessor } from 'solid-js'
 
@@ -13,7 +13,7 @@ export { showMode }
 /**
  * What keeps show mode from starting, and ends it once one turns true: the
  * workspace and its layers register theirs (a replay playing, the editor
- * under a page, a main-canvas export, a tour).
+ * under a page, a main-canvas export, a tour, the audio wiring editor).
  */
 const [blockers, setBlockers] = createSignal<readonly Accessor<boolean>[]>([])
 
