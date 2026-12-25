@@ -24,9 +24,7 @@ test.describe('Tone Mapping', () => {
 
   test('should have vibrancy control for tone mapping', async ({ page }) => {
     const webgpuError = page.locator('text=WebGPU').first()
-    const webgpuShown = await webgpuError
-      .isVisible({ timeout: 500 })
-      .catch(() => false)
+    const webgpuShown = await webgpuError.isVisible().catch(() => false)
     test.skip(webgpuShown, 'WebGPU unavailable in this session')
 
     await dismissWelcomeIfPresent(page)
@@ -44,9 +42,7 @@ test.describe('Tone Mapping', () => {
     page,
   }) => {
     const webgpuError = page.locator('text=WebGPU').first()
-    const webgpuShown = await webgpuError
-      .isVisible({ timeout: 500 })
-      .catch(() => false)
+    const webgpuShown = await webgpuError.isVisible().catch(() => false)
     test.skip(webgpuShown, 'WebGPU unavailable in this session')
 
     await dismissWelcomeIfPresent(page)
@@ -64,9 +60,7 @@ test.describe('Tone Mapping', () => {
     page,
   }) => {
     const webgpuError = page.locator('text=WebGPU').first()
-    const webgpuShown = await webgpuError
-      .isVisible({ timeout: 500 })
-      .catch(() => false)
+    const webgpuShown = await webgpuError.isVisible().catch(() => false)
     test.skip(webgpuShown, 'WebGPU unavailable in this session')
 
     await dismissWelcomeIfPresent(page)

@@ -111,7 +111,7 @@ export const listVariations: WebMcpTool = {
       names = names.filter((name) => name.toLowerCase().includes(needle))
     }
     if (raw.parametricOnly === true) {
-      names = names.filter((name) => isParametric(name as never))
+      names = names.filter((name) => isParametric(name))
     }
 
     const total = names.length

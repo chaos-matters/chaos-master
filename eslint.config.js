@@ -89,6 +89,9 @@ export default defineConfig(
       '@typescript-eslint/no-unnecessary-condition': 'off',
 
       '@typescript-eslint/no-dynamic-delete': 'off',
+      // `void props.x` in an effect is how this code subscribes to a signal it
+      // doesn't otherwise read. The rule's autofix would leave a bare expression.
+      '@typescript-eslint/no-meaningless-void-operator': 'off',
       '@typescript-eslint/no-misused-promises': 'off',
       '@typescript-eslint/no-non-null-assertion': 'off',
       // The five no-unsafe-* rules stay off deliberately. noImplicitAny is now ON

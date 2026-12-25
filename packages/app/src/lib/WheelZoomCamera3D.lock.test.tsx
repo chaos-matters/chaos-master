@@ -202,3 +202,34 @@ describe('the 3D camera under an Arcade lock', () => {
     expect(startPreview).toHaveBeenCalledWith('Camera pan')
   })
 })
+
+describe('the click that starts looking around in fly mode', () => {
+  function click(surface: HTMLElement) {
+    surface.dispatchEvent(
+      new PointerEvent('pointerdown', { button: 0, pointerId: 1 }),
+    )
+  }
+
+  it('asks the canvas itself for the pointer', () => {
+    const { startPreview, surface } = mountCamera({ flying: true })
+    const asked: unknown[] = []
+    surface.requestPointerLock = function (this: unknown) {
+      asked.push(this)
+      return Promise.resolve()
+    }
+
+    click(surface)
+
+    expect(asked).toEqual([surface])
+    expect(startPreview).not.toHaveBeenCalled()
+  })
+
+  it('looks around by dragging where the pointer cannot be locked', () => {
+    const { startPreview, surface } = mountCamera({ flying: true })
+    Object.defineProperty(surface, 'requestPointerLock', { value: undefined })
+
+    click(surface)
+
+    expect(startPreview).toHaveBeenCalledWith('Camera look')
+  })
+})

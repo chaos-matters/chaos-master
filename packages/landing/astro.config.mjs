@@ -98,20 +98,10 @@ export default defineConfig({
         localsConvention: 'camelCaseOnly',
       },
     },
-    // The app's renderer (and solid-js) use modern syntax; downleveling to an
-    // older target makes esbuild choke ("Transforming destructuring … not
-    // supported"). Pin every esbuild pass to esnext — this is a WebGPU-only page
-    // shipped to evergreen browsers anyway.
+    // The app's renderer (and solid-js) use modern syntax, and this WebGPU-only
+    // page ships to evergreen browsers, so the build downlevels nothing.
     build: {
       target: 'esnext',
-    },
-    esbuild: {
-      target: 'esnext',
-    },
-    optimizeDeps: {
-      esbuildOptions: {
-        target: 'esnext',
-      },
     },
   },
 })

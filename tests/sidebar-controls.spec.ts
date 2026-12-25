@@ -25,9 +25,7 @@ test.describe('Sidebar Controls', () => {
   test('should have sidebar with controls', async ({ page }) => {
     // Skip if WebGPU unavailable (sidebar only exists inside App)
     const webgpuError = page.locator('text=WebGPU').first()
-    const webgpuShown = await webgpuError
-      .isVisible({ timeout: 500 })
-      .catch(() => false)
+    const webgpuShown = await webgpuError.isVisible().catch(() => false)
     test.skip(webgpuShown, 'WebGPU unavailable in this session')
 
     await dismissWelcomeIfPresent(page)
@@ -37,9 +35,7 @@ test.describe('Sidebar Controls', () => {
 
   test('should have exposure slider', async ({ page }) => {
     const webgpuError = page.locator('text=WebGPU').first()
-    const webgpuShown = await webgpuError
-      .isVisible({ timeout: 500 })
-      .catch(() => false)
+    const webgpuShown = await webgpuError.isVisible().catch(() => false)
     test.skip(webgpuShown, 'WebGPU unavailable in this session')
 
     await dismissWelcomeIfPresent(page)
@@ -55,9 +51,7 @@ test.describe('Sidebar Controls', () => {
 
   test('should have vibrancy slider', async ({ page }) => {
     const webgpuError = page.locator('text=WebGPU').first()
-    const webgpuShown = await webgpuError
-      .isVisible({ timeout: 500 })
-      .catch(() => false)
+    const webgpuShown = await webgpuError.isVisible().catch(() => false)
     test.skip(webgpuShown, 'WebGPU unavailable in this session')
 
     await dismissWelcomeIfPresent(page)
@@ -73,9 +67,7 @@ test.describe('Sidebar Controls', () => {
 
   test('should have skip iterations slider', async ({ page }) => {
     const webgpuError = page.locator('text=WebGPU').first()
-    const webgpuShown = await webgpuError
-      .isVisible({ timeout: 500 })
-      .catch(() => false)
+    const webgpuShown = await webgpuError.isVisible().catch(() => false)
     test.skip(webgpuShown, 'WebGPU unavailable in this session')
 
     await dismissWelcomeIfPresent(page)
@@ -91,9 +83,7 @@ test.describe('Sidebar Controls', () => {
 
   test('should have probability slider for transforms', async ({ page }) => {
     const webgpuError = page.locator('text=WebGPU').first()
-    const webgpuShown = await webgpuError
-      .isVisible({ timeout: 500 })
-      .catch(() => false)
+    const webgpuShown = await webgpuError.isVisible().catch(() => false)
     test.skip(webgpuShown, 'WebGPU unavailable in this session')
 
     await dismissWelcomeIfPresent(page)

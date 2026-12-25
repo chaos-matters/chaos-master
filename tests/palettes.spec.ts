@@ -26,9 +26,7 @@ test.describe('Palette System', () => {
 
   test('should have palette selector', async ({ page }) => {
     const webgpuError = page.locator('text=WebGPU').first()
-    const webgpuShown = await webgpuError
-      .isVisible({ timeout: 500 })
-      .catch(() => false)
+    const webgpuShown = await webgpuError.isVisible().catch(() => false)
     test.skip(webgpuShown, 'WebGPU unavailable in this session')
 
     await dismissWelcomeIfPresent(page)
@@ -40,9 +38,7 @@ test.describe('Palette System', () => {
 
   test('should be able to select different palettes', async ({ page }) => {
     const webgpuError = page.locator('text=WebGPU').first()
-    const webgpuShown = await webgpuError
-      .isVisible({ timeout: 500 })
-      .catch(() => false)
+    const webgpuShown = await webgpuError.isVisible().catch(() => false)
     test.skip(webgpuShown, 'WebGPU unavailable in this session')
 
     await dismissWelcomeIfPresent(page)
@@ -53,9 +49,7 @@ test.describe('Palette System', () => {
 
   test('should show palette gradient preview', async ({ page }) => {
     const webgpuError = page.locator('text=WebGPU').first()
-    const webgpuShown = await webgpuError
-      .isVisible({ timeout: 500 })
-      .catch(() => false)
+    const webgpuShown = await webgpuError.isVisible().catch(() => false)
     test.skip(webgpuShown, 'WebGPU unavailable in this session')
 
     await dismissWelcomeIfPresent(page)

@@ -116,7 +116,7 @@ describe('the catalog lists each affine in its own layout', () => {
     const catalog = buildAnimatableCatalog(f)
     for (const matrix of ['preAffine', 'postAffine'] as const) {
       expect(affineEntries(catalog, `transform.t1.${matrix}.`)).toEqual(
-        expected('3D', t1(f)[matrix] as Record<string, number>),
+        expected('3D', t1(f)[matrix]),
       )
     }
   })
@@ -126,7 +126,7 @@ describe('the catalog lists each affine in its own layout', () => {
     const catalog = buildAnimatableCatalog(f)
     for (const matrix of ['preAffine', 'postAffine'] as const) {
       expect(affineEntries(catalog, `transform.t1.${matrix}.`)).toEqual(
-        expected('2D', t1(f)[matrix] as Record<string, number>),
+        expected('2D', t1(f)[matrix]),
       )
     }
   })
@@ -138,7 +138,7 @@ describe('the catalog lists each affine in its own layout', () => {
     f.renderSettings.dimensions = 3
     const catalog = buildAnimatableCatalog(f)
     expect(affineEntries(catalog, 'transform.t1.preAffine.')).toEqual(
-      expected('2D', t1(f).preAffine as Record<string, number>),
+      expected('2D', t1(f).preAffine),
     )
   })
 
@@ -146,11 +146,11 @@ describe('the catalog lists each affine in its own layout', () => {
     const f3 = flame(3, affine3D(0.7))
     expect(
       affineEntries(buildAnimatableCatalog(f3), 'finalTransform.'),
-    ).toEqual(expected('3D', f3.finalTransform as Record<string, number>))
+    ).toEqual(expected('3D', f3.finalTransform))
     const f2 = flame(2, affine2D(0.7))
     expect(
       affineEntries(buildAnimatableCatalog(f2), 'finalTransform.'),
-    ).toEqual(expected('2D', f2.finalTransform as Record<string, number>))
+    ).toEqual(expected('2D', f2.finalTransform))
   })
 
   it('a 3D flame switched to 2D: a-f, named as the 2D renderer reads them', () => {
@@ -161,11 +161,11 @@ describe('the catalog lists each affine in its own layout', () => {
     const catalog = buildAnimatableCatalog(f)
     for (const matrix of ['preAffine', 'postAffine'] as const) {
       expect(affineEntries(catalog, `transform.t1.${matrix}.`)).toEqual(
-        expected('2D', t1(f)[matrix] as Record<string, number>),
+        expected('2D', t1(f)[matrix]),
       )
     }
     expect(affineEntries(catalog, 'finalTransform.')).toEqual(
-      expected('2D', f.finalTransform as Record<string, number>),
+      expected('2D', f.finalTransform),
     )
     const built = buildTimelineSnapshot(
       { durationFrames: 30, tracks: [track('transform.t1.preAffine.l', 0, 1)] },

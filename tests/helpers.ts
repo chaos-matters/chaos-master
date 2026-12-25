@@ -26,7 +26,7 @@ export async function dismissWelcomeIfPresent(page: Page, timeout = 2000) {
     }
 
     const backdrop = page.locator('[class*="backdrop"]').first()
-    if (await backdrop.isVisible({ timeout: 500 })) {
+    if (await backdrop.isVisible()) {
       await backdrop.click({ position: { x: 5, y: 5 } })
       await page.waitForTimeout(500)
     }

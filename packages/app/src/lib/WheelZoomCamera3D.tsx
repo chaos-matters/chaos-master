@@ -318,14 +318,12 @@ export function WheelZoomCamera3D(props: ParentProps<WheelZoomCamera3DProps>) {
 
   function requestFlyLook(ev: PointerEvent) {
     const target = el()
-    const lock = (target as Element & { requestPointerLock?: () => unknown })
-      .requestPointerLock
-    if (typeof lock !== 'function') {
+    if (typeof target.requestPointerLock !== 'function') {
       startFlyLook(ev) // pointer lock unsupported — fall back to drag
       return
     }
     try {
-      const result = lock.call(target) as Promise<void> | undefined
+      const result = target.requestPointerLock() as Promise<void> | undefined
       // Some browsers reject if the gesture is stale — fall back to drag.
       void result?.catch?.(() => {
         startFlyLook(ev)
