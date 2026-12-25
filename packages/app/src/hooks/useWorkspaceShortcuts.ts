@@ -3,6 +3,7 @@ import { pilotOwnsKeyboard } from '@/arcade/pilot'
 import { executeCommand } from '@/commands/registry'
 import { animationExportRunning } from '@/flame/renderStats'
 import { useShortcutManager } from '@/shortcuts'
+import { showMode } from '@/stores/showMode'
 import { useKeyboardShortcuts } from '@/utils/useKeyboardShortcuts'
 import type { CommandContext } from '@/commands/types'
 import type { Theme } from '@/contexts/ThemeContext'
@@ -63,6 +64,9 @@ export function useWorkspaceShortcuts(params: UseWorkspaceShortcutsParams) {
       // under the screen lock before any listener runs; kept until WP9 takes
       // these checks out one at a time, each with its own test.
       if (pilotOwnsKeyboard()) return false
+      // Show mode has put the sidebar away already. Closing it for real would
+      // pause a track the audio panel plays, and leave it closed afterwards.
+      if (showMode()) return false
       // At the press, not inside a view transition: its callback waits for a
       // rendered frame, seconds while an export holds the GPU, and the step
       // this records would land behind the input that came after it.

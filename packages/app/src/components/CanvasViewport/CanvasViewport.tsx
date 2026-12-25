@@ -3,7 +3,6 @@ import { vec2f, vec4f } from 'typegpu/data'
 import ui from '@/App.module.css'
 import { duelShowing } from '@/arcade/duel'
 import { pageOverEditor } from '@/arcade/editorCover'
-import { Button } from '@/components/Button/Button'
 import { ExportJobHost } from '@/components/ExportJobs/ExportJobHost'
 import { ExportJobTracker } from '@/components/ExportJobs/ExportJobTracker'
 import { usePrefersReducedMotion } from '@/components/Home/homePlayback'
@@ -23,6 +22,7 @@ import { WheelZoomCamera3D } from '@/lib/WheelZoomCamera3D'
 import { showMode } from '@/stores/showMode'
 import { cameraShown } from '@/utils/renderedFlame'
 import { useElementSize } from '@/utils/useElementSize'
+import { CanvasFailed } from './CanvasFailed'
 import { useViewFraming } from './useViewFraming'
 import type { Accessor, JSXElement, Setter, Signal } from 'solid-js'
 import type { v2f } from 'typegpu/data'
@@ -319,38 +319,7 @@ export function CanvasViewport(props: CanvasViewportProps) {
         fixedResolution={props.exportDimensions()}
       >
         <Suspense>
-          <ErrorBoundary
-            fallback={(err) => (
-              <div
-                style={{
-                  color: 'red',
-                  display: 'flex',
-                  'align-items': 'center',
-                  'justify-content': 'center',
-                  height: '100%',
-                  'text-align': 'center',
-                  padding: '20px',
-                  'flex-direction': 'column',
-                  gap: '1rem',
-                }}
-              >
-                <p>
-                  Failed to render flame. The flame or animation data might be
-                  invalid or incompatible.
-                </p>
-                <p>
-                  <code>{String(err)}</code>
-                </p>
-                <Button
-                  onClick={() => {
-                    window.location.reload()
-                  }}
-                >
-                  Reload Page
-                </Button>
-              </div>
-            )}
-          >
+          <ErrorBoundary fallback={(err) => <CanvasFailed error={err} />}>
             <Show
               when={props.effectiveFlame().renderSettings.dimensions === 3}
               fallback={

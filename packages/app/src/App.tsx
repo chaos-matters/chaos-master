@@ -31,6 +31,7 @@ import { createWorkspaceHandoff } from './lib/workspaceHandoff'
 const MainWorkspace = lazy(() =>
   import('./MainWorkspace').then((m) => ({ default: m.MainWorkspace })),
 )
+import { blockShowMode } from './stores/showMode'
 import { toursOffered } from './tours/offered'
 import { getTour } from './tours/registry'
 import { isBenchmarkAuto, isBenchmarkRequested } from './utils/benchmarkRequest'
@@ -94,6 +95,7 @@ export function Wrappers() {
   const [showWelcome, setShowWelcome] = createSignal(
     !hasWelcomeBeenDismissed() && !benchmarkRequested && !skipWelcome,
   )
+  onCleanup(blockShowMode(showWelcome))
   const [dontShowAgain, setDontShowAgain] = persistentSignal(
     'dontShowWelcome',
     false,

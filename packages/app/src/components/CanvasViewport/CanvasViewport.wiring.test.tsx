@@ -4,11 +4,12 @@
  * take the framing's view shift, beside the deck and the sidebar and above the rail's
  * glass sheet, and Flam3 takes the export hook cut to the part on show and
  * the edge fade for what covers the canvas, on the 2D path and the 3D one
- * alike. The framing test mocks the canvas away; here it renders,
+ * alike. A tap on the canvas is the editor's, and in show mode nobody's.
+ * The framing test mocks the canvas away; here it renders,
  * with the cameras and Flam3 standing in as probes that keep the props they
  * were given.
  */
-import { cleanup, render } from '@solidjs/testing-library'
+import { cleanup, fireEvent, render } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { closeDuelView, setDuelSidebarOpen } from '@/arcade/duel'
@@ -17,6 +18,7 @@ import { setExportFrame } from '@/flame/renderStats'
 import { setActiveTab } from '@/lib/activeTab'
 import { setLeadingCover, setTrailingCover } from '@/lib/canvasFraming'
 import { setGlassPanels } from '@/lib/glass'
+import { enterShowMode, exitShowMode } from '@/stores/showMode'
 import { openDuel } from '@/test/openDuel'
 import { CanvasViewport, EDGE_FADE_COLOR } from './CanvasViewport'
 import type { JSXElement } from 'solid-js'
@@ -110,12 +112,13 @@ function mountViewport(
   capture?: ExportImageType,
   railInset: number | (() => number) = 0,
   zoomFactor = 1,
+  onCanvasClick = () => {},
 ) {
   const props = {
     railInset: typeof railInset === 'function' ? railInset : () => railInset,
     isMobile: () => false,
     showSidebar: () => true,
-    onCanvasClick: () => {},
+    onCanvasClick,
     onToggleMobileSidebar: () => {},
     flameDescriptor: flat,
     effectiveFlame: Object.assign(() => effectiveFlame, {
@@ -140,12 +143,13 @@ function mountViewport(
     theme: () => 'dark',
     canvasPixelRatio: () => 1,
   }
-  render(() => (
+  return render(() => (
     <CanvasViewport {...(props as unknown as CanvasViewportProps)} />
   ))
 }
 
 afterEach(() => {
+  exitShowMode()
   setExportFrame(undefined)
   closeDuelView()
   setActiveTab('workspace')
@@ -157,6 +161,22 @@ afterEach(() => {
   delete seen.camera2D
   delete seen.camera3D
   delete seen.flam3
+})
+
+describe('a tap on the canvas', () => {
+  it('reaches the editor, except in show mode', () => {
+    const onCanvasClick = vi.fn()
+    const { container } = mountViewport(flat, undefined, 0, 1, onCanvasClick)
+    const canvas = container.querySelector('[data-tour-target="canvas"]')!
+
+    enterShowMode()
+    fireEvent.click(canvas)
+    expect(onCanvasClick).not.toHaveBeenCalled()
+
+    exitShowMode()
+    fireEvent.click(canvas)
+    expect(onCanvasClick).toHaveBeenCalledOnce()
+  })
 })
 
 describe('the 2D camera', () => {

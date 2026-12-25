@@ -1,5 +1,6 @@
 import { createMemo, createSignal, onCleanup, onMount, Show } from 'solid-js'
 import { dialogIsOpen } from '@/lib/openDialog'
+import { blockShowMode } from '@/stores/showMode'
 import { createCopyFeedback } from '@/utils/createCopyFeedback'
 import { flameTargetKey, flameTargetPath } from '../../utils/audioAnalysis'
 import { adoptImportedWiring, retargetTransform, } from '../../utils/audioTargetIds'
@@ -8,7 +9,7 @@ import { ConnectingBanner } from './ConnectingBanner'
 import { HeaderBar } from './HeaderBar'
 import { NodeGraphView } from './NodeGraphView'
 import { ParamsPanel } from './ParamsPanel'
-import { transformTargetPool } from './randomTargets'
+import { RANDOMIZE_TARGET_POOLS, transformTargetPool } from './randomTargets'
 import { SourceColumn } from './SourceColumn'
 import { AUDIO_SOURCE_GROUPS } from './SourceNode'
 import { TargetGroupCard } from './TargetGroupCard'
@@ -34,78 +35,6 @@ const SOURCE_BY_FEATURE = new Map<AudioFeature, SourceNodeData>(
 const SOURCE_COLOR_MAP = new Map<AudioFeature, string>(
   ALL_SOURCES.map((s) => [s.feature, s.color]),
 )
-
-/** Sensible target pools per audio feature for smart randomization. */
-const RANDOMIZE_TARGET_POOLS: Record<AudioFeature, FlameTarget[]> = {
-  subBass: [
-    { kind: 'renderSetting', param: 'gamma' },
-    { kind: 'renderSetting', param: 'vibrancy' },
-    { kind: 'renderSetting', param: 'exposure' },
-    { kind: 'renderSetting', param: 'contrast' },
-  ],
-  bass: [
-    { kind: 'renderSetting', param: 'vibrancy' },
-    { kind: 'renderSetting', param: 'exposure' },
-    { kind: 'renderSetting', param: 'gamma' },
-    { kind: 'renderSetting', param: 'contrast' },
-  ],
-  lowMid: [
-    { kind: 'renderSetting', param: 'exposure' },
-    { kind: 'renderSetting', param: 'contrast' },
-    { kind: 'renderSetting', param: 'vibrancy' },
-  ],
-  mid: [
-    { kind: 'renderSetting', param: 'contrast' },
-    { kind: 'renderSetting', param: 'palettePhase' },
-    { kind: 'renderSetting', param: 'exposure' },
-    { kind: 'renderSetting', param: 'vibrancy' },
-  ],
-  hiMid: [
-    { kind: 'renderSetting', param: 'palettePhase' },
-    { kind: 'renderSetting', param: 'paletteSpeed' },
-    { kind: 'renderSetting', param: 'highlightPower' },
-  ],
-  presence: [
-    { kind: 'renderSetting', param: 'highlightPower' },
-    { kind: 'renderSetting', param: 'lightPower' },
-    { kind: 'renderSetting', param: 'palettePhase' },
-  ],
-  brilliance: [
-    { kind: 'renderSetting', param: 'lightPower' },
-    { kind: 'renderSetting', param: 'depthColorPower' },
-    { kind: 'renderSetting', param: 'gamma' },
-  ],
-  fullSpectrum: [
-    { kind: 'renderSetting', param: 'depthColorPower' },
-    { kind: 'renderSetting', param: 'vibrancy' },
-    { kind: 'renderSetting', param: 'exposure' },
-  ],
-  rms: [
-    { kind: 'renderSetting', param: 'vibrancy' },
-    { kind: 'renderSetting', param: 'zoom' },
-    { kind: 'renderSetting', param: 'exposure' },
-  ],
-  centroid: [
-    { kind: 'renderSetting', param: 'palettePhase' },
-    { kind: 'renderSetting', param: 'paletteSpeed' },
-  ],
-  flatness: [
-    { kind: 'renderSetting', param: 'contrast' },
-    { kind: 'renderSetting', param: 'gamma' },
-    { kind: 'renderSetting', param: 'exposure' },
-  ],
-  beat: [
-    { kind: 'renderSetting', param: 'zoom' },
-    { kind: 'renderSetting', param: 'skipIters' },
-    { kind: 'renderSetting', param: 'highlightPower' },
-    { kind: 'renderSetting', param: 'contrast' },
-  ],
-  onset: [
-    { kind: 'renderSetting', param: 'contrast' },
-    { kind: 'renderSetting', param: 'zoom' },
-    { kind: 'renderSetting', param: 'gamma' },
-  ],
-}
 
 const MIN_DRAG_DISTANCE = 3
 
@@ -161,6 +90,9 @@ export function AudioWiringModal(props: {
   liveAnalyzer?: LiveAudioAnalyzer | undefined
   onClose: () => void
 }) {
+  // Over the whole page and with keys of its own, but not a <dialog>, which
+  // is what show mode looks for.
+  onCleanup(blockShowMode(() => true))
   const [viewMode, setViewMode] = createSignal<'list' | 'graph'>(
     (localStorage.getItem('audioWiringViewMode') as 'list' | 'graph') || 'list',
   )

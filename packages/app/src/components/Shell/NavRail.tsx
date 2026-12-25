@@ -72,10 +72,10 @@ export function NavRail(props: NavRailProps) {
           )}
         </For>
         <div class={ui.spacer} />
+        <ShowModeButton class={ui.item} iconClass={ui.icon} label="Show" />
         {/* Always offered, because the list is never empty: the Arcade
             defaults into it (Shell/moreMenuItems.ts). The guard that stood here
             read as if a host could open an empty menu, and could not fire. */}
-        <ShowModeButton class={ui.item} iconClass={ui.icon} label="Show" />
         <button
           type="button"
           class={ui.item}

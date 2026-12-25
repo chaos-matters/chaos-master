@@ -1,10 +1,10 @@
 // The ways in and out of show mode (stores/showMode.ts): the bare H key and
-// Escape, Back (lib/backStack.ts), and the restore button, which shows when
-// the pointer moves or the screen is tapped and fades after a moment, as a
-// video player's controls do, with the cursor hidden meanwhile. Show mode
-// does not start, and ends, while the editor is covered, a main-canvas
-// export runs, the agent owns the keyboard or a tour runs; a dialog keeps
-// its own keys.
+// Escape, Back in the Android app (lib/backStack.ts), and the restore button,
+// which shows when the pointer moves or the screen is tapped and fades after a
+// moment, as a video player's controls do, with the cursor hidden meanwhile.
+// Show mode does not start, and ends, while the editor is covered, a
+// main-canvas export runs, the agent owns the keyboard, a tour runs or the GPU
+// is gone, whose message it would hide; a dialog keeps its own keys.
 import { createEffect, createSignal, onCleanup, Show } from 'solid-js'
 import { editorCovered } from '@/arcade/editorCover'
 import { pilotOwnsKeyboard } from '@/arcade/pilot'
@@ -12,6 +12,7 @@ import { useSpotlightTour } from '@/contexts/SpotlightTourContext'
 import { animationExportRunning } from '@/flame/renderStats'
 import { Eye } from '@/icons'
 import { createBackLayer } from '@/lib/backStack'
+import { isGpuTerminallyDown } from '@/lib/gpuStatus'
 import { dialogIsOpen } from '@/lib/openDialog'
 import { letBrowserHandleActiveInput } from '@/shortcuts/activeInputGuard'
 import { blockShowMode, exitShowMode, showMode, showModeBlocked, toggleShowMode, } from '@/stores/showMode'
@@ -39,7 +40,8 @@ export function ShowModeHost() {
         editorCovered() ||
         animationExportRunning() ||
         pilotOwnsKeyboard() ||
-        tour.isActive(),
+        tour.isActive() ||
+        isGpuTerminallyDown(),
     ),
   )
   createEffect(() => {

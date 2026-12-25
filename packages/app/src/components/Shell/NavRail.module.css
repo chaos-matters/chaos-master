@@ -52,6 +52,11 @@
     color var(--la-dur-fast) var(--la-ease);
 }
 
+.item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .item[aria-current='page'] {
   color: var(--la-accent);
   background: var(--la-accent-wash);
