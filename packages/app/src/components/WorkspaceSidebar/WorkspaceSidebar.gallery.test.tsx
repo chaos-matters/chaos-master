@@ -16,7 +16,6 @@ import { createStore, unwrap } from 'solid-js/store'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { executeCommand, executeReplayCommand } from '@/commands/registry'
 import { ThemeContextProvider } from '@/contexts/ThemeContext'
-import { DEFAULT_BLEND_WEIGHT } from '@/flame/blend'
 import { examples } from '@/flame/examples'
 import { useWorkspaceBlendPick } from '@/hooks/useWorkspaceBlendPick'
 import { setActiveTab } from '@/lib/activeTab'
@@ -75,7 +74,6 @@ function makeWorkspace() {
   })
   const blendPick = useWorkspaceBlendPick({
     flame: () => flame,
-    setSilently: history.setSilently,
     execute: (id, ...args) => {
       executeCommand(id, ctx, ...args)
     },
@@ -123,7 +121,6 @@ function renderSidebar(workspace: Workspace, intent: Intent) {
     showSonificationPanel: () => false,
     blendIntent: () => intent,
     breedPreviewChild: () => undefined,
-    endBreedPreview: () => {},
     _requestModal: requestModal,
     showToast: () => {},
     blendFlame: () => undefined,
@@ -219,14 +216,13 @@ describe.each(['evolve', 'diff'] as const)(
       const partner = tile('example2')
 
       fireEvent.mouseEnter(partner)
-      // The hover shows the blend, silently.
-      expect(workspace.flame.renderSettings.blendWeight).toBe(
-        DEFAULT_BLEND_WEIGHT,
-      )
+      // The canvas shows the blend.
+      expect(workspace.blendPick.partner()).toBeDefined()
       fireEvent.click(partner)
       const session = stopTake()
 
       expect(showBlendGallery()).toBe(false)
+      expect(workspace.blendPick.partner()).toBeUndefined()
       // The view was given the flame the user has, not the one they hovered.
       expect(opened).toEqual([{ view: intent, flame: before }])
       expect(plain(workspace)).toEqual(before)
@@ -241,7 +237,7 @@ describe.each(['evolve', 'diff'] as const)(
 )
 
 describe('the gallery left without its close button', () => {
-  it('puts the document back when the sidebar closes under the pointer', () => {
+  it('ends the hover when the sidebar closes under the pointer', () => {
     // F and Ctrl+S close the sidebar with the gallery still "open": it comes
     // back when the sidebar does, but the preview must not wait for that.
     const workspace = workspaceRoot()
@@ -253,9 +249,11 @@ describe('the gallery left without its close button', () => {
     )
 
     fireEvent.mouseEnter(tile('example2'))
+    expect(workspace.blendPick.partner()).toBeDefined()
     setShowSidebar(false)
     const session = stopTake()
 
+    expect(workspace.blendPick.partner()).toBeUndefined()
     expect(showBlendGallery()).toBe(true)
     expect(plain(workspace)).toEqual(before)
     expect(workspace.history.hasUndo()).toBe(false)
@@ -265,7 +263,7 @@ describe('the gallery left without its close button', () => {
   })
 
   it.each(['home', 'arcade'] as const)(
-    'puts the document back when %s covers the workspace under the pointer',
+    'ends the hover when %s covers the workspace under the pointer',
     (tab) => {
       // The workspace stays mounted under Home and the Arcade, gallery and
       // all, and the back button or a link switches to them with the pointer
@@ -276,9 +274,11 @@ describe('the gallery left without its close button', () => {
       const { unmount } = renderSidebar(workspace, 'blend')
 
       fireEvent.mouseEnter(tile('example2'))
+      expect(workspace.blendPick.partner()).toBeDefined()
       setActiveTab(tab)
       const session = stopTake()
 
+      expect(workspace.blendPick.partner()).toBeUndefined()
       expect(plain(workspace)).toEqual(before)
       expect(workspace.history.hasUndo()).toBe(false)
       expect(session.unnamedWriteCount).toBe(0)

@@ -179,10 +179,9 @@ export function BlendFlameGallery(props: BlendFlameGalleryProps) {
    * gallery goes away under a still pointer when the sidebar closes (F,
    * Ctrl+S), when another panel or the Home hand-off takes its place, or when
    * the layout drops the sidebar; a tab switch fires no pointer event at all.
-   * Each of them left the preview written into the document, where no undo
-   * reaches it and autosave keeps it. So the gallery ends what it started,
-   * whichever way it is left, and so do a page going to the background and
-   * another surface covering the gallery.
+   * Each of them would leave a partner nobody picked on the canvas. So the
+   * gallery ends what it started, whichever way it is left, and so do a page
+   * going to the background and another surface covering the gallery.
    */
   const endWhenHidden = () => {
     if (document.visibilityState === 'hidden') endPreview()

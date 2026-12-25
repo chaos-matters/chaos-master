@@ -1,10 +1,10 @@
 /**
  * The share link over the partner gallery's hover preview.
  *
- * The modal builds its link, copies it to the clipboard and uploads a canvas
- * capture as the link's preview card, all from the document, as soon as it
- * opens. Opened inside the gallery's 120 ms leave delay it shared a partner
- * nobody picked, so opening it ends the preview first.
+ * The modal uploads a capture of the canvas as the link's preview card as soon
+ * as it opens. Opened inside the gallery's 120 ms leave delay the card would
+ * show a partner nobody picked, so opening it ends the preview first. A
+ * document that changes as the preview ends stands in for the canvas here.
  */
 import { createRoot } from 'solid-js'
 import { describe, expect, it, vi } from 'vitest'

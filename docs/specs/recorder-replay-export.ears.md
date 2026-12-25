@@ -817,23 +817,20 @@ _(`components/SessionRecorder/SessionReplayPanel.tsx:679-686` (`unnamedWriteCoun
 
 ### REQ-RR-043 — A picked blend partner is recorded with the weight it showed
 
-**When** a partner is picked in the blend gallery, the workspace shall first
-put back what the hover preview replaced, an absent weight included, and then
-run `flame.setBlendFlame(partner, 0.4)`: one step that names the default
-weight the preview showed, so a replay lands on the blend the viewer saw, and
-one history entry that spans the document from before the hover, so one undo
-returns to exactly that, partner and weight. A pick made without a hover (a
-touch, or Enter on a tile) shall record the same step. A morph set up from a
-hovered partner shall put the preview back the same way before
-`flame.setupMorph` runs, and a hover on a later visit to the gallery shall put
-back the pick rather than the document from before it. **When** the gallery
-is left any other way while a preview shows, the workspace shall put back the
-same, so the document and its undo stack are as they were before the hover and
-a take across it has nothing uncaptured and replays to that document: an
-Evolve or Diff pick, which shall end the preview before the view it opens reads
-the document; the gallery going away under a still pointer, as when the sidebar
-closes or another panel or the Home hand-off takes its place; Home or the
-Arcade covering the workspace; and the page being hidden. **When** `flame.setBlendFlame` runs without a weight, as an older take or an agent may,
+**While** a partner is hovered in the blend gallery, the workspace shall draw
+the preview over the document on the canvas alone: the document, its undo
+stack, every save, a take that starts and a scripted render shall be as they
+were before the hover. **When** a partner is picked, the workspace shall run
+`flame.setBlendFlame(partner, 0.4)`: one step that names the default weight the
+preview showed, so a replay lands on the blend the viewer saw, and one history
+entry, so one undo returns to the document from before the hover, partner and
+weight. A pick made without a hover (a touch, or Enter on a tile) shall record
+the same step. The preview shall end with a pick, with every authored write,
+undo or redo, before anything takes a picture of the live canvas, and
+**when** the gallery is left any other way: it goes away under a still pointer,
+as when the sidebar closes or another panel or the Home hand-off takes its
+place; Home or the Arcade covers the workspace; or the page is hidden.
+**When** `flame.setBlendFlame` runs without a weight, as an older take or an agent may,
 a document that already has a weight shall keep it, whether or not it had a
 partner, and only a document with no weight shall start at the default; a
 weight it is given shall be held to 0..1 and win. The replay policy shall
@@ -843,13 +840,13 @@ shall treat a missing weight as 0, which is how everything that draws reads it:
 a partner saved without a weight is rebuilt at 0, without a snap. The weight is
 the edited flame's share of the blend: 0 draws the partner alone.
 
-_(`flame/blend.ts:17` (`DEFAULT_BLEND_WEIGHT`), `hooks/useWorkspaceBlendPick.ts:200-300` (`FlameDescriptor`),
+_(`flame/blend.ts:17` (`DEFAULT_BLEND_WEIGHT`), `hooks/useWorkspaceBlendPick.ts:59-187` (`FlameDescriptor`), `utils/blendWeights.ts:18-41` (`createBlendWeights`),
 `commands/builtins/flame/coreCommands.ts:36-76` (`history`), `commands/registry.ts:306-314` (`setBlendFlame`),
 `recorder/synthesize/atoms.ts:522-555` (`blendFlame`), `canonical.ts:19-56` (`comparable`),
-`MainWorkspace.tsx:1330-1335` (`setupMorph`), `components/BlendFlameGallery/BlendFlameGallery.tsx`,
+`MainWorkspace.tsx:1346-1350` (`setupMorph`), `components/BlendFlameGallery/BlendFlameGallery.tsx`,
 `components/WorkspaceSidebar/WorkspaceSidebar.tsx` `onSelect`; guarded by
-`WorkspaceSidebar.gallery.test.tsx`, `useWorkspaceBlendPick.test.tsx:152` "commits the weight its preview showed, replays to it, and undoes to the document before the hover",
-`:190` "gives a pick made without a hover, as on a touch screen, the same weight", `:177` (`setBlendFlame`), `:231` "puts back the pick, not the document before it, when a later hover leaves", `:287` "puts back exactly what a hover replaced when the pointer leaves", `commands/builtins/flame/blend.test.ts:52` "gives the default weight to a document that has none",
+`WorkspaceSidebar.gallery.test.tsx`, `useWorkspaceBlendPick.test.tsx:155` "commits the weight its preview showed, replays to it, and undoes to the document before the hover",
+`:195` "gives a pick made without a hover, as on a touch screen, the same weight", `:182` (`setBlendFlame`), `:236` "puts back the pick, not the document before it, when a later hover leaves", `:291` "leaves nothing behind when the pointer leaves", `hoverPreviewReaders.test.tsx`, `commands/builtins/flame/blend.test.ts:52` "gives the default weight to a document that has none",
 `:68` "keeps a weight the document already has when its first partner names none", `:79` "keeps the weight when an existing blend swaps its partner", `:88` "lets a weight it is given win, over none or over the one the document has", `:116` "replays a weight from 0 to 1 and refuses anything else", `:143` "replays a take recorded before picks carried a weight at the weight the viewer saw" and `planCreation.test.ts:209` "builds a blend at the weight the target has", `:230` "rebuilds a partner saved without a weight, which draws as weight 0",
 `:252` "adds no blend step to a flame without a blend".)_
 
@@ -1090,7 +1087,7 @@ the load's own writes out of the take, so the take records the Pause (REQ-RR-040
 ahead of the load's timeline snapshot, and its replay shall stop the timeline
 there and run the rest of the take on the stopped playhead, as the viewer saw it.
 
-_(`MainWorkspace.tsx:2625-2626` (`withRecordingSuppressed`); guarded by `MainWorkspace.plainLoad.test.ts:17`
+_(`MainWorkspace.tsx:2619-2620` (`withRecordingSuppressed`); guarded by `MainWorkspace.plainLoad.test.ts:17`
 "stops playback through pause(), before the unrecorded block", `:23` "never stops it through the raw setter, which reports nothing", and
 `playWindowReplay.test.ts:793` "records the Pause, so the replay stops where the
 take did", `:818` "the raw setter it replaces left the replay playing (the bug)".)_

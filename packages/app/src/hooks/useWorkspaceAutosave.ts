@@ -40,12 +40,6 @@ export interface PauseSaveReport {
 
 export interface UseWorkspaceAutosaveParams {
   flameDescriptor: FlameDescriptor
-  /**
-   * The document as every save here stores it: the workspace passes its own
-   * without the gallery's silent hover preview (useWorkspaceBlendPick), which
-   * otherwise put a partner nobody picked into Recents.
-   */
-  savedFlame?: () => FlameDescriptor
   getTracks: () => TimelineTrack[] | undefined
   /**
    * The timeline the flame is being edited at. Part of the document, not of
@@ -112,7 +106,6 @@ export interface UseWorkspaceAutosaveParams {
 export function useWorkspaceAutosave(params: UseWorkspaceAutosaveParams) {
   const {
     flameDescriptor,
-    savedFlame = () => flameDescriptor,
     getTracks,
     getConfig,
     getAudioMapping = () => undefined,
@@ -138,7 +131,7 @@ export function useWorkspaceAutosave(params: UseWorkspaceAutosaveParams) {
   let refusedNoticeShown = false
   const autosaveSnapshot = () =>
     JSON.stringify({
-      flame: savedFlame(),
+      flame: flameDescriptor,
       tracks: getTracks(),
       config: getConfig(),
       audio: getAudioMapping(),
@@ -182,7 +175,7 @@ export function useWorkspaceAutosave(params: UseWorkspaceAutosaveParams) {
    * question, and the two writers for a process that is about to end.
    */
   const writeToRecents = (force: boolean): RecentWriteOutcome => {
-    const outcome = upsertRecentFlame(autosaveSessionId, savedFlame(), {
+    const outcome = upsertRecentFlame(autosaveSessionId, flameDescriptor, {
       tracks: getTracks(),
       config: getConfig(),
       audio: getAudioMapping(),
@@ -311,10 +304,8 @@ export function useWorkspaceAutosave(params: UseWorkspaceAutosaveParams) {
 
   /**
    * The user's own save: the one write allowed to replace a flame they kept,
-   * because it is the one that asks first. It stores `savedFlame`, as every
-   * write here does, so a click inside the gallery's leave delay keeps no
-   * hovered partner. One action for the desktop button and the touch
-   * layouts' menu alike (components/Shell/moreMenuItems.ts).
+   * because it is the one that asks first. One action for the desktop button
+   * and the touch layouts' menu alike (components/Shell/moreMenuItems.ts).
    *
    * Nothing here claims more than happened: `full` is the only outcome worth
    * asking about, anything else means the write did not land and the
@@ -325,7 +316,7 @@ export function useWorkspaceAutosave(params: UseWorkspaceAutosaveParams) {
     const config = getConfig()
     const audio = getAudioMapping()
     const saved = (force: boolean) =>
-      saveRecentFlame(savedFlame(), {
+      saveRecentFlame(flameDescriptor, {
         tracks,
         config,
         audio,

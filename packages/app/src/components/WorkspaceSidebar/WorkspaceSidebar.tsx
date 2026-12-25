@@ -115,7 +115,6 @@ export interface WorkspaceSidebarProps {
   blendIntent: Accessor<unknown>
   setupMorph: (flame: FlameDescriptor) => void
   breedPreviewChild: Accessor<FlameDescriptor | undefined>
-  endBreedPreview: () => void
   _requestModal: RequestModalFn
   showToast: (msg: string, duration?: number) => void
   executeFlameLoad: (
@@ -527,22 +526,11 @@ export function WorkspaceSidebar(props: WorkspaceSidebarProps) {
                             : 'Pick Blend Flame'
                     }
                     onSelect={(flame) => {
-                      // Evolve and Diff open a view of the document instead of
-                      // committing a partner, so the hover preview comes off
-                      // before anything reads it: the view is handed the flame
-                      // the user has, and the document keeps no blend nobody
-                      // picked. Blend and morph end it inside their commit.
-                      if (
-                        props.blendIntent() === 'evolve' ||
-                        props.blendIntent() === 'diff'
-                      ) {
-                        props.handlePreviewBlend(null)
-                      }
                       if (props.blendIntent() === 'morph') {
                         props.setupMorph(flame)
                       } else if (props.blendIntent() === 'breed') {
+                        // Read here: the hover ends as the gallery closes.
                         const seed = props.breedPreviewChild()
-                        props.endBreedPreview()
                         void props._requestModal({
                           content: ({ respond }: { respond: () => void }) => (
                             <Suspense>

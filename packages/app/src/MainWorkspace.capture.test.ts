@@ -54,9 +54,7 @@ describe('the share captures', () => {
 describe('the writes that keep a document', () => {
   it('files the document in Recents, never a modulated frame', () => {
     // Save for Later is the user's own save. The autosave hook makes it, from
-    // the flame it is handed to save: the document, less the partner
-    // gallery's hover preview (useWorkspaceAutosave.test.ts).
-    expect(code).toContain('savedFlame: blendPick.withoutPreview,')
+    // the store it is handed below.
     expect(code).toContain('saveForLater: saveFlameForLater,')
   })
 
