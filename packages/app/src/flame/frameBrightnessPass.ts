@@ -3,9 +3,9 @@
 // colour pass's own grading (flame/colorGrading.ts), the one that asks the
 // window of frames shown what light this one must show, and the one that
 // finds the factor on the light that shows it, which the colour pass then
-// scales by. Only that factor is read back afterwards, so a canvas that has
-// converged keeps presenting until the light is let go. The limit's own rules
-// are comfort/frameBrightness.ts.
+// scales by. Only that factor is read back, and only from a frame the music
+// left standing: a picture that stands still is shown again until its light
+// is let go. The limit's own rules are comfort/frameBrightness.ts.
 import { srgbToLinear } from '@typegpu/color'
 import { onCleanup } from 'solid-js'
 import { tgpu } from 'typegpu'
@@ -20,6 +20,16 @@ import type { FrameBrightnessControl, FrameDrawInfo, } from '@/comfort/frameBrig
 type ColorGradingPipeline = ReturnType<typeof createColorGradingPipeline>
 
 const SAMPLES = FRAME_GRID.columns * FRAME_GRID.rows
+
+/**
+ * How long a frame stands before its factor is read back. The music moves the
+ * picture 30 times a second (utils/useAudioReactive.ts): its next frame comes
+ * first, one refresh of a 60 Hz screen late or not, so only a skipped one
+ * leaves a frame to read. A held picture is shown again after each read, some
+ * 15 times a second and not at the screen's rate, as each time blurs, measures
+ * and grades the whole canvas.
+ */
+const STANDS_MS = 58
 
 /** Sums over a workgroup's threads, in fixed point: the whole grid at full light fits 32 bits. */
 const FIXED_POINT = 65536
@@ -186,10 +196,11 @@ export type FrameBrightnessPass = {
   /** Has the limit run since it was last off? */
   running(): boolean
   /**
-   * Does the light stay held where presenting again lets it go: was the
-   * factor read back after the last frame it limited anything but 1? A canvas
-   * that has converged keeps presenting while it is, so a still picture lets
-   * the light go. A rebase keeps the factor, so a paused track is not held.
+   * Is the light held on a frame the music left standing, where showing it
+   * again lets it go: was the factor read back from it anything but 1? A
+   * canvas that has converged presents again each time it is, so a still
+   * picture lets the light go. A rebase keeps the factor, so a paused track
+   * is not held.
    */
   holding(): boolean
 }
@@ -239,50 +250,37 @@ export function createFrameBrightnessPass(
 
   let running = false
   let held = false
-  let limited = false
-  let reading = false
-  let again = false
-  // After the frame is submitted, which its caller does before this task
-  // ends. One read at a time; a frame limited meanwhile is read next.
+  let standing: ReturnType<typeof setTimeout> | undefined
+  // Counts the frames shown, so a read that a newer frame overtook says nothing.
+  let frame = 0
   const readBack = () => {
-    if (reading) {
-      again = true
-      return
-    }
-    reading = true
-    setTimeout(() => {
-      void frameLight
-        .read()
-        .then(({ scale }) => {
-          held = running && scale !== 1
-        })
-        .catch(() => {
-          held = false
-        })
-        .finally(() => {
-          reading = false
-          if (again) {
-            again = false
-            readBack()
-          }
-        })
-    }, 0)
+    const read = frame
+    void frameLight
+      .read()
+      .then(({ scale }) => {
+        if (read === frame) held = scale !== 1
+      })
+      .catch(() => {})
   }
+  onCleanup(() => {
+    clearTimeout(standing)
+  })
   return {
     frameLight,
     running: () => running,
-    holding: () => held && limited,
+    holding: () => held,
     record(encoder, info, grading, timestampWrites) {
       const draw = control.draw(info)
       if (draw === 'hold') return
+      clearTimeout(standing)
+      held = false
+      frame++
       if (draw === 'off') {
         if (running) frameLight.write(UNLIMITED)
         running = false
-        held = false
         return
       }
       running = true
-      limited = draw.mode === FRAME_STEP.limit
       step.write(draw)
       let measure = measures.get(grading.drawMode)
       if (!measure) {
@@ -299,7 +297,9 @@ export function createFrameBrightnessPass(
       limit.with(pass).dispatchWorkgroups(1)
       solve.with(pass).dispatchWorkgroups(1)
       pass.end()
-      readBack()
+      if (draw.mode === FRAME_STEP.limit) {
+        standing = setTimeout(readBack, STANDS_MS)
+      }
     },
   }
 }
