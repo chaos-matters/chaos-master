@@ -114,7 +114,6 @@ import type { Palette } from './flame/colorMap'
 import type { GenerateRandomFlameConfig, MutateFlameOptions, } from './flame/randomize'
 import type { FlameDescriptor } from './flame/schema/flameSchema'
 import type { TimelineSnapshot } from './flame/schema/timeline'
-import type { TransformVariationType } from './flame/variations'
 import type { CustomVariationDef } from './flame/variations/custom/types'
 import type { AppProps } from './mainWorkspaceProps'
 import type { ReplayAffineMode, ReplayAffineTab, ReplayColorView, } from './recorder/focusPreparation'
@@ -134,18 +133,6 @@ import type { BundledTrack } from '@/arcade/bundledTracks'
 import type { CommunityShowcaseRequest } from '@/lib/communityShowcase'
 
 export type { ExportImageInfo, ExportImageType } from '@/flame/exportImageType'
-
-export function extractFlameVariationTypes(
-  descriptor: FlameDescriptor,
-): TransformVariationType[] {
-  const result: TransformVariationType[] = []
-  for (const transform of Object.values(descriptor.transforms)) {
-    for (const variation of Object.values(transform.variations)) {
-      result.push(variation.type)
-    }
-  }
-  return result
-}
 
 /**
  * Animation starts enabled — a flame with no tracks renders identically either
