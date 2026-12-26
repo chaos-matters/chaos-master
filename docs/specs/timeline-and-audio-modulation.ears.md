@@ -61,6 +61,8 @@ not a gap.
 - `packages/app/src/flame/Flam3.tsx:511-563` (`deepClone`), `:1187-1194` (`isAutoFpsReady`) — where the timeline overlay is
   applied to the rendered flame and where playback advances
 - `packages/app/src/components/Timeline/hooks/useSeekScrubber.ts` — scrub gesture
+- `packages/app/src/lib/loadUndo.ts` — what one Undo of a load brings back besides the
+  flame (REQ-TA-050)
 
 **Tests:**
 
@@ -68,6 +70,8 @@ not a gap.
   `constant`/`spline` interp, loop modes, `applyTracksToFlame`, transport arithmetic
 - `packages/app/src/utils/timelineUndo.test.ts` — undo/redo, coalescing, no-op guards,
   load boundaries, value write-back
+- `packages/app/src/lib/loadUndo.test.ts` — the Undo and Redo of a load, and a take that
+  holds them (REQ-TA-050)
 - `packages/app/src/utils/timeline.variation.test.ts` — `VariationParameterMaps` and
   `resolveVariationParameter`
 - `packages/app/src/hooks/useWorkspaceTimelineBinding.test.ts` — resolver/writer round
@@ -244,7 +248,8 @@ _(`utils/timeline.ts:1696-1708` (`relocateKeyframe`).)_
 keyframes, clear both undo and redo stacks, end any open coalescing run, and
 clear `previewHeld` — so Ctrl+Z after opening another flame cannot restore the
 previous flame's tracks onto the new one, and a stale redo cannot overwrite what
-was just loaded.
+was just loaded. The Undo of the load itself brings the previous flame's tracks
+back with that flame (REQ-TA-050).
 
 _(`utils/timeline.ts:1754-1778` (`loadTracks`); guarded by `timelineUndo.test.ts:353-385` "load boundaries".)_
 
@@ -500,7 +505,7 @@ untracked camera keeps the frame held, its `camera.rotation` included.
 
 _(`commands/builtins/renderSettings.ts:141-154` (`tracksDriveAny`), `:188-194` (`camera3D`), `:216-222` (`camera`), `:268-273` (`setPreviewHeld`);
 `utils/timeline.ts:1436-1504` (`advanceFrame`), `:1709-1710` (`clearAllTracks`), `:1754-1755` (`loadTracks`);
-`useSeekScrubber.ts:11-17` (`finishSeek`), `:33-36` (`finishSeek`), `:68-70` (`onCleanup`); `MainWorkspace.tsx:2280-2286` (`pause`).)_
+`useSeekScrubber.ts:11-17` (`finishSeek`), `:33-36` (`finishSeek`), `:68-70` (`onCleanup`); `MainWorkspace.tsx:2252-2258` (`pause`).)_
 
 ### REQ-TA-026 — Playback advances at the configured rate, or on quality with Auto FPS
 
@@ -1195,15 +1200,15 @@ _(`jsonQueryParam.ts:193-210` (`buildSharePayload`), `:317` (`parseAudioWiring`)
 `:139` "copies JSON with the wiring only when the user made it" and
 `lib/audioWiringLoad.test.ts:47` "puts the rows back and leaves audio off".)_
 
-_(`recentFlames.ts:128-140` (`readStoredEntry`), `useWorkspaceAutosave.ts:137` (`getAudioMapping`),
-`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2655` (`restoreLoadedAudioWiring`),
-`:837` (`restoreLoadedAudioWiring`), `pauseSave.ts:246` (`audio`), `ExportJobHost.tsx:88-94` (`saveImageJobToRecents`),
+_(`recentFlames.ts:128-140` (`readStoredEntry`), `useWorkspaceAutosave.ts:138` (`getAudioMapping`),
+`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2627` (`restoreLoadedAudioWiring`),
+`:829` (`restoreLoadedAudioWiring`), `pauseSave.ts:246` (`audio`), `ExportJobHost.tsx:88-94` (`saveImageJobToRecents`),
 `ExportPngDialog.tsx:1119` (`getAudioMapping`), `:1316` (`getAudioMapping`); guarded by
 `recentFlames.test.ts:764` "comes back with the entry Save for Later stored it in",
 `:794` "is dropped when it does not fit, and its entry stays",
 `ExportJobHost.recents.test.ts:69` "keeps the audio wiring it was exported under",
 `quickExport.test.tsx:186` "files the audio wiring with the flame in Recents",
-`useWorkspaceAutosave.test.ts:824` "is unsaved work on its own, and the write stores it",
+`useWorkspaceAutosave.test.ts:871` "is unsaved work on its own, and the write stores it",
 `flameLoad.test.ts:35` "carries the audio wiring, even for an entry with no animation",
 `pauseSave.test.ts:521` "reopens it with the audio wiring it was kept with" and
 `workspaceHandoff.test.ts:166` "arrives with the flame, and a later seeding without one clears it".)_
@@ -1233,7 +1238,7 @@ opened without its animation: the animation data is damaged." A link whose flame
 opened shall not say that it reverted to the default flame.
 
 _(`utils/animationPayload.ts:31` (`readAnimation`), `:76` (`onTimelineFrames`), `:115` (`readConfig`),
-`utils/timeline.ts:347` (`clampTimelineConfig`), `MainWorkspace.tsx:2890` (`ANIMATION_DAMAGED_MESSAGE`),
+`utils/timeline.ts:347` (`clampTimelineConfig`), `MainWorkspace.tsx:2887` (`ANIMATION_DAMAGED_MESSAGE`),
 `useAppDragAndDrop.ts:111` (`animationDamaged`), `LoadFlameModal.tsx:791` (`animationDamaged`). Guarded by
 `animationPayload.test.ts:75` "leaves out an animation with a track that has no keyframes",
 `:96` "brings settings an older build wrote into range",
@@ -1241,6 +1246,90 @@ _(`utils/animationPayload.ts:31` (`readAnimation`), `:76` (`onTimelineFrames`), 
 `:148` "opens the flame without it and says the animation was damaged",
 `:172` "opens with its animation" and
 `:197` "replaces the open flame, clears the old tracks and says so once".)_
+
+### REQ-TA-050 — One Undo takes a load back, animation and all
+
+**When** a flame replaces the open one from the gallery, a dropped or opened
+file, the hand-off from Home or the welcome grid, New Flame, an accepted
+migration, the logo generator, the ancestry tree's Load selected, the
+simulator's Use best flame, the 2D/3D switch or a shared link, it shall open
+without the outgoing flame's animation, and the load shall be one undo step:
+one Undo shall bring back the outgoing flame with its tracks, its timeline
+settings, whether animation was on and whether the timeline was shown, as they
+were just before the load, with playback stopped; Redo shall go forward to the
+loaded flame and its own timeline as Undo left them, with playback stopped
+too. The flame an Undo brings back shall count as unsaved until it is written,
+into a Recents entry of its own that the same undo step uses again each time it
+is undone, so that nothing else already stored is written over; a Redo is the
+load again, and leaves the loaded flame clean, unless it still had work to save
+or its sound wiring, which no Undo touches, changed. The steps made after the
+load
+shall be undone before it, newest first, and come back after it on Redo. The
+outgoing flame's own timeline undo steps from before the load stay cleared
+(REQ-TA-007). An edit made after the Undo, to the flame or to the timeline,
+shall leave no Redo of the load. A take shall carry that Undo and Redo as the
+flame and timeline they leave, with the Pause and the timeline shown or hidden
+as steps of their own (REQ-RR-008).
+
+**If** the workspace already opened on the flame a hand-off or a shared link
+brings, because it was ready before the workspace mounted, and nothing has
+been written over it since, **then** that load shall write no undo step:
+nothing else was on screen. It shall still detach the last finished take from
+exports, as the write did. A link that resolves after the mount is a load as
+above, and so is a hand-off after a link that was ready too.
+
+Randomize, Mutate, the randomizer's history and candidates, the Art Director
+and Flame Clash are variations of the open flame and keep its timeline: their
+Undo brings back the flame alone. Undo does not put back the audio wiring a
+load brought either. The WebMCP tool that loads a share link
+(`webmcp/tools/shareLink.ts`) is not covered yet: it loads the link's flame
+alone, keeps the open flame's tracks and drops the link's.
+
+_(`lib/loadUndo.ts:76` (`createLoadUndo`), `:110` (`swap`); `MainWorkspace.tsx:2703` (`writeLoad`),
+`:2708` (`loadWithoutAnimation`), `:1250` (`acceptDialogFlame`), `:781` (`keepForUndo`),
+`:784` (`isOpenedOn`) for a hand-off, `:2854` (`isOpenedOn`) for a shared link, `:501` (`onOpenedOn`);
+`lib/initialFlame.ts:25` (`resolveInitialFlame`); `useWorkspaceAutosave.ts:194` (`loadUndoSessions`),
+`documentLoad.ts:89` (`documentReplacedByRedo`). Guarded by
+`loadUndo.test.ts:403` "brings back the flame and the animation the load left behind",
+`:417` "stops a playing animation on the frame it brings back",
+`:431` "leaves no Redo of the load once the flame that came back is edited",
+`:450` "leaves no Redo of the load once its timeline is edited",
+`:465` "is undone by Redo, back to the loaded flame and its own timeline",
+`:490` "comes after the edits made since the load, which Undo takes back first",
+`:525` "takes two loads back one at a time",
+`:543` "leaves the outgoing flame's own timeline steps from before the load behind",
+`:568` "follows a gesture that was still open, which lands as its own step first",
+the flame opened on by `:313` "writes no undo step: there is nothing to go back to",
+`:323` "is a load after a link the workspace was ready for too, written before it",
+`:339` "is a load when it arrives after the workspace opened on its own",
+`:351` "writes no undo step when the workspace opened on it",
+`:361` "arriving after the mount, is undone back to the starter flame and its timeline",
+`:374` "does not tie an effect that writes a load, as the link does, to the timeline",
+`:389` "without an animation, arriving after the mount, clears a timeline started meanwhile"
+`initialFlame.test.ts:17` "is a welcome flame that was ready, and its own hand-off is no load"
+and `:41` "says so when it is opened on, so a finished take can be detached";
+where it saves by `loadUndo.autosave.test.ts:193` "saves into an entry of its own, and the entries before it stay as they were",
+`:217` "is what the next launch reopens after a pause",
+`:232` "is saved again when it was dropped unsaved to open the other one",
+`:248` "owes nothing again once a Redo puts the load back: a full shelf keeps its flames",
+`:262` "takes one entry over any number of crossings, a pause after each",
+`:277` "leaves nothing to ask about after an Undo and a Redo of the load",
+`:289` "leaves the wiring tuned on the loaded flame to be saved after a Redo",
+`:310` "is not what the next launch reopens once a Redo has put the load back",
+`useWorkspaceAutosave.test.ts:249` "saves the flame an Undo of a load brings back into an entry of its own"
+and `:278` "waits for an edit before the reminder, after an Undo of a load";
+in the workspace's source by `documentLoad.test.ts:560` "writes no flame with history.replace but the tour putting one back"
+and `:604` "loads the flame the workspace opened on with no undo step";
+and in CI `workspace-dialog-answers.ci.spec.ts:103` "the simulator: Use best flame replaces the open flame and its animation",
+`:127` "the ancestry tree: Load selected opens a parent without the animation",
+`:149` "the gallery: a flame replaces the open one and its animation",
+`workspace-dimensions.ci.spec.ts:69` "one Undo takes the switch back, flame and tracks",
+`:81` "starts without the tracks, and one Undo brings them back",
+`workspace-share.ci.spec.ts:134` "leaves Undo nothing to do when the workspace opened on the link",
+`:142` "a short link that resolves late is a load, and one Undo takes it back" and
+`:167` "a short link without an animation, resolving late, clears a timeline started meanwhile".
+Which loads carry the animation is wired in MainWorkspace, which no unit test
+mounts; see **Coverage gaps**.)_
 
 ### REQ-TA-048 — A canvas a page covers draws nothing, music or not
 
@@ -1294,18 +1383,19 @@ Requirements below have **no test whose assertion goes red when the requirement 
 violated**. Naming a nearby test file would be a false claim of coverage, so they
 are listed instead.
 
-| Requirement                        | Why it is unguarded                                                                                                                                                                                                                  |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| REQ-TA-003                         | No test registers a value writer and then calls `addKeyframe` at the current frame. `timelineUndo.test.ts:315-352` "value write-back on undo/redo" exercises the write-back on **undo/redo** only.                                   |
-| REQ-TA-006                         | `relocateKeyframe`'s "destination occupied" guard is never exercised. `recorder/timelineActions.test.ts:477` (`relocateKeyframe`) calls it, but asserts command coalescing, not the guard.                                           |
-| REQ-TA-012 (strings)               | Array blending is tested; the string/boolean hold path (`utils/timeline.ts:663-666` (`prev`)) is not.                                                                                                                                |
-| REQ-TA-013                         | Nothing asserts the two easing copies agree, and nothing imports the core copy, so drift is invisible.                                                                                                                               |
-| REQ-TA-020                         | `keyframeOnChange.ts` has no test file. Neither the Auto-mode "already animated" filter nor the `animationEnabled` gate is covered.                                                                                                  |
-| REQ-TA-021                         | **Actively hidden.** `useWorkspaceTimelineBinding.test.ts:11-12` mocks `isDrivingView` and `hasKeyframeAtFrame` to return `false` unconditionally, so the defective branch never runs in any test.                                   |
-| REQ-TA-022                         | Same mock, same reason.                                                                                                                                                                                                              |
-| REQ-TA-024                         | `isDrivingView` has no unit test; its three-term definition is only exercised through the app.                                                                                                                                       |
-| REQ-TA-025                         | Neither the `previewHeld` latch nor the scrub gesture lifecycle is tested. `tests/timeline.ci.spec.ts:51` "steps and seeks the playhead from the transport bar" seeks with the transport buttons but asserts only the frame readout. |
-| REQ-TA-026                         | The advance **arithmetic** is tested (`utils/timeline.test.ts:435-463` "advanceFrame"); the interval rate, `timeScale` multiplication, the Auto-FPS handoff and the EMA are not.                                                     |
-| REQ-TA-033                         | `useAudioReactive.test.ts` covers suspension, the mic restart and the file loop's frame stepping. Nothing covers transport-without-reactivity or seek.                                                                               |
-| REQ-TA-034 (file loop)             | `useAudioReactive.test.ts` suspends the file loop on a paused track only. Nothing drives it through a suspension and back while it plays.                                                                                            |
-| REQ-TA-035, REQ-TA-036, REQ-TA-038 | `AudioWiringModal.tsx` has **no e2e coverage**, and its two render tests import wiring (REQ-TA-037) and paste it (REQ-TA-040). Nothing drives connecting, the new-wire defaults or the shortcuts.                                    |
+| Requirement                        | Why it is unguarded                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| REQ-TA-003                         | No test registers a value writer and then calls `addKeyframe` at the current frame. `timelineUndo.test.ts:315-352` "value write-back on undo/redo" exercises the write-back on **undo/redo** only.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| REQ-TA-006                         | `relocateKeyframe`'s "destination occupied" guard is never exercised. `recorder/timelineActions.test.ts:477` (`relocateKeyframe`) calls it, but asserts command coalescing, not the guard.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| REQ-TA-012 (strings)               | Array blending is tested; the string/boolean hold path (`utils/timeline.ts:663-666` (`prev`)) is not.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| REQ-TA-013                         | Nothing asserts the two easing copies agree, and nothing imports the core copy, so drift is invisible.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| REQ-TA-020                         | `keyframeOnChange.ts` has no test file. Neither the Auto-mode "already animated" filter nor the `animationEnabled` gate is covered.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| REQ-TA-021                         | **Actively hidden.** `useWorkspaceTimelineBinding.test.ts:11-12` mocks `isDrivingView` and `hasKeyframeAtFrame` to return `false` unconditionally, so the defective branch never runs in any test.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| REQ-TA-022                         | Same mock, same reason.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| REQ-TA-024                         | `isDrivingView` has no unit test; its three-term definition is only exercised through the app.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| REQ-TA-025                         | Neither the `previewHeld` latch nor the scrub gesture lifecycle is tested. `tests/timeline.ci.spec.ts:51` "steps and seeks the playhead from the transport bar" seeks with the transport buttons but asserts only the frame readout.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| REQ-TA-026                         | The advance **arithmetic** is tested (`utils/timeline.test.ts:435-463` "advanceFrame"); the interval rate, `timeScale` multiplication, the Auto-FPS handoff and the EMA are not.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| REQ-TA-033                         | `useAudioReactive.test.ts` covers suspension, the mic restart and the file loop's frame stepping. Nothing covers transport-without-reactivity or seek.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| REQ-TA-034 (file loop)             | `useAudioReactive.test.ts` suspends the file loop on a paused track only. Nothing drives it through a suspension and back while it plays.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| REQ-TA-035, REQ-TA-036, REQ-TA-038 | `AudioWiringModal.tsx` has **no e2e coverage**, and its two render tests import wiring (REQ-TA-037) and paste it (REQ-TA-040). Nothing drives connecting, the new-wire defaults or the shortcuts.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| REQ-TA-050 (some loads)            | The Undo of a load is tested on the history, timeline, router and autosave, and in CI for the gallery (with its Redo), the ancestry tree, the simulator, New Flame, the 2D/3D switch and a shared link, opened on or resolved late. A drop, an opened file, the migration, the logo generator and the hand-off have no browser test of their Undo; the hand-off's is a model of MainWorkspace's code, and no test notices if its `outgoing`, what one Undo brings back, goes. Nor does one notice if the opened-on loads stop detaching the finished take. An Undo keeps on screen the audio wiring a load brought, and the flame that comes back is saved with it, into an entry of its own. The WebMCP share-link tool is not covered. |
