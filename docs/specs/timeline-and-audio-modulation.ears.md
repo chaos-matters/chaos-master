@@ -505,7 +505,7 @@ untracked camera keeps the frame held, its `camera.rotation` included.
 
 _(`commands/builtins/renderSettings.ts:141-154` (`tracksDriveAny`), `:188-194` (`camera3D`), `:216-222` (`camera`), `:268-273` (`setPreviewHeld`);
 `utils/timeline.ts:1436-1504` (`advanceFrame`), `:1709-1710` (`clearAllTracks`), `:1754-1755` (`loadTracks`);
-`useSeekScrubber.ts:11-17` (`finishSeek`), `:33-36` (`finishSeek`), `:68-70` (`onCleanup`); `MainWorkspace.tsx:2229-2235` (`pause`).)_
+`useSeekScrubber.ts:11-17` (`finishSeek`), `:33-36` (`finishSeek`), `:68-70` (`onCleanup`); `MainWorkspace.tsx:2218-2224` (`pause`).)_
 
 ### REQ-TA-026 — Playback advances at the configured rate, or on quality with Auto FPS
 
@@ -1190,7 +1190,7 @@ its gradient.
 
 _(`jsonQueryParam.ts:193-210` (`buildSharePayload`), `:317` (`parseAudioWiring`),
 `audioWiringParse.ts:8-14` (`parseAudioWiring`), `lib/audioWiringLoad.ts:13-19` (`restoreLoadedAudioWiring`),
-`MainWorkspace.tsx:2852` (`restoreLoadedAudioWiring`), `utils/shareLink.ts:33-41` (`userAudioWiring`), `ShareLinkModal.tsx:58-62` (`sharedAudioWiring`); guarded by
+`MainWorkspace.tsx:2829` (`restoreLoadedAudioWiring`), `utils/shareLink.ts:33-41` (`userAudioWiring`), `ShareLinkModal.tsx:58-62` (`sharedAudioWiring`); guarded by
 `jsonQueryParam.test.ts:50` "travels with the flame",
 `:58` "is dropped on its own when it does not fit, and the flame still opens",
 `:70` "is absent from a link made before links carried it",
@@ -1201,7 +1201,7 @@ _(`jsonQueryParam.ts:193-210` (`buildSharePayload`), `:317` (`parseAudioWiring`)
 `lib/audioWiringLoad.test.ts:47` "puts the rows back and leaves audio off".)_
 
 _(`recentFlames.ts:128-140` (`readStoredEntry`), `useWorkspaceAutosave.ts:138` (`getAudioMapping`),
-`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2603` (`restoreLoadedAudioWiring`),
+`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2580` (`restoreLoadedAudioWiring`),
 `:829` (`restoreLoadedAudioWiring`), `pauseSave.ts:246` (`audio`), `ExportJobHost.tsx:88-94` (`saveImageJobToRecents`),
 `ExportPngDialog.tsx:1119` (`getAudioMapping`), `:1316` (`getAudioMapping`); guarded by
 `recentFlames.test.ts:764` "comes back with the entry Save for Later stored it in",
@@ -1238,7 +1238,7 @@ opened without its animation: the animation data is damaged." A link whose flame
 opened shall not say that it reverted to the default flame.
 
 _(`utils/animationPayload.ts:31` (`readAnimation`), `:76` (`onTimelineFrames`), `:115` (`readConfig`),
-`utils/timeline.ts:347` (`clampTimelineConfig`), `MainWorkspace.tsx:2863` (`ANIMATION_DAMAGED_MESSAGE`),
+`utils/timeline.ts:347` (`clampTimelineConfig`), `MainWorkspace.tsx:2840` (`ANIMATION_DAMAGED_MESSAGE`),
 `useAppDragAndDrop.ts:111` (`animationDamaged`), `LoadFlameModal.tsx:791` (`animationDamaged`). Guarded by
 `animationPayload.test.ts:75` "leaves out an animation with a track that has no keyframes",
 `:96` "brings settings an older build wrote into range",
@@ -1285,9 +1285,9 @@ load brought either. The WebMCP tool that loads a share link
 (`webmcp/tools/shareLink.ts`) is not covered yet: it loads the link's flame
 alone, keeps the open flame's tracks and drops the link's.
 
-_(`lib/loadUndo.ts:76` (`createLoadUndo`), `:110` (`swap`); `MainWorkspace.tsx:2679` (`writeLoad`),
-`:2684` (`loadWithoutAnimation`), `:1227` (`acceptDialogFlame`), `:781` (`keepForUndo`),
-`:784` (`isOpenedOn`) for a hand-off, `:2830` (`isOpenedOn`) for a shared link, `:501` (`onOpenedOn`);
+_(`lib/loadUndo.ts:76` (`createLoadUndo`), `:110` (`swap`); `MainWorkspace.tsx:2656` (`writeLoad`),
+`:2661` (`loadWithoutAnimation`), `:1227` (`acceptDialogFlame`), `:781` (`keepForUndo`),
+`:784` (`isOpenedOn`) for a hand-off, `:2807` (`isOpenedOn`) for a shared link, `:501` (`onOpenedOn`);
 `lib/initialFlame.ts:25` (`resolveInitialFlame`); `useWorkspaceAutosave.ts:194` (`loadUndoSessions`),
 `documentLoad.ts:89` (`documentReplacedByRedo`). Guarded by
 `loadUndo.test.ts:403` "brings back the flame and the animation the load left behind",

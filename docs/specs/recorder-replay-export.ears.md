@@ -179,7 +179,7 @@ session reproduces it.
 _(`recorder/recorder.ts:103-112` (`noteSessionBudgetExceeded`), `:609-618` (`reportUnreplayableOnceIn`), `:757-771` (`Direct`); guarded by
 `recorder.test.ts:1415` "reports a high-rate unreplayable effect only once per
 take", `recorder.test.ts:2143` "tracks direct timeline seeks without flooding
-the recording" and `uiCoverageRatchet.test.ts:398` "keeps document and transport boundaries honest".)_
+the recording" and `uiCoverageRatchet.test.ts:404` "keeps document and transport boundaries honest".)_
 
 ### REQ-RR-008 — Undo/redo is represented by its result, not the viewer's stacks
 
@@ -1118,7 +1118,7 @@ the load's own writes out of the take, so the take records the Pause (REQ-RR-040
 ahead of the load's timeline snapshot, and its replay shall stop the timeline
 there and run the rest of the take on the stopped playhead, as the viewer saw it.
 
-_(`MainWorkspace.tsx:2528-2529` (`withRecordingSuppressed`); guarded by `MainWorkspace.plainLoad.test.ts:17`
+_(`MainWorkspace.tsx:2505-2506` (`withRecordingSuppressed`); guarded by `MainWorkspace.plainLoad.test.ts:17`
 "stops playback through pause(), before the unrecorded block", `:23` "never stops it through the raw setter, which reports nothing", and
 `playWindowReplay.test.ts:792` "records the Pause, so the replay stops where the
 take did", `:817` "the raw setter it replaces left the replay playing (the bug)".)_
