@@ -1,4 +1,4 @@
-import { createSignal, getOwner, runWithOwner } from 'solid-js'
+import { createSignal, getOwner, lazy, runWithOwner } from 'solid-js'
 import { useOptionalToast } from '@/contexts/ToastContext'
 import { withStyles } from '@/lib/withStyles'
 import type { createDiscordShareModal } from '@/components/DiscordShareModal/DiscordShareModal'
@@ -270,3 +270,42 @@ export function createLazyShareVariationLoadModal() {
     },
   }
 }
+
+// Dialogs the workspace puts up itself, each inside a <Suspense>: a dialog's
+// code loads the first time it opens.
+export const AncestryTreeModal = lazy(() =>
+  import('@/components/AncestryTreeModal/AncestryTreeModal').then((m) => ({
+    default: m.AncestryTreeModal,
+  })),
+)
+export const DiffViewModal = lazy(() =>
+  import('@/components/DiffViewModal/DiffViewModal').then((m) => ({
+    default: m.DiffViewModal,
+  })),
+)
+export const PopulationSimulator = lazy(() =>
+  import('@/components/PopulationSimulator/PopulationSimulator').then((m) => ({
+    default: m.PopulationSimulator,
+  })),
+)
+export const ConfirmDeleteVariationModal = lazy(() =>
+  import('@/components/CustomVariationEditor/ConfirmDeleteVariationModal').then(
+    (m) => ({
+      default: m.ConfirmDeleteVariationModal,
+    }),
+  ),
+)
+export const ConfirmOverwriteRecentModal = lazy(() =>
+  import('@/components/LoadFlameModal/ConfirmOverwriteRecentModal').then(
+    (m) => ({
+      default: m.ConfirmOverwriteRecentModal,
+    }),
+  ),
+)
+export const ConfirmDiscardUnsavedModal = lazy(() =>
+  import('@/components/LoadFlameModal/ConfirmDiscardUnsavedModal').then(
+    (m) => ({
+      default: m.ConfirmDiscardUnsavedModal,
+    }),
+  ),
+)
