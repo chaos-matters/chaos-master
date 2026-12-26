@@ -179,7 +179,7 @@ session reproduces it.
 _(`recorder/recorder.ts:103-112` (`noteSessionBudgetExceeded`), `:609-618` (`reportUnreplayableOnceIn`), `:757-771` (`Direct`); guarded by
 `recorder.test.ts:1415` "reports a high-rate unreplayable effect only once per
 take", `recorder.test.ts:2143` "tracks direct timeline seeks without flooding
-the recording" and `uiCoverageRatchet.test.ts:404` "keeps document and transport boundaries honest".)_
+the recording" and `uiCoverageRatchet.test.ts:413` "keeps document and transport boundaries honest".)_
 
 ### REQ-RR-008 — Undo/redo is represented by its result, not the viewer's stacks
 
