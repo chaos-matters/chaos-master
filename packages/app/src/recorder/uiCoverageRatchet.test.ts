@@ -366,13 +366,22 @@ describe('real UI recorder coverage ratchet', () => {
       'openRandomizerCard',
       'pickBlendFlame',
     ])
-    // Every opener of the blend panel goes through that one function, which
-    // takes the intent: each control and path below, once. The sidebar's
-    // galleries are handed the function itself.
+    // Every opener of the blend panel goes through that one function, and says
+    // what the flame is for. Breed and Evolve open it under the same title, so
+    // a swapped intent would show nowhere else. The sidebar's galleries are
+    // handed the function itself.
     expectSomeOpeningToUse(
       'WorkspaceSidebar',
       'pickBlendFlame={pickBlendFlame}',
     )
+    const openerOf = (call: ts.Node): string => {
+      let node = call.parent
+      while (!ts.isFunctionLike(node)) node = node.parent
+      const attribute = node.parent.parent
+      return ts.isJsxAttribute(attribute)
+        ? `${attribute.parent.parent.tagName.getText()} ${nameOf(node)}`
+        : nameOf(node)
+    }
     const intents = allAstEntries
       .flatMap(({ ast }) => callsWithin(ast))
       .filter((call) =>
@@ -380,17 +389,17 @@ describe('real UI recorder coverage ratchet', () => {
           call.expression.getText(),
         ),
       )
-      .map((call) => call.arguments.map((arg) => arg.getText()).join(', '))
+      .map((call) => `${openerOf(call)}: ${call.arguments[0]!.getText()}`)
     expect(intents.sort()).toEqual([
-      "'blend'",
-      "'breed'",
-      "'breed'",
-      "'breed'",
-      "'breed'",
-      "'diff'",
-      "'evolve'",
-      "'evolve'",
-      "'morph'",
+      "AdvancedToolsDrawer onBreed: 'breed'",
+      "BreedGallery onChangeParent: 'breed'",
+      "EvolutionChamber onChangeParent: 'evolve'",
+      "WorkspaceBottomBar onBreedFlame: 'breed'",
+      "WorkspaceBottomBar onDiffFlame: 'diff'",
+      "WorkspaceBottomBar onEvolveFlame: 'evolve'",
+      "WorkspaceBottomBar onMorphFlame: 'morph'",
+      "WorkspaceBottomBar onPickBlendFlame: 'blend'",
+      "openCapability: 'breed'",
     ])
     // closePanels silences it too, and only the reset from Home may use it.
     expect(workspaceAst.text.split('layoutStore.closePanels()')).toHaveLength(2)
