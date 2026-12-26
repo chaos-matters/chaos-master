@@ -609,6 +609,15 @@
 }
 
 /* Responsive */
+/* With a mouse the column holds the guided tours too and is 45.5rem tall: at
+   42rem the card cut off its last row, Support and the version. */
+@media (pointer: fine) and (min-width: 50.01rem) {
+  .card {
+    height: 88%;
+    max-height: min(46rem, 100%);
+  }
+}
+
 /* Too short for the whole column: it scrolls, with space at both ends. */
 @media (max-height: 51rem) {
   .content::before,
