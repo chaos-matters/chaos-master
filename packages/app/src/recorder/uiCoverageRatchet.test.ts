@@ -359,10 +359,32 @@ describe('real UI recorder coverage ratchet', () => {
       'onAudioReactive',
       'openRandomizerCard',
       'pickBlendFlame',
-      'pickBreedFlame',
-      'pickDiffFlame',
-      'pickEvolveFlame',
-      'pickMorphFlame',
+    ])
+    // Every opener of the blend panel goes through that one function, which
+    // takes the intent: each control and path below, once. The sidebar's
+    // galleries are handed the function itself.
+    expectSomeOpeningToUse(
+      'WorkspaceSidebar',
+      'pickBlendFlame={pickBlendFlame}',
+    )
+    const intents = allAstEntries
+      .flatMap(({ ast }) => callsWithin(ast))
+      .filter((call) =>
+        ['pickBlendFlame', 'props.pickBlendFlame'].includes(
+          call.expression.getText(),
+        ),
+      )
+      .map((call) => call.arguments.map((arg) => arg.getText()).join(', '))
+    expect(intents.sort()).toEqual([
+      "'blend'",
+      "'breed'",
+      "'breed'",
+      "'breed'",
+      "'breed'",
+      "'diff'",
+      "'evolve'",
+      "'evolve'",
+      "'morph'",
     ])
     // closePanels silences it too, and only the reset from Home may use it.
     expect(workspaceAst.text.split('layoutStore.closePanels()')).toHaveLength(2)

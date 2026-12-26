@@ -122,8 +122,7 @@ export interface WorkspaceSidebarProps {
     label: string,
     origin: SnapshotOrigin,
   ) => void
-  pickBreedFlame: () => void
-  pickEvolveFlame: () => void
+  pickBlendFlame: (intent: 'breed' | 'evolve') => void
   openDiffAsModal: (flameA: FlameDescriptor, flameB: FlameDescriptor) => void
   openDiffView: (a: FlameDescriptor, b: FlameDescriptor) => void
   /** Commit a partner picked in the blend gallery (see useWorkspaceBlendPick). */
@@ -563,7 +562,7 @@ export function WorkspaceSidebar(props: WorkspaceSidebarProps) {
                                 }}
                                 onChangeParent={() => {
                                   respond()
-                                  props.pickBreedFlame()
+                                  props.pickBlendFlame('breed')
                                 }}
                                 onCompare={props.openDiffAsModal}
                                 respond={respond}
@@ -603,7 +602,7 @@ export function WorkspaceSidebar(props: WorkspaceSidebarProps) {
                                 }}
                                 onChangeParent={() => {
                                   respond()
-                                  props.pickEvolveFlame()
+                                  props.pickBlendFlame('evolve')
                                 }}
                                 onCompare={props.openDiffAsModal}
                                 respond={respond}
