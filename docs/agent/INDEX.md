@@ -90,6 +90,7 @@ file instead of rediscovering the architecture every session.
 |---|---|---|
 | `AboutPanel` | [Changelog.tsx](../../packages/app/src/components/AboutPanel/Changelog.tsx) | _(no header comment)_ |
 | `AffineEditor` | [AffineEditor.tsx](../../packages/app/src/components/AffineEditor/AffineEditor.tsx) | _(no header comment)_ |
+| `AnalyticsBar` | [AnalyticsBar.tsx](../../packages/app/src/components/AnalyticsBar/AnalyticsBar.tsx) | The analytics question at the foot of the window: whether Google Analytics may count the visitor's visits, with No and Yes equal in size,... |
 | `AncestryTreeModal` | [AncestryTreeModal.tsx](../../packages/app/src/components/AncestryTreeModal/AncestryTreeModal.tsx) | _(no header comment)_ |
 | `Arcade` | [ArcadeModePanel.tsx](../../packages/app/src/components/Arcade/ArcadeModePanel.tsx) | _(no header comment)_ |
 | `ArenaOverlay` | [ArenaResultsView.tsx](../../packages/app/src/components/ArenaOverlay/ArenaResultsView.tsx) | _(no header comment)_ |
@@ -201,6 +202,7 @@ file instead of rediscovering the architecture every session.
 <!-- prettier-ignore-start -->
 | Module | Entry point | What it is |
 |---|---|---|
+| `analytics` | [regions.ts](../../packages/core/src/analytics/regions.ts) | Where both sites ask before analytics starts: the EU, the rest of the EEA, the UK and Switzerland, told by a country code and by a clock'... |
 | `audio` | [peakPicking.ts](../../packages/core/src/audio/peakPicking.ts) | Picking events out of a detection function: the frames where a flux rises above a threshold that follows the music, so a quiet passage ke... |
 | `deepzoom` | [deepZoomView.ts](../../packages/core/src/deepzoom/deepZoomView.ts) | The deep-zoom camera: a centre with unlimited digits and a magnification held as a power of two. |
 | `diff` | [fdiff.ts](../../packages/core/src/diff/fdiff.ts) | _(no header comment)_ |
