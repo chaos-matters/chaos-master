@@ -2,7 +2,7 @@
 // (lib/loadUndo.ts), on the app's real change history, timeline and undo
 // router, with the load written the way MainWorkspace writes one.
 import '@/commands/builtins'
-import { createRoot, createSignal } from 'solid-js'
+import { createEffect, createRoot, createSignal } from 'solid-js'
 import { createStore } from 'solid-js/store'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { executeCommand } from '@/commands/registry'
@@ -170,6 +170,39 @@ function workspace(start: FlameDescriptor, opening: Animation) {
     })
   }
 
+  /** A share link resolving, as MainWorkspace's effect on the link runs:
+   *  the flame written as a load unless the workspace opened on it, then
+   *  the link's tracks loaded and played, or a timeline of its own. */
+  const openLink = (
+    next: FlameDescriptor,
+    animation: Animation,
+    isOpenedOn: (incoming: unknown) => boolean,
+  ) => {
+    const arrivedLate = !isOpenedOn(next)
+    if (arrivedLate) {
+      runPaletteRestoreTransition(
+        history,
+        restoreColors(),
+        {},
+        setRestoreColors,
+        'Open shared flame',
+        () => {
+          setFlame(() => deepClone(next), 'Open shared flame')
+        },
+        keepForUndo(),
+      )
+    }
+    if (animation.tracks.length > 0) {
+      timeline.loadTracks(animation.tracks)
+      setAnimationEnabled(true)
+      timeline.setConfig({ ...timeline.config(), ...animation.config })
+      timeline.goToFrame(0)
+      timeline.play()
+    } else if (arrivedLate) {
+      applyAnimation({ tracks: [], config: defaultConfig() })
+    }
+  }
+
   const ctx: CommandContext = {
     ...createMockCommandContext(),
     flameDescriptor: () => flame,
@@ -227,6 +260,8 @@ function workspace(start: FlameDescriptor, opening: Animation) {
     handOff,
     snapshot,
     load,
+    openLink,
+    keepForUndo,
     ctx,
     undo: () => {
       executeCommand('history.undo', ctx)
@@ -285,6 +320,22 @@ describe('a hand-off of the flame the workspace opened on', () => {
     expect(w.router.canUndo()).toBe(false)
   })
 
+  it('is a load after a link the workspace was ready for too, written before it', () => {
+    // Both ready at the mount: the workspace opens on the tapped flame, the
+    // link's effect writes its own, and the hand-off goes on after its await.
+    const welcome = deepClone(flameA)
+    const link = deepClone(flameB)
+    const initial = resolveInitialFlame({ welcome, query: link })
+    const w = opened(initial.flame, still)
+    w.openLink(link, animatedB, initial.isOpenedOn)
+    w.handOff(welcome, animatedA, initial.isOpenedOn)
+
+    expect(transformsOf(w)).toEqual(flameA.transforms)
+    expect(animationOf(w)).toEqual(asOpened(animatedA))
+    w.undo()
+    expect(transformsOf(w)).toEqual(flameB.transforms)
+  })
+
   it('is a load when it arrives after the workspace opened on its own', () => {
     const initial = resolveInitialFlame({})
     const w = opened(flameA, animatedA)
@@ -293,6 +344,58 @@ describe('a hand-off of the flame the workspace opened on', () => {
     w.undo()
     expect(transformsOf(w)).toEqual(flameA.transforms)
     expect(animationOf(w)).toEqual(asOpened(animatedA))
+  })
+})
+
+describe('a shared link', () => {
+  it('writes no undo step when the workspace opened on it', () => {
+    const link = deepClone(flameB)
+    const initial = resolveInitialFlame({ query: link })
+    const w = opened(initial.flame, still)
+    w.openLink(link, animatedB, initial.isOpenedOn)
+
+    expect(animationOf(w).tracks).toEqual(asOpened(animatedB).tracks)
+    expect(w.router.canUndo()).toBe(false)
+  })
+
+  it('arriving after the mount, is undone back to the starter flame and its timeline', () => {
+    const initial = resolveInitialFlame({})
+    const w = opened(flameA, still)
+    w.openLink(deepClone(flameB), animatedB, initial.isOpenedOn)
+    expect(w.timeline.isPlaying()).toBe(true)
+
+    w.undo()
+
+    expect(transformsOf(w)).toEqual(flameA.transforms)
+    expect(animationOf(w)).toEqual(asOpened(still))
+    expect(w.timeline.isPlaying()).toBe(false)
+  })
+
+  it('does not tie an effect that writes a load, as the link does, to the timeline', () => {
+    const w = opened(flameA, animatedA)
+    let runs = 0
+    createRoot((dispose) => {
+      disposers.push(dispose)
+      createEffect(() => {
+        runs += 1
+        w.keepForUndo()
+      })
+    })
+    w.timeline.goToFrame(9)
+    w.timeline.addKeyframe('renderSettings.gamma', 30, 2, 'linear')
+    expect(runs).toBe(1)
+  })
+
+  it('without an animation, arriving after the mount, clears a timeline started meanwhile', () => {
+    const initial = resolveInitialFlame({})
+    const w = opened(flameA, still)
+    w.timeline.addKeyframe('renderSettings.gamma', 30, 2, 'linear')
+    w.openLink(deepClone(flameB), still, initial.isOpenedOn)
+    expect(animationOf(w).tracks).toEqual([])
+
+    w.undo()
+    expect(transformsOf(w)).toEqual(flameA.transforms)
+    expect(animationOf(w).tracks).toEqual(['renderSettings.gamma'])
   })
 })
 

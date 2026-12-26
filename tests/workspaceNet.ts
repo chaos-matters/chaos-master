@@ -131,6 +131,9 @@ export async function openWorkspace<Arg>(
      *  previews show their posters (lib/Root.tsx). For a spec that mounts many
      *  previews, which the software adapter loses its device under. */
     gpu?: boolean
+    /** Routes of its own for the app's API, in place of the 503 every other
+     *  request gets. */
+    api?: () => Promise<void>
   } = {},
 ) {
   if (options.gpu === false) {
@@ -152,6 +155,8 @@ export async function openWorkspace<Arg>(
   await page.route('**/api/**', (route) =>
     route.fulfill({ status: 503, body: '' }),
   )
+  // Registered after the catch-all, so they are asked first.
+  await options.api?.()
   const query =
     options.query ??
     (options.payload === undefined

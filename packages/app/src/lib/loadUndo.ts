@@ -23,6 +23,7 @@
  * can bring them back into reach. The timeline steps from before the load
  * were cleared when it happened, and stay gone.
  */
+import { untrack } from 'solid-js'
 import { deepClone } from '@/utils/clone'
 import type { HistoryCommitOptions } from '@/utils/createStoreHistory'
 import type { TimelineState } from '@/utils/timeline'
@@ -95,7 +96,10 @@ export function createLoadUndo(
     workspace.setShowTimeline(state.showTimeline)
   }
   return () => {
-    let otherSide = capture()
+    // Untracked: a load written from inside an effect, as the share link's
+    // is, would otherwise subscribe that effect to the timeline, and the next
+    // change to the tracks, the settings or the frame would run it again.
+    let otherSide = untrack(capture)
     // The Recents entry the first Undo gave the flame it brought back, used
     // again by every later Undo of this step. Safe: an edit after the Undo,
     // to the flame or the timeline, leaves no Redo of the load, and so does

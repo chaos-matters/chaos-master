@@ -557,6 +557,50 @@ describe('replacing the open document', () => {
     expect(bare).toEqual([])
   })
 
+  it('writes no flame with history.replace but the tour putting one back', () => {
+    // `history.replace` writes the flame as an entry that moves nothing else,
+    // so its Undo brings the outgoing flame back on the incoming one's
+    // tracks. A load writes through `writeLoad` instead (lib/loadUndo.ts).
+    // The share link's own effect was the last load that did not. What may
+    // still replace is the tour putting back the flame it borrowed. The
+    // loads that keep the timeline on purpose (Randomize, Mutate and the
+    // others) go through executeFlameLoad and are not looked for here.
+    const ast = parseWorkspace()
+    const writers: string[] = []
+    const ownerOf = (node: ts.Node): string => {
+      for (let at = node.parent; at !== undefined; at = at.parent) {
+        if (
+          (ts.isPropertyAssignment(at) ||
+            ts.isVariableDeclaration(at) ||
+            ts.isFunctionDeclaration(at)) &&
+          at.name !== undefined &&
+          ts.isIdentifier(at.name)
+        ) {
+          return at.name.text
+        }
+        if (ts.isCallExpression(at) && calleeName(at) === 'createEffect') {
+          const { line } = ast.getLineAndCharacterOfPosition(at.getStart(ast))
+          return `createEffect at MainWorkspace.tsx:${line + 1}`
+        }
+      }
+      return 'MainWorkspace'
+    }
+    const walk = (node: ts.Node) => {
+      if (
+        ts.isCallExpression(node) &&
+        ts.isPropertyAccessExpression(node.expression) &&
+        ts.isIdentifier(node.expression.expression) &&
+        node.expression.expression.text === 'history' &&
+        node.expression.name.text === 'replace'
+      ) {
+        writers.push(ownerOf(node))
+      }
+      ts.forEachChild(node, walk)
+    }
+    walk(ast)
+    expect(writers).toEqual(['restoreFlame'])
+  })
+
   it('loads the flame the workspace opened on with no undo step', () => {
     // A hand-off or a share link that was ready before the workspace mounted
     // is the flame it opened on (lib/initialFlame.ts). Loaded again as if it
@@ -579,7 +623,7 @@ describe('replacing the open document', () => {
       ts.forEachChild(node, walk)
     }
     walk(ast)
-    expect(asking).toEqual(['hand-off'])
+    expect(asking).toEqual(['hand-off', 'share link'])
   })
 
   it('refuses to replace when the question was skipped', () => {
