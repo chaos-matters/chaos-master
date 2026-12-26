@@ -14,6 +14,7 @@ import { Checkbox } from '../Checkbox/Checkbox'
 import { ConsoleLog } from '../ConsoleLog/ConsoleLog'
 import { DataManagement } from '../DataManagement/DataManagement'
 import { useRequestModal } from '../Modal/ModalContext'
+import { AnalyticsSetting } from './AnalyticsSetting'
 import { GlassPanelsSetting } from './GlassPanelsSetting'
 import ui from './HelpModal.module.css'
 import type { QuickPickerMode } from '../QuickVariationPicker/QuickVariationPicker'
@@ -340,6 +341,7 @@ export function HelpModal(props: HelpModalProps) {
         </label>
       </Show>
       <GlassPanelsSetting />
+      <AnalyticsSetting />
       <div class={ui.pickerModeRow}>
         <span class={ui.pickerModeLabel}>Default mode</span>
         <div class={ui.pickerModeBtns}>

@@ -1,0 +1,10 @@
+/* The Google Analytics row (AnalyticsSetting.tsx): the Glass panels row's
+   layout (GlassPanelsSetting.module.css), with a link for its hint. The
+   preflight takes a link's colour and underline away; the underline comes
+   back so the link reads as one in the hint's grey. */
+.link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

@@ -362,7 +362,7 @@ the clipboard has taken it, swap its icon and label to the confirmed state for
 _(`CodeBlock.tsx:11-13` (`handleCopy`) and `:27` (`copied`); `SelectedVariationPanel.tsx:40-42` (`handleCopyId`) and
 `:67` (`copiedId`). Both use `createCopyFeedback.ts:23` (`createCopyFeedback`), as every copy
 button in the app does; the Help modal's device-info copy uses it with a 1500 ms
-window — `HelpModal.tsx:219` (`copyDeviceInfo`).)_
+window — `HelpModal.tsx:220` (`copyDeviceInfo`).)_
 
 ### REQ-DS-029 — A refused or missing clipboard is not a crash or a lie
 
@@ -387,8 +387,8 @@ offer the same set plus app version, git SHA, user agent, platform, language,
 screen, viewport, WebGPU support, CPU cores and device RAM as one copyable text
 block.
 
-_(`HelpModal.tsx:104-121` (`getGPUDeviceInformation`) for the query, `:126-175` for `gatherFullDeviceInfo`,
-`:566-635` (`gpuSection`) for the rendered grid. Unchanged in this range — included because it
+_(`HelpModal.tsx:105-122` (`getGPUDeviceInformation`) for the query, `:127-176` for `gatherFullDeviceInfo`,
+`:568-637` (`gpuSection`) for the rendered grid. Unchanged in this range — included because it
 is the help surface named in scope.)_
 
 ### REQ-DS-031 — An empty adapter description falls back to the WebGL renderer
@@ -397,7 +397,7 @@ is the help surface named in scope.)_
 rendered device row and the copied text shall fall back to the WebGL renderer
 string, and shall print "Not exposed by browser" only when that is empty too.
 
-_(`HelpModal.tsx:115-117` (`renderer`), `:159-162` (`deviceName`), `:591-597` (`deviceName`).)_
+_(`HelpModal.tsx:116-118` (`renderer`), `:160-163` (`deviceName`), `:593-599` (`deviceName`).)_
 
 ### REQ-DS-032 — Hardware re-detection is guarded and reported
 
@@ -406,7 +406,7 @@ shall be disabled and labelled "Detecting..."; **when** it settles, the app shal
 toast the detected tier, and **if** detection throws, **then** it shall toast the
 failure and restore the control.
 
-_(`HelpModal.tsx:202-215` (`detectTierAgain`) and `:456-462` (`pickerModeBtn`) — the `finally` block clears the flag on
+_(`HelpModal.tsx:203-216` (`detectTierAgain`) and `:458-464` (`pickerModeBtn`) — the `finally` block clears the flag on
 both paths.)_
 
 ### REQ-DS-033 — The panel collapses to one column on narrow viewports
