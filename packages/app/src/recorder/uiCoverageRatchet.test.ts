@@ -162,18 +162,24 @@ describe('real UI recorder coverage ratchet', () => {
     )
 
     const semanticLoads = [
-      ['runGenerateFlame', 'flame.randomize'],
-      ['runMutateFlame', 'flame.mutate'],
-      ['handleLoadHistory', 'flame.history'],
+      ['runGenerateFlame', 'loadRandomizerFlame(', 'flame.randomize'],
+      ['runMutateFlame', 'loadRandomizerFlame(', 'flame.mutate'],
+      ['handleLoadHistory', 'executeFlameLoad(', 'flame.history'],
     ] as const
 
-    for (const [declaration, origin] of semanticLoads) {
+    for (const [declaration, load, origin] of semanticLoads) {
       expectNamedDeclarationToUse(
         declaration,
-        'executeFlameLoad(',
+        load,
         `snapshotOrigin('${origin}')`,
       )
     }
+    // Randomize and Mutate load through the one helper, with their origin.
+    expectNamedDeclarationToUse(
+      'loadRandomizerFlame',
+      'executeFlameLoad(',
+      'origin',
+    )
 
     // The simulator's and the ancestry tree's flame start without the
     // animation, through the same load.

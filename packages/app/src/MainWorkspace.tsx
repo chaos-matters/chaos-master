@@ -2038,10 +2038,15 @@ export function MainWorkspace(props: AppProps) {
       rs.vibrancy = randomRange(r[0], r[1])
     }
   }
-  const runGenerateFlame = async (
-    config: GenerateRandomFlameConfig,
+  // Randomize and Mutate: the outgoing flame goes into the history when asked,
+  // then the flame `next` builds loads with the card's render settings rolled
+  // over the current ones.
+  const loadRandomizerFlame = async (
+    next: () => FlameDescriptor,
     randomizeSettings: RandomizeSettings,
     recordHistory: boolean,
+    label: string,
+    origin: SnapshotOrigin,
   ) => {
     if (recordHistory) {
       const thumb = await captureMainThumbnail(128)
@@ -2061,7 +2066,7 @@ export function MainWorkspace(props: AppProps) {
 
     setSelectedHistoryTimestamp(0)
 
-    const newFlame = generateRandomFlame(config)
+    const newFlame = next()
     const prevRs = flameDescriptor.renderSettings
     const rs = deepClone(prevRs)
 
@@ -2069,55 +2074,39 @@ export function MainWorkspace(props: AppProps) {
 
     newFlame.renderSettings = rs
     // Recorded as a load carrying the finished flame. The seeded
-    // flame.randomize command would read better in a log, but this handler
-    // also runs applyRandomizeSettings over the render settings with ambient
-    // randomness; carrying the result keeps replay exact until that is
+    // flame.randomize and flame.mutate commands would read better in a log,
+    // but this also runs applyRandomizeSettings over the render settings with
+    // ambient randomness; carrying the result keeps replay exact until that is
     // seeded too.
-    executeFlameLoad(
-      newFlame,
+    executeFlameLoad(newFlame, label, origin)
+  }
+
+  const runGenerateFlame = (
+    config: GenerateRandomFlameConfig,
+    randomizeSettings: RandomizeSettings,
+    recordHistory: boolean,
+  ) =>
+    loadRandomizerFlame(
+      () => generateRandomFlame(config),
+      randomizeSettings,
+      recordHistory,
       'Randomize Flame',
       snapshotOrigin('flame.randomize'),
     )
-  }
 
-  const runMutateFlame = async (
+  const runMutateFlame = (
     config: GenerateRandomFlameConfig,
     randomizeSettings: RandomizeSettings,
     mutationSettings: MutateFlameOptions,
     recordHistory: boolean,
-  ) => {
-    if (recordHistory) {
-      const thumb = await captureMainThumbnail(128)
-      if (thumb) {
-        const entry: RandomizerHistoryEntry = {
-          flame: deepClone(flameDescriptor),
-          thumbnail: thumb,
-          timestamp: Date.now(),
-        }
-        const updated = await addRandomizerHistoryEntry(
-          entry,
-          MAX_RANDOMIZER_HISTORY_LIMIT,
-        )
-        setRandomizerHistory(updated)
-      }
-    }
-
-    setSelectedHistoryTimestamp(0)
-
-    const mutatedFlame = mutateFlame(flameDescriptor, config, mutationSettings)
-    const prevRs = flameDescriptor.renderSettings
-    const rs = deepClone(prevRs)
-
-    applyRandomizeSettings(rs, randomizeSettings)
-
-    mutatedFlame.renderSettings = rs
-    // Same reasoning as Randomize above.
-    executeFlameLoad(
-      mutatedFlame,
+  ) =>
+    loadRandomizerFlame(
+      () => mutateFlame(flameDescriptor, config, mutationSettings),
+      randomizeSettings,
+      recordHistory,
       'Mutate Flame',
       snapshotOrigin('flame.mutate'),
     )
-  }
 
   // Keep the randomizer card visually fixed across a flame swap. Changing the
   // transform count reflows the sidebar (affine/colour list rows + transform
@@ -2304,33 +2293,21 @@ export function MainWorkspace(props: AppProps) {
   // Guard randomize/mutate so a slow run (history thumbnail capture + render)
   // can't be re-triggered until it finishes — rapid clicks would otherwise pile
   // up concurrent captures and lag the UI. Mirrors the logo/favicon generator.
-  const handleGenerateFlame = async (
-    ...args: Parameters<typeof runGenerateFlame>
-  ) => {
-    if (isRandomizing()) return
-    setIsRandomizing(true)
-    const releaseAnchor = anchorSidebarToRandomizer()
-    try {
-      await runGenerateFlame(...args)
-    } finally {
-      setIsRandomizing(false)
-      releaseAnchor()
+  const guardRandomizer =
+    <A extends unknown[]>(run: (...args: A) => Promise<void>) =>
+    async (...args: A) => {
+      if (isRandomizing()) return
+      setIsRandomizing(true)
+      const releaseAnchor = anchorSidebarToRandomizer()
+      try {
+        await run(...args)
+      } finally {
+        setIsRandomizing(false)
+        releaseAnchor()
+      }
     }
-  }
-
-  const handleMutateFlame = async (
-    ...args: Parameters<typeof runMutateFlame>
-  ) => {
-    if (isRandomizing()) return
-    setIsRandomizing(true)
-    const releaseAnchor = anchorSidebarToRandomizer()
-    try {
-      await runMutateFlame(...args)
-    } finally {
-      setIsRandomizing(false)
-      releaseAnchor()
-    }
-  }
+  const handleGenerateFlame = guardRandomizer(runGenerateFlame)
+  const handleMutateFlame = guardRandomizer(runMutateFlame)
 
   const handleUpdateRenderSettings = (
     settings: Partial<FlameDescriptor['renderSettings']>,
