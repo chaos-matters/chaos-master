@@ -600,7 +600,7 @@ and finalizers, so a recording started while the job renders can never leak into
 file it did not produce.
 
 _(`utils/exportPreferences.ts:17-34` (`setEmbedStepsInExports`),
-`components/ExportPngDialog/ExportPngDialog.tsx:1045` (`sessionSnapshot`), `:1321` (`session`), `:1337` (`sessionSnapshot`),
+`components/ExportPngDialog/ExportPngDialog.tsx:1046` (`sessionSnapshot`), `:1319` (`session`), `:1337` (`sessionSnapshot`),
 `components/ExportJobs/ExportJobHost.tsx:163-168` (`encodedSteps`),
 `utils/animationExport.ts:398-406` (`embedMetadata`); guarded by `exportPreferences.test.ts:22`
 "keeps the initiation-time recording after the current session changes", and by
@@ -615,8 +615,25 @@ gesture is one recorder action and one history entry, and an untouched field is
 never rewritten.
 
 _(`components/ExportPngDialog/metadataCommit.ts:11-28` (`commitChangedExportMetadata`),
-`ExportPngDialog.tsx:1285-1289` (`commitChangedExportMetadata`), `:1320-1324` (`commitChangedExportMetadata`); guarded by
+`ExportPngDialog.tsx:1283-1287` (`commitChangedExportMetadata`), `:1318-1322` (`commitChangedExportMetadata`); guarded by
 `metadataCommit.test.ts`.)_
+
+### REQ-RR-062 — Opening the export dialog pauses the timeline
+
+**When** the export dialog opens while the timeline plays, it shall pause the
+timeline on the frame it shows, whichever control opened it, and a take that is
+being recorded shall log that Pause.
+
+**When** an animation render starts, it shall pause the timeline again.
+
+> The main-canvas export reads a keyframed blend weight at the playhead. While
+> the playhead ran on, a frame was mixed by the weight of a later one. A take
+> logs no playback change made inside a command, so the dialog pauses after the
+> command that opened it.
+
+_(`components/ExportPngDialog/ExportPngDialog.tsx:1135-1138` (`showExportPngDialog`),
+`:1322-1324` (`handleRenderAnimation`); guarded by
+`ExportPngDialog.playing.test.tsx`.)_
 
 ### REQ-RR-036 — Motion blur accumulates sub-frames inside one output frame
 

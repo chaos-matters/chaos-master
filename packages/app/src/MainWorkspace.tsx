@@ -4244,7 +4244,6 @@ export function MainWorkspace(props: AppProps) {
               }}
               onSaveForLater={saveFlameForLater}
               onRender={() => {
-                if (timeline.isPlaying()) timeline.pause()
                 executeCommand('export.png', cmdContext)
               }}
               onQuickExport={quickExport}
