@@ -35,6 +35,7 @@ import { ExportFormatCard } from './ExportFormatCard'
 import ui from './ExportPngDialog.module.css'
 import { FramePreviewGallery } from './FramePreviewGallery'
 import { commitChangedExportMetadata } from './metadataCommit'
+import { pauseAfterCommand, pausePlayback } from './pausePlayback'
 import { SoundRow } from './SoundRow'
 import { createVideoRange } from './videoRange'
 import type { Setter } from 'solid-js'
@@ -1134,6 +1135,7 @@ export function createExportPngDialog(
   async function showExportPngDialog(initialTab?: 'image' | 'animation') {
     endPreview()
     const timeline = getTimeline()
+    pauseAfterCommand(timeline)
     const tracks = timeline?.tracks() ?? []
     const config = timeline?.config() ?? defaultTimelineConfig()
     const hasAnimation = tracks.some((track) => track.keyframes.length > 0)
@@ -1166,9 +1168,7 @@ export function createExportPngDialog(
       'image',
     )
 
-    if (initialTab) {
-      setExportTab(initialTab)
-    }
+    if (initialTab) setExportTab(initialTab)
 
     // Music that moves the flame is a video without any keyframes.
     const musicSeconds = drivingTrackSeconds(
@@ -1178,9 +1178,7 @@ export function createExportPngDialog(
     const canRenderVideo = hasAnimation || musicSeconds !== undefined
 
     // Force back to the image tab when nothing moves
-    if (!canRenderVideo && exportTab() === 'animation') {
-      setExportTab('image')
-    }
+    if (!canRenderVideo && exportTab() === 'animation') setExportTab('image')
 
     // Animation tab state
     const [animationQuality, setAnimationQuality] = persistentSignal(
@@ -1322,6 +1320,8 @@ export function createExportPngDialog(
     }
 
     function handleRenderAnimation() {
+      // Space plays the timeline behind the open dialog.
+      pausePlayback(timeline)
       // Sync only changed metadata through semantic workspace commands.
       commitChangedExportMetadata(
         flameDescriptor.metadata,
