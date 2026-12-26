@@ -6,11 +6,13 @@ import type { Locator, Page } from '@playwright/test'
 
 type Envelope = { content: { type: string; text: string }[]; isError?: boolean }
 
-export async function callTool(
+/** Calls a WebMCP tool and returns the JSON its envelope carries, typed as
+ *  the caller says it is. */
+export async function callTool<T = Record<string, unknown>>(
   page: Page,
   name: string,
-  input: unknown,
-): Promise<Record<string, unknown>> {
+  input: unknown = {},
+): Promise<T> {
   const envelope = await page.evaluate(
     async ([n, i]) => {
       const win = window as unknown as {
@@ -22,7 +24,7 @@ export async function callTool(
     },
     [name, input] as const,
   )
-  return JSON.parse(envelope.content[0]!.text) as Record<string, unknown>
+  return JSON.parse(envelope.content[0]!.text) as T
 }
 
 export async function openEditor(page: Page) {

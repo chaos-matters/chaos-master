@@ -2,9 +2,7 @@
 // animation and its audio wiring), and that opening the link gives the same
 // flame back (refactor WP5, before the share code leaves MainWorkspace).
 import { expect, test } from './helpers'
-import { decodeParam, flameOf, IDENTITY_2D, openDialogs, openWorkspace, stopPlayback, } from './workspaceNet'
-import type { Page } from '@playwright/test'
-import type { FlameDetail } from './workspaceNet'
+import { closeShareLink, flameOf, IDENTITY_2D, keyframesOf, openWorkspace, shareLink, stopPlayback, } from './workspaceNet'
 
 /**
  * The dialog itself (its toggles, Copy JSON, the short link) is tested with
@@ -69,45 +67,6 @@ const audio = {
   ],
 }
 
-type SharePayload = {
-  flame: FlameDetail
-  animation?: {
-    tracks: {
-      parameterPath: string
-      keyframes: { frame: number; value: number }[]
-    }[]
-    config: Record<string, unknown>
-  }
-  audio?: unknown
-  customVariations?: unknown[]
-}
-
-/** Opens Share Link from the toolbar and reads the link it offers. */
-async function shareLink(page: Page) {
-  await page.getByRole('button', { name: 'Share Link' }).click()
-  const dialog = openDialogs(page)
-  await expect(dialog.getByText('Share Link', { exact: true })).toBeVisible()
-  const box = dialog.locator('textarea')
-  await expect(box).toHaveValue(/[?&]flame=/)
-  const url = new URL(await box.inputValue())
-  const param = url.searchParams.get('flame')!
-  return { url, payload: decodeParam(param) as SharePayload }
-}
-
-async function closeDialog(page: Page) {
-  await openDialogs(page)
-    .getByRole('button', { name: 'Close', exact: true })
-    .click()
-  await expect(openDialogs(page)).toHaveCount(0)
-}
-
-/** What a track says, without the fields the timeline adds when it loads. */
-const keyframesOf = (payload: SharePayload) =>
-  payload.animation?.tracks.map((track) => ({
-    parameterPath: track.parameterPath,
-    keyframes: track.keyframes.map(({ frame, value }) => ({ frame, value })),
-  }))
-
 test.describe('share link', () => {
   test('carries the flame as it is now, with its animation and wiring', async ({
     page,
@@ -120,10 +79,18 @@ test.describe('share link', () => {
     const first = await shareLink(page)
     expect(first.url.origin).toBe(new URL(page.url()).origin)
     expect(first.url.pathname).toBe('/')
-    expect(first.payload.flame).toEqual(await flameOf(page))
-    expect(first.payload.flame.metadata?.name).toBe('Share net')
-    expect(first.payload.flame.renderSettings.camera.zoom).toBe(1.5)
-    await closeDialog(page)
+    const opened = await flameOf(page)
+    expect(first.payload.flame).toEqual(opened)
+    // And the flame is the one the link was made of, field by field: each
+    // transform's colour, affines and variation weights, the camera and the
+    // name. Loading adds fields of its own (colour speed, visibility), so
+    // the input only has to be contained in it.
+    expect(opened).toMatchObject({
+      metadata: flame.metadata,
+      transforms: flame.transforms,
+      renderSettings: flame.renderSettings,
+    })
+    await closeShareLink(page)
 
     // An edit made after that is in the next link: the dialog reads the open
     // document, not the one it saw first.

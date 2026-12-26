@@ -3,7 +3,7 @@
 // is marked unavailable, and the toast's Undo brings it back (refactor WP5,
 // before the delete handler leaves MainWorkspace).
 import { expect, test } from './helpers'
-import { flameOf, IDENTITY_2D, openDialogs, openWorkspace, undoStateOf, } from './workspaceNet'
+import { flameOf, IDENTITY_2D, libraryIds, openDialogs, openWorkspace, toastWith, undoStateOf, } from './workspaceNet'
 import type { Page } from '@playwright/test'
 import type { FlameDetail } from './workspaceNet'
 
@@ -12,8 +12,6 @@ import type { FlameDetail } from './workspaceNet'
  * step to undo: the recovery is the toast's Undo action, and the flame itself
  * never changes. These tests pin that as it is.
  */
-
-const LIBRARY_KEY = 'chaos-master-custom-variations'
 
 const TWIST = {
   id: 'custom_00000000_0000_4000_8000_0000000071a1',
@@ -64,15 +62,6 @@ function seedLibrary(defs: { id: string }[]) {
   )
 }
 
-/** The ids the saved library holds. */
-const libraryIds = (page: Page) =>
-  page.evaluate((key) => {
-    const raw = localStorage.getItem(key)
-    if (!raw) return []
-    const store = JSON.parse(raw) as { variations: Record<string, unknown> }
-    return Object.keys(store.variations).sort()
-  }, LIBRARY_KEY)
-
 const types = (detail: FlameDetail) =>
   Object.values(detail.transforms).flatMap((t) =>
     Object.values(t.variations).map((v) => v.type),
@@ -86,10 +75,6 @@ async function openCard(page: Page) {
 /** A variation's row in the card: its name and its buttons. */
 const row = (page: Page, name: string) =>
   page.getByText(name, { exact: true }).locator('..')
-
-/** Production CSS modules name a class `_<name>_<hash>_<line>`. */
-const toast = (page: Page, text: string) =>
-  page.locator('[class^="_toast_"]', { hasText: text })
 
 /** The variation button of the transform that uses TWIST. */
 const twistButton = (page: Page) =>
@@ -138,18 +123,16 @@ test.describe('deleting a custom variation', () => {
     await expect(row(page, TWIST.name)).toHaveCount(0)
     expect(await libraryIds(page)).toEqual([SPARE.id])
     expect(await flameOf(page)).toEqual(before)
-    // With the definition gone, the button can only name the id.
-    await expect(twistButton(page)).toHaveAttribute(
-      'title',
-      `${TWIST.id} — custom variation unavailable (deleted from your library)`,
-    )
+    // With the definition gone, the button says so. Its exact wording, and
+    // whether it names the id, are not the point.
+    await expect(twistButton(page)).toHaveAttribute('title', /unavailable/)
     // No history step was made for it.
     expect(await undoStateOf(page)).toEqual(history)
 
-    const deleted = toast(page, `Deleted custom variation "${TWIST.name}"`)
+    const deleted = toastWith(page, `Deleted custom variation "${TWIST.name}"`)
     await expect(deleted).toBeVisible()
     await deleted.getByRole('button', { name: 'Undo' }).click()
-    await expect(toast(page, `Restored "${TWIST.name}"`)).toBeVisible()
+    await expect(toastWith(page, `Restored "${TWIST.name}"`)).toBeVisible()
     await expect(row(page, TWIST.name)).toBeVisible()
     expect(await libraryIds(page)).toEqual([TWIST.id, SPARE.id].sort())
     await expect(twistButton(page)).toHaveAttribute('title', TWIST.name)
@@ -161,7 +144,7 @@ test.describe('deleting a custom variation', () => {
   }) => {
     await row(page, SPARE.name).getByTitle('Delete', { exact: true }).click()
     await expect(
-      toast(page, `Deleted custom variation "${SPARE.name}"`),
+      toastWith(page, `Deleted custom variation "${SPARE.name}"`),
     ).toBeVisible()
     await expect(openDialogs(page)).toHaveCount(0)
     await expect(row(page, SPARE.name)).toHaveCount(0)

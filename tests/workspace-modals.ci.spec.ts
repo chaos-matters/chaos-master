@@ -1,11 +1,16 @@
-// Pins each dialog MainWorkspace opens: from the control a person uses, the
-// right dialog comes up, and it closes again (refactor WP5, before the modal
-// openers leave MainWorkspace).
+// Pins each dialog MainWorkspace opens in the desktop layout: from the
+// control a person uses there, the right dialog comes up, and it closes
+// again; and that the two questions before a flame is replaced keep it when
+// dismissed (refactor WP5, before the modal openers leave MainWorkspace).
 import { expect, test } from './helpers'
-import { IDENTITY_2D, openDialogs, openWorkspace, shareParam, workspaceMenu, } from './workspaceNet'
+import { dialogWith, flameOf, IDENTITY_2D, openDialogs, openWorkspace, recentNames, shareParam, workspaceMenu, } from './workspaceNet'
 import type { Locator, Page } from '@playwright/test'
 
 /**
+ * These are the desktop layout's openers. The touch layout opens the same
+ * dialogs from its More list (workspace-touch.ci.spec.ts). What accepting a
+ * dialog does is pinned in workspace-dialog-answers.ci.spec.ts.
+ *
  * Covered elsewhere and not repeated here: Share Link
  * (workspace-share.ci.spec.ts), Documentation (documentation.ci.spec.ts),
  * the confirmation before deleting a custom variation
@@ -16,14 +21,6 @@ import type { Locator, Page } from '@playwright/test'
  * rendered frame before its dialog opens, and the adapter has lost its device
  * by then. The ancestry tree's Compare needs a bred lineage to compare.
  */
-
-/** The dialog on top, once it has the text it is known by. */
-async function dialogWith(page: Page, text: string | RegExp) {
-  const dialog = openDialogs(page).last()
-  await expect(dialog).toBeVisible({ timeout: 10_000 })
-  await expect(dialog.getByText(text).first()).toBeVisible()
-  return dialog
-}
 
 /** Closes the top dialog with its own close button, and checks it went. */
 async function closeWith(page: Page, dialog: Locator) {
@@ -183,11 +180,8 @@ test.describe('the dialogs a link opens', () => {
   })
 
   test('a variation link offers the variation', async ({ page }) => {
-    await page.addInitScript(() => {
-      localStorage.setItem('chaos-master-welcome-dismissed', 'true')
-    })
-    await page.goto(`/?cv=${shareParam({ variation: CUSTOM })}`, {
-      waitUntil: 'domcontentloaded',
+    await openWorkspace(page, {
+      query: `?cv=${shareParam({ variation: CUSTOM })}`,
     })
     const dialog = await dialogWith(page, 'Shared custom variation')
     await expect(dialog.getByText(CUSTOM.name).first()).toBeVisible()
@@ -195,14 +189,23 @@ test.describe('the dialogs a link opens', () => {
   })
 })
 
+/**
+ * How many flames Recents keeps: MAX_RECENT_FLAMES in
+ * packages/app/src/utils/recentFlames.ts. The app's modules are not
+ * importable from a spec (their `@/` imports resolve only in Vite), so it is
+ * restated here, and the dialog is checked to say the same number: a changed
+ * limit fails on that line rather than with a question that never came.
+ */
+const RECENTS_LIMIT = 150
+
 test.describe('the questions before a flame is replaced', () => {
-  test('Recents full: Save for Later asks before replacing the oldest', async ({
+  test('Recents full: Save for Later asks, and a dismissal keeps the oldest', async ({
     page,
   }) => {
     await openWorkspace(page, {
-      init: () => {
+      init: (limit) => {
         const flame = { transforms: {}, renderSettings: {} }
-        const entries = Array.from({ length: 150 }, (_, i) => ({
+        const entries = Array.from({ length: limit }, (_, i) => ({
           id: `recent-${i}`,
           name: `Kept ${i}`,
           flame,
@@ -213,10 +216,22 @@ test.describe('the questions before a flame is replaced', () => {
           JSON.stringify(entries),
         )
       },
+      initArg: RECENTS_LIMIT,
     })
+    const before = await flameOf(page)
     await page.getByRole('button', { name: 'Save for Later' }).click()
-    await dialogWith(page, 'Kept 149')
+    const dialog = await dialogWith(page, `Kept ${RECENTS_LIMIT - 1}`)
+    await expect(
+      dialog.getByText(new RegExp(`\\b${RECENTS_LIMIT}\\b`)).first(),
+    ).toBeVisible()
     await closeWithEscape(page)
+
+    // Nothing was saved over: the oldest is still kept, the list is as full
+    // as it was, and the open flame is the same one.
+    const names = await recentNames(page)
+    expect(names).toHaveLength(RECENTS_LIMIT)
+    expect(names).toContain(`Kept ${RECENTS_LIMIT - 1}`)
+    expect(await flameOf(page)).toEqual(before)
   })
 
   test('storage refused: New Flame asks before dropping the unsaved one', async ({
@@ -239,8 +254,12 @@ test.describe('the questions before a flame is replaced', () => {
     })
     // Any edit makes the open flame unsaved work.
     await page.getByRole('button', { name: 'Zoom in' }).click()
+    const edited = await flameOf(page)
     await page.getByRole('button', { name: 'New Flame' }).click()
     await dialogWith(page, 'Could Not Save This Flame')
     await closeWithEscape(page)
+
+    // Dismissed, the question keeps the unsaved flame open.
+    expect(await flameOf(page)).toEqual(edited)
   })
 })
