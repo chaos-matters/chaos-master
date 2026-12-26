@@ -89,6 +89,9 @@ export interface CommandContext {
    *  palette stash with it, in the same undo step. A replay leaves it out:
    *  the take's own steps say what the stash holds. */
   withNewFlame?: (description: string, write: () => void) => void
+  /** Runs a write that sets the flame several times as one undo step. The
+   *  editor has it; in the other worlds each write stands by itself. */
+  asOneEdit?: (description: string, write: () => void) => void
   blendFlame: Accessor<FlameDescriptor | undefined>
   setBlendFlame: (flame: FlameDescriptor | undefined) => void
   blendWeight: Accessor<number>

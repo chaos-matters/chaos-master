@@ -470,3 +470,26 @@ export function createStoreHistory<T extends object>(
     } satisfies ChangeHistory<T>,
   ] as const
 }
+
+/** Runs `write`, which may set the document several times, as one undo step.
+ *  A gesture that is still open takes the writes into its own step: closed
+ *  here, each of its later moves would be a step by itself. */
+export function writeAsOneEdit(
+  history: Pick<
+    ChangeHistory<unknown>,
+    'startPreview' | 'commit' | 'isPreviewing'
+  >,
+  description: string,
+  write: () => void,
+): void {
+  if (history.isPreviewing()) {
+    write()
+    return
+  }
+  history.startPreview(description)
+  try {
+    write()
+  } finally {
+    history.commit()
+  }
+}

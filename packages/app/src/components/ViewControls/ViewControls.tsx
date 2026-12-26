@@ -1,5 +1,4 @@
 import { For, Show } from 'solid-js'
-import { vec2f } from 'typegpu/data'
 import { useChangeHistory } from '@/contexts/ChangeHistoryContext'
 import { useKeyframeTarget } from '@/contexts/KeyframeTargetContext'
 import { useTimeline } from '@/contexts/TimelineContext'
@@ -21,7 +20,8 @@ type ViewControlProps = {
   setPixelRatio: Setter<number>
   zoom: number
   position: v2f
-  setPosition: Setter<v2f>
+  /** Back to 100 % and the middle, taken back by one Undo. */
+  onResetView: () => void
   setZoom: Setter<number>
   controlsDisabled?: boolean
   blendFlame?: FlameDescriptor
@@ -129,8 +129,7 @@ export function ViewControls(props: ViewControlProps) {
               disabled={disabled()}
               onClick={() => {
                 setTargetedParameter('camera.zoom')
-                props.setZoom(1)
-                props.setPosition(vec2f())
+                props.onResetView()
               }}
               style={{ 'min-width': '4rem' }}
             >

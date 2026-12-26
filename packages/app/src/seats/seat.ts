@@ -282,6 +282,7 @@ export function createSeatCommandContext(seat: {
     beforeCommand: DENIED,
     paletteRestoreColors: DENIED,
     withNewFlame: DENIED,
+    asOneEdit: DENIED,
     director: DENIED,
     arena: DENIED,
     audio: DENIED,

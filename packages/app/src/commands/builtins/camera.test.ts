@@ -1,12 +1,17 @@
 import './camera'
 import { createSignal } from 'solid-js'
+import { createStore } from 'solid-js/store'
 import { vec2f } from 'typegpu/data'
 import { afterEach, describe, expect, it } from 'vitest'
 import { examples } from '@/flame/examples'
 import { cancelSessionRecording, startSessionRecording, stopSessionRecording, } from '@/recorder/recorder'
+import { deepClone } from '@/utils/clone'
+import { createStoreHistory, writeAsOneEdit } from '@/utils/createStoreHistory'
+import { createMockCommandContext } from '@/webmcp/testUtils'
 import { executeCommand, executeReplayCommand } from '../registry'
 import type { v2f } from 'typegpu/data'
 import type { CommandContext } from '../types'
+import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 
 afterEach(cancelSessionRecording)
 
@@ -102,5 +107,70 @@ describe('camera framing commands', () => {
     expect(zoom()).toBe(2)
     expect(executeReplayCommand('camera.zoomBy', ctx, Infinity)).toBe(false)
     expect(zoom()).toBe(2)
+  })
+})
+
+describe('a framing command and Undo', () => {
+  /** The workspace's camera: each setter is an edit of the flame. */
+  function flameCamera() {
+    const start = deepClone(examples.example1)
+    start.renderSettings.camera = {
+      ...start.renderSettings.camera,
+      zoom: 3,
+      position: [0.5, -0.25],
+    }
+    const [flame, setFlame, history] = createStoreHistory(
+      createStore<FlameDescriptor>(start),
+    )
+    const camera = () => flame.renderSettings.camera
+    const ctx = {
+      ...createMockCommandContext(),
+      flameDescriptor: () => flame,
+      setFlameDescriptor: setFlame,
+      zoom: () => camera().zoom,
+      setZoom: (zoom: number) => {
+        setFlame((draft) => {
+          draft.renderSettings.camera.zoom = zoom
+        }, 'Set camera.zoom')
+      },
+      position: () => vec2f(...camera().position),
+      setPosition: (position: v2f) => {
+        setFlame((draft) => {
+          draft.renderSettings.camera.position = [position.x, position.y]
+        }, 'Set camera.position')
+      },
+      asOneEdit: (description: string, write: () => void) => {
+        writeAsOneEdit(history, description, write)
+      },
+    } as unknown as CommandContext
+    return { ctx, camera, history }
+  }
+
+  it.each([
+    { id: 'camera.center', args: [], zoom: 1, position: [0, 0] },
+    { id: 'camera.frame', args: [-1.5, 2, 4], zoom: 4, position: [-1.5, 2] },
+  ] as const)('$id is taken back by one', ({ id, args, zoom, position }) => {
+    const { ctx, camera, history } = flameCamera()
+
+    executeCommand(id, ctx, ...args)
+    expect(camera()).toMatchObject({ zoom, position })
+
+    history.undo()
+    expect(camera()).toMatchObject({ zoom: 3, position: [0.5, -0.25] })
+    expect(history.hasUndo()).toBe(false)
+  })
+
+  it('stays inside a drag that is still going on', () => {
+    const { ctx, camera, history } = flameCamera()
+    history.startPreview('Pan')
+    ctx.setPosition(vec2f(1, 1))
+    executeCommand('camera.center', ctx)
+    ctx.setPosition(vec2f(0.25, 0))
+    ctx.setPosition(vec2f(0.5, 0))
+    history.commit()
+
+    history.undo()
+    expect(camera()).toMatchObject({ zoom: 3, position: [0.5, -0.25] })
+    expect(history.hasUndo()).toBe(false)
   })
 })

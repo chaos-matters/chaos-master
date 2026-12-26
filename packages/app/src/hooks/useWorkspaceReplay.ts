@@ -462,6 +462,8 @@ export function useWorkspaceReplay(params: UseWorkspaceReplayParams) {
       paletteRestoreColors: LIVE,
       // The take's own steps say what the palette stash holds.
       withNewFlame: DENIED,
+      // A replay holds one edit open for the whole take already.
+      asOneEdit: DENIED,
       director: LIVE,
       arena: LIVE,
       audio: LIVE,

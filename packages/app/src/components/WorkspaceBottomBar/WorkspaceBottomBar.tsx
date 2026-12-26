@@ -30,7 +30,7 @@ export interface WorkspaceBottomBarProps {
   effectiveZoom: Accessor<number>
   setFlameZoom: Setter<number>
   effectivePosition: Accessor<v2f>
-  setFlamePosition: Setter<v2f>
+  onResetView: () => void
   effectiveTheta: Accessor<number>
   setFlameTheta: Setter<number>
   effectivePhi: Accessor<number>
@@ -145,7 +145,7 @@ export function WorkspaceBottomBar(props: WorkspaceBottomBarProps) {
           zoom={props.effectiveZoom()}
           setZoom={props.setFlameZoom}
           position={props.effectivePosition()}
-          setPosition={props.setFlamePosition}
+          onResetView={props.onResetView}
           pixelRatio={props.pixelRatio()}
           setPixelRatio={props.setPixelRatio}
           controlsDisabled={props.timeline.isPlaying()}

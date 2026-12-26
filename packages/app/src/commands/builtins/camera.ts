@@ -2,6 +2,7 @@ import { vec2f } from 'typegpu/data'
 import { camera3DDefault, MAX_CAMERA_ZOOM_VALUE, MAX_ORBIT_RADIUS, MIN_CAMERA_ZOOM_VALUE, MIN_ORBIT_RADIUS, } from '@/flame/schema/flameSchema'
 import { executeCommand, registerCommand } from '../registry'
 import { num } from './describeArgs'
+import type { v2f } from 'typegpu/data'
 import type { CommandContext } from '../types'
 import type { Camera3DObj } from '@/flame/schema/flameSchema'
 
@@ -102,6 +103,21 @@ function setOrbit(ctx: CommandContext, patch: Partial<Camera3DObj>): void {
   executeCommand('flame.setRenderSetting', ctx, 'camera3D', patch)
 }
 
+/** Position and zoom together, so that one Undo takes both back. */
+function setView(
+  ctx: CommandContext,
+  description: string,
+  position: v2f,
+  zoom: number,
+): void {
+  const write = () => {
+    ctx.setPosition(position)
+    ctx.setZoom(zoom)
+  }
+  if (ctx.asOneEdit) ctx.asOneEdit(description, write)
+  else write()
+}
+
 registerCommand({
   id: 'camera.center',
   describe: () => 'Centre the camera',
@@ -119,8 +135,7 @@ registerCommand({
       setOrbit(ctx, { theta, phi, radius, target: [0, 0, 0] })
       return
     }
-    ctx.setPosition(vec2f(0, 0))
-    ctx.setZoom(1)
+    setView(ctx, 'Center camera', vec2f(0, 0), 1)
   },
 })
 
@@ -257,12 +272,14 @@ registerCommand({
       return
     }
     const current = ctx.position()
-    ctx.setPosition(
+    setView(
+      ctx,
+      'Frame camera',
       vec2f(
         clampOffset(finite(x, current.x)),
         clampOffset(finite(y, current.y)),
       ),
+      clampZoom(finite(zoom, ctx.zoom())),
     )
-    ctx.setZoom(clampZoom(finite(zoom, ctx.zoom())))
   },
 })

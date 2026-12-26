@@ -218,6 +218,7 @@ export function createPortalDriver(start: FlameDescriptor): PortalDriver {
     beforeCommand: DENIED,
     paletteRestoreColors: DENIED,
     withNewFlame: DENIED,
+    asOneEdit: DENIED,
     director: DENIED,
     arena: DENIED,
     audio: DENIED,
