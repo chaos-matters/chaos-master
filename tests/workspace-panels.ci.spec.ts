@@ -235,13 +235,22 @@ test.describe('the floating buttons on a narrow window', () => {
     await timeline.click()
     await expect(timeline).toHaveAttribute('title', 'Show timeline')
 
-    // Back at the top, where the sidebar's panels have their close button.
+    // Dropped where a panel of the sidebar has its close button.
+    const close = sidebar(page).getByRole('button', { name: 'Close (Esc)' })
+    await sonification(page)
+    await close.hover()
+    const spot = (await close.boundingBox())!
+    await close.click()
+    await page.getByRole('button', { name: 'Collapse sidebar' }).click()
+    await expect(sidebar(page)).toHaveClass(/sidebarHidden/)
     await handle.hover()
     await page.mouse.down()
-    await page.mouse.move(500, 70, { steps: 5 })
+    await page.mouse.move(spot.x + spot.width / 2, spot.y + spot.height / 2, {
+      steps: 5,
+    })
     await page.mouse.up()
     await sonification(page)
-    await sidebar(page).getByRole('button', { name: 'Close (Esc)' }).click()
+    await close.click()
     await expect(sonificationPanel(page)).toHaveCount(0)
   })
 })

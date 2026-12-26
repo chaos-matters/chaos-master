@@ -611,7 +611,7 @@ and in CI by `workspace-panels.ci.spec.ts:95` "the Audio menu and Blend bring a 
 `:184` "slides the sidebar back in",
 `:191` "the toolbar leaves an open sidebar alone, the canvas slides it away",
 `:212` "lie over the bottom bar, and under the sidebar while it is in" and
-`:280` "nothing lies over the panel, from its close button to its last control".)_
+`:289` "nothing lies over the panel, from its close button to its last control".)_
 
 ### REQ-TL-039 — The app menu switches layouts in both directions
 
