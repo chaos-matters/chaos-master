@@ -329,6 +329,12 @@ export interface CommandContext {
       label?: string,
       onlyIf?: string,
     ) => void
+    recordBesideCurrentAction?: (
+      where: 'before' | 'after',
+      id: string,
+      args: readonly unknown[],
+      label?: string,
+    ) => void
     reportUnreplayable: (reason: string) => void
   }
   /** The Glide switches a Glide step flips. */

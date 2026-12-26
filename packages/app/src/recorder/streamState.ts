@@ -173,6 +173,30 @@ export function candidateCompactSessionChars(
 }
 
 /**
+ * Put a step into the take beside the running command's own, before it or
+ * after it, at the same moment: what the Undo of a load stops and shows
+ * besides the snapshot it leaves (commands/builtins/history.ts). The
+ * command's step moves up one when the new one goes before it.
+ */
+export function insertBesidePending(
+  s: StreamState,
+  rec: ActiveRecording,
+  where: 'before' | 'after',
+  snapshot: { action: RecordedAction; jsonChars: number },
+): void {
+  const index = s.pendingActionIndex
+  if (index === undefined) return
+  const at = where === 'before' ? index : index + 1
+  rec.actions.splice(at, 0, snapshot.action)
+  rec.actionEntrySeqs.splice(at, 0, undefined)
+  rec.actionJsonChars.splice(at, 0, snapshot.jsonChars)
+  rec.actionJsonCharsTotal += snapshot.jsonChars
+  if (where === 'before') s.pendingActionIndex = index + 1
+  s.coalesceAnchors = new Map()
+  s.setActionCount(rec.actions.length)
+}
+
+/**
  * Take a step out of the take. Every index past it moves down one: the
  * running command's own step follows (or is gone, when it was this one), and
  * the anchors a drag folds into are dropped, so nothing written later lands

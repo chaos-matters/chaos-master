@@ -89,6 +89,14 @@ export interface RecorderStream {
     label?: string,
     onlyIf?: string,
   ): void
+  /** Log a step of its own beside the running command's: before it, or
+   *  after it. */
+  recordBesideCurrentAction(
+    where: 'before' | 'after',
+    id: string,
+    args: readonly unknown[],
+    label?: string,
+  ): void
   reportUnreplayable(reason: string): void
   reportUnreplayableOnce(key: string, reason: string): void
   reportDocumentWrite(
