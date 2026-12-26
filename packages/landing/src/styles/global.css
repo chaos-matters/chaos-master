@@ -876,3 +876,22 @@ h2 {
     margin: -9px -10px -9px -4px;
   }
 }
+
+/* ---- the analytics question ----
+   While it is open (components/AnalyticsBar.astro sets the attribute and its
+   height), the page keeps room for it instead of running under it: the page
+   ends above it, the first screen is shorter by it (Hero.astro), focus never
+   scrolls under it, and the fixed buttons and chips stand on it. It owns the
+   home indicator's inset meanwhile. */
+html[data-analytics-bar] {
+  scroll-padding-bottom: var(--analytics-bar-h);
+}
+html[data-analytics-bar] body {
+  padding-bottom: var(--analytics-bar-h);
+}
+html[data-analytics-bar] .to-top {
+  bottom: calc(16px + var(--analytics-bar-h));
+}
+html[data-analytics-bar] .preview-notice {
+  bottom: calc(12px + var(--analytics-bar-h));
+}

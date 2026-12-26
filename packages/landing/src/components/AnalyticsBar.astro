@@ -1,0 +1,193 @@
+---
+// The analytics question on the landing page, in the app's words and the
+// page's own look: a strip at the foot of the window with No and Yes equal in
+// size, weight and colour, nothing chosen and no close button. Shown only for
+// a visitor who is asked (src/lib/analytics.ts); rendered at all only on a
+// build with analytics.
+//
+// It is no layer over the page: while it is open the page keeps room for it
+// at its end, the first screen ends above it, and the page's own fixed
+// buttons stand on it (global.css, html[data-analytics-bar]). Base.astro puts
+// it first in <body>, so it is first in the tab order; a polite status line
+// reads it out once without taking the focus.
+import { ANALYTICS_QUESTION } from '@/lib/analytics/analytics'
+
+const enabled =
+  Boolean(import.meta.env.PUBLIC_GA_ID) ||
+  import.meta.env.PUBLIC_ANALYTICS_PREVIEW === 'true'
+---
+
+{
+  enabled && (
+    <section
+      class="analytics-bar"
+      aria-label="Analytics"
+      data-analytics-question
+      hidden
+    >
+      <p class="analytics-bar__question">
+        {ANALYTICS_QUESTION} <a href="/privacy/">Privacy notice</a>
+      </p>
+      <div class="analytics-bar__answers">
+        {/* One class for both: equal size, weight and contrast. */}
+        <button type="button" class="btn btn-ghost pill" data-answer="no">
+          No
+        </button>
+        <button type="button" class="btn btn-ghost pill" data-answer="yes">
+          Yes
+        </button>
+      </div>
+      <p class="analytics-bar__status" role="status" data-analytics-status />
+    </section>
+  )
+}
+
+<script>
+  import { ANALYTICS_QUESTION } from '@/lib/analytics/analytics'
+  import { analytics } from '../lib/analytics'
+
+  const bar = document.querySelector<HTMLElement>('[data-analytics-question]')
+  const root = document.documentElement
+  const status = bar?.querySelector<HTMLElement>('[data-analytics-status]')
+  const resized =
+    typeof ResizeObserver === 'undefined'
+      ? undefined
+      : new ResizeObserver(() => {
+          publish()
+        })
+  let announce: ReturnType<typeof setTimeout> | undefined
+
+  /** The room the page keeps for the strip: its height, on <html>. */
+  function publish(): void {
+    if (!bar || bar.hidden) return
+    root.style.setProperty('--analytics-bar-h', `${bar.offsetHeight}px`)
+    root.setAttribute('data-analytics-bar', '')
+  }
+
+  function show(open: boolean): void {
+    if (!bar || bar.hidden === !open) return
+    bar.hidden = !open
+    clearTimeout(announce)
+    if (open) {
+      publish()
+      resized?.observe(bar)
+      // A live region announces a change, not what it held from the start.
+      announce = setTimeout(() => {
+        if (status) status.textContent = ANALYTICS_QUESTION
+      }, 250)
+    } else {
+      resized?.disconnect()
+      root.removeAttribute('data-analytics-bar')
+      root.style.removeProperty('--analytics-bar-h')
+      if (status) status.textContent = ''
+    }
+  }
+
+  const counter = analytics
+  if (counter) {
+    for (const button of bar?.querySelectorAll<HTMLButtonElement>(
+      '[data-answer]',
+    ) ?? []) {
+      button.addEventListener('click', () => {
+        counter.answer(button.dataset.answer === 'yes' ? 'yes' : 'no')
+      })
+    }
+    counter.subscribe((next) => {
+      show(next === 'asking')
+    })
+    counter.start()
+    show(counter.status() === 'asking')
+  }
+</script>
+
+<style>
+  .analytics-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    /* Above the page's own fixed buttons (to-top 90), below a modal (100). */
+    z-index: 95;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px 20px;
+    max-height: 50svh;
+    overflow-y: auto;
+    padding: 12px max(20px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom))
+      max(20px, env(safe-area-inset-left));
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(13, 17, 23, 0.97);
+    color: var(--neutral-300);
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+  .analytics-bar[hidden] {
+    display: none;
+  }
+  .analytics-bar__question {
+    flex: 1 1 22rem;
+    max-width: 46rem;
+    margin: 0;
+  }
+  .analytics-bar__question a {
+    color: var(--cyan);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .analytics-bar__answers {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 10px;
+  }
+  /* Both answers alike. The ghost button's own outline is 1.7:1 against the
+     strip; this one is 4.3:1, and 9.7:1 under the pointer. */
+  .analytics-bar__answers .btn {
+    justify-content: center;
+    min-width: 6.5rem;
+    font-family: inherit;
+    border-color: rgba(255, 255, 255, 0.42);
+  }
+  .analytics-bar__answers .btn:hover {
+    border-color: rgba(255, 255, 255, 0.7);
+    transform: none;
+  }
+  /* Read out, not shown. */
+  .analytics-bar__status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @media (pointer: coarse) {
+    .analytics-bar__answers .btn {
+      min-height: var(--tap);
+    }
+  }
+  /* A phone held upright: the answers share the row under the question. */
+  @media (max-width: 479px) {
+    .analytics-bar__answers {
+      flex: 1 1 100%;
+    }
+    .analytics-bar__answers .btn {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .analytics-bar {
+      animation: analytics-bar-in 0.2s ease;
+    }
+  }
+  @keyframes analytics-bar-in {
+    from {
+      opacity: 0;
+    }
+  }
+</style>
