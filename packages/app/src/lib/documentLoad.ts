@@ -30,8 +30,8 @@ export type FlushOutcome = 'clean' | 'saved' | 'full' | 'refused'
  * A flush that wrote nothing stops the replacement, and that is the point. At
  * the cap, and when storage refuses the write, the flush writes nothing - so
  * going ahead destroys the open document's unsaved work outright, with the
- * toast explaining it painting after the work is already gone, and undo
- * restoring the flame but not the keyframe tracks. Which of the two things
+ * toast explaining it painting after the work is already gone, and nothing
+ * to get it back from but undo, which ends with the page. Which of the two things
  * gives way is the user's answer to give, and the caller settles it before it
  * gets here (MainWorkspace's `prepareDocumentReplacement`). Reaching this
  * with anything but `clean` or `saved` therefore means the question was

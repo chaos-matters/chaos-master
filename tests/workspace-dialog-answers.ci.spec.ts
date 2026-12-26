@@ -1,11 +1,11 @@
 // Pins what accepting a dialog MainWorkspace opens does to the workspace: the
-// simulator's, the ancestry tree's, the migration's and the logo generator's
-// flame replaces the open one, the last two its animation too, and the custom
-// variations a link brings are saved to the library when the person says so
-// (refactor WP5, before the modal openers and their answers leave
-// MainWorkspace).
+// simulator's, the ancestry tree's, the gallery's, the migration's and the
+// logo generator's flame replaces the open one and its animation, one Undo
+// brings both back, and the custom variations a link brings are saved to the
+// library when the person says so (refactor WP5, before the modal openers and
+// their answers leave MainWorkspace).
 import { expect, test } from './helpers'
-import { closeShareLink, dialogWith, flameOf, IDENTITY_2D, libraryIds, openDialogs, openWorkspace, shareLink, shareParam, stopPlayback, toastWith, } from './workspaceNet'
+import { animationNow, closeShareLink, dialogWith, expectOneUndoBringsBack, flameOf, IDENTITY_2D, libraryIds, openDialogs, openWorkspace, shareLink, shareParam, stopPlayback, toastWith, } from './workspaceNet'
 import type { Page } from '@playwright/test'
 
 /**
@@ -50,8 +50,8 @@ const CUSTOM = {
 }
 
 /** Opens the flame with its animation, stopped. */
-async function openAnimated(page: Page) {
-  await openWorkspace(page, { payload: { flame, animation } })
+async function openAnimated(page: Page, options: { gpu?: boolean } = {}) {
+  await openWorkspace(page, { payload: { flame, animation }, ...options })
   await stopPlayback(page)
   const link = await shareLink(page)
   expect(link.payload.animation?.tracks).toHaveLength(1)
@@ -99,19 +99,11 @@ async function giveParent(page: Page, name: string) {
   await expect.poll(seed).toBe(true)
 }
 
-/** The animation the open document has, as Share Link carries it: none
- *  once its tracks are gone. */
-async function animationNow(page: Page) {
-  const link = await shareLink(page)
-  await closeShareLink(page)
-  return link.payload.animation
-}
-
 test.describe('accepting a flame from a dialog', () => {
-  test('the simulator: Use best flame replaces the open flame', async ({
+  test('the simulator: Use best flame replaces the open flame and its animation', async ({
     page,
   }) => {
-    await openWorkspace(page, { payload: { flame } })
+    await openAnimated(page)
     const before = await flameOf(page)
     await page.getByRole('button', { name: 'Genetics' }).click()
     await page.getByRole('menuitem', { name: 'Simulator…' }).click()
@@ -128,14 +120,17 @@ test.describe('accepting a flame from a dialog', () => {
     const after = await flameOf(page)
     expect(after).not.toEqual(before)
     expect(after.metadata?.name).not.toBe(flame.metadata.name)
+    expect(await animationNow(page)).toBeUndefined()
+    await expectOneUndoBringsBack(page, before, animation)
   })
 
-  test('the ancestry tree: Load selected opens a parent and keeps the animation', async ({
+  test('the ancestry tree: Load selected opens a parent without the animation', async ({
     page,
   }) => {
     await openAnimated(page)
     await giveParent(page, 'Answer net parent')
     await openAnimated(page)
+    const before = await flameOf(page)
     await page.getByRole('button', { name: 'Genetics' }).click()
     await page.getByRole('menuitem', { name: 'Ancestry…' }).click()
     const dialog = await dialogWith(page, 'Ancestry Tree')
@@ -146,8 +141,34 @@ test.describe('accepting a flame from a dialog', () => {
     const after = await flameOf(page)
     expect(after.metadata?.name).toBe('Answer net parent')
     expect(after.renderSettings.exposure).toBe(0.5)
-    // Today the open flame's timeline stays for the parent.
-    expect((await animationNow(page))?.tracks).toHaveLength(1)
+    // The parent starts without the open flame's animation.
+    expect(await animationNow(page)).toBeUndefined()
+    await expectOneUndoBringsBack(page, before, animation)
+  })
+
+  test('the gallery: a flame replaces the open one and its animation', async ({
+    page,
+  }) => {
+    // Without WebGPU: the gallery's previews are more than the software
+    // adapter holds.
+    await openAnimated(page, { gpu: false })
+    const before = await flameOf(page)
+    await page.getByRole('button', { name: 'Gallery…' }).click()
+    const dialog = await dialogWith(page, 'Flame Gallery')
+    await dialog
+      .locator('button', { has: page.getByText('example2', { exact: true }) })
+      .click()
+    await expect(openDialogs(page)).toHaveCount(0)
+
+    const loaded = await flameOf(page)
+    expect(loaded).not.toEqual(before)
+    expect(await animationNow(page)).toBeUndefined()
+    await expectOneUndoBringsBack(page, before, animation)
+
+    // Redo opens the gallery flame again, still without the animation.
+    await page.getByRole('button', { name: 'Redo', exact: true }).click()
+    expect(await flameOf(page)).toEqual(loaded)
+    expect(await animationNow(page)).toBeUndefined()
   })
 
   test('the migration: a converted sample replaces the flame and its animation', async ({

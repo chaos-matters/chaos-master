@@ -557,6 +557,31 @@ describe('replacing the open document', () => {
     expect(bare).toEqual([])
   })
 
+  it('loads the flame the workspace opened on with no undo step', () => {
+    // A hand-off or a share link that was ready before the workspace mounted
+    // is the flame it opened on (lib/initialFlame.ts). Loaded again as if it
+    // replaced something, its Undo kept the flame and took its animation.
+    const ast = parseWorkspace()
+    const asking: string[] = []
+    const walk = (node: ts.Node) => {
+      if (ts.isCallExpression(node) && mentions(node, 'isOpenedOn')) {
+        // The hand-off asks only while nothing was written over that flame:
+        // a link ready at the mount too writes its own first.
+        if (calleeName(node) === 'onHandoffSeeded' && mentions(node, 'hasUndo'))
+          asking.push('hand-off')
+        if (
+          calleeName(node) === 'createEffect' &&
+          mentions(node, 'flameFromQuery')
+        ) {
+          asking.push('share link')
+        }
+      }
+      ts.forEachChild(node, walk)
+    }
+    walk(ast)
+    expect(asking).toEqual(['hand-off'])
+  })
+
   it('refuses to replace when the question was skipped', () => {
     // The backstop. A replacement added without the gate would otherwise
     // drop the open document's unsaved work at the cap, silently - so the

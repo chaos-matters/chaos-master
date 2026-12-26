@@ -1,5 +1,5 @@
 {
-  "packages/app/src/MainWorkspace.tsx": 4343,
+  "packages/app/src/MainWorkspace.tsx": 4325,
   "packages/app/src/benchmarks/validation.ts": 1175,
   "packages/app/src/components/AffineEditor/AffineEditor.tsx": 1139,
   "packages/app/src/components/ArenaOverlay.tsx": 839,
