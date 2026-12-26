@@ -17,10 +17,10 @@
 import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js'
 import { ANALYTICS_QUESTION, PRIVACY_NOTICE_URL, } from '@/lib/analytics/analytics'
 import { publishAnalyticsBarSpace } from '@/lib/analytics/barSpace'
-import { analyticsStatus, answerAnalytics } from '@/lib/telemetry'
 import { showMode } from '@/stores/showMode'
 import { Button } from '../Button/Button'
 import ui from './AnalyticsBar.module.css'
+import type { AnalyticsAnswer, AnalyticsStatus, } from '@/lib/analytics/analytics'
 
 /** Input types a touch keyboard comes up for. */
 const TYPED_INPUTS = new Set([
@@ -68,8 +68,15 @@ function createTouchTyping(): () => boolean {
   return typing
 }
 
-export function AnalyticsBar() {
-  const open = () => analyticsStatus() === 'asking'
+/** What the question needs from lib/telemetry.ts, which opens it: handed in,
+ *  so that neither imports the other. */
+export type AnalyticsQuestionProps = {
+  status: AnalyticsStatus
+  onAnswer: (answer: AnalyticsAnswer) => void
+}
+
+export function AnalyticsBar(props: AnalyticsQuestionProps) {
+  const open = () => props.status === 'asking'
   const typing = createTouchTyping()
   const takesRoom = () => open() && !showMode() && !typing()
   const [height, setHeight] = createSignal(0)
@@ -132,7 +139,7 @@ export function AnalyticsBar() {
             type="button"
             class={ui.answer}
             onClick={() => {
-              answerAnalytics('no')
+              props.onAnswer('no')
             }}
           >
             No
@@ -141,7 +148,7 @@ export function AnalyticsBar() {
             type="button"
             class={ui.answer}
             onClick={() => {
-              answerAnalytics('yes')
+              props.onAnswer('yes')
             }}
           >
             Yes

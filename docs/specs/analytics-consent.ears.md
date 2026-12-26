@@ -179,11 +179,11 @@ is light, and both answers have the same outline, `--neutral-500`: 4.2:1
 against the dark strip and 4.5:1 against the light one, computed from the
 tokens.
 
-_(`AnalyticsBar/AnalyticsBar.tsx:133,142` (`answer`), `:103` (`setAnnounced`);
-`AnalyticsBar/mountAnalyticsBar.tsx:16` (`prepend`);
+_(`AnalyticsBar/AnalyticsBar.tsx:140,149` (`answer`), `:110` (`setAnnounced`);
+`AnalyticsBar/mountAnalyticsBar.tsx:22` (`prepend`);
 `AnalyticsBar/AnalyticsBar.module.css:82` (`border`). Held by
-`AnalyticsBar/AnalyticsBar.test.tsx:77` "asks with a link to the notice and two equal answers",
-`AnalyticsBar/AnalyticsBar.test.tsx:165` "reads the question out once, a moment after it is shown")_
+`AnalyticsBar/AnalyticsBar.test.tsx:70` "asks with a link to the notice and two equal answers",
+`AnalyticsBar/AnalyticsBar.test.tsx:158` "reads the question out once, a moment after it is shown")_
 
 ### REQ-AC-012: The app's question has room of its own
 
@@ -200,7 +200,7 @@ _(`lib/analytics/barSpace.ts:31` (`publishAnalyticsBarSpace`), `:20`
 (`stageHeight`); `styles/index.css:65-80` (`data-analytics-bar`);
 `SessionRecorder/ReplaySpotlight.tsx:182` (`stageHeight`);
 `WelcomeScreen/WelcomeScreen.module.css:32` (`min-height`). Held by
-`AnalyticsBar/AnalyticsBar.test.tsx:110` "takes a strip of its own while it is open, and gives it back",
+`AnalyticsBar/AnalyticsBar.test.tsx:103` "takes a strip of its own while it is open, and gives it back",
 `lib/analytics/barSpace.test.ts:29` "sends one resize per change and none for the same number",
 `lib/analytics/barSpace.test.ts:45` "cannot loop through a listener that measures again",
 `SessionRecorder/ReplaySpotlight.test.tsx:88` "opens on the control while the analytics strip shortens the page",
@@ -213,9 +213,9 @@ the rest of the layout is a gap, below.)_
 pointer is coarse, the question shall be hidden and give its room back, and
 shall return after.
 
-_(`AnalyticsBar/AnalyticsBar.tsx:74` (`takesRoom`), `:38` (`bringsUpKeyboard`). Held by
-`AnalyticsBar/AnalyticsBar.test.tsx:125` "steps out of the way in show mode and comes back after it",
-`AnalyticsBar/AnalyticsBar.test.tsx:140` "steps out of the way while a touch keyboard is up")_
+_(`AnalyticsBar/AnalyticsBar.tsx:81` (`takesRoom`), `:38` (`bringsUpKeyboard`). Held by
+`AnalyticsBar/AnalyticsBar.test.tsx:118` "steps out of the way in show mode and comes back after it",
+`AnalyticsBar/AnalyticsBar.test.tsx:133` "steps out of the way while a touch keyboard is up")_
 
 ### REQ-AC-014: The app's Settings row
 

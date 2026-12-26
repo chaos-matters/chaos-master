@@ -79,7 +79,7 @@ function showQuestion(): void {
   if (__NATIVE_BUILD__) return
   import('@/components/AnalyticsBar/mountAnalyticsBar')
     .then((bar) => {
-      bar.mountAnalyticsBar()
+      bar.mountAnalyticsBar(analyticsStatus, answerAnalytics)
     })
     .catch(() => {
       // The chunk did not load (offline, a deploy in between). The visitor

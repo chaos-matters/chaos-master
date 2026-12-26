@@ -5,26 +5,19 @@
  * lib/analytics/analytics.test.ts; here the status is a signal the test sets.
  */
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
+import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ANALYTICS_QUESTION as QUESTION } from '@/lib/analytics/analytics'
 import { analyticsBarSpace } from '@/lib/analytics/barSpace'
-import * as telemetry from '@/lib/telemetry'
 import { enterShowMode, exitShowMode } from '@/stores/showMode'
 import { AnalyticsBar, bringsUpKeyboard } from './AnalyticsBar'
-import type { Mock } from 'vitest'
-import type { AnalyticsStatus } from '@/lib/analytics/analytics'
+import type { AnalyticsAnswer, AnalyticsStatus, } from '@/lib/analytics/analytics'
 
-vi.mock('@/lib/telemetry', async () => {
-  const { createSignal } = await import('solid-js')
-  const [analyticsStatus, setAnalyticsStatus] =
-    createSignal<AnalyticsStatus>('asking')
-  return { analyticsStatus, setAnalyticsStatus, answerAnalytics: vi.fn() }
-})
+const [status, setStatus] = createSignal<AnalyticsStatus>('asking')
+const onAnswer = vi.fn<(answer: AnalyticsAnswer) => void>()
 
-const mocked = telemetry as unknown as {
-  setAnalyticsStatus: (status: AnalyticsStatus) => void
-  answerAnalytics: Mock
-}
+/** The question as lib/telemetry.ts mounts it. */
+const question = () => <AnalyticsBar status={status()} onAnswer={onAnswer} />
 
 const HEIGHT = 64
 const root = document.documentElement
@@ -55,8 +48,8 @@ const measured = () =>
 
 describe('the analytics question', () => {
   beforeEach(() => {
-    mocked.setAnalyticsStatus('asking')
-    mocked.answerAnalytics.mockClear()
+    setStatus('asking')
+    onAnswer.mockClear()
     pointer(false)
     Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
       configurable: true,
@@ -75,7 +68,7 @@ describe('the analytics question', () => {
   })
 
   it('asks with a link to the notice and two equal answers', () => {
-    render(() => <AnalyticsBar />)
+    render(question)
     const bar = screen.getByRole('region', { name: 'Analytics' })
     expect(bar.textContent).toContain(QUESTION)
     const link = screen.getByRole('link', { name: 'Privacy notice' })
@@ -91,24 +84,24 @@ describe('the analytics question', () => {
   })
 
   it('passes each answer on', () => {
-    render(() => <AnalyticsBar />)
+    render(question)
     fireEvent.click(screen.getByRole('button', { name: 'No' }))
     fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
-    expect(mocked.answerAnalytics.mock.calls).toEqual([['no'], ['yes']])
+    expect(onAnswer.mock.calls).toEqual([['no'], ['yes']])
   })
 
   it('shows only while the visitor is asked', () => {
-    mocked.setAnalyticsStatus('deciding')
-    render(() => <AnalyticsBar />)
+    setStatus('deciding')
+    render(question)
     expect(screen.queryByRole('region', { name: 'Analytics' })).toBeNull()
-    mocked.setAnalyticsStatus('asking')
+    setStatus('asking')
     expect(screen.getByRole('region', { name: 'Analytics' })).toBeTruthy()
-    mocked.setAnalyticsStatus('declined')
+    setStatus('declined')
     expect(screen.queryByRole('region', { name: 'Analytics' })).toBeNull()
   })
 
   it('takes a strip of its own while it is open, and gives it back', async () => {
-    render(() => <AnalyticsBar />)
+    render(question)
     await measured()
     expect(analyticsBarSpace()).toBe(HEIGHT)
     expect(root.hasAttribute('data-analytics-bar')).toBe(true)
@@ -116,14 +109,14 @@ describe('the analytics question', () => {
       `${HEIGHT}px`,
     )
 
-    mocked.setAnalyticsStatus('counting')
+    setStatus('counting')
     expect(analyticsBarSpace()).toBe(0)
     expect(root.hasAttribute('data-analytics-bar')).toBe(false)
     expect(root.style.getPropertyValue('--la-analytics-bar')).toBe('')
   })
 
   it('steps out of the way in show mode and comes back after it', async () => {
-    render(() => <AnalyticsBar />)
+    render(question)
     await measured()
     const bar = screen.getByRole('region', { name: 'Analytics' })
 
@@ -141,7 +134,7 @@ describe('the analytics question', () => {
     pointer(true)
     const field = document.createElement('input')
     document.body.append(field)
-    render(() => <AnalyticsBar />)
+    render(question)
     await measured()
     expect(analyticsBarSpace()).toBe(HEIGHT)
 
@@ -155,7 +148,7 @@ describe('the analytics question', () => {
   it('keeps its strip for a text field under a mouse', async () => {
     const field = document.createElement('input')
     document.body.append(field)
-    render(() => <AnalyticsBar />)
+    render(question)
     await measured()
     field.focus()
     expect(analyticsBarSpace()).toBe(HEIGHT)
@@ -164,7 +157,7 @@ describe('the analytics question', () => {
 
   it('reads the question out once, a moment after it is shown', () => {
     vi.useFakeTimers()
-    render(() => <AnalyticsBar />)
+    render(question)
     const status = screen.getByRole('status')
     expect(status.textContent).toBe('')
     vi.advanceTimersByTime(300)
