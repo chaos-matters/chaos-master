@@ -1,9 +1,10 @@
-// Pins the camera handlers MainWorkspace hands the view controls: pan and zoom
-// in 2D, orbit, distance and field of view in 3D, each read back from the
-// flame, and how Undo walks them back (refactor WP5, before the camera code
-// leaves MainWorkspace).
+// Pins the camera handlers MainWorkspace hands the view controls: zoom in 2D
+// and the readout's reset of zoom and pan together, orbit, distance and field
+// of view in 3D, each read back from the flame, and how Undo walks them back;
+// and the camera the bottom bar shows at a held frame of the timeline
+// (refactor WP5, before the camera code leaves MainWorkspace).
 import { expect, test } from './helpers'
-import { flameOf, IDENTITY_2D, IDENTITY_3D, openWorkspace, undoStateOf, } from './workspaceNet'
+import { flameOf, IDENTITY_2D, IDENTITY_3D, openWorkspace, stopPlayback, undoStateOf, } from './workspaceNet'
 import type { Page } from '@playwright/test'
 
 /**
@@ -12,6 +13,13 @@ import type { Page } from '@playwright/test'
  * runs on they move nothing once the device is lost. The bottom bar's
  * controls call the same setters (useWorkspaceCamera via MainWorkspace), so
  * the handlers are pinned through them.
+ *
+ * Not reachable here, for the same reason: panning by hand (the bar only
+ * resets the pan), the 3D roll (Q and E in fly mode) and the 3D target (the
+ * movement keys). Their only controls are those canvas cameras, which the
+ * poster that replaces a lost canvas unmounts (lib/AutoCanvas.tsx). The
+ * timeline's camera rotation is not read either: nothing outside the canvas
+ * shows it.
  */
 
 const flame2D = {
@@ -61,6 +69,34 @@ const flame3D = {
     camera: { zoom: 1, position: [0, 0] },
     camera3D,
   },
+}
+
+/** Keyframes on the 2D camera that none of the flame's own values match. */
+const cameraAnimation = {
+  config: { fps: 24, startFrame: 0, endFrame: 20, loop: true },
+  tracks: [
+    {
+      parameterPath: 'camera.zoom',
+      keyframes: [
+        { frame: 0, value: 2 },
+        { frame: 20, value: 3 },
+      ],
+    },
+    {
+      parameterPath: 'camera.x',
+      keyframes: [
+        { frame: 0, value: 0.5 },
+        { frame: 20, value: -0.5 },
+      ],
+    },
+    {
+      parameterPath: 'camera.y',
+      keyframes: [
+        { frame: 0, value: 0.25 },
+        { frame: 20, value: 0.65 },
+      ],
+    },
+  ],
 }
 
 const camera = async (page: Page) => (await flameOf(page)).renderSettings.camera
@@ -126,11 +162,12 @@ test.describe('the 2D camera', () => {
     await expect(coordinate(page, 'X')).toHaveText('X0.00')
     await expect(coordinate(page, 'Y')).toHaveText('Y0.00')
 
-    // Undo takes the pan back first. The one click is two history steps
-    // today, so how many Undos the reset takes is not pinned: walked back to
-    // the end, the camera is where the link opened it.
+    // One Undo takes the whole reset back, zoom and pan.
     await undo(page)
+    await expect(zoomReadout(page)).toHaveText('135%')
     expect((await camera(page)).position).toEqual([0.2, -0.1])
+
+    // Walked back to the end, the camera is where the link opened it.
     await undoAll(page)
     expect(await camera(page)).toEqual({
       zoom: 1.5,
@@ -138,6 +175,51 @@ test.describe('the 2D camera', () => {
       rotation: 0,
     })
     await expect(zoomReadout(page)).toHaveText('150%')
+  })
+})
+
+test.describe('the 2D camera on the timeline', () => {
+  test('shows the keyframed camera at a held frame, and an edit lets go', async ({
+    page,
+  }) => {
+    await openWorkspace(page, {
+      payload: { flame: flame2D, animation: cameraAnimation },
+    })
+    await stopPlayback(page)
+
+    /** What the bar shows: zoom, X and Y. */
+    const shown = async () => [
+      await zoomReadout(page).textContent(),
+      await coordinate(page, 'X').textContent(),
+      await coordinate(page, 'Y').textContent(),
+    ]
+
+    // Stopped, the playhead holds its frame and the bar shows the camera the
+    // keyframes give there, not the flame's own.
+    await page.getByTestId('go-to-start').click()
+    await expect(page.getByTestId('current-frame')).toHaveText('0')
+    expect(await shown()).toEqual(['200%', 'X0.50', 'Y0.25'])
+    await page.getByTestId('go-to-end').click()
+    await expect(page.getByTestId('current-frame')).toHaveText('20')
+    expect(await shown()).toEqual(['300%', 'X-0.50', 'Y0.65'])
+    await page.getByTestId('previous-frame').click()
+    await expect(page.getByTestId('current-frame')).toHaveText('19')
+    expect(await shown()).toEqual(['295%', 'X-0.45', 'Y0.63'])
+
+    // The frame is shown, never written: the flame keeps its own camera.
+    expect(await camera(page)).toEqual({
+      zoom: 1.5,
+      position: [0.2, -0.1],
+      rotation: 0,
+    })
+
+    // A zoom made there edits the flame's own camera, and the bar lets go of
+    // the frame to show it.
+    await page.getByRole('button', { name: 'Zoom in' }).click()
+    expect((await camera(page)).zoom).toBe(1.5 / 0.9)
+    await expect(zoomReadout(page)).toHaveText('167%')
+    await expect(coordinate(page, 'X')).toHaveText('X0.20')
+    await expect(coordinate(page, 'Y')).toHaveText('Y-0.10')
   })
 })
 

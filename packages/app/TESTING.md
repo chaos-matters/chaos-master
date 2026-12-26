@@ -164,10 +164,10 @@ with a self-signed certificate, on `https://localhost:4273` unless `E2E_PORT`
 says otherwise), then runs one of two projects, both on headless Chromium with
 swiftshader standing in for a GPU:
 
-| Project       | Specs                         | Runs                               | Today              |
-| ------------- | ----------------------------- | ---------------------------------- | ------------------ |
-| `chromium-ci` | `tests/*.ci.spec.ts`          | CI, every push; `pnpm test:e2e:ci` | 12 specs, 43 tests |
-| `chromium`    | every other `tests/*.spec.ts` | only when someone runs it locally  | 9 specs, 32 tests  |
+| Project       | Specs                         | Runs                               | Today               |
+| ------------- | ----------------------------- | ---------------------------------- | ------------------- |
+| `chromium-ci` | `tests/*.ci.spec.ts`          | CI, every push; `pnpm test:e2e:ci` | 27 specs, 105 tests |
+| `chromium`    | every other `tests/*.spec.ts` | only when someone runs it locally  | 9 specs, 32 tests   |
 
 **Only `*.ci.spec.ts` runs in CI.** A spec in the `chromium` project is
 effectively unenforced: nothing runs it for you, and several of its tests need

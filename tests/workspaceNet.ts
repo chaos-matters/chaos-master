@@ -3,7 +3,8 @@
 // (refactor WP5).
 import { deflateSync, inflateSync } from 'node:zlib'
 import { expect } from './helpers'
-import type { Page } from '@playwright/test'
+import { callTool } from './pilotLock'
+import type { Locator, Page } from '@playwright/test'
 
 /**
  * These specs hold on the software adapter CI runs on, which loses its WebGPU
@@ -59,6 +60,14 @@ export const workspaceMenu = (page: Page) =>
 /** The dialogs open on the page; the top one is last. */
 export const openDialogs = (page: Page) => page.locator('dialog[open]')
 
+/** The dialog on top, once it has the text it is known by. */
+export async function dialogWith(page: Page, text: string | RegExp) {
+  const dialog = openDialogs(page).last()
+  await expect(dialog).toBeVisible({ timeout: 10_000 })
+  await expect(dialog.getByText(text).first()).toBeVisible()
+  return dialog
+}
+
 export type FlameDetail = {
   metadata?: { name?: string }
   transforms: Record<
@@ -82,30 +91,6 @@ export type FlameDetail = {
       target: [number, number, number]
     }
   } & Record<string, unknown>
-}
-
-/** Calls a WebMCP tool and returns the JSON its envelope carries. */
-export async function callTool<T>(
-  page: Page,
-  name: string,
-  input: unknown = {},
-): Promise<T> {
-  const text = await page.evaluate(
-    async ([n, i]) => {
-      const win = window as unknown as {
-        webmcp: {
-          executeTool: (
-            name: string,
-            input: unknown,
-          ) => Promise<{ content: { text: string }[] }>
-        }
-      }
-      const result = await win.webmcp.executeTool(n, i)
-      return result.content[0]?.text ?? 'null'
-    },
-    [name, input] as const,
-  )
-  return JSON.parse(text) as T
 }
 
 /** The whole flame the workspace holds. */
@@ -133,10 +118,15 @@ export async function openWorkspace<Arg>(
   page: Page,
   options: {
     payload?: unknown
+    /** A query of its own, such as `?cv=`, in place of the one `payload`
+     *  makes. */
+    query?: string
     /** Runs in the page before any of its scripts, after the welcome flag
      *  is set, with `initArg`. */
     init?: (arg: Arg) => void
     initArg?: Arg
+    /** The touch layout has More where the desktop has the workspace menu. */
+    touch?: boolean
   } = {},
 ) {
   await page.addInitScript(() => {
@@ -152,13 +142,89 @@ export async function openWorkspace<Arg>(
     route.fulfill({ status: 503, body: '' }),
   )
   const query =
-    options.payload === undefined ? '' : `?flame=${shareParam(options.payload)}`
+    options.query ??
+    (options.payload === undefined
+      ? ''
+      : `?flame=${shareParam(options.payload)}`)
   await page.goto(`/${query}`, { waitUntil: 'domcontentloaded' })
-  await expect(workspaceMenu(page)).toBeVisible({ timeout: 20_000 })
+  const ready = options.touch ? moreButton(page) : workspaceMenu(page)
+  await expect(ready).toBeVisible({ timeout: 20_000 })
   await page.waitForFunction(() => 'webmcp' in window, undefined, {
     timeout: 20_000,
   })
 }
+
+/** The touch layout's More, which opens the More list. */
+export const moreButton = (page: Page) =>
+  page.getByRole('button', { name: 'More', exact: true }).first()
+
+/** A toast, by its text. Toasts are the children of the one live region the
+ *  toast host announces them in (components/Toast/Toast.tsx). */
+export const toastWith = (page: Page, text: string): Locator =>
+  page.locator('[aria-live="polite"] > *').filter({ hasText: text })
+
+/** The ids the saved custom-variation library holds, sorted. */
+export const libraryIds = (page: Page) =>
+  page.evaluate(() => {
+    const raw = localStorage.getItem('chaos-master-custom-variations')
+    if (!raw) return []
+    const store = JSON.parse(raw) as { variations: Record<string, unknown> }
+    return Object.keys(store.variations).sort()
+  })
+
+/** The names Recents holds, newest first. */
+export const recentNames = (page: Page) =>
+  page.evaluate(() => {
+    const raw = localStorage.getItem('chaos-master-recent-flames')
+    if (!raw) return []
+    return (JSON.parse(raw) as { name: string }[]).map((entry) => entry.name)
+  })
+
+export type SharePayload = {
+  flame: FlameDetail
+  animation?: {
+    tracks: {
+      parameterPath: string
+      keyframes: { frame: number; value: number }[]
+    }[]
+    config: Record<string, unknown>
+  }
+  audio?: unknown
+  customVariations?: unknown[]
+}
+
+/** Opens Share Link from the toolbar and reads the link it offers. */
+export async function shareLink(page: Page) {
+  await page.getByRole('button', { name: 'Share Link' }).click()
+  return await readShareLink(page)
+}
+
+/** Reads the link the open Share Link dialog offers. */
+export async function readShareLink(page: Page) {
+  const dialog = openDialogs(page)
+  await expect(dialog.getByText('Share Link', { exact: true })).toBeVisible()
+  const box = dialog.locator('textarea')
+  await expect(box).toHaveValue(/[?&]flame=/)
+  const url = new URL(await box.inputValue())
+  const param = url.searchParams.get('flame')!
+  return { url, payload: decodeParam(param) as SharePayload }
+}
+
+/** Closes the Share Link dialog with its Close button. */
+export async function closeShareLink(page: Page) {
+  await openDialogs(page)
+    .getByRole('button', { name: 'Close', exact: true })
+    .click()
+  await expect(openDialogs(page)).toHaveCount(0)
+}
+
+/** What a link's tracks say, without the fields the timeline adds when it
+ *  loads them. */
+export const keyframesOf = (payload: SharePayload) =>
+  payload.animation?.tracks.map((track) => ({
+    parameterPath: track.parameterPath,
+    keyframes: track.keyframes.map(({ frame, value }) => ({ frame, value })),
+  }))
 
 /**
  * A share link with an animation starts playing as it opens, and the view
