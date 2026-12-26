@@ -711,11 +711,16 @@ describe('worker — what the policy lets the app load', () => {
     expect(await directive('media-src')).toBe("media-src 'self' blob:")
   })
 
-  it("loads MathJax's data: font, and fonts from nowhere else new", async () => {
+  it("loads fonts from its own origin and MathJax's data: font only", async () => {
     // MathJax's SVG output adds an @font-face for MJX-ZERO (the zero-width
-    // font of its line breaks) as a data: URL.
-    expect(await directive('font-src')).toBe(
-      "font-src 'self' data: https://fonts.gstatic.com",
+    // font of its line breaks) as a data: URL. Inter is served from the
+    // app's own files (assets/fonts/inter), so no font host is allowed.
+    expect(await directive('font-src')).toBe("font-src 'self' data:")
+  })
+
+  it('loads stylesheets from its own origin only', async () => {
+    expect(await directive('style-src')).toBe(
+      "style-src 'self' 'unsafe-inline'",
     )
   })
 })
