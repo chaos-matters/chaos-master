@@ -86,6 +86,11 @@ export function AncestryTreeModal(props: {
     isFocal: boolean
   }
 
+  /** The flame in the middle of the tree is the open one until another is
+   *  picked. */
+  const focalLabel = () =>
+    focalHash() === contentHash(props.flame) ? 'Current' : 'Selected'
+
   const layers = createMemo<DisplayLayer[]>(() => {
     // Version signal triggers recompute when focal changes
     void version()
@@ -93,7 +98,7 @@ export function AncestryTreeModal(props: {
       // Already ordered oldest-first by getPedigreeTree.
       return getPedigreeTree(focalHash()).map((layer) => ({
         label: layer.isFocal
-          ? 'Current'
+          ? focalLabel()
           : layer.direction === 'ancestor'
             ? layer.depth === 1
               ? 'Parents'
@@ -110,7 +115,7 @@ export function AncestryTreeModal(props: {
       }))
     }
     return getLineageTree(focalHash()).map((layer) => ({
-      label: layer.isFocal ? 'Current' : `Gen ${layer.generation}`,
+      label: layer.isFocal ? focalLabel() : `Gen ${layer.generation}`,
       nodes: layer.nodes,
       isFocal: layer.isFocal,
     }))
@@ -125,6 +130,12 @@ export function AncestryTreeModal(props: {
     }
     return undefined
   })
+
+  /** The picked flame is the one the workspace has open. Not the focal one:
+   *  a click moves the focus to the flame it picks. */
+  const selectedIsOpen = createMemo(
+    () => selectedHash() === contentHash(props.flame),
+  )
 
   function handleNodeClick(node: AncestryNode) {
     setSelectedHash(node.hash)
@@ -335,10 +346,10 @@ export function AncestryTreeModal(props: {
         <button
           type="button"
           class={ui.loadBtn}
-          disabled={!selectedNode() || selectedHash() === focalHash()}
+          disabled={!selectedNode() || selectedIsOpen()}
           onClick={handleLoad}
         >
-          {selectedHash() === focalHash() ? 'Already loaded' : 'Load selected'}
+          {selectedIsOpen() ? 'Already loaded' : 'Load selected'}
         </button>
       </div>
     </div>
