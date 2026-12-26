@@ -105,15 +105,28 @@
   flex-shrink: 0;
 }
 
+/* The description takes the room the name leaves: a phone's tile has room for
+   one of them, and the name is what the tile is found by. */
+.item-meta:has(> .item-desc) {
+  display: contents;
+}
+
 .item-desc {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 12rem;
+  /* From nothing, not from its own width: a share of the shortage, however
+     small, is enough to end the name in an ellipsis. */
+  flex: 1 1 0;
+  min-width: 0;
+  margin-left: auto;
+  text-align: right;
 }
 
 .animated-badge {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 3px;
   padding: 1px 5px 1px 3px;
