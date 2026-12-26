@@ -155,6 +155,31 @@ jobs:
     - name: Build landing
       run: pnpm --filter @chaos-master/landing run build
 
+    # Both sites serve Inter from packages/app/src/assets/fonts/inter. No
+    # built file may name Google's font hosts (selfHostedFonts.test.ts holds
+    # the sources), each build carries the Latin file exactly once, and the
+    # page and a stylesheet name that one file, which is what keeps the
+    # preload from downloading it a second time.
+    - name: Check both builds serve Inter themselves
+      run: |
+        if grep -ral -E '//fonts\.(googleapis|gstatic)\.com' packages/app/dist packages/landing/dist; then
+          echo "a built file names a Google font host"; exit 1
+        fi
+        latin=packages/app/src/assets/fonts/inter/inter-latin.woff2
+        for dist in packages/app/dist packages/landing/dist; do
+          copies=$(find "$dist" -name '*.woff2' -exec cmp -s "$latin" {} \; -print)
+          if [ "$(printf '%s\n' "$copies" | grep -c .)" -ne 1 ]; then
+            echo "$dist: expected one copy of inter-latin.woff2, found: $copies"; exit 1
+          fi
+          name=$(basename "$copies")
+          if ! grep -qF "$name" "$dist/index.html"; then
+            echo "$dist/index.html does not name $name"; exit 1
+          fi
+          if ! grep -rqF --include='*.css' "$name" "$dist"; then
+            echo "$dist: no stylesheet names $name"; exit 1
+          fi
+        done
+
     - name: Install Playwright browsers
       run: pnpm exec playwright install --with-deps chromium
 
