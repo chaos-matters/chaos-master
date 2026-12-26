@@ -94,6 +94,44 @@ async function googleOnThePage(page: Page) {
   }))
 }
 
+test.describe('the question on a phone held sideways, in the desktop layout', () => {
+  test.use({
+    timezoneId: 'Europe/Berlin',
+    viewport: { width: 852, height: 393 },
+    isMobile: true,
+    hasTouch: true,
+  })
+
+  test('leaves the bottom bar clear of the floating buttons', async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await watchGoogle(context)
+    await page.addInitScript(() => {
+      // Without WebGPU: this is about the layout, not the picture.
+      Object.defineProperty(Navigator.prototype, 'gpu', {
+        get: () => undefined,
+      })
+      localStorage.setItem('chaos-master-welcome-dismissed', 'true')
+      localStorage.setItem(
+        'chaos-master-chaos-touch-layout-pref',
+        JSON.stringify('desktop'),
+      )
+    })
+    await page.goto(appUrl(baseURL), { waitUntil: 'domcontentloaded' })
+    await expect(page.getByRole('region', { name: 'Analytics' })).toBeVisible()
+
+    // The timeline took its share of the window, not of the page above the
+    // question, and pushed the bar up under the buttons.
+    await page.getByRole('button', { name: 'Audio', exact: true }).tap()
+    await page.getByRole('menuitem', { name: 'Audio Reactive…' }).tap()
+    await expect(
+      page.getByRole('button', { name: 'Close audio reactive panel' }),
+    ).toBeVisible()
+  })
+})
+
 test.describe('a visitor the app asks', () => {
   test.use({ timezoneId: 'Europe/Berlin' })
 
