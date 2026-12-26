@@ -8,6 +8,18 @@
     />
     <meta name="theme-color" content="#080A0E" />
     <link rel="icon" type="image/svg+xml" href="/src/assets/favicon.svg" />
+    <!-- The Latin subset of Inter, which every screen uses. Asked for here it
+         arrives while the scripts load, so the first text is usually set in
+         Inter instead of swapping from the fallback. The build gives it the same
+         hashed name as the url() in inter.css, and crossorigin makes it the
+         same request a font load makes, so it is downloaded once. -->
+    <link
+      rel="preload"
+      href="/src/assets/fonts/inter/inter-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <title>Lumen Apeiron — WebGPU Fractal Flame Editor</title>
     <meta
       name="description"

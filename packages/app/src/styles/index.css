@@ -1,13 +1,13 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+@import '../assets/fonts/inter/inter.css';
 @import './preflight.css';
 @import './designSystem/layout.css';
 @import './designSystem/colors.css';
 @import './designSystem/lumen.css';
 @import './designSystem/dark-mode.css';
 
-/* The duel's trophy title. Self-hosted rather than a second Google import:
-   the result card is also drawn into a PNG with canvas `fillText`, and a face
-   that arrives late (or not at all, offline) silently substitutes the default
+/* The duel's trophy title, served from our own file like Inter: the result
+   card is also drawn into a PNG with canvas `fillText`, and a face that
+   arrives late (or not at all, offline) silently substitutes the default
    serif into the exported image. Only weight 700, Latin subset — the one cut
    the card uses. SIL OFL 1.1; licence in ../assets/fonts/OFL.txt. */
 @font-face {
