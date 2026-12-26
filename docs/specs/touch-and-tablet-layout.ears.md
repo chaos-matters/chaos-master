@@ -203,7 +203,7 @@ the union.
 
 _(`workspaceLayoutStore.ts:238` (`isTouchLayout`); read by `Toast.tsx:20` (`toastRegionTouch`), `:30` (`toastTouch`),
 `ExportJobTracker.tsx:55` (`trackerTouch`), and
-`MainWorkspace.tsx:3720` (`isTouchLayout`), `:3729` (`isTouchLayout`), `:3724` (`isTouchLayout`), `:3732` (`isTouchLayout`). Guarded by
+`MainWorkspace.tsx:3712` (`isTouchLayout`), `:3722` (`isTouchLayout`), `:3730` (`isTouchLayout`). Guarded by
 `workspaceLayoutStore.test.ts:216-217` (`isTouchLayout`), `:233-234` (`isTouchLayout`).)_
 
 ### REQ-TL-009 — The shared classification memos are owned
@@ -242,7 +242,7 @@ offer returns on the next mount.)_
 `EditorRail`, and shall mount neither the desktop sidebar, the bottom bar, nor
 the floating action cluster.
 
-_(`MainWorkspace.tsx:228` (`railLayout`) defines the layout; `:3623-3657` (`railLayout`) mounts the pair; `:3523` (`isPhone`), `:3758` (`isPhone`) and `:4045` (`showArena`)
+_(`MainWorkspace.tsx:228` (`railLayout`) defines the layout; `:3623-3657` (`railLayout`) mounts the pair; `:3523` (`isPhone`), `:3751` (`isPhone`) and `:4038` (`showArena`)
 gate the three desktop surfaces on `!isPhone() && !isTablet()`.)_
 
 ### REQ-TL-012 — Tablet chrome is the inspector deck alone
@@ -266,9 +266,9 @@ actions, and the desktop version pill — and shall mount no TouchSurface
 component except the `AdvancedToolsDrawer`, which is always mounted but renders
 nothing while closed.
 
-_(`MainWorkspace.tsx:3523` (`isPhone`), `:3758` (`isPhone`), `:4045` (`showArena`); `SoftwareVersion.tsx:266` (`hideTrigger`)
-renders only the desktop trigger, and `MainWorkspace.tsx:4165` (`hideVersionTrigger`) hides it
-under `isTouchLayout()`; `AdvancedToolsDrawer.tsx:128` (`open`)
+_(`MainWorkspace.tsx:3523` (`isPhone`), `:3751` (`isPhone`), `:4038` (`showArena`); `SoftwareVersion.tsx:266` (`hideTrigger`)
+renders only the desktop trigger, and `MainWorkspace.tsx:4158` (`hideVersionTrigger`) hides it
+under `isTouchLayout()`; `AdvancedToolsDrawer.tsx:127` (`open`)
 wraps the whole panel in `<Show when={props.open}>`.)_
 
 ### REQ-TL-014 — No orphaned hamburger under a touch layout
@@ -564,7 +564,7 @@ _(`createHorizontalScrollDrag.ts:120-137` (`passive`).)_
 shall close it on `Escape`; that listener shall be registered only while the
 drawer is open and removed as soon as it closes or the component is disposed.
 
-_(`AdvancedToolsDrawer.tsx:21-32` (`createEffect`) — the effect returns early on `!props.open`,
+_(`AdvancedToolsDrawer.tsx:20-31` (`createEffect`) — the effect returns early on `!props.open`,
 so `onCleanup` runs the removal on the transition to closed. Guarded by
 `TouchSurface.test.tsx:254-266` "closes on Escape key press when open".)_
 
@@ -575,15 +575,14 @@ tapped **while** `isTouchLayout()` holds, the workspace shall first set the
 preference to `'desktop'` and raise a timed toast naming the reason, then open
 the requested tool — because none of those panels have a touch layout.
 
-> **Known deviation:** `packages/app/src/components/TouchSurface/AdvancedToolsDrawer.tsx:33-122` (`tools`)
+> **Known deviation:** `packages/app/src/components/TouchSurface/AdvancedToolsDrawer.tsx:32-121` (`tools`)
 > — the drawer's `tools()` list contains gallery, switch-desktop, art-director,
 > arena-clash, genetics-breeding, audio-reactive, timeline-animation and
-> high-res-export. There is **no Sonification card**, and the `onSonification?`
-> prop declared at `:12` (`onSonification`) has zero call sites even though `MainWorkspace.tsx:3729-3735` (`onSonification`)
-> passes a complete handler. The Sonification half of this requirement therefore
+> high-res-export. There is **no Sonification card**, and the drawer takes no
+> handler for one. The Sonification half of this requirement therefore
 > describes a path a user cannot take today. Tracked in `docs/agent/BUGS.md`.
 
-_(`MainWorkspace.tsx:3709-3741` (`onBreed`); the "Switch to Desktop Layout" card itself at
+_(`MainWorkspace.tsx:3709-3734` (`onBreed`); the "Switch to Desktop Layout" card itself at
 `:3700-3706` (`onSwitchToDesktop`). `TouchSurface.test.tsx:216-252` "renders cards and dispatches actions when open" asserts only that the callbacks
 fire — the preference write and toast live in `MainWorkspace`. The switch to the
 desktop layout and the panel it opens are covered for Audio Reactive and Breeding by
@@ -622,7 +621,7 @@ touch layout's tools drawer — and shall close the menu in the same click.
 
 _(`SoftwareVersion.tsx:95-110` (`renderMenuItems`); the writer prefers the injected
 `setTouchLayoutPreference` prop and falls back to the module setter at `:46-80` (`setTouchPref`).
-The touch direction is `AdvancedToolsDrawer.tsx:50-62` (`onSwitchToDesktop`), wired to
+The touch direction is `AdvancedToolsDrawer.tsx:49-61` (`onSwitchToDesktop`), wired to
 `setTouchLayoutPreference('desktop')` at `MainWorkspace.tsx:3702-3703` (`onSwitchToDesktop`).
 Guarded by `SoftwareVersion.test.tsx:61-65` (`fireEvent`) and `TouchSurface.test.tsx:247-248`
 (`onSwitchToDesktop`). SoftwareVersion's touch hamburger, which this requirement named until
