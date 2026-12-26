@@ -7,6 +7,7 @@ import { WorkspaceRecorderDock } from '@/components/SessionRecorder/WorkspaceRec
 import { TimelineSection } from '@/components/Timeline/TimelineSection'
 import { ViewControls } from '@/components/ViewControls/ViewControls'
 import { animationExportRunning } from '@/flame/renderStats'
+import { stageHeight } from '@/lib/analytics/barSpace'
 import { isSessionRecording } from '@/recorder/recorder'
 import { createDragHandler } from '@/utils/createDragHandler'
 import type { Accessor, Setter, Signal } from 'solid-js'
@@ -88,9 +89,9 @@ export function WorkspaceBottomBar(props: WorkspaceBottomBarProps) {
     const startHeight = container.offsetHeight
 
     function setHeight(px: number) {
-      // Cap matches the CSS max-height (55vh desktop, 45vh on mobile) so the
+      // Cap matches the CSS max-height (55% of the page, 45% on mobile) so the
       // handle and the rendered panel height stay in sync.
-      const maxPx = window.innerHeight * (props.isMobile() ? 0.45 : 0.55)
+      const maxPx = stageHeight() * (props.isMobile() ? 0.45 : 0.55)
       const clamped = Math.max(100, Math.min(maxPx, px))
       container!.style.setProperty('--timeline-height', `${clamped}px`)
     }
@@ -228,7 +229,7 @@ export function WorkspaceBottomBar(props: WorkspaceBottomBarProps) {
             const newHeight = Math.max(
               100,
               Math.min(
-                window.innerHeight * (props.isMobile() ? 0.45 : 0.55),
+                stageHeight() * (props.isMobile() ? 0.45 : 0.55),
                 currentHeight + delta,
               ),
             )

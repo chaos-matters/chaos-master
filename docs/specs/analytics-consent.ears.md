@@ -55,7 +55,7 @@ _(`core/src/analytics/regions.ts:122` (`clockAsks`), `:132` (`countryAsks`),
 `core/src/analytics/regions.test.ts:36` "asks in every EU country, the rest of the EEA, the UK and Switzerland",
 `core/src/analytics/regions.test.ts:42` "asks in the EU territories with codes of their own, and Svalbard",
 `core/src/analytics/regions.test.ts:141` "leaves an offset with no place to the country",
-`tests/analytics-consent.ci.spec.ts:190` "is asked when the clock is outside but the country is inside")_
+`tests/analytics-consent.ci.spec.ts:228` "is asked when the clock is outside but the country is inside")_
 
 ### REQ-AC-002: The country comes from the page's own address
 
@@ -78,7 +78,7 @@ visit after a no.
 
 _(`lib/analytics/analytics.ts:152` (`startCounting`) is the only place the tag
 is added. Held by `lib/analytics/analytics.test.ts:130` "asks without a look-up and loads no Google Analytics",
-`tests/analytics-consent.ci.spec.ts:100` "no Google Analytics before a yes, after a no, or the next time",
+`tests/analytics-consent.ci.spec.ts:138` "no Google Analytics before a yes, after a no, or the next time",
 `tests/landing-analytics.ci.spec.ts:119` "no Google Analytics before a yes, after a no, or the next time")_
 
 ### REQ-AC-004: Old Google Analytics cookies go
@@ -101,7 +101,7 @@ own first commands, and no event asked for before the answer: not the app's
 
 _(`lib/analytics/analytics.ts:235` (`answer`). Held by
 `lib/analytics/analytics.test.ts:142` "loads the tag once on a yes and never sends what was asked for before",
-`tests/analytics-consent.ci.spec.ts:142` "a yes loads the tag once, without what was asked for before it",
+`tests/analytics-consent.ci.spec.ts:180` "a yes loads the tag once, without what was asked for before it",
 `tests/landing-analytics.ci.spec.ts:193` "a launch click before the yes is never sent, one after it is")_
 
 ### REQ-AC-006: Events during the lookup are held
@@ -115,7 +115,7 @@ _(`lib/analytics/analytics.ts:243` (`track`), `:92` (`HELD_EVENTS_MAX`). Held by
 `lib/analytics/analytics.test.ts:189` "holds the events while the country is looked up, then sends them",
 `lib/analytics/analytics.test.ts:217` "asks and drops the held events when the country is inside",
 `lib/telemetry.test.ts:135` "counts a visitor outside without a word, app_init included",
-`tests/analytics-consent.ci.spec.ts:170` "is counted as before, with no question, app_init included")_
+`tests/analytics-consent.ci.spec.ts:208` "is counted as before, with no question, app_init included")_
 
 ### REQ-AC-007: The answer cookie
 
@@ -190,8 +190,8 @@ _(`AnalyticsBar/AnalyticsBar.tsx:133,142` (`answer`), `:103` (`setAnnounced`);
 **While** the question is open and not stepped aside, the app shall set
 `data-analytics-bar` and `--la-analytics-bar` on `<html>`, give `<html>` the
 page's background, size `<body>` to the window less the strip and make it the
-box fixed layers are placed in. The pages that fill the window, the welcome
-card, the Arena's panels, and the code that measures the window (the phone
+box fixed layers are placed in. The pages that fill the window, the timeline,
+the welcome card, the Arena's panels, and the code that measures the window (the phone
 rail, the pull-up menu, the floating actions, the recorder dock, the tour and
 the replay spotlight) shall take the shorter page. **When** the strip's height
 changes, the app shall send one `resize` event, and none for the same height.
@@ -203,8 +203,9 @@ _(`lib/analytics/barSpace.ts:31` (`publishAnalyticsBarSpace`), `:20`
 `AnalyticsBar/AnalyticsBar.test.tsx:110` "takes a strip of its own while it is open, and gives it back",
 `lib/analytics/barSpace.test.ts:29` "sends one resize per change and none for the same number",
 `lib/analytics/barSpace.test.ts:45` "cannot loop through a listener that measures again",
-`SessionRecorder/ReplaySpotlight.test.tsx:88` "opens on the control while the analytics strip shortens the page";
-the layout itself is a gap, below.)_
+`SessionRecorder/ReplaySpotlight.test.tsx:88` "opens on the control while the analytics strip shortens the page",
+and in CI by `tests/analytics-consent.ci.spec.ts:105` "leaves the bottom bar clear of the floating buttons";
+the rest of the layout is a gap, below.)_
 
 ### REQ-AC-013: The app's question steps aside
 
