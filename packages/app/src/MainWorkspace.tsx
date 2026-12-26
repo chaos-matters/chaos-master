@@ -1178,32 +1178,9 @@ export function MainWorkspace(props: AppProps) {
     }
   }
 
-  function pickBlendFlame() {
-    setBlendIntent('blend')
-    closeSonificationPanelAsAuthoredAction()
-    layoutStore.revealPanel('blend')
-  }
-
-  function pickMorphFlame() {
-    setBlendIntent('morph')
-    closeSonificationPanelAsAuthoredAction()
-    layoutStore.revealPanel('blend')
-  }
-
-  function pickBreedFlame() {
-    setBlendIntent('breed')
-    closeSonificationPanelAsAuthoredAction()
-    layoutStore.revealPanel('blend')
-  }
-
-  function pickEvolveFlame() {
-    setBlendIntent('evolve')
-    closeSonificationPanelAsAuthoredAction()
-    layoutStore.revealPanel('blend')
-  }
-
-  function pickDiffFlame() {
-    setBlendIntent('diff')
+  /** Opens the blend panel; `intent` says what the flame picked there is for. */
+  function pickBlendFlame(intent: ReturnType<typeof blendIntent>) {
+    setBlendIntent(intent)
     closeSonificationPanelAsAuthoredAction()
     layoutStore.revealPanel('blend')
   }
@@ -2298,7 +2275,7 @@ export function MainWorkspace(props: AppProps) {
         openRandomizerCard()
         return
       case 'genetics':
-        pickBreedFlame()
+        pickBlendFlame('breed')
         return
       case 'audio':
         layoutStore.revealPanel('audio')
@@ -3712,12 +3689,22 @@ export function MainWorkspace(props: AppProps) {
                   canRedo={undoRouter.canRedo}
                   blendFlame={blendFlame}
                   resolvedBlendWeight={resolvedBlendWeight}
-                  onPickBlendFlame={pickBlendFlame}
-                  onMorphFlame={pickMorphFlame}
-                  onBreedFlame={pickBreedFlame}
-                  onEvolveFlame={pickEvolveFlame}
+                  onPickBlendFlame={() => {
+                    pickBlendFlame('blend')
+                  }}
+                  onMorphFlame={() => {
+                    pickBlendFlame('morph')
+                  }}
+                  onBreedFlame={() => {
+                    pickBlendFlame('breed')
+                  }}
+                  onEvolveFlame={() => {
+                    pickBlendFlame('evolve')
+                  }}
                   onSimulatorFlame={pickSimulatorFlame}
-                  onDiffFlame={pickDiffFlame}
+                  onDiffFlame={() => {
+                    pickBlendFlame('diff')
+                  }}
                   onAncestryFlame={pickAncestryFlame}
                   onGalleryFlame={pickGalleryFlame}
                   onArtDirector={openArtDirectorUI}
@@ -3853,7 +3840,7 @@ export function MainWorkspace(props: AppProps) {
                   3500,
                 )
               }
-              pickBreedFlame()
+              pickBlendFlame('breed')
             }}
             onAudio={() => {
               if (isTouchLayout()) {
@@ -3953,8 +3940,7 @@ export function MainWorkspace(props: AppProps) {
               _requestModal={_requestModal}
               showToast={showToast}
               executeFlameLoad={executeFlameLoad}
-              pickBreedFlame={pickBreedFlame}
-              pickEvolveFlame={pickEvolveFlame}
+              pickBlendFlame={pickBlendFlame}
               openDiffAsModal={openDiffAsModal}
               openDiffView={openDiffView}
               commitBlendPick={blendPick.pick}
