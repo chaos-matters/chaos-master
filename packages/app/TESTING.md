@@ -166,7 +166,7 @@ swiftshader standing in for a GPU:
 
 | Project       | Specs                         | Runs                               | Today               |
 | ------------- | ----------------------------- | ---------------------------------- | ------------------- |
-| `chromium-ci` | `tests/*.ci.spec.ts`          | CI, every push; `pnpm test:e2e:ci` | 28 specs, 126 tests |
+| `chromium-ci` | `tests/*.ci.spec.ts`          | CI, every push; `pnpm test:e2e:ci` | 30 specs, 134 tests |
 | `chromium`    | every other `tests/*.spec.ts` | only when someone runs it locally  | 9 specs, 32 tests   |
 
 **Only `*.ci.spec.ts` runs in CI.** A spec in the `chromium` project is
@@ -206,8 +206,12 @@ To iterate against a server you started yourself, build once, serve it on your
 own port, and opt in to reusing it with `E2E_REUSE_SERVER=1`. It is ignored on
 CI, which always starts a fresh server.
 
+The build carries the made-up analytics id `e2e:serve` uses, which
+tests/analytics-consent.ci.spec.ts looks for; Google's addresses are
+aborted there, and on localhost the app never starts analytics.
+
 ```bash
-VITE_GA_ID= pnpm --filter chaos-master exec vite build
+VITE_GA_ID=G-E2E0TEST00 pnpm --filter chaos-master exec vite build
 pnpm --filter chaos-master exec vite preview --port 4401 --strictPort &
 E2E_PORT=4401 E2E_REUSE_SERVER=1 pnpm exec playwright test --project=chromium-ci
 ```
