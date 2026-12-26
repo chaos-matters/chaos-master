@@ -6,13 +6,19 @@
 // chunk only for a visitor who is asked.
 import { render } from 'solid-js/web'
 import { AnalyticsBar } from './AnalyticsBar'
+import type { Accessor } from 'solid-js'
+import type { AnalyticsQuestionProps } from './AnalyticsBar'
+import type { AnalyticsStatus } from '@/lib/analytics/analytics'
 
 const HOST_ID = 'analytics-bar-root'
 
-export function mountAnalyticsBar(): void {
+export function mountAnalyticsBar(
+  status: Accessor<AnalyticsStatus>,
+  onAnswer: AnalyticsQuestionProps['onAnswer'],
+): void {
   if (document.getElementById(HOST_ID) !== null) return
   const host = document.createElement('div')
   host.id = HOST_ID
   document.body.prepend(host)
-  render(() => <AnalyticsBar />, host)
+  render(() => <AnalyticsBar status={status()} onAnswer={onAnswer} />, host)
 }
