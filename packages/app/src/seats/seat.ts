@@ -279,9 +279,6 @@ export function createSeatCommandContext(seat: {
       setTimeScale: DENIED,
       edit: DENIED,
     },
-    camera: {
-      center: () => {},
-    },
     beforeCommand: DENIED,
     paletteRestoreColors: DENIED,
     withNewFlame: DENIED,

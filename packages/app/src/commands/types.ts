@@ -250,9 +250,6 @@ export interface CommandContext {
      *  the current value simply issues the command unconditionally. */
     showTimeline?: () => boolean
   }
-  camera: {
-    center: () => void
-  }
   modal: {
     open: (name: string) => void
   }

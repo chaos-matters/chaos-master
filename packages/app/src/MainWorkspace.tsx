@@ -3300,12 +3300,6 @@ export function MainWorkspace(props: AppProps) {
       setShowTimeline,
       showTimeline,
     },
-    camera: {
-      center: () => {
-        setFlameZoom(1)
-        setFlamePosition(vec2f(0, 0))
-      },
-    },
     modal: {
       open: (name: string) => {
         if (name === 'exportPng') void showExportPngDialog()

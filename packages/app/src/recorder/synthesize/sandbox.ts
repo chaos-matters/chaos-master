@@ -121,12 +121,6 @@ export function createFlameSandbox(initial: FlameDescriptor): FlameSandbox {
       setTimeScale: DENIED,
       edit: DENIED,
     },
-    camera: {
-      center: () => {
-        setZoom(1)
-        setPosition(vec2f(0, 0))
-      },
-    },
     seatId: DENIED,
     beforeCommand: DENIED,
     paletteRestoreColors: DENIED,

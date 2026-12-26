@@ -88,7 +88,6 @@ function makeWorld(seatId?: 'player') {
         raw.addKeyframe(path, frame, value)
       },
     },
-    camera: { center: () => undefined },
     modal: { open: () => undefined },
   }
   const facade = createRecorderAwareTimeline(raw, (id, ...args) => {
