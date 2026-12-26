@@ -381,6 +381,7 @@ file instead of rediscovering the architecture every session.
 | [defaults.ts](../../packages/app/src/defaults.ts) | _(no header comment)_ |
 | [index.tsx](../../packages/app/src/index.tsx) | @refresh reload */ |
 | [MainWorkspace.tsx](../../packages/app/src/MainWorkspace.tsx) | _(no header comment)_ |
+| [mainWorkspaceProps.ts](../../packages/app/src/mainWorkspaceProps.ts) | What App.tsx hands MainWorkspace: the flame, animation and audio a share link, Home or the welcome screen opens it on, and the hardware t... |
 | [valibot.ts](../../packages/app/src/valibot.ts) | We re-export only things we use to keep the bundle small |
 | [version.ts](../../packages/app/src/version.ts) | _(no header comment)_ |
 | [vitest.setup.ts](../../packages/app/src/vitest.setup.ts) | Vitest test setup file. |

@@ -1,5 +1,5 @@
 import '@/commands/builtins'
-import { batch, createEffect, createMemo, createSignal, lazy, onCleanup, onMount, Show, Suspense, untrack, } from 'solid-js'
+import { batch, createEffect, createMemo, createSignal, onCleanup, onMount, Show, Suspense, untrack, } from 'solid-js'
 import { createStore } from 'solid-js/store'
 import { vec2f } from 'typegpu/data'
 import { decodeBundledTrack } from '@/arcade/bundledTracks'
@@ -21,7 +21,7 @@ import { createLoadUndo } from '@/lib/loadUndo'
 import { trackAppInit } from '@/lib/telemetry'
 import { onHandoffSeeded } from '@/lib/workspaceHandoff'
 import { ANIMATION_DAMAGED_MESSAGE } from '@/utils/animationPayload'
-import { recordEntries, recordKeys } from '@/utils/record'
+import { recordEntries } from '@/utils/record'
 import ui from './App.module.css'
 import { duelShowing, duelSidebarOpen } from './arcade/duel'
 import { CanvasViewport, visibleCanvasAspect, visibleThumbnail, } from './components/CanvasViewport'
@@ -38,52 +38,10 @@ import { goToDestination, shellDestination, } from './components/Shell/destinati
 import { NavRail } from './components/Shell/NavRail'
 import { ShellBar } from './components/Shell/ShellBar'
 import { AdvancedToolsDrawer, EditorRail, TabletInspectorDeck, TouchHUD, } from './components/TouchSurface'
-import { WorkspaceBottomBar } from './components/WorkspaceBottomBar'
-import { createLazyDiscordShareModal, createLazyImportVariationsModal, createLazyLogoFaviconGenerator, createLazyMigrationModal, createLazyShareLinkModal, createLazyShareVariationLinkModal, createLazyShareVariationLoadModal, createLazyShowBenchmark, createLazyShowCustomVariationEditor, createLazyShowDocumentation, createLazyShowHelp, WorkspaceModalsHost, } from './components/WorkspaceModalsHost'
-import { SIDEBAR_DRAWER_QUERY, WorkspaceSidebar, } from './components/WorkspaceSidebar'
-import { useWorkspaceAnimationGen, useWorkspaceArena, useWorkspaceArtDirector, useWorkspaceAutosave, useWorkspaceBlendPick, useWorkspaceCamera, useWorkspaceCommands, useWorkspaceGlassBusy, useWorkspacePalette, useWorkspaceReplay, useWorkspaceShortcuts, useWorkspaceTake, useWorkspaceTimelineBinding, } from './hooks'
-import { createWorkspaceExportStore, createWorkspaceLayoutStore, createWorkspaceSelectionStore, isWideLayout, } from './stores'
-import { deckFits, isTouchDevice } from './stores/workspaceLayoutStore'
-import type { WorkspaceRecorderBinding } from './components/SessionRecorder/WorkspaceRecorderDock'
-import type { MoreMenuHandlers } from './components/Shell/moreMenuItems'
-
-const AncestryTreeModal = lazy(() =>
-  import('./components/AncestryTreeModal/AncestryTreeModal').then((m) => ({
-    default: m.AncestryTreeModal,
-  })),
-)
-const DiffViewModal = lazy(() =>
-  import('./components/DiffViewModal/DiffViewModal').then((m) => ({
-    default: m.DiffViewModal,
-  })),
-)
-const PopulationSimulator = lazy(() =>
-  import('./components/PopulationSimulator/PopulationSimulator').then((m) => ({
-    default: m.PopulationSimulator,
-  })),
-)
-const ConfirmDeleteVariationModal = lazy(() =>
-  import('./components/CustomVariationEditor/ConfirmDeleteVariationModal').then(
-    (m) => ({
-      default: m.ConfirmDeleteVariationModal,
-    }),
-  ),
-)
-const ConfirmOverwriteRecentModal = lazy(() =>
-  import('./components/LoadFlameModal/ConfirmOverwriteRecentModal').then(
-    (m) => ({
-      default: m.ConfirmOverwriteRecentModal,
-    }),
-  ),
-)
-const ConfirmDiscardUnsavedModal = lazy(() =>
-  import('./components/LoadFlameModal/ConfirmDiscardUnsavedModal').then(
-    (m) => ({
-      default: m.ConfirmDiscardUnsavedModal,
-    }),
-  ),
-)
 import { createVariationSelector } from './components/VariationSelector/VariationSelector'
+import { WorkspaceBottomBar } from './components/WorkspaceBottomBar'
+import { AncestryTreeModal, ConfirmDeleteVariationModal, ConfirmDiscardUnsavedModal, ConfirmOverwriteRecentModal, createLazyDiscordShareModal, createLazyImportVariationsModal, createLazyLogoFaviconGenerator, createLazyMigrationModal, createLazyShareLinkModal, createLazyShareVariationLinkModal, createLazyShareVariationLoadModal, createLazyShowBenchmark, createLazyShowCustomVariationEditor, createLazyShowDocumentation, createLazyShowHelp, DiffViewModal, PopulationSimulator, WorkspaceModalsHost, } from './components/WorkspaceModalsHost'
+import { SIDEBAR_DRAWER_QUERY, WorkspaceSidebar, } from './components/WorkspaceSidebar'
 import { ChangeHistoryContextProvider } from './contexts/ChangeHistoryContext'
 import { useCompactMode } from './contexts/CompactModeContext'
 import { useTheme } from './contexts/ThemeContext'
@@ -103,8 +61,10 @@ import { extractFlameUniforms, generateTransformId, generateVariationId, } from 
 import { extractFlameUniforms3D } from './flame/transformFunction3D'
 import { collectFlameCustomVariations, deleteCustomVariation, duplicateCustomVariation, getCustomVariations, loadCustomVariations, persistSharedVariations, restoreCustomVariation, } from './flame/variations/custom'
 import { getVariationDefault } from './flame/variations/utils'
+import { useWorkspaceAnimationGen, useWorkspaceArena, useWorkspaceArtDirector, useWorkspaceAutosave, useWorkspaceBlendPick, useWorkspaceCamera, useWorkspaceCommands, useWorkspaceGlassBusy, useWorkspacePalette, useWorkspaceReplay, useWorkspaceShortcuts, useWorkspaceTake, useWorkspaceTimelineBinding, } from './hooks'
 import { installPauseSave, isReopenedFlame } from './lib/pauseSave'
 import { IS_NATIVE } from './lib/platform'
+import { logStoreInitDev } from './mainWorkspaceProps'
 import { glideEntryHooks } from './recorder/cutShortGlide'
 import { breakRecordingCoalescing, invalidateLastFinishedSession, isSessionRecording, notePreviewStarted, recordSyntheticAction, reportDocumentWrite, reportTimelineTransport, reportUnreplayable, withRecordingSuppressed, } from './recorder/recorder'
 import { canEnableReplayAudio } from './recorder/replay'
@@ -113,6 +73,8 @@ import { snapshotOrigin, snapshotOriginLabel } from './recorder/snapshotOrigin'
 import { applySonificationSnapshot, closeAuthoredSonificationPanel, shouldStopHiddenSonification, SONIFICATION_SNAPSHOT_VERSION, } from './recorder/sonificationState'
 import { createRecorderAwareTimeline, runTimelineSnapshotMutation, } from './recorder/timelineActions'
 import { pageMenuHandlers } from './routing/pageLinks'
+import { createWorkspaceExportStore, createWorkspaceLayoutStore, createWorkspaceSelectionStore, isWideLayout, } from './stores'
+import { deckFits, isTouchDevice } from './stores/workspaceLayoutStore'
 import { createAnimationExport, holdPlayheadOnExportFrame, } from './utils/animationExport'
 import { createAudioAnalyzer } from './utils/audioAnalysis'
 import { defaultAudioMapping } from './utils/audioWiringPresets'
@@ -145,6 +107,8 @@ import { useAppDragAndDrop } from './utils/useAppDragAndDrop'
 import { useAudioReactive } from './utils/useAudioReactive'
 import { useSonification } from './utils/useSonification'
 import type { OverwriteOccasion } from './components/LoadFlameModal/ConfirmOverwriteRecentModal'
+import type { WorkspaceRecorderBinding } from './components/SessionRecorder/WorkspaceRecorderDock'
+import type { MoreMenuHandlers } from './components/Shell/moreMenuItems'
 import type { TourContext } from './components/SpotlightTour/tourTypes'
 import type { Palette } from './flame/colorMap'
 import type { GenerateRandomFlameConfig, MutateFlameOptions, } from './flame/randomize'
@@ -152,6 +116,7 @@ import type { FlameDescriptor } from './flame/schema/flameSchema'
 import type { TimelineSnapshot } from './flame/schema/timeline'
 import type { TransformVariationType } from './flame/variations'
 import type { CustomVariationDef } from './flame/variations/custom/types'
+import type { AppProps } from './mainWorkspaceProps'
 import type { ReplayAffineMode, ReplayAffineTab, ReplayColorView, } from './recorder/focusPreparation'
 import type { SessionStartExtras } from './recorder/recorder'
 import type { RecordedSession } from './recorder/schema'
@@ -161,65 +126,14 @@ import type { LeavingFor } from './routing/pageLinks'
 import type { AnimationExportConfig } from './utils/animationExport'
 import type { AudioAnalyzer, AudioTargetValue } from './utils/audioAnalysis'
 import type { AudioMapping } from './utils/audioMappingTypes'
-import type { HardwareTier } from './utils/hardwareTier'
-import type { DecodedSharePayload } from './utils/jsonQueryParam'
 import type { RandomizerHistoryEntry } from './utils/randomizerHistoryDB'
 import type { SonificationConfig } from './utils/sonification'
-import type { EasingCurve, KeyframeInterpolation, TimelineConfig, TimelineTrack, } from './utils/timeline'
+import type { EasingCurve, KeyframeInterpolation, TimelineTrack, } from './utils/timeline'
 import type { TrackLoad } from './utils/trackLoads'
 import type { BundledTrack } from '@/arcade/bundledTracks'
 import type { CommunityShowcaseRequest } from '@/lib/communityShowcase'
 
 export type { ExportImageInfo, ExportImageType } from '@/flame/exportImageType'
-
-export type AppProps = {
-  /**
-   * Decoded shared payload. `importedCustomVariations` /
-   * `alreadyOwnedCustomVariations` are runtime-only (set by the share-load path
-   * in App.tsx, never serialized): respectively the custom variations
-   * re-validated and registered transiently (offered to save via the consent
-   * prompt), and the ones whose code already matches the user's saved library.
-   */
-  flameFromQuery?: DecodedSharePayload & {
-    importedCustomVariations?: CustomVariationDef[]
-    alreadyOwnedCustomVariations?: CustomVariationDef[]
-  }
-  /**
-   * A single custom variation shared via a `?cv=` link, already re-validated and
-   * transiently registered by App.tsx. `alreadyOwned` is true when the code
-   * matches one already in the user's library. Runtime-only (never serialized).
-   */
-  sharedVariationFromQuery?: {
-    def: CustomVariationDef
-    alreadyOwned: boolean
-  }
-  flameFromWelcome?: () => FlameDescriptor | undefined
-  welcomeTracks?: () => TimelineTrack[] | undefined
-  /**
-   * The timeline the seeded flame's animation was authored at, where the
-   * seeding has one. A pick that carries none keeps the hand-off reset's
-   * defaults.
-   */
-  welcomeConfig?: () => TimelineConfig | undefined
-  /** The audio wiring a seeded Recents flame was kept with. */
-  welcomeAudio?: () => AudioMapping | undefined
-  /**
-   * One-shot request from a Home "Explore" card: open the tool this flame was
-   * curated to demonstrate, not just the flame. The value is the row's
-   * `gallery_items.capability` — see `openCapability` below for the mapping and
-   * for which capabilities have no sensible programmatic open. Consumed and
-   * cleared in the same effect that consumes `flameFromWelcome`.
-   */
-  capabilityFromHome?: () => string | undefined
-  resetFlameFromWelcome?: () => void
-  hardwareTier?: HardwareTier | null
-  onHardwareTierChange?: (tier: HardwareTier) => void
-  /** When true (driven by the `?benchmark` query param), open the benchmark
-   *  dialog on mount so the user lands one click from running it. */
-  autoOpenBenchmark?: boolean
-  /** When true (`?benchmark=auto`), also start the run automatically. */
-  autoStartBenchmark?: boolean
-}
 
 export function extractFlameVariationTypes(
   descriptor: FlameDescriptor,
@@ -241,21 +155,6 @@ export function extractFlameVariationTypes(
  * opened from Home second must land in the state it would have landed in first.
  */
 const DEFAULT_ANIMATION_ENABLED = true
-
-function logStoreInitDev(props: AppProps, flameDescriptor: FlameDescriptor) {
-  if (!IS_DEV) return
-  console.info('[share:app] store initialized', {
-    source: props.flameFromWelcome?.()
-      ? 'welcome'
-      : props.flameFromQuery?.flame
-        ? 'query'
-        : 'default',
-    transformCount: recordKeys(flameDescriptor.transforms).length,
-    firstColor: Object.values(flameDescriptor.transforms)[0]?.color,
-    queryFlamePresent: !!props.flameFromQuery?.flame,
-    queryAnimPresent: !!props.flameFromQuery?.animation,
-  })
-}
 
 export function MainWorkspace(props: AppProps) {
   const { theme, setTheme } = useTheme()
