@@ -264,6 +264,7 @@ file instead of rediscovering the architecture every session.
 | [recorder.ts](../../packages/app/src/recorder/recorder.ts) | _(no header comment)_ |
 | [replay.ts](../../packages/app/src/recorder/replay.ts) | _(no header comment)_ |
 | [replayInterfaceVideo.ts](../../packages/app/src/recorder/replayInterfaceVideo.ts) | _(no header comment)_ |
+| [replayPaletteState.ts](../../packages/app/src/recorder/replayPaletteState.ts) | The palette's restore stash beside the flame: the colours Unselect gives back, kept atomic with each undo step and coherent through a replay. |
 | [replaySideState.ts](../../packages/app/src/recorder/replaySideState.ts) | _(no header comment)_ |
 | [replayVideo.ts](../../packages/app/src/recorder/replayVideo.ts) | Register every command a session may contain before building the isolated replay world. |
 | [replayVideoTimeline.ts](../../packages/app/src/recorder/replayVideoTimeline.ts) | The timeline the artwork export keeps for a take: its keyframe edits, and the flame posed at its playhead. |

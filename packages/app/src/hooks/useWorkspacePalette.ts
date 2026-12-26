@@ -2,7 +2,7 @@ import { createMemo, createSignal } from 'solid-js'
 import { runPaletteRestoreTransition } from '@/recorder/replayPaletteState'
 import type { Palette } from '@/flame/colorMap'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
-import type { ChangeHistory } from '@/utils/createStoreHistory'
+import type { ChangeHistory, HistoryCommitOptions, } from '@/utils/createStoreHistory'
 
 export interface UseWorkspacePaletteParams {
   flameDescriptor: FlameDescriptor
@@ -20,6 +20,7 @@ export function useWorkspacePalette(params: UseWorkspacePaletteParams) {
     after: Record<string, { x: number; y: number }>,
     description: string,
     writeDocument: () => void,
+    alongside?: Pick<HistoryCommitOptions, 'undoEffect' | 'redoEffect'>,
   ) => {
     runPaletteRestoreTransition(
       history,
@@ -28,14 +29,20 @@ export function useWorkspacePalette(params: UseWorkspacePaletteParams) {
       (colors) => setPrePaletteColors(colors),
       description,
       writeDocument,
+      alongside,
     )
   }
 
   /** A write that replaces the whole flame. The stash empties in the same
    *  undo step: a new flame has no colours from before a palette to give
-   *  back, so removing its palette keeps the colours it shows. */
-  const withNewFlame = (description: string, writeDocument: () => void) => {
-    withPaletteRestoreTransition({}, description, writeDocument)
+   *  back, so removing its palette keeps the colours it shows. `alongside`
+   *  is what else that step moves (lib/loadUndo.ts). */
+  const withNewFlame = (
+    description: string,
+    writeDocument: () => void,
+    alongside?: Pick<HistoryCommitOptions, 'undoEffect' | 'redoEffect'>,
+  ) => {
+    withPaletteRestoreTransition({}, description, writeDocument, alongside)
   }
 
   const selectedPalette = createMemo<Palette | undefined>(() => {
