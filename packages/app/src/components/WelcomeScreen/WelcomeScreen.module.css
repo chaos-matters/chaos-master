@@ -23,9 +23,13 @@
   grid-template-columns: 1.6fr 1fr;
   max-width: 58rem;
   width: 92vw;
-  height: 80vh;
-  max-height: 42rem;
-  min-height: 28rem;
+  /* Sized from the page, which the analytics strip shortens while it is
+     open, not from the window: a card taller than the page would lose its
+     top and its foot. A short page (852x393) takes the card's full height
+     and scrolls the column inside it. */
+  height: 80%;
+  max-height: min(42rem, 100%);
+  min-height: min(28rem, 100%);
   background: #1e1e1e;
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 12px;
@@ -217,9 +221,28 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 2rem;
+  /* Centred while it fits; from the top, and scrolling, once it does not,
+     so the top, Start and the startup box stay in reach. */
+  justify-content: safe center;
+  overflow-y: auto;
+  padding: 0 2rem;
   gap: 1.5rem;
   background: radial-gradient(ellipse at 60% 30%, #2a1a3e 0%, #1e1e1e 70%);
+}
+
+/* The space above and below the column. A padding would count as content and
+   bring up a scroll bar on a 1440x900 window, where the column just fits;
+   this gives way first. The margins take back the gap it adds. */
+.content::before,
+.content::after {
+  content: '';
+  flex: 0 1 2rem;
+}
+.content::before {
+  margin-bottom: -1.5rem;
+}
+.content::after {
+  margin-top: -1.5rem;
 }
 
 [data-theme='light'] .content {
@@ -586,18 +609,26 @@
 }
 
 /* Responsive */
+/* Too short for the whole column: it scrolls, with space at both ends. */
+@media (max-height: 51rem) {
+  .content::before,
+  .content::after {
+    flex-shrink: 0;
+  }
+}
+
 @media (max-width: 50rem) {
   .card {
     grid-template-columns: 1fr;
     width: 94vw;
     height: auto;
-    max-height: 90vh;
+    max-height: 90%;
     overflow-y: auto;
   }
   .gallerySection {
     border-right: none;
     border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-    max-height: 40vh;
+    max-height: calc(var(--la-stage-h, 100dvh) * 0.4);
     overflow-y: auto;
   }
   .galleryGrid {
@@ -606,6 +637,10 @@
   .content {
     padding: 1.5rem;
     gap: 1.25rem;
+  }
+  .content::before,
+  .content::after {
+    content: none;
   }
   .title {
     font-size: 1.5rem;

@@ -2,6 +2,7 @@ import { createEffect, createSignal, Show } from 'solid-js'
 import { pageOverEditor } from '@/arcade/editorCover'
 import { Bookmark, CameraIcon, Discord, Eye, FolderOpen, Home, Pause, Plus, Share, Shuffle, Zap, } from '@/icons'
 import { setActiveTab } from '@/lib/activeTab'
+import { stageHeight } from '@/lib/analytics/barSpace'
 import { isSessionRecording } from '@/recorder/recorder'
 import { defaultPills, QualityPresets } from '../Quality/QualityPresets'
 import { recorderExportPending, recorderSavePending, recorderTaskPending, recorderVisible, setRecorderVisible, } from '../SessionRecorder/recorderUi'
@@ -145,13 +146,13 @@ export function FloatingActions(props: Props) {
 
       if (axisLocked === 'free') {
         setLeft(Math.max(0, Math.min(window.innerWidth - w, startLeft + dx)))
-        setTop(Math.max(0, Math.min(window.innerHeight - h, startTop + dy)))
+        setTop(Math.max(0, Math.min(stageHeight() - h, startTop + dy)))
         setUserMoved(true)
       } else if (axisLocked === 'x') {
         setLeft(Math.max(0, Math.min(window.innerWidth - w, startLeft + dx)))
         setUserMoved(true)
       } else {
-        setTop(Math.max(0, Math.min(window.innerHeight - h, startTop + dy)))
+        setTop(Math.max(0, Math.min(stageHeight() - h, startTop + dy)))
         setUserMoved(true)
       }
     }

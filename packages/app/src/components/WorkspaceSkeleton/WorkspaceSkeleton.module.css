@@ -1,6 +1,6 @@
 .skeletonLayout {
   composes: onDark from '@/styles/designSystem/glass.module.css';
-  height: 100dvh;
+  height: var(--la-stage-h, 100dvh);
   display: grid;
   grid-template-columns: var(--sidebar-width, 26rem) 1fr;
   grid-template-rows: 1fr auto;

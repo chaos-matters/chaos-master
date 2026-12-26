@@ -1,5 +1,5 @@
 .layout {
-  height: 100dvh;
+  height: var(--la-stage-h, 100dvh);
   display: grid;
   grid-template-columns: auto 1fr;
   grid-template-rows: 1fr auto;

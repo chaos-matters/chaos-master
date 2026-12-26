@@ -12,7 +12,8 @@
   flex-direction: column;
   max-width: min(34rem, calc(100vw - var(--la-navrail-w) - 2 * var(--la-s-3)));
   max-height: calc(
-    100dvh - var(--la-safe-top) - var(--la-safe-bottom) - 2 * var(--la-s-3)
+    var(--la-stage-h, 100dvh) - var(--la-safe-top) - var(--la-safe-bottom) - 2 *
+      var(--la-s-3)
   );
   overflow-y: auto;
   overscroll-behavior: contain;

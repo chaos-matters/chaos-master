@@ -202,7 +202,8 @@
      screen, and Desktop layout could not be reached. Where the screen is
      too short the list scrolls, inside the same inset the dock keeps. */
   max-height: calc(
-    100dvh - var(--la-hud-bottom) - var(--la-s-2) - var(--la-dock-bottom)
+    var(--la-stage-h, 100dvh) - var(--la-hud-bottom) - var(--la-s-2) -
+      var(--la-dock-bottom)
   );
   overflow-y: auto;
   overscroll-behavior: contain;

@@ -1,5 +1,6 @@
 import { render } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { publishAnalyticsBarSpace } from '@/lib/analytics/barSpace'
 import { ReplaySpotlight } from './ReplaySpotlight'
 import type { RecordedAction } from '@/recorder/schema'
 
@@ -82,6 +83,49 @@ describe('ReplaySpotlight tracking', () => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
     document.body.replaceChildren()
+  })
+
+  it('opens on the control while the analytics strip shortens the page', () => {
+    const STRIP = 120
+    publishAnalyticsBarSpace(STRIP)
+    try {
+      // The overlay fills <body>, which ends where the strip starts.
+      const stage = window.innerHeight - STRIP
+      const target = document.createElement('button')
+      target.dataset.focusId = 'gamma'
+      target.scrollIntoView = vi.fn()
+      target.getBoundingClientRect = vi.fn(() => ({
+        left: 40,
+        top: stage - 40,
+        width: 100,
+        height: 35,
+        right: 140,
+        bottom: stage - 5,
+        x: 40,
+        y: stage - 40,
+        toJSON: () => ({}),
+      }))
+      document.body.append(target)
+      const action: RecordedAction = {
+        t: 0,
+        id: 'flame.setGamma',
+        args: [2.4],
+        focus: 'focus:gamma',
+      }
+      render(() => <ReplaySpotlight action={action} finished={false} />)
+      flushFrame(100)
+
+      const svg = document.querySelector('svg')
+      const opening = document.querySelector('[data-replay-mask-role="target"]')
+      const box = svg?.getAttribute('viewBox')?.split(' ').map(Number) ?? []
+      // One user unit is one pixel of the box, so the opening lands where
+      // the control is, and it ends at the page's foot, not the window's.
+      expect(box[3]).toBe(stage)
+      expect(Number(opening?.getAttribute('y'))).toBe(stage - 50)
+      expect(Number(opening?.getAttribute('height'))).toBe(50)
+    } finally {
+      publishAnalyticsBarSpace(0)
+    }
   })
 
   it('settles briefly, then remeasures only in response to layout events', () => {

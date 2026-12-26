@@ -1,6 +1,7 @@
 import { createEffect, createSignal, createUniqueId, For, onCleanup, Show, } from 'solid-js'
 import { Portal } from 'solid-js/web'
 import { COVERED_ATTRIBUTES, visibleClientRect, } from '@/components/CanvasViewport/visibleCanvas'
+import { stageHeight } from '@/lib/analytics/barSpace'
 import { focusSelectors, resolveFocusElement, revealFocusElement, } from '@/recorder/focus'
 import styles from './ReplaySpotlight.module.css'
 import type { RecordedAction } from '@/recorder/schema'
@@ -49,7 +50,7 @@ function clippedRect(
   const left = Math.max(0, box.left - padding)
   const top = Math.max(0, box.top - padding)
   const right = Math.min(window.innerWidth, box.right + padding)
-  const bottom = Math.min(window.innerHeight, box.bottom + padding)
+  const bottom = Math.min(stageHeight(), box.bottom + padding)
   if (right <= left || bottom <= top) return undefined
   return { x: left, y: top, width: right - left, height: bottom - top }
 }
@@ -79,7 +80,7 @@ export function ReplaySpotlight(props: {
   const [transportRects, setTransportRects] = createSignal<Rect[]>([])
   const [viewport, setViewport] = createSignal<Viewport>({
     width: window.innerWidth,
-    height: window.innerHeight,
+    height: stageHeight(),
   })
   const [caption, setCaption] = createSignal<string>()
 
@@ -176,7 +177,7 @@ export function ReplaySpotlight(props: {
   const measure = () => {
     if (!tracking) return
 
-    setViewport({ width: window.innerWidth, height: window.innerHeight })
+    setViewport({ width: window.innerWidth, height: stageHeight() })
 
     const regions = Array.from(document.querySelectorAll(REGION_SELECTOR))
     const canvasElements = regions.filter(
