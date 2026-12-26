@@ -12,6 +12,7 @@
 import { cleanup, fireEvent, render } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import app from '@/App.module.css'
 import { closeDuelView, setDuelSidebarOpen } from '@/arcade/duel'
 import { examples } from '@/flame/examples'
 import { setExportFrame } from '@/flame/renderStats'
@@ -113,6 +114,7 @@ function mountViewport(
   railInset: number | (() => number) = 0,
   zoomFactor = 1,
   onCanvasClick = () => {},
+  bar?: () => JSXElement,
 ) {
   const props = {
     railInset: typeof railInset === 'function' ? railInset : () => railInset,
@@ -144,7 +146,9 @@ function mountViewport(
     canvasPixelRatio: () => 1,
   }
   return render(() => (
-    <CanvasViewport {...(props as unknown as CanvasViewportProps)} />
+    <CanvasViewport {...(props as unknown as CanvasViewportProps)}>
+      {bar?.()}
+    </CanvasViewport>
   ))
 }
 
@@ -176,6 +180,36 @@ describe('a tap on the canvas', () => {
     exitShowMode()
     fireEvent.click(canvas)
     expect(onCanvasClick).toHaveBeenCalledOnce()
+  })
+
+  it('is not a click on the bottom bar, which lies over it', () => {
+    // On a narrow window a tap on the canvas slides the sidebar away: Blend's
+    // button slid in the sidebar and the same click took it out again.
+    const onCanvasClick = vi.fn()
+    const pressed = vi.fn()
+    const view = mountViewport(flat, undefined, 0, 1, onCanvasClick, () => (
+      <div class={app.bottomBar}>
+        <button onClick={pressed}>Blend...</button>
+      </div>
+    ))
+    fireEvent.click(view.getByRole('button', { name: 'Blend...' }))
+    expect(pressed).toHaveBeenCalledOnce()
+    expect(onCanvasClick).not.toHaveBeenCalled()
+  })
+
+  it('is not a click on a bar button that takes itself away', () => {
+    // Record, Discard and "Remove blend flame" are gone from the bar by the
+    // time their click reaches the canvas.
+    const onCanvasClick = vi.fn()
+    const [shown, setShown] = createSignal(true)
+    const view = mountViewport(flat, undefined, 0, 1, onCanvasClick, () => (
+      <div class={app.bottomBar}>
+        {shown() && <button onClick={() => setShown(false)}>Discard</button>}
+      </div>
+    ))
+    fireEvent.click(view.getByRole('button', { name: 'Discard' }))
+    expect(view.queryByRole('button', { name: 'Discard' })).toBeNull()
+    expect(onCanvasClick).not.toHaveBeenCalled()
   })
 })
 

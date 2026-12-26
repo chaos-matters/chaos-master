@@ -1526,6 +1526,26 @@
     background: var(--color-bg, var(--neutral-900));
   }
 
+  /* While the sidebar is in, nothing lies over its panels. The floating
+     buttons go under it (100); they covered the panels' close buttons. Held
+     upright it covers the whole canvas, so the gizmo that turns the canvas
+     goes as well. */
+  .layout:has(> .sidebar:not(.sidebarHidden)) {
+    --floating-actions-z: 99;
+
+    @media (orientation: portrait) {
+      --orientation-gizmo-visibility: hidden;
+    }
+  }
+
+  /* It ends where the bottom bar begins: the bar lies over it here, and the
+     last rows of a panel were under the bar, out of reach. */
+  @supports (anchor-name: --x) {
+    .sidebar {
+      bottom: anchor(--app-bottom-chrome top, 0px);
+    }
+  }
+
   /* Landscape on small screens: sidebar should not cover full width */
   @media (orientation: landscape) {
     .sidebar {
@@ -1541,6 +1561,8 @@
   .sidebarOverDuel {
     z-index: 10009;
     background: var(--color-bg, #04060c);
+    /* It covers the bottom bar as well. */
+    bottom: 0;
   }
 
   .sidebarHidden {

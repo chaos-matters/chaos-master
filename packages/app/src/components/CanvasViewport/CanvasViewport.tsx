@@ -278,9 +278,12 @@ export function CanvasViewport(props: CanvasViewportProps) {
         '--trailing-cover': `${trailingCover()}px`,
       }}
       inert={pageOverEditor()}
-      // In show mode a tap only wakes the restore button (ShowModeHost).
-      onClick={() => {
-        if (!showMode()) props.onCanvasClick()
+      // In show mode a tap only wakes the restore button (ShowModeHost). The
+      // bottom bar lies over the canvas, and a click on it is the bar's own,
+      // also when its button is gone by the time the click gets here.
+      onClick={(e) => {
+        if (showMode() || !e.target.isConnected) return
+        if (!e.target.closest(`.${ui.bottomBar}`)) props.onCanvasClick()
       }}
     >
       <Show when={props.isMobile() && !props.hideMobileSidebarToggle}>

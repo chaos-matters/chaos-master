@@ -26,14 +26,6 @@ export type LayoutClass = 'phone' | 'tablet' | 'desktop'
  */
 export type SidebarPanelName = 'blend' | 'audio' | 'sonification' | 'editor'
 
-/**
- * How far `revealPanel` brings the sidebar back. Left out, it does not touch
- * it. `'show'` shows a closed sidebar. `'reveal'` also slides it back in on a
- * narrow window and closes a diff, so the panel is on screen afterwards
- * whatever covered it.
- */
-export type PanelReveal = 'show' | 'reveal'
-
 export interface LayoutInput {
   readonly width: number
   readonly height: number
@@ -133,14 +125,17 @@ export interface WorkspaceLayoutStore {
   showSonificationPanel: Accessor<boolean>
   setShowSonificationPanel: Setter<boolean>
   /**
-   * Open `panel` and close the other panels, bringing the sidebar back as far
-   * as `sidebar` says. Each panel has its own flag, so this is the one place
-   * that knows they take each other's place. It writes the closes first and
-   * the panel last, after the sidebar: outside a batch every write runs the
-   * effects that silence hidden audio, so a panel already open must not close
-   * for an instant, and with `'reveal'` a new one is on screen once it is set.
+   * Put `panel` on screen whatever covered it: the other panels and a diff
+   * close, a closed sidebar opens, and one slid away on a narrow window slides
+   * back in. Each panel has its own flag, so this is the one place that knows
+   * they take each other's place. It writes the closes first and the panel
+   * last, after the sidebar: outside a batch every write runs the effects that
+   * silence hidden audio, so a panel already open must not close for an
+   * instant, and a new one is on screen once it is set.
    */
-  revealPanel: (panel: SidebarPanelName, sidebar?: PanelReveal) => void
+  revealPanel: (panel: SidebarPanelName) => void
+  /** Close all three panels and leave the sidebar and a diff as they are. */
+  closePanels: () => void
 
   timelineCollapsed: Accessor<boolean>
   setTimelineCollapsed: Setter<boolean>
@@ -291,15 +286,16 @@ export function createWorkspaceLayoutStore(
   const [showBlendGallery, setShowBlendGallery] = createSignal(false)
   const [showAudioPanel, setShowAudioPanel] = createSignal(false)
   const [showSonificationPanel, setShowSonificationPanel] = createSignal(false)
-  const revealPanel = (panel: SidebarPanelName, sidebar?: PanelReveal) => {
-    if (panel !== 'blend') setShowBlendGallery(false)
-    if (panel !== 'audio') setShowAudioPanel(false)
-    if (panel !== 'sonification') setShowSonificationPanel(false)
-    if (sidebar !== undefined) setShowSidebar(true)
-    if (sidebar === 'reveal') {
-      setSidebarHidden(false)
-      setDiffViewOpen(false)
-    }
+  const closePanels = (except?: SidebarPanelName) => {
+    if (except !== 'blend') setShowBlendGallery(false)
+    if (except !== 'audio') setShowAudioPanel(false)
+    if (except !== 'sonification') setShowSonificationPanel(false)
+  }
+  const revealPanel = (panel: SidebarPanelName) => {
+    closePanels(panel)
+    setShowSidebar(true)
+    setSidebarHidden(false)
+    setDiffViewOpen(false)
     if (panel === 'blend') setShowBlendGallery(true)
     else if (panel === 'audio') setShowAudioPanel(true)
     else if (panel === 'sonification') setShowSonificationPanel(true)
@@ -356,6 +352,9 @@ export function createWorkspaceLayoutStore(
     showSonificationPanel,
     setShowSonificationPanel,
     revealPanel,
+    closePanels: () => {
+      closePanels()
+    },
     timelineCollapsed,
     setTimelineCollapsed,
     showTimeline,

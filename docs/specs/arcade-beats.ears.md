@@ -20,8 +20,8 @@ the seam Beats mode touches.
 - `packages/app/src/commands/builtins/audio.ts` — `audio.applySnapshot` and the disable-first wiring swap every Beats mapping goes through
 - `packages/app/src/commands/types.ts:209-228` — the `ctx.audio` facade contract, including `canEnable` as a workspace-supplied resource authorization
 - `packages/app/src/recorder/replay.ts:39-52` — `canEnableReplayAudio`, the only implementation of that authorization
-- `packages/app/src/MainWorkspace.tsx:3227-3244` (`audio`) — the live facade: signals, and `canEnable` wired to the decoded buffer, track name and live analyzer
-- `packages/app/src/MainWorkspace.tsx:3062-3069` (`adoptAudioBuffer`) — the one writer of the audio buffer and track name, which the audio panel and Beats mode (`loadBundledTrack`, `:3090` (`decodeBundledTrack`)) both go through
+- `packages/app/src/MainWorkspace.tsx:3226-3243` (`audio`) — the live facade: signals, and `canEnable` wired to the decoded buffer, track name and live analyzer
+- `packages/app/src/MainWorkspace.tsx:3061-3068` (`adoptAudioBuffer`) — the one writer of the audio buffer and track name, which the audio panel and Beats mode (`loadBundledTrack`, `:3089` (`decodeBundledTrack`)) both go through
 - `packages/app/src/components/AudioReactivePanel/trackPick.ts:19-42` (`loadTrack`) — file and demo-track decode, and their failure paths
 - `packages/app/src/utils/useAudioReactive.ts` — what "enabled" actually gates: modulation, not transport
 - `packages/app/src/arcade/topics.ts:305-314` (`BEATS_ALLOWED`), `:345-356` (`beatsPromptCard`) — `BEATS_ALLOWED`, `BEATS_STEP_BUDGET`, the prompt card
@@ -251,7 +251,7 @@ track name; **if** it names `source: 'mic'`, only when a live analyzer already
 exists. Otherwise the wiring is applied with reactivity left off.
 
 _(`commands/builtins/audio.ts:75` (`mayEnable`); `recorder/replay.ts:39-52` (`canEnableReplayAudio`); live wiring at
-`MainWorkspace.tsx:3238-3243` (`canEnable`))_
+`MainWorkspace.tsx:3237-3242` (`canEnable`))_
 
 ### REQ-AB-020 — A mapping call that could not enable reactivity says so
 
