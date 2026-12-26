@@ -1,3 +1,5 @@
+// The workspace layout: which device class the window is, the sidebar and
+// the panels it shows, the timeline, and which editor cards are open.
 import { createMemo, createRoot, createSignal } from 'solid-js'
 import { IS_NATIVE } from '@/lib/platform'
 import { persistentSignal } from '@/utils/persistentSignal'
@@ -15,6 +17,22 @@ export function isWideLayout(): boolean {
 export type TouchLayoutPreference = 'auto' | 'touch' | 'desktop'
 
 export type LayoutClass = 'phone' | 'tablet' | 'desktop'
+
+/**
+ * What the desktop sidebar shows. A diff covers all of these, and they cover
+ * one another in this order: the flame gallery (blend, morph, breed, evolve
+ * and diff all pick through it), the Audio Reactive panel, the Sonification
+ * panel, and below them the editor.
+ */
+export type SidebarPanelName = 'blend' | 'audio' | 'sonification' | 'editor'
+
+/**
+ * How far `revealPanel` brings the sidebar back. Left out, it does not touch
+ * it. `'show'` shows a closed sidebar. `'reveal'` also slides it back in on a
+ * narrow window and closes a diff, so the panel is on screen afterwards
+ * whatever covered it.
+ */
+export type PanelReveal = 'show' | 'reveal'
 
 export interface LayoutInput {
   readonly width: number
@@ -102,6 +120,27 @@ export interface WorkspaceLayoutStore {
   sidebarWidth: Accessor<number>
   sidebarEl: Accessor<HTMLDivElement | undefined>
   setSidebarEl: Setter<HTMLDivElement | undefined>
+
+  /** Is a diff covering the sidebar? Its two flames stay with the diff in
+   *  MainWorkspace, whose `setSidebarDiffView` opens one: this flag alone would
+   *  show the flames of the diff before. */
+  diffViewOpen: Accessor<boolean>
+  setDiffViewOpen: Setter<boolean>
+  showBlendGallery: Accessor<boolean>
+  setShowBlendGallery: Setter<boolean>
+  showAudioPanel: Accessor<boolean>
+  setShowAudioPanel: Setter<boolean>
+  showSonificationPanel: Accessor<boolean>
+  setShowSonificationPanel: Setter<boolean>
+  /**
+   * Open `panel` and close the other panels, bringing the sidebar back as far
+   * as `sidebar` says. Each panel has its own flag, so this is the one place
+   * that knows they take each other's place. It writes the closes first and
+   * the panel last, after the sidebar: outside a batch every write runs the
+   * effects that silence hidden audio, so a panel already open must not close
+   * for an instant, and with `'reveal'` a new one is on screen once it is set.
+   */
+  revealPanel: (panel: SidebarPanelName, sidebar?: PanelReveal) => void
 
   timelineCollapsed: Accessor<boolean>
   setTimelineCollapsed: Setter<boolean>
@@ -248,6 +287,24 @@ export function createWorkspaceLayoutStore(
   )
   const [sidebarEl, setSidebarEl] = createSignal<HTMLDivElement | undefined>()
 
+  const [diffViewOpen, setDiffViewOpen] = createSignal(false)
+  const [showBlendGallery, setShowBlendGallery] = createSignal(false)
+  const [showAudioPanel, setShowAudioPanel] = createSignal(false)
+  const [showSonificationPanel, setShowSonificationPanel] = createSignal(false)
+  const revealPanel = (panel: SidebarPanelName, sidebar?: PanelReveal) => {
+    if (panel !== 'blend') setShowBlendGallery(false)
+    if (panel !== 'audio') setShowAudioPanel(false)
+    if (panel !== 'sonification') setShowSonificationPanel(false)
+    if (sidebar !== undefined) setShowSidebar(true)
+    if (sidebar === 'reveal') {
+      setSidebarHidden(false)
+      setDiffViewOpen(false)
+    }
+    if (panel === 'blend') setShowBlendGallery(true)
+    else if (panel === 'audio') setShowAudioPanel(true)
+    else if (panel === 'sonification') setShowSonificationPanel(true)
+  }
+
   const [timelineCollapsed, setTimelineCollapsed] = createSignal(false)
   const [showTimeline, setShowTimeline] = createSignal(wide)
 
@@ -290,6 +347,15 @@ export function createWorkspaceLayoutStore(
     sidebarWidth,
     sidebarEl,
     setSidebarEl,
+    diffViewOpen,
+    setDiffViewOpen,
+    showBlendGallery,
+    setShowBlendGallery,
+    showAudioPanel,
+    setShowAudioPanel,
+    showSonificationPanel,
+    setShowSonificationPanel,
+    revealPanel,
     timelineCollapsed,
     setTimelineCollapsed,
     showTimeline,

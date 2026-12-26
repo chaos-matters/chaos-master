@@ -179,7 +179,7 @@ session reproduces it.
 _(`recorder/recorder.ts:103-112` (`noteSessionBudgetExceeded`), `:589-598` (`reportUnreplayableOnceIn`), `:737-751` (`Direct`); guarded by
 `recorder.test.ts:1415` "reports a high-rate unreplayable effect only once per
 take", `recorder.test.ts:2143` "tracks direct timeline seeks without flooding
-the recording" and `uiCoverageRatchet.test.ts:301` "keeps document and transport boundaries honest".)_
+the recording" and `uiCoverageRatchet.test.ts:357` "keeps document and transport boundaries honest".)_
 
 ### REQ-RR-008 — Undo/redo is represented by its result, not the viewer's stacks
 
@@ -357,7 +357,7 @@ attributes those writes to the replay's own preview owner, and inside
 `withDeferredEffects` so intermediate states never create heavyweight resources —
 and the whole run shall commit as exactly one undoable entry.
 
-_(`recorder/replay.ts:182-221` (`withDeferredEffects`), `hooks/useWorkspaceReplay.ts:558-629` (`currentPaletteColors`); guarded by
+_(`recorder/replay.ts:182-221` (`withDeferredEffects`), `hooks/useWorkspaceReplay.ts:560-631` (`currentPaletteColors`); guarded by
 `player.test.ts:529` "collapses a whole run into one undo step" and `:346`
 "defers target side effects across an entire seek rebuild".)_
 
@@ -385,7 +385,7 @@ source, or a loaded file buffer whose current track name is a non-empty exact
 match for the recorded `trackName` for a `file` source. A missing recorded track
 name shall never be treated as a wildcard.
 
-_(`recorder/replay.ts:39-92` (`canEnableReplayAudio`), `hooks/useWorkspaceReplay.ts:294` (`upgradeLegacyWiring`); guarded by `replay.test.ts:20` "enables a loaded file only when its name matches the session", `:37` "restores wiring without acquiring or relabelling a mismatched file", `:76` "keeps file reactivity off when no buffer is loaded",
+_(`recorder/replay.ts:39-92` (`canEnableReplayAudio`), `hooks/useWorkspaceReplay.ts:296` (`upgradeLegacyWiring`); guarded by `replay.test.ts:20` "enables a loaded file only when its name matches the session", `:37` "restores wiring without acquiring or relabelling a mismatched file", `:76` "keeps file reactivity off when no buffer is loaded",
 `:86` "never treats a missing recorded file identity as a wildcard", `:96` "requires an existing live analyzer for microphone replay",
 `useWorkspaceReplay.legacyWiring.test.ts:40` "gives a legacy row the keys of the transform at its position".)_
 
@@ -402,7 +402,7 @@ transform that exists in the restored flame and is not a generated `_sym__` row
 (and, for quick-pick, a variation that still exists on it).
 
 _(`recorder/replaySideState.ts:54-88` (`normalizeReplayPresentation`), `:90-105` (`replaySideStateChanged`),
-`hooks/useWorkspaceReplay.ts:300-375` (`restoreReplaySideState`), `:583-629` (`withBatchWrite`); guarded by
+`hooks/useWorkspaceReplay.ts:302-377` (`restoreReplaySideState`), `:585-631` (`withBatchWrite`); guarded by
 `replaySideState.test.ts:75` "restores only transform presentation that belongs to the restored flame", `:110` "drops picker state whose exact transform or variation no longer exists", `:128` "does not retain side-effect snapshots for a flame-only replay", `:135` "retains side effects when timeline silent-write state changed", `:145` "retains follow-cam timeline expansion so Undo can restore collapse", `:152` "retains palette restore colours so replay Undo and Redo restore the stash", `:161` "retains authored sonification state for replay Undo and Redo".)_
 
 ### REQ-RR-023 — Palette provenance moves with the replayed document
@@ -416,7 +416,7 @@ the action predates provenance; `flame.removePalette` clears it; and
 empty.
 
 _(`recorder/replayPaletteState.ts:37-68` (`paletteRestoreColorsAfterReplayCommand`), `:72-95` (`runPaletteRestoreTransition`),
-`hooks/useWorkspaceReplay.ts:543-556` (`setStochasticFilterEnabled`); guarded by
+`hooks/useWorkspaceReplay.ts:545-558` (`setStochasticFilterEnabled`); guarded by
 `replayPaletteState.test.ts:10` "captures the first palette apply exactly and preserves it across palette switches", `:35` "clears stale colours at load and remove boundaries", `:66` "restores serialized provenance for history-compressed replay actions", `:90` "keeps legacy workspace restores but clears legacy document loads", `:111` "moves load provenance with the replaced document through undo and redo", `:144` "moves palette apply/remove provenance through ordinary undo and redo".)_
 
 ### REQ-RR-024 — The command vocabulary wins over a session's saved hint
@@ -469,7 +469,7 @@ switch the affine mode/tab and colour view, and expand the floating actions —
 and **if** the step removes a transform, it shall clear the selection instead of
 selecting it.
 
-_(`recorder/focusPreparation.ts:368-452` (`applyContainerPreparation`), `hooks/useWorkspaceReplay.ts:376-446` (`prepareReplayFocus`);
+_(`recorder/focusPreparation.ts:368-452` (`applyContainerPreparation`), `hooks/useWorkspaceReplay.ts:378-448` (`prepareReplayFocus`);
 the derivation is guarded across `focusPreparation.test.ts`, the workspace
 application is not.)_
 
@@ -770,7 +770,7 @@ shall refuse the step live (`agentCallable: false`).
 _(`utils/timeline.ts:1436-1472` (`advanceFrame`), `:1492-1526` (`play`), `recorder/recorder.ts:269-273` (`stopIn`),
 `:760-809` (`Playback`), `recorder/documentWriteHook.ts:89-105` (`playbackProbes`),
 `recorder/transportStep.ts:14-29` (`TIMELINE_PLAYBACK_COMMAND_ID`), `commands/builtins/timeline.ts:503-532` (`reportTimelinePlaybackIn`),
-`commands/registry.ts:651-655` (`agentCallable`), `hooks/useWorkspaceReplay.ts:507-511` (`loadInitial`); guarded
+`commands/registry.ts:651-655` (`agentCallable`), `hooks/useWorkspaceReplay.ts:509-513` (`loadInitial`); guarded
 by `timelineActions.test.ts:612` "records Space pressed twice as two steps and
 replays to the paused frame", `:658` "pins the frame a playback stops on when
 it reaches the end by itself", `:693` "records a pause that a workspace flow
@@ -860,7 +860,7 @@ the edited flame's share of the blend: 0 draws the partner alone.
 _(`flame/blend.ts:17` (`DEFAULT_BLEND_WEIGHT`), `hooks/useWorkspaceBlendPick.ts:59-187` (`FlameDescriptor`), `utils/blendWeights.ts:18-41` (`createBlendWeights`),
 `commands/builtins/flame/coreCommands.ts:36-76` (`history`), `commands/registry.ts:306-314` (`setBlendFlame`),
 `recorder/synthesize/atoms.ts:522-555` (`blendFlame`), `canonical.ts:19-56` (`comparable`),
-`MainWorkspace.tsx:1346-1350` (`setupMorph`), `components/BlendFlameGallery/BlendFlameGallery.tsx`,
+`MainWorkspace.tsx:1337-1341` (`setupMorph`), `components/BlendFlameGallery/BlendFlameGallery.tsx`,
 `components/WorkspaceSidebar/WorkspaceSidebar.tsx` `onSelect`; guarded by
 `WorkspaceSidebar.gallery.test.tsx`, `useWorkspaceBlendPick.test.tsx:155` "commits the weight its preview showed, replays to it, and undoes to the document before the hover",
 `:195` "gives a pick made without a hover, as on a touch screen, the same weight", `:182` (`setBlendFlame`), `:236` "puts back the pick, not the document before it, when a later hover leaves", `:291` "leaves nothing behind when the pointer leaves", `hoverPreviewReaders.test.tsx`, `commands/builtins/flame/blend.test.ts:52` "gives the default weight to a document that has none",
@@ -915,7 +915,7 @@ _(`recorder/playWindows.ts:83-150` (`planPlayWindows`), `recorder/playWindowPace
 `:303-314` (`createPlayerPlayWindows`), `:348-355` (`preserveBaseline`), `:400-423` (`rejectAction`), `:476-491` (`runStep`), `:573-578` (`reset`), `:633-677` (`finish`),
 `:705-706` (`holdAt`), `:742-744` (`holdAt`), `:751-758` (`stop`), `recorder/timelineActions.ts:153-159` (`togglePlay`),
 `recorder/replayPlayback.ts:13-35` (`timelineReplayPlayback`), `recorder/replay.ts:189-202` (`playback`),
-`hooks/useWorkspaceReplay.ts:489-492` (`replayTarget`), `flame/Flam3.tsx:555-564` (`createEffect`), `:1188-1195` (`isAutoFpsReady`),
+`hooks/useWorkspaceReplay.ts:491-494` (`replayTarget`), `flame/Flam3.tsx:555-564` (`createEffect`), `:1188-1195` (`isAutoFpsReady`),
 `utils/timeline.ts:728-730` (`setIsPlaying`); guarded by `playWindows.test.ts`,
 `playWindowPace.test.ts`, and `playWindowReplay.test.ts:209` "plays five seconds
 as five seconds and lands on the Pause frame with no jump", `:253` "wraps a looping playback as often as the take did", `:289` "reproduces a render loop slower than the configured fps",
@@ -1046,7 +1046,7 @@ that same replay, so it queues none either. The artwork export's driver and the
 synthesize sandbox have no export host to begin with. Outside a replay,
 `execute_command` shall still queue the render.
 
-_(`hooks/useWorkspaceReplay.ts:186-188` (`replayRunsExports`), `:449-487` (`workspace`),
+_(`hooks/useWorkspaceReplay.ts:188-190` (`replayRunsExports`), `:451-489` (`workspace`),
 `commands/builtins/export.ts:76-80` (`execute`),
 `:108-112` (`execute`), `commands/types.ts:286-308` (`Background`); guarded by
 `useWorkspaceReplay.exportStep.test.ts:188` "queues nothing when the live
@@ -1104,7 +1104,7 @@ the load's own writes out of the take, so the take records the Pause (REQ-RR-040
 ahead of the load's timeline snapshot, and its replay shall stop the timeline
 there and run the rest of the take on the stopped playhead, as the viewer saw it.
 
-_(`MainWorkspace.tsx:2619-2620` (`withRecordingSuppressed`); guarded by `MainWorkspace.plainLoad.test.ts:17`
+_(`MainWorkspace.tsx:2580-2581` (`withRecordingSuppressed`); guarded by `MainWorkspace.plainLoad.test.ts:17`
 "stops playback through pause(), before the unrecorded block", `:23` "never stops it through the raw setter, which reports nothing", and
 `playWindowReplay.test.ts:792` "records the Pause, so the replay stops where the
 take did", `:817` "the raw setter it replaces left the replay playing (the bug)".)_
@@ -1296,14 +1296,14 @@ unguarded.
 | REQ-RR-007 | The Arcade-pilot exemption for seeks (`recorder.ts:744` (`reportTimelineTransportIn`)) has no test of its own; the same exemption for Play and Pause is guarded (REQ-RR-040). |
 | REQ-RR-011 | The facade is tested; the **MainWorkspace wiring** that decides whether the facade is used at all is not — which is how its deviation (fixed in #90) shipped.                 |
 | REQ-RR-016 | Nothing constructs a prototype-bearing `paletteRestoreColors` and asserts the session is rejected rather than emptied.                                                        |
-| REQ-RR-027 | `focusPreparation.test.ts` covers derivation only. Nothing tests `useWorkspaceReplay.ts:376-446` (`prepareReplayFocus`), which applies it — that hook has no test file.       |
+| REQ-RR-027 | `focusPreparation.test.ts` covers derivation only. Nothing tests `useWorkspaceReplay.ts:378-448` (`prepareReplayFocus`), which applies it — that hook has no test file.       |
 | REQ-RR-031 | The fingerprint is tested; the state-run loop in `OffscreenAnimationRender.tsx` that consumes it is not.                                                                      |
 | REQ-RR-032 | `OffscreenAnimationRender.audio.test.tsx` covers the start of an export with music only; the MediaRecorder refusal is not tested.                                             |
 | REQ-RR-036 | `utils/motionBlur.test.ts` re-derives the arithmetic inline and imports nothing from `animationExport.ts`; it stays green for any change to the export driver.                |
 | REQ-RR-037 | `utils/motionBlur.test.ts` pins the sub-frame rule; blur itself is verified by measurement only (#91).                                                                        |
 | REQ-RR-038 | The finish, the cancel, a failure and a steered camera are tested (`animationExport.test.ts`).                                                                                |
 | REQ-RR-039 | No test file for any of the four drivers it cites.                                                                                                                            |
-| REQ-RR-044 | The `pacedPlayback` guards in `Flam3.tsx` and the `useWorkspaceReplay.ts:507` (`loadInitial`) wiring are untested; tests use a stand-in render loop. Measured on a GPU.       |
+| REQ-RR-044 | The `pacedPlayback` guards in `Flam3.tsx` and the `useWorkspaceReplay.ts:509` (`loadInitial`) wiring are untested; tests use a stand-in render loop. Measured on a GPU.       |
 
 Partially guarded, worth naming: REQ-RR-019, REQ-RR-022 and REQ-RR-023 are
 covered where their logic lives in `recorder/`, but the `useWorkspaceReplay.ts`

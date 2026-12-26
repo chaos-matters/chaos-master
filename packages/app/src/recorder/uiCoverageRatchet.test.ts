@@ -293,6 +293,62 @@ describe('real UI recorder coverage ratchet', () => {
     expect(diff).toContain('closeSonificationPanelAsAuthoredAction()')
   })
 
+  it('records a sonification stop before another panel takes its place', () => {
+    // Closing the panel first would let the safety effect silence the output,
+    // and the take would replay with the sound still on.
+    const stop = 'closeSonificationPanelAsAuthoredAction()'
+    // System paths: a replay, a flame from Home and a fresh workspace silence
+    // it without recording anything. The live pilot's spotlight goes through
+    // `revealSidebar` too, which docs/agent/BUGS.md lists as open.
+    const unrecorded = new Set([
+      'revealSidebar',
+      'openCapability',
+      'resetWorkspaceForHandoff',
+    ])
+    const nameOf = (node: ts.Node): string => {
+      const { parent } = node
+      if (ts.isFunctionDeclaration(node)) return node.name?.text ?? ''
+      if (ts.isVariableDeclaration(parent)) return parent.name.getText()
+      if (ts.isPropertyAssignment(parent)) return parent.name.getText()
+      return ts.isJsxExpression(parent)
+        ? parent.parent.getText().split('=')[0]!
+        : ''
+    }
+    const recorded: string[] = []
+    const visit = (node: ts.Node, owner?: ts.Node) => {
+      const inside = ts.isFunctionLike(node) ? node : owner
+      if (
+        ts.isCallExpression(node) &&
+        node.expression.getText() === 'layoutStore.revealPanel' &&
+        node.arguments[0]!.getText() !== "'sonification'"
+      ) {
+        const name = nameOf(inside!)
+        if (!unrecorded.has(name)) {
+          const before = workspaceAst.text.slice(
+            inside!.getStart(),
+            node.getStart(),
+          )
+          expect(before, name).toContain(stop)
+          recorded.push(name)
+        }
+      }
+      ts.forEachChild(node, (child) => {
+        visit(child, inside)
+      })
+    }
+    visit(workspaceAst)
+    expect(recorded.sort()).toEqual([
+      'onAudio',
+      'onAudioReactive',
+      'openRandomizerCard',
+      'pickBlendFlame',
+      'pickBreedFlame',
+      'pickDiffFlame',
+      'pickEvolveFlame',
+      'pickMorphFlame',
+    ])
+  })
+
   it('keeps symmetry-row follow-cam anchors on the dedicated card', () => {
     expect(allSources).toContain('data-focus-id={affineFocusId(tid)}')
     expect(allSources).toContain('data-focus-id={transformVisibilityFocusId(')
