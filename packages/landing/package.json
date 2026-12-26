@@ -36,6 +36,6 @@
     "typescript": "^5.9.3",
     "unplugin-typegpu": "^0.12.9",
     "vite-plugin-qrcode": "^0.4.1",
-    "wrangler": "^4.157.0"
+    "wrangler": "4.157.0"
   }
 }

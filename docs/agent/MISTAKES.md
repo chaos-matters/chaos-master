@@ -163,6 +163,34 @@ start.
 **The rule.** CI pins Node 24, so `pnpm arch` is fine there. Locally, run it
 under a supported version, e.g. by putting one on `PATH` first.
 
+### Wrangler from 4.167 on breaks the Deno preview
+
+**What happened.** With Wrangler 4.177 the check
+`deploy/chaos-master/chaos-matters` failed after about 25 seconds, before the
+app's build started. Everything else was green.
+
+**Why it was not obvious.** The same install works on a PC and in GitHub
+Actions. Wrangler brings `workerd`, one file of about 155 MB. Deno's preview
+builder has 3 GB of memory and runs pnpm on Deno's own version of Node, which
+takes 3.2 GB to unpack that file, so the installer is killed. Node itself needs
+0.5 GB. The size of the file says nothing: 4.157 has a larger one than 4.177 and
+needs less for it. Measured that way, the `workerd` of Wrangler 4.157 needs 2.8 GB, of 4.166 2.9 GB, of
+4.167 and of 4.177 3.2 GB. pnpm 10.34 and 11.29 are no better.
+
+**The rule.** Keep `wrangler` at exactly 4.157.0 in `packages/app` and
+`packages/landing`, without a caret. It deploys, runs the worker locally and
+serves the gallery scripts; nothing it brings is shipped. Before trying a newer
+one, unpack its `workerd` through Deno under the builder's limit, in an empty
+folder:
+
+```sh
+systemd-run --user --scope -p MemoryMax=3G -p MemorySwapMax=0 \
+  deno run -A npm:pnpm@10.32.1 add @cloudflare/workerd-linux-64@<version> \
+  --ignore-scripts --ignore-workspace --store-dir ./empty-store
+```
+
+Measured on 26 December 2026.
+
 ---
 
 ## Verification
