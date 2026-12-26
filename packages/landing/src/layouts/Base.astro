@@ -8,6 +8,7 @@ import interLatin from '@/assets/fonts/inter/inter-latin.woff2?url'
 import '../styles/global.css'
 import Nav from '../components/Nav.astro'
 import Footer from '../components/Footer.astro'
+import AnalyticsBar from '../components/AnalyticsBar.astro'
 import PreviewModeNotice from '../components/PreviewModeNotice.tsx'
 
 interface Props {
@@ -31,7 +32,6 @@ const ogImage = new URL('/og-cover.jpg', Astro.site).href
 // no usable console. Off by default; never active in a production build.
 const remoteLog =
   import.meta.env.DEV && import.meta.env.PUBLIC_REMOTE_LOG === 'true'
-const gaId = import.meta.env.PUBLIC_GA_ID
 
 // The review deploy (about.dev.lumenapeiron.com) is the same build as
 // production. Set by the `build:review` script; pairs with the Disallow in
@@ -46,20 +46,8 @@ const isReviewDeploy = import.meta.env.PUBLIC_REVIEW_DEPLOY === 'true'
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     {isReviewDeploy && <meta name="robots" content="noindex, nofollow" />}
-    {
-      gaId && (
-        <>
-          <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}></script>
-          <script is:inline define:vars={{ gaId }}>
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            window.gtag = gtag;
-            gtag('js', new Date());
-            gtag('config', gaId, { send_page_view: true });
-          </script>
-        </>
-      )
-    }
+    {/* Google Analytics starts from components/AnalyticsBar.astro, after a
+        yes where the visitor is asked (src/lib/analytics.ts). */}
     <!-- Mark JS available so reveal-on-scroll only hides content when it can be
          animated back in (no-JS shows everything). Inline + synchronous so it
          runs before first paint. -->
@@ -137,6 +125,8 @@ const isReviewDeploy = import.meta.env.PUBLIC_REVIEW_DEPLOY === 'true'
     <meta name="twitter:image" content={ogImage} />
   </head>
   <body>
+    {/* First in <body>: the question is first in the tab order. */}
+    <AnalyticsBar />
     <Nav />
     <slot />
     <Footer />
@@ -200,6 +190,8 @@ const isReviewDeploy = import.meta.env.PUBLIC_REVIEW_DEPLOY === 'true'
         .forEach((s) => obs.observe(s))
     </script>
     <script>
+      import { analytics } from '../lib/analytics'
+
       // Track CTA clicks through to the app. Match the app origin's hostname
       // exactly AND require the site root — a substring test also matches this
       // site's own links (relative hrefs like "#features" resolve to
@@ -223,12 +215,10 @@ const isReviewDeploy = import.meta.env.PUBLIC_REVIEW_DEPLOY === 'true'
         } catch {
           return
         }
-        if (typeof window.gtag === 'function') {
-          window.gtag('event', event, {
-            link_url: link.href,
-            link_text: link.textContent?.trim() || '',
-          })
-        }
+        analytics?.track(event, {
+          link_url: link.href,
+          link_text: link.textContent?.trim() || '',
+        })
       })
     </script>
   </body>

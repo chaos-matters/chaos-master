@@ -44,6 +44,12 @@ const icons = {
   heart: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`,
 }
 
+// The analytics switch: the visitor's answer, shown and changed, on a build
+// with analytics (src/lib/analytics.ts). Hidden until the page knows it.
+const hasAnalytics =
+  Boolean(import.meta.env.PUBLIC_GA_ID) ||
+  import.meta.env.PUBLIC_ANALYTICS_PREVIEW === 'true'
+
 const links = [
   { href: appUrl, label: 'Launch app', icon: 'launch' },
   { href: repoUrl, label: 'GitHub', icon: 'github' },
@@ -58,6 +64,23 @@ const links = [
       <span class="copy">© {year} Chaos Matters · AGPL-3.0</span>
       <a class="legal-link" href="/privacy/">Privacy</a>
       <a class="legal-link" href="/support/">Help</a>
+      {
+        hasAnalytics && (
+          <button
+            type="button"
+            class="legal-link analytics-switch"
+            role="switch"
+            aria-checked="false"
+            data-analytics-switch
+            hidden
+          >
+            Analytics
+            <span class="analytics-state" aria-hidden="true">
+              off
+            </span>
+          </button>
+        )
+      }
       {
         commitUrl ? (
           <a
@@ -91,6 +114,33 @@ const links = [
   </div>
 </footer>
 
+<script>
+  import { analytics } from '../lib/analytics'
+  import type { AnalyticsStatus } from '@/lib/analytics/analytics'
+
+  const toggle = document.querySelector<HTMLButtonElement>(
+    '[data-analytics-switch]',
+  )
+  const word = toggle?.querySelector<HTMLElement>('.analytics-state')
+
+  function show(status: AnalyticsStatus): void {
+    if (!toggle) return
+    const on = status === 'counting'
+    toggle.hidden = status === 'off'
+    toggle.setAttribute('aria-checked', String(on))
+    if (word) word.textContent = on ? 'on' : 'off'
+  }
+
+  const counter = analytics
+  if (counter && toggle) {
+    toggle.addEventListener('click', () => {
+      counter.answer(counter.status() === 'counting' ? 'no' : 'yes')
+    })
+    counter.subscribe(show)
+    show(counter.status())
+  }
+</script>
+
 <style>
   footer {
     border-top: 1px solid rgba(255, 255, 255, 0.08);
@@ -119,6 +169,32 @@ const links = [
   }
   .legal-link:hover {
     color: var(--neutral-100);
+  }
+  /* A link-quiet switch; the word after the label says where it stands. */
+  .analytics-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+  }
+  .analytics-switch[hidden] {
+    display: none;
+  }
+  .analytics-state {
+    padding: 1px 7px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: var(--neutral-400);
+    font-size: 0.76rem;
+    font-weight: 600;
+  }
+  .analytics-switch[aria-checked='true'] .analytics-state {
+    border-color: rgba(115, 217, 255, 0.45);
+    color: var(--cyan);
   }
   /* Version + short-sha pill — mirrors the app's about/version pill so the
      deployed landing build is identifiable at a glance. */

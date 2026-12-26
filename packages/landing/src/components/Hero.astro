@@ -107,7 +107,8 @@ const productHuntBadge =
 <style>
   .hero {
     position: relative;
-    min-height: 100svh;
+    /* The first screen, less the analytics question while it is open. */
+    min-height: calc(100svh - var(--analytics-bar-h, 0px));
     display: grid;
     place-items: center;
     overflow: hidden;
