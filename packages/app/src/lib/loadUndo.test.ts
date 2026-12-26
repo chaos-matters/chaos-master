@@ -7,8 +7,12 @@ import { createStore } from 'solid-js/store'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { executeCommand } from '@/commands/registry'
 import { examples } from '@/flame/examples'
-import { recordSyntheticAction, reportDocumentWrite, stopSessionRecording, withRecordingSuppressed, } from '@/recorder/recorder'
+import { createPlayheadPacer } from '@/recorder/playWindowPace'
+import { recordSyntheticAction, reportDocumentWrite, startSessionRecording, stopSessionRecording, withRecordingSuppressed, } from '@/recorder/recorder'
+import { replaySessionInstant } from '@/recorder/replay'
 import { runPaletteRestoreTransition } from '@/recorder/replayPaletteState'
+import { createReplayVideoDriver, createReplayVideoSchedule, replayStateAtFrame, } from '@/recorder/replayVideo'
+import { DEFAULT_SEAT } from '@/seats/seatId'
 import { deepClone } from '@/utils/clone'
 import { createStoreHistory } from '@/utils/createStoreHistory'
 import { createTimelineState, defaultConfig } from '@/utils/timeline'
@@ -18,6 +22,7 @@ import { createLoadUndo } from './loadUndo'
 import type { CommandContext } from '@/commands/types'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 import type { TimelineSnapshot } from '@/flame/schema/timeline'
+import type { RecordedSession } from '@/recorder/schema'
 import type { TimelineConfig, TimelineTrack } from '@/utils/timeline'
 
 type Animation = { tracks: TimelineTrack[]; config: Partial<TimelineConfig> }
@@ -56,7 +61,7 @@ function workspace(start: FlameDescriptor, opening: Animation) {
     createStore<FlameDescriptor>(deepClone(start)),
     { journal: true, onEntryPushed: reportDocumentWrite },
   )
-  const timeline = createTimelineState()
+  const timeline = createTimelineState({ seatId: DEFAULT_SEAT })
   const router = createUndoRouter(history, timeline)
   const [restoreColors, setRestoreColors] = createSignal<
     Record<string, { x: number; y: number }>
@@ -110,8 +115,9 @@ function workspace(start: FlameDescriptor, opening: Animation) {
 
   /** A load from the gallery: one history entry for the flame, the stash
    *  emptied with it, then the incoming animation; recorded as one load of
-   *  the flame and one of the timeline. */
+   *  the flame, one of the timeline and the timeline shown or hidden. */
   const load = (next: FlameDescriptor, animation: Animation) => {
+    const shown = showTimeline()
     withRecordingSuppressed(() => {
       runPaletteRestoreTransition(
         history,
@@ -128,6 +134,9 @@ function workspace(start: FlameDescriptor, opening: Animation) {
     })
     recordSyntheticAction('flame.load', [deepClone(next), 'Load flame', {}])
     recordSyntheticAction('timeline.loadTimeline', [snapshot()])
+    if (showTimeline() !== shown) {
+      recordSyntheticAction('view.setShowTimeline', [showTimeline()])
+    }
   }
 
   const ctx: CommandContext = {
@@ -138,6 +147,10 @@ function workspace(start: FlameDescriptor, opening: Animation) {
     timeline: {
       ...createMockCommandContext().timeline,
       tracks: timeline.tracks,
+      setCurrentFrame: timeline.setCurrentFrame,
+      play: timeline.play,
+      pause: timeline.pause,
+      isPlaying: timeline.isPlaying,
       edit: {
         snapshot,
         load: (data: TimelineSnapshot) => {
@@ -151,6 +164,14 @@ function workspace(start: FlameDescriptor, opening: Animation) {
           }
         },
       } as unknown as NonNullable<CommandContext['timeline']['edit']>,
+    },
+    view: {
+      setQualityPreset: () => undefined,
+      setAdaptiveFilter: () => undefined,
+      setStochasticFilter: () => undefined,
+      setFlyMode: () => undefined,
+      setShowTimeline,
+      showTimeline,
     },
     history: {
       undo: router.undoLast,
@@ -404,6 +425,203 @@ describe('one Undo of a load', () => {
       expect(w.flame.renderSettings.exposure).toBe(
         flameA.renderSettings.exposure,
       )
+      dispose()
+    })
+  })
+})
+
+/** Replays a take into a workspace that opened on `start`. */
+function replay(
+  session: RecordedSession,
+  start: FlameDescriptor,
+  opening: Animation,
+) {
+  const r = workspace(start, opening)
+  const ok = replaySessionInstant(session, {
+    loadInitial: (flame) => {
+      r.history.replace(flame, 'Replay: initial state')
+    },
+    execute: (id, args) => {
+      executeCommand(id, r.ctx, ...args)
+    },
+  })
+  return { ok, r }
+}
+
+describe('a take with a load, its Undo and its Redo', () => {
+  it('replays to the flame and the timeline the take ended on', () => {
+    createRoot((dispose) => {
+      const w = workspace(flameA, animatedA)
+      startSessionRecording(w.flame)
+      w.load(flameB, still)
+      w.undo()
+      const afterUndo = stopSessionRecording()
+      // The load hid the timeline; the Undo shows it again, after the step
+      // that puts the flame and the timeline back.
+      expect(afterUndo?.actions.map(({ id }) => id)).toEqual([
+        'flame.load',
+        'timeline.loadTimeline',
+        'view.setShowTimeline',
+        'recorder.restoreWorkspaceSnapshot',
+        'view.setShowTimeline',
+      ])
+
+      const undone = replay(afterUndo!, flameA, still)
+      expect(undone.ok).toBe(true)
+      expect(deepClone(undone.r.flame)).toEqual(deepClone(w.flame))
+      expect(undone.r.snapshot()).toEqual(w.snapshot())
+      expect(undone.r.showTimeline()).toBe(true)
+      dispose()
+    })
+  })
+
+  it('replays the Redo too, in a take that starts after the load', () => {
+    createRoot((dispose) => {
+      const w = workspace(flameA, animatedA)
+      w.load(flameB, animatedB)
+      w.timeline.pause()
+      startSessionRecording(w.flame)
+      w.undo()
+      w.redo()
+      const session = stopSessionRecording()
+      expect(session?.actions.map(({ id }) => id)).toEqual([
+        'recorder.restoreWorkspaceSnapshot',
+        'recorder.restoreWorkspaceSnapshot',
+      ])
+
+      const replayed = replay(session!, flameB, still)
+      expect(replayed.ok).toBe(true)
+      expect(deepClone(replayed.r.flame)).toEqual(deepClone(w.flame))
+      expect(replayed.r.snapshot()).toEqual(w.snapshot())
+      dispose()
+    })
+  })
+
+  it('paces a take with Play and then the Undo of a load the way it played', async () => {
+    // A take's clock, so the window is two seconds long.
+    let now = 0
+    vi.spyOn(globalThis.performance, 'now').mockImplementation(() => now)
+    const w = opened(flameA, animatedA)
+    w.load(flameB, animatedB)
+    w.timeline.pause()
+    startSessionRecording(w.flame, { timeline: w.snapshot() })
+    now = 1000
+    w.timeline.togglePlay()
+    for (let frame = 0; frame < 40; frame++) w.timeline.advanceFrame()
+    now = 3000
+    w.undo()
+    // Anything the Undo leaves for after its command has run by now.
+    await Promise.resolve()
+    const session = stopSessionRecording()!
+    expect(w.timeline.isPlaying()).toBe(false)
+
+    // The pace both replays and the video export follow: 40 frames over the
+    // two seconds the take played them in.
+    const pacer = createPlayheadPacer(session.actions)
+    const { config } = animatedB
+    pacer.afterStep(0, 0, {
+      fps: config.fps ?? 30,
+      timeScale: 1,
+      startFrame: 0,
+      endFrame: config.endFrame ?? 90,
+      loop: config.loop ?? true,
+    })
+    const loop = { startFrame: 0, endFrame: 240, loop: true }
+    expect(
+      [1000, 1500, 2000, 2500, 3000].map((t) => pacer.frameAt(t, loop)),
+    ).toEqual([0, 10, 20, 30, 40])
+
+    // The video export walks the window frame by frame onto the Pause frame.
+    const schedule = createReplayVideoSchedule(session, 1, 24, 0, 0)
+    const driver = createReplayVideoDriver(session)
+    const playheads: number[] = []
+    for (
+      let frame = schedule.actionFrames[0]!;
+      frame < schedule.actionFrames[1]!;
+      frame++
+    ) {
+      const at = replayStateAtFrame(schedule, frame)
+      const shown = driver.advanceTo(at.actionIndex, at.glideT, at.takeMs)
+      playheads.push(shown.playhead ?? -1)
+    }
+    expect(playheads[0]).toBe(0)
+    expect(playheads.at(-1)).toBeGreaterThanOrEqual(38)
+    expect(Math.max(...playheads)).toBeLessThanOrEqual(40)
+    expect(new Set(playheads).size).toBeGreaterThan(30)
+
+    // Because the Pause comes before the step that moves the playhead, on the
+    // frame the playback reached and with the frames it advanced.
+    expect(session.actions.map(({ id }) => id)).toEqual([
+      'timeline.setPlaying',
+      'timeline.setPlaying',
+      'recorder.restoreWorkspaceSnapshot',
+    ])
+    expect(session.actions[1]!.args).toEqual([false, 40, 40])
+
+    const replayed = replay(session, flameB, animatedB)
+    expect(replayed.ok).toBe(true)
+    expect(replayed.r.timeline.isPlaying()).toBe(false)
+    expect(replayed.r.snapshot()).toEqual(w.snapshot())
+  })
+
+  it('replays the timeline an Undo shows again when the load moved nothing else', () => {
+    createRoot((dispose) => {
+      // Two flames without an animation: the Undo moves no track, no setting
+      // and no frame, and only shows the timeline the load hid.
+      const w = workspace(flameA, still)
+      w.ctx.view!.setShowTimeline(true)
+      startSessionRecording(w.flame)
+      w.load(flameB, still)
+      w.undo()
+      const session = stopSessionRecording()
+      expect(session?.actions.map(({ id }) => id).slice(-2)).toEqual([
+        'flame.load',
+        'view.setShowTimeline',
+      ])
+
+      // The replay starts hidden: the load's own step hides it either way.
+      const undone = replay(session!, flameA, still)
+      expect(undone.ok).toBe(true)
+      expect(undone.r.showTimeline()).toBe(true)
+      dispose()
+    })
+  })
+
+  it('records an ordinary flame Undo as the flame it leaves, as before', () => {
+    createRoot((dispose) => {
+      const w = workspace(flameA, animatedA)
+      startSessionRecording(w.flame)
+      executeCommand('flame.setRenderSetting', w.ctx, 'exposure', 3)
+      w.undo()
+      const session = stopSessionRecording()
+      expect(session?.actions.map(({ id }) => id)).toEqual([
+        'flame.setRenderSetting',
+        'flame.load',
+      ])
+      dispose()
+    })
+  })
+
+  it('still replays an older take, which recorded the Undo as a flame alone', () => {
+    // Before the Undo of a load brought the animation back, the take carried
+    // that Undo as a `flame.load`; it replays to what it recorded.
+    createRoot((dispose) => {
+      const older = {
+        version: 1,
+        initial: deepClone(flameA),
+        actions: [
+          {
+            t: 0,
+            id: 'flame.load',
+            args: [deepClone(flameB), 'Load flame', {}],
+          },
+          { t: 1, id: 'flame.load', args: [deepClone(flameA), 'Undo', {}] },
+        ],
+        unnamedWriteCount: 0,
+      } as unknown as RecordedSession
+      const replayed = replay(older, flameA, still)
+      expect(replayed.ok).toBe(true)
+      expect(transformsOf(replayed.r)).toEqual(flameA.transforms)
       dispose()
     })
   })

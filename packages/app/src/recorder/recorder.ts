@@ -7,7 +7,7 @@ import { probeTimelinePlayback, setDocumentWriteReporter, setTimelinePlaybackRep
 import { focusForCommand, focusHintFor } from './focus'
 import { NARRATION_COMMAND_ID, narrationAsStep } from './narrationMode'
 import { MAX_ACTION_TIMESTAMP_MS, MAX_SESSION_ACTIONS, MAX_SESSION_JSON_CHARS, persistedSession, validateRecordedAction, } from './schema'
-import { candidateCompactSessionChars, createStreamState, elapsedMs, removeAction, sessionFrom, } from './streamState'
+import { candidateCompactSessionChars, createStreamState, elapsedMs, insertBesidePending, removeAction, sessionFrom, } from './streamState'
 import { describeTimelinePlayback, TIMELINE_PLAYBACK_COMMAND_ID, } from './transportStep'
 import { createUncapturedLog, describeUnrecordedCommand, describeUnroutedEdit, noteUncapturedStep, uncapturedStopMessage, } from './uncapturedSteps'
 import type { RecordedAction, RecordedSession, TransformColorSnapshot, UncapturedStep, } from './schema'
@@ -518,9 +518,9 @@ function recordSyntheticActionIn(
  *
  * Undo/redo need this special case: a replay is intentionally accumulated as
  * one preview entry, so dispatching the live history command inside that
- * preview has no intermediate stack to operate on. Recording the resulting
- * flame as `flame.load` preserves the visible undo/redo step while making it
- * independent of the viewer's history layout.
+ * preview has no intermediate stack to operate on. Recording the result as
+ * `flame.load`, or `recorder.restoreWorkspaceSnapshot` when the timeline moved
+ * too, keeps the undo/redo step and frees it of the viewer's history layout.
  */
 function replaceCurrentRecordedActionIn(
   s: StreamState,
@@ -558,6 +558,26 @@ function replaceCurrentRecordedActionIn(
     ...snapshot.action,
   }
   s.coalesceAnchors = new Map()
+}
+
+/** A step beside the running command's (streamState.ts). */
+function recordBesideIn(
+  s: StreamState,
+  ...[where, id, args, label]: Parameters<
+    RecorderStream['recordBesideCurrentAction']
+  >
+): void {
+  const current = s.active?.actions[s.pendingActionIndex ?? -1]
+  if (!s.active || !current || suppressDepth > 0) return
+  const focus = focusHintFor(id, [...args])
+  const snap = snapshotAction(s, s.active, {
+    t: current.t,
+    id,
+    args,
+    label,
+    focus,
+  })
+  if (snap) insertBesidePending(s, s.active, where, snap)
 }
 
 /**
@@ -908,6 +928,9 @@ export function recorderStream(id: SeatId): RecorderStream {
     },
     replaceCurrentRecordedAction: (id_, args, label, onlyIf) => {
       replaceCurrentRecordedActionIn(s, id_, args, label, onlyIf)
+    },
+    recordBesideCurrentAction: (...step) => {
+      recordBesideIn(s, ...step)
     },
     reportUnreplayable: (reason) => {
       reportUnreplayableIn(s, reason)
