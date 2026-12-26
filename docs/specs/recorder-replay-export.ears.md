@@ -874,7 +874,7 @@ the edited flame's share of the blend: 0 draws the partner alone.
 _(`flame/blend.ts:17` (`DEFAULT_BLEND_WEIGHT`), `hooks/useWorkspaceBlendPick.ts:59-187` (`FlameDescriptor`), `utils/blendWeights.ts:18-41` (`createBlendWeights`),
 `commands/builtins/flame/coreCommands.ts:36-76` (`history`), `commands/registry.ts:306-314` (`setBlendFlame`),
 `recorder/synthesize/atoms.ts:522-555` (`blendFlame`), `canonical.ts:19-56` (`comparable`),
-`MainWorkspace.tsx:1185-1189` (`setupMorph`), `components/BlendFlameGallery/BlendFlameGallery.tsx`,
+`MainWorkspace.tsx:1172-1176` (`setupMorph`), `components/BlendFlameGallery/BlendFlameGallery.tsx`,
 `components/WorkspaceSidebar/WorkspaceSidebar.tsx` `onSelect`; guarded by
 `WorkspaceSidebar.gallery.test.tsx`, `useWorkspaceBlendPick.test.tsx:155` "commits the weight its preview showed, replays to it, and undoes to the document before the hover",
 `:195` "gives a pick made without a hover, as on a touch screen, the same weight", `:182` (`setBlendFlame`), `:236` "puts back the pick, not the document before it, when a later hover leaves", `:291` "leaves nothing behind when the pointer leaves", `hoverPreviewReaders.test.tsx`, `commands/builtins/flame/blend.test.ts:52` "gives the default weight to a document that has none",
@@ -1118,7 +1118,7 @@ the load's own writes out of the take, so the take records the Pause (REQ-RR-040
 ahead of the load's timeline snapshot, and its replay shall stop the timeline
 there and run the rest of the take on the stopped playhead, as the viewer saw it.
 
-_(`MainWorkspace.tsx:2404-2405` (`withRecordingSuppressed`); guarded by `MainWorkspace.plainLoad.test.ts:17`
+_(`MainWorkspace.tsx:2391-2392` (`withRecordingSuppressed`); guarded by `MainWorkspace.plainLoad.test.ts:17`
 "stops playback through pause(), before the unrecorded block", `:23` "never stops it through the raw setter, which reports nothing", and
 `playWindowReplay.test.ts:792` "records the Pause, so the replay stops where the
 take did", `:817` "the raw setter it replaces left the replay playing (the bug)".)_
