@@ -600,7 +600,7 @@ and finalizers, so a recording started while the job renders can never leak into
 file it did not produce.
 
 _(`utils/exportPreferences.ts:17-34` (`setEmbedStepsInExports`),
-`components/ExportPngDialog/ExportPngDialog.tsx:1046` (`sessionSnapshot`), `:1319` (`session`), `:1337` (`sessionSnapshot`),
+`components/ExportPngDialog/ExportPngDialog.tsx:1046` (`sessionSnapshot`), `:1317` (`session`), `:1335` (`sessionSnapshot`),
 `components/ExportJobs/ExportJobHost.tsx:163-168` (`encodedSteps`),
 `utils/animationExport.ts:398-406` (`embedMetadata`); guarded by `exportPreferences.test.ts:22`
 "keeps the initiation-time recording after the current session changes", and by
@@ -615,7 +615,7 @@ gesture is one recorder action and one history entry, and an untouched field is
 never rewritten.
 
 _(`components/ExportPngDialog/metadataCommit.ts:11-28` (`commitChangedExportMetadata`),
-`ExportPngDialog.tsx:1283-1287` (`commitChangedExportMetadata`), `:1318-1322` (`commitChangedExportMetadata`); guarded by
+`ExportPngDialog.tsx:1289-1293` (`commitChangedExportMetadata`), `:1326-1330` (`commitChangedExportMetadata`); guarded by
 `metadataCommit.test.ts`.)_
 
 ### REQ-RR-062 — Opening the export dialog pauses the timeline

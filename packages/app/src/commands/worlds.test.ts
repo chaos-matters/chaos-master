@@ -73,6 +73,9 @@ function editorContext(): EveryPart {
     withNewFlame: (_description, write) => {
       write()
     },
+    asOneEdit: (_description, write) => {
+      write()
+    },
     director: part,
     arena: part,
     audio: part,
@@ -135,6 +138,7 @@ const WHO_HAS: Record<Part, World[]> = {
   beforeCommand: [REPLAY],
   paletteRestoreColors: [REPLAY, EXPORT],
   withNewFlame: [],
+  asOneEdit: [],
   director: [REPLAY],
   arena: [REPLAY],
   audio: [REPLAY, EXPORT],

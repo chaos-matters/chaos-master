@@ -119,7 +119,7 @@ import { createBlendWeights } from './utils/blendWeights'
 import { downloadBlob } from './utils/blob'
 import { captureFinalFrame } from './utils/captureFinalFrame'
 import { deepClone } from './utils/clone'
-import { createStoreHistory } from './utils/createStoreHistory'
+import { createStoreHistory, writeAsOneEdit } from './utils/createStoreHistory'
 import { sendFlameToDiscord } from './utils/discordWebhook'
 import { enqueueAnimationJob, enqueueImageJob, exportQueueState, } from './utils/exportJobs'
 import { sessionForExport, snapshotExportSession, } from './utils/exportPreferences'
@@ -3142,6 +3142,9 @@ export function MainWorkspace(props: AppProps) {
     setFlameDescriptor,
     paletteRestoreColors: prePaletteColors,
     withNewFlame,
+    asOneEdit: (description, write) => {
+      writeAsOneEdit(history, description, write)
+    },
     blendFlame,
     setBlendFlame,
     blendWeight,
@@ -3725,7 +3728,9 @@ export function MainWorkspace(props: AppProps) {
                   effectiveZoom={effectiveZoom}
                   setFlameZoom={setFlameZoom}
                   effectivePosition={effectivePosition}
-                  setFlamePosition={setFlamePosition}
+                  onResetView={() => {
+                    executeCommand('camera.center', cmdContext)
+                  }}
                   effectiveTheta={effectiveTheta}
                   setFlameTheta={setFlameTheta}
                   effectivePhi={effectivePhi}

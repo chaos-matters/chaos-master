@@ -782,6 +782,7 @@ export function createReplayVideoDriver(
     beforeCommand: DENIED,
     // The take's own steps say what the palette stash holds.
     withNewFlame: DENIED,
+    asOneEdit: DENIED,
     director: DENIED,
     arena: DENIED,
     history: DENIED,

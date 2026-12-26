@@ -10,7 +10,7 @@ describe('ViewControls Component', () => {
   it('renders controls and supports horizontal wheel scrolling', () => {
     const setPixelRatio = vi.fn()
     const setZoom = vi.fn()
-    const setPosition = vi.fn()
+    const onResetView = vi.fn()
 
     const { container } = render(() => (
       <TimelineProvider>
@@ -20,7 +20,7 @@ describe('ViewControls Component', () => {
           zoom={1}
           setZoom={setZoom}
           position={vec2f(0, 0)}
-          setPosition={setPosition}
+          onResetView={onResetView}
           blendWeight={0.5}
           onPickBlendFlame={vi.fn()}
           onMorphFlame={vi.fn()}
@@ -61,5 +61,10 @@ describe('ViewControls Component', () => {
 
     expect(controlsEl!.scrollLeft).toBe(150)
     expect(wheelEvent.defaultPrevented).toBe(true)
+
+    // The readout asks for one reset; two edits of its own took two Undos.
+    bar.getByRole('button', { name: '100%' }).click()
+    expect(onResetView).toHaveBeenCalledOnce()
+    expect(setZoom).not.toHaveBeenCalled()
   })
 })
