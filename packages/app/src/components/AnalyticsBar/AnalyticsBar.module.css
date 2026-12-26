@@ -1,0 +1,122 @@
+/* The analytics question (AnalyticsBar.tsx): a strip of its own under the
+   page, not a layer over it. While it takes room, <body> ends at the strip's
+   top edge and is the box fixed layers are placed in (styles/index.css), so
+   `top: 100%` stands the strip right under the page. Before that, in the
+   first frame, the same rule puts it just under the window, out of sight. */
+.bar {
+  position: fixed;
+  top: 100%;
+  left: 0;
+  right: 0;
+  /* Nothing of the page reaches the strip; this keeps it on top if a layer
+     overflows into it. Below the toast region (100000). */
+  z-index: 99999;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--la-s-2) var(--la-s-4);
+  /* Large text on a small screen scrolls inside the strip rather than taking
+     the whole stage. */
+  max-height: 50dvh;
+  overflow-y: auto;
+  padding: var(--la-s-2) max(var(--la-s-4), env(safe-area-inset-right, 0px))
+    max(var(--la-s-2), env(safe-area-inset-bottom, 0px))
+    max(var(--la-s-4), env(safe-area-inset-left, 0px));
+  /* Dark unless the page is light: the Atlas never sets a theme, and is
+     dark. */
+  border-top: 1px solid var(--neutral-800);
+  background: var(--neutral-950);
+  color: var(--neutral-100);
+  font-size: 0.875rem;
+  line-height: 1.4;
+
+  [data-theme='light'] & {
+    border-top-color: var(--neutral-300);
+    background: var(--neutral-50);
+    color: var(--neutral-800);
+  }
+}
+
+/* Out of the way: show mode, or a touch keyboard up. */
+.aside {
+  display: none;
+}
+
+.question {
+  flex: 1 1 22rem;
+  max-width: 46rem;
+  margin: 0;
+}
+
+.link {
+  color: var(--blue-300);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+
+  [data-theme='light'] & {
+    color: #4338ca;
+  }
+}
+
+.answers {
+  display: flex;
+  flex: 0 0 auto;
+  gap: var(--la-s-2);
+}
+
+/* Both answers: one rule, so neither reads as the default. The extra
+   classes outrank Button's own size and colours, which follow the theme
+   rather than the strip. The outline, --neutral-500, is 4.2:1 against the
+   dark strip and 4.5:1 against the light one. */
+.bar .answers > .answer {
+  --color: var(--neutral-100);
+  --bg-color: var(--neutral-900);
+  --hover-color: white;
+  --hover-bg-color: var(--neutral-800);
+
+  min-width: 6.5rem;
+  min-height: 36px;
+  border: 1px solid var(--neutral-500);
+  font-size: 0.875rem;
+  font-weight: 600;
+
+  [data-theme='light'] & {
+    --color: var(--neutral-800);
+    --bg-color: white;
+    --hover-color: black;
+    --hover-bg-color: var(--neutral-100);
+  }
+}
+
+@media (pointer: coarse) {
+  .bar .answers > .answer {
+    min-height: var(--la-tap);
+  }
+}
+
+/* A phone held upright: the answers share the row under the question. */
+@media (max-width: 479px) {
+  .answers {
+    flex: 1 1 100%;
+  }
+
+  .bar .answers > .answer {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bar {
+    animation: arrive var(--la-dur-base) var(--la-ease);
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
