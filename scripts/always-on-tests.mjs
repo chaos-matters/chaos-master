@@ -77,6 +77,11 @@ export const ALWAYS_ON = [
     genre: 'filesystem',
   },
   {
+    file: 'src/selfHostedFonts.test.ts',
+    why: 'walks packages/app and packages/landing for Google font hosts, and reads inter.css, index.html and Base.astro',
+    genre: 'filesystem',
+  },
+  {
     file: 'src/viewTransitionCallers.test.ts',
     why: 'walks all of src/ for document.startViewTransition calls that bypass lib/viewTransition',
     genre: 'filesystem',
