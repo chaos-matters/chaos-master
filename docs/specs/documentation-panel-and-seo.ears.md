@@ -492,7 +492,7 @@ pointing at its own sitemap, and shall emit no robots meta tag.
 
 _(`packages/landing/src/pages/robots.txt.ts:18-32` (`PRODUCTION`) — the file is an Astro route
 rather than a `public/` asset precisely so the two deploys can differ;
-`Base.astro:42` (`nofollow`) emits the meta tag only under the review flag.
+`Base.astro:48` (`nofollow`) emits the meta tag only under the review flag.
 `packages/landing/public/sitemap.xml` lists the single production URL.)_
 
 ### REQ-DS-038 — The landing review deploy is excluded, twice
@@ -502,7 +502,7 @@ rather than a `public/` asset precisely so the two deploys can differ;
 `Sitemap:` line and shall emit `<meta name="robots" content="noindex, nofollow">`
 in every page head.
 
-_(`robots.txt.ts:16` (`isReviewDeploy`) and `:24-27` (`REVIEW`), `Base.astro:34` (`isReviewDeploy`) and `:42` (`nofollow`),
+_(`robots.txt.ts:16` (`isReviewDeploy`) and `:24-27` (`REVIEW`), `Base.astro:40` (`isReviewDeploy`) and `:48` (`nofollow`),
 `packages/landing/package.json` `build:review` / `deploy:dev`. The meta tag is
 reliable here — unlike on the app — because the landing is server-rendered HTML.
 The review origin is `about.dev.lumenapeiron.com`,
