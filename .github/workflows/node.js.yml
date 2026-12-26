@@ -150,10 +150,13 @@ jobs:
     - name: Build the app
       run: pnpm --filter chaos-master run build
 
-    # The landing site has no tests, which is defensible for a marketing page.
-    # Not building it is not: nothing else in CI compiles it.
+    # Nothing else in CI compiles the landing site. The build carries a made-up
+    # analytics id: tests/landing-analytics.ci.spec.ts serves it and checks
+    # that Google Analytics loads nothing before a yes.
     - name: Build landing
       run: pnpm --filter @chaos-master/landing run build
+      env:
+        PUBLIC_GA_ID: G-E2E0TEST00
 
     # Both sites serve Inter from packages/app/src/assets/fonts/inter. No
     # built file may name Google's font hosts (selfHostedFonts.test.ts holds
