@@ -500,7 +500,7 @@ untracked camera keeps the frame held, its `camera.rotation` included.
 
 _(`commands/builtins/renderSettings.ts:141-154` (`tracksDriveAny`), `:188-194` (`camera3D`), `:216-222` (`camera`), `:268-273` (`setPreviewHeld`);
 `utils/timeline.ts:1436-1504` (`advanceFrame`), `:1709-1710` (`clearAllTracks`), `:1754-1755` (`loadTracks`);
-`useSeekScrubber.ts:11-17` (`finishSeek`), `:33-36` (`finishSeek`), `:68-70` (`onCleanup`); `MainWorkspace.tsx:2317-2323` (`pause`).)_
+`useSeekScrubber.ts:11-17` (`finishSeek`), `:33-36` (`finishSeek`), `:68-70` (`onCleanup`); `MainWorkspace.tsx:2280-2286` (`pause`).)_
 
 ### REQ-TA-026 — Playback advances at the configured rate, or on quality with Auto FPS
 
@@ -1076,7 +1076,7 @@ its keys shall be dropped and it shall be placed by position.
 
 _(`audioTargets.ts:66-81` (`targetTransform`), `:87-105` (`targetVariation`), `audioMapping.ts:115-117` (`flameTargetKey`),
 `audioTargetIds.ts:77-89` (`reconcileTransformTargets`), `:97-114` (`retargetTransform`), `:130-145` (`adoptImportedWiring`), `audioWiringUpgrade.ts:38-52` (`upgradeLegacyWiring`),
-`commands/builtins/audio.ts:81` (`upgradeLegacyWiring`), `:159` (`upgradeLegacyWiring`), `hooks/useWorkspaceReplay.ts:294` (`upgradeLegacyWiring`); guarded by
+`commands/builtins/audio.ts:81` (`upgradeLegacyWiring`), `:159` (`upgradeLegacyWiring`), `hooks/useWorkspaceReplay.ts:296` (`upgradeLegacyWiring`); guarded by
 `audioTargets.test.ts:128` "drives two variations of one type separately", `:138` "follows its transform when the flame is reordered",
 `:152` "goes inert when its transform or variation is gone", `audioTargetIds.test.ts:130` "takes wiring from another flame by position",
 `AudioReactivePanel.rows.test.tsx:87` "says so when the transform a row drives was deleted",
@@ -1185,7 +1185,7 @@ its gradient.
 
 _(`jsonQueryParam.ts:193-210` (`buildSharePayload`), `:317` (`parseAudioWiring`),
 `audioWiringParse.ts:8-14` (`parseAudioWiring`), `lib/audioWiringLoad.ts:13-19` (`restoreLoadedAudioWiring`),
-`MainWorkspace.tsx:2915` (`restoreLoadedAudioWiring`), `utils/shareLink.ts:33-41` (`userAudioWiring`), `ShareLinkModal.tsx:58-62` (`sharedAudioWiring`); guarded by
+`MainWorkspace.tsx:2876` (`restoreLoadedAudioWiring`), `utils/shareLink.ts:33-41` (`userAudioWiring`), `ShareLinkModal.tsx:58-62` (`sharedAudioWiring`); guarded by
 `jsonQueryParam.test.ts:50` "travels with the flame",
 `:58` "is dropped on its own when it does not fit, and the flame still opens",
 `:70` "is absent from a link made before links carried it",
@@ -1196,8 +1196,8 @@ _(`jsonQueryParam.ts:193-210` (`buildSharePayload`), `:317` (`parseAudioWiring`)
 `lib/audioWiringLoad.test.ts:47` "puts the rows back and leaves audio off".)_
 
 _(`recentFlames.ts:128-140` (`readStoredEntry`), `useWorkspaceAutosave.ts:137` (`getAudioMapping`),
-`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2694` (`restoreLoadedAudioWiring`),
-`:830` (`restoreLoadedAudioWiring`), `pauseSave.ts:246` (`audio`), `ExportJobHost.tsx:88-94` (`saveImageJobToRecents`),
+`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2655` (`restoreLoadedAudioWiring`),
+`:837` (`restoreLoadedAudioWiring`), `pauseSave.ts:246` (`audio`), `ExportJobHost.tsx:88-94` (`saveImageJobToRecents`),
 `ExportPngDialog.tsx:1119` (`getAudioMapping`), `:1316` (`getAudioMapping`); guarded by
 `recentFlames.test.ts:764` "comes back with the entry Save for Later stored it in",
 `:794` "is dropped when it does not fit, and its entry stays",
@@ -1233,7 +1233,7 @@ opened without its animation: the animation data is damaged." A link whose flame
 opened shall not say that it reverted to the default flame.
 
 _(`utils/animationPayload.ts:31` (`readAnimation`), `:76` (`onTimelineFrames`), `:115` (`readConfig`),
-`utils/timeline.ts:347` (`clampTimelineConfig`), `MainWorkspace.tsx:2929` (`ANIMATION_DAMAGED_MESSAGE`),
+`utils/timeline.ts:347` (`clampTimelineConfig`), `MainWorkspace.tsx:2890` (`ANIMATION_DAMAGED_MESSAGE`),
 `useAppDragAndDrop.ts:111` (`animationDamaged`), `LoadFlameModal.tsx:791` (`animationDamaged`). Guarded by
 `animationPayload.test.ts:75` "leaves out an animation with a track that has no keyframes",
 `:96` "brings settings an older build wrote into range",

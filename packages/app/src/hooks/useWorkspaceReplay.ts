@@ -119,10 +119,12 @@ export interface UseWorkspaceReplayParams {
       flameA: FlameDescriptor
       flameB: FlameDescriptor
     } | null>
-    setSidebarDiffView: Setter<{
-      flameA: FlameDescriptor
-      flameB: FlameDescriptor
-    } | null>
+    setSidebarDiffView: (
+      view: {
+        flameA: FlameDescriptor
+        flameB: FlameDescriptor
+      } | null,
+    ) => void
     showBlendGallery: Accessor<boolean>
     setShowBlendGallery: Setter<boolean>
     showAudioPanel: Accessor<boolean>

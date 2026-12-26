@@ -313,7 +313,7 @@ file instead of rediscovering the architecture every session.
 | [index.ts](../../packages/app/src/stores/index.ts) | _(no header comment)_ |
 | [showMode.ts](../../packages/app/src/stores/showMode.ts) | Show mode: every control off the screen and only the flame on it, for a performer, a DJ or anyone watching the show. |
 | [workspaceExportStore.ts](../../packages/app/src/stores/workspaceExportStore.ts) | _(no header comment)_ |
-| [workspaceLayoutStore.ts](../../packages/app/src/stores/workspaceLayoutStore.ts) | _(no header comment)_ |
+| [workspaceLayoutStore.ts](../../packages/app/src/stores/workspaceLayoutStore.ts) | The workspace layout: which device class the window is, the sidebar and the panels it shows, the timeline, and which editor cards are open. |
 | [workspaceSelectionStore.ts](../../packages/app/src/stores/workspaceSelectionStore.ts) | _(no header comment)_ |
 <!-- prettier-ignore-end -->
 

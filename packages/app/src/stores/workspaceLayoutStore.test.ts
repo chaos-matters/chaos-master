@@ -1,6 +1,7 @@
-import { createRoot } from 'solid-js'
+import { createComputed, createRoot } from 'solid-js'
 import { describe, expect, it, vi } from 'vitest'
 import { classifyLayout, createWorkspaceLayoutStore, deckFits, deckFitsWidth, isTouchLayout, isWideLayout, screenShortEdge, WIDE_LAYOUT_MIN_WIDTH, } from './workspaceLayoutStore'
+import type { WorkspaceLayoutStore } from './workspaceLayoutStore'
 
 /** The store derives its class from one resize listener, so tests drive that. */
 function resizeTo(width: number, height: number) {
@@ -286,5 +287,181 @@ describe('workspaceLayoutStore', () => {
     } finally {
       warn.mockRestore()
     }
+  })
+})
+
+/** Every flag `revealPanel` writes, as one record. */
+function panelsOf(store: WorkspaceLayoutStore) {
+  return {
+    sidebar: store.showSidebar(),
+    hidden: store.sidebarHidden(),
+    diff: store.diffViewOpen(),
+    blend: store.showBlendGallery(),
+    audio: store.showAudioPanel(),
+    sonification: store.showSonificationPanel(),
+  }
+}
+
+/** A store with every flag set the other way from a fresh one: the sidebar
+ *  closed and slid away, a diff open, and all three panels on. */
+function everythingSet(store: WorkspaceLayoutStore) {
+  store.setShowSidebar(false)
+  store.setSidebarHidden(true)
+  store.setDiffViewOpen(true)
+  store.setShowBlendGallery(true)
+  store.setShowAudioPanel(true)
+  store.setShowSonificationPanel(true)
+}
+
+describe('revealPanel', () => {
+  const withStore = (run: (store: WorkspaceLayoutStore) => void) => {
+    createRoot((dispose) => {
+      const store = createWorkspaceLayoutStore(false)
+      everythingSet(store)
+      run(store)
+      dispose()
+    })
+  }
+
+  it('starts with no panel and no diff', () => {
+    createRoot((dispose) => {
+      const store = createWorkspaceLayoutStore(true)
+      expect(panelsOf(store)).toEqual({
+        sidebar: true,
+        hidden: false,
+        diff: false,
+        blend: false,
+        audio: false,
+        sonification: false,
+      })
+      dispose()
+    })
+  })
+
+  it.each([
+    ['blend', { blend: true, audio: false, sonification: false }],
+    ['audio', { blend: false, audio: true, sonification: false }],
+    ['sonification', { blend: false, audio: false, sonification: true }],
+    ['editor', { blend: false, audio: false, sonification: false }],
+  ] as const)(
+    '%s, on its own: opens it, closes the other panels, leaves the sidebar and the diff',
+    (panel, panels) => {
+      withStore((store) => {
+        store.revealPanel(panel)
+        expect(panelsOf(store)).toEqual({
+          sidebar: false,
+          hidden: true,
+          diff: true,
+          ...panels,
+        })
+      })
+    },
+  )
+
+  it.each([
+    ['blend', { blend: true, audio: false, sonification: false }],
+    ['audio', { blend: false, audio: true, sonification: false }],
+    ['sonification', { blend: false, audio: false, sonification: true }],
+    ['editor', { blend: false, audio: false, sonification: false }],
+  ] as const)(
+    '%s, show: also shows the sidebar, but leaves it slid away and the diff on top',
+    (panel, panels) => {
+      withStore((store) => {
+        store.revealPanel(panel, 'show')
+        expect(panelsOf(store)).toEqual({
+          sidebar: true,
+          hidden: true,
+          diff: true,
+          ...panels,
+        })
+      })
+    },
+  )
+
+  it.each([
+    ['blend', { blend: true, audio: false, sonification: false }],
+    ['audio', { blend: false, audio: true, sonification: false }],
+    ['sonification', { blend: false, audio: false, sonification: true }],
+    ['editor', { blend: false, audio: false, sonification: false }],
+  ] as const)(
+    '%s, reveal: also slides the sidebar back in and closes the diff',
+    (panel, panels) => {
+      withStore((store) => {
+        store.revealPanel(panel, 'reveal')
+        expect(panelsOf(store)).toEqual({
+          sidebar: true,
+          hidden: false,
+          diff: false,
+          ...panels,
+        })
+      })
+    },
+  )
+
+  it('leaves the cards, the timeline and the randomizer alone', () => {
+    withStore((store) => {
+      store.setRandomizerOpen(true)
+      store.setShowTimeline(false)
+      store.setRenderCardOpen(false)
+      store.revealPanel('audio', 'reveal')
+      expect(store.randomizerOpen()).toBe(true)
+      expect(store.showTimeline()).toBe(false)
+      expect(store.renderCardOpen()).toBe(false)
+    })
+  })
+
+  // Each write below happens outside any update, as a click handler's do,
+  // so a computation sees every state in between. Inside `createRoot`'s
+  // callback the writes would be batched and it would see only the last.
+  it.each([
+    ['blend', (store: WorkspaceLayoutStore) => store.showBlendGallery()],
+    ['audio', (store: WorkspaceLayoutStore) => store.showAudioPanel()],
+    [
+      'sonification',
+      (store: WorkspaceLayoutStore) => store.showSonificationPanel(),
+    ],
+  ] as const)(
+    'never closes and reopens %s while it is open',
+    (panel, isOpen) => {
+      // A sound panel that went away for an instant would be silenced by the
+      // effects that stop hidden audio.
+      const { store, seen, dispose } = createRoot((dispose) => {
+        const store = createWorkspaceLayoutStore(false)
+        store.revealPanel(panel)
+        const seen: boolean[] = []
+        createComputed(() => seen.push(isOpen(store)))
+        return { store, seen, dispose }
+      })
+      store.revealPanel(panel, 'reveal')
+      store.revealPanel(panel, 'show')
+      store.revealPanel(panel)
+      expect(seen).toEqual([true])
+      dispose()
+    },
+  )
+
+  it('opens the panel only once the sidebar is up and the diff is gone', () => {
+    const { store, atOpen, dispose } = createRoot((dispose) => {
+      const store = createWorkspaceLayoutStore(false)
+      everythingSet(store)
+      store.setShowBlendGallery(false)
+      const atOpen: ReturnType<typeof panelsOf>[] = []
+      createComputed(() => {
+        if (store.showBlendGallery()) atOpen.push(panelsOf(store))
+      })
+      return { store, atOpen, dispose }
+    })
+    store.revealPanel('blend', 'reveal')
+    expect(atOpen).toEqual([
+      {
+        sidebar: true,
+        hidden: false,
+        diff: false,
+        blend: true,
+        audio: false,
+        sonification: false,
+      },
+    ])
+    dispose()
   })
 })

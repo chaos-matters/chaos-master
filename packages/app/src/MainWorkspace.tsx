@@ -437,10 +437,17 @@ export function MainWorkspace(props: AppProps) {
   const { isCompact, setCompact } = useCompactMode()
   const _requestModal = useRequestModal()
 
-  const [sidebarDiffView, setSidebarDiffView] = createSignal<{
+  // The diff's two flames; whether it is open is the layout store's to say.
+  const [diffFlames, setDiffFlames] = createSignal<{
     flameA: FlameDescriptor
     flameB: FlameDescriptor
   } | null>(null)
+  const sidebarDiffView = () =>
+    layoutStore.diffViewOpen() ? diffFlames() : null
+  const setSidebarDiffView = (view: ReturnType<typeof diffFlames>) => {
+    setDiffFlames(view)
+    layoutStore.setDiffViewOpen(view !== null)
+  }
   let sidebarScrollRef: HTMLDivElement | undefined
   let randomizerCardRef: HTMLDivElement | undefined
   createEffect(() => {
@@ -736,9 +743,9 @@ export function MainWorkspace(props: AppProps) {
    * A capability handed over by a Home "Explore" card, waiting to be applied.
    *
    * Held here rather than acted on in the effect below for the same reason
-   * `loadedAnimation` is: the functions that open the panels are declared much
-   * further down (they need the panel signals), and the hand-off arrives before
-   * the flame has finished landing. A separate effect drains it.
+   * `loadedAnimation` is: the functions that act on it are declared much
+   * further down, and the hand-off arrives before the flame has finished
+   * landing. A separate effect drains it.
    */
   const [pendingCapability, setPendingCapability] = createSignal<string>()
 
@@ -915,7 +922,6 @@ export function MainWorkspace(props: AppProps) {
     })
   }
 
-  const [showBlendGallery, setShowBlendGallery] = createSignal(false)
   // Whether the blend-flame gallery is being used to set a static blend or to
   // set up a morph animation (animated blendWeight). Branches the gallery's
   // onSelect handler.
@@ -924,7 +930,6 @@ export function MainWorkspace(props: AppProps) {
   >('blend')
 
   // Audio-reactive panel state
-  const [showAudioPanel, setShowAudioPanel] = createSignal(false)
   /**
    * Does the track keep playing once the audio panel is closed?
    *
@@ -1038,12 +1043,13 @@ export function MainWorkspace(props: AppProps) {
   })
 
   // Sonification state
-  const [showSonificationPanel, setShowSonificationPanel] = createSignal(false)
   const [sonificationEnabled, setSonificationEnabled] = createSignal(false)
   const audioPanelVisible = () =>
-    showAudioPanel() && layoutStore.sidebarPanelShown() && !sidebarDiffView()
+    layoutStore.showAudioPanel() &&
+    layoutStore.sidebarPanelShown() &&
+    !sidebarDiffView()
   const sonificationPanelVisible = () =>
-    showSonificationPanel() &&
+    layoutStore.showSonificationPanel() &&
     showSidebar() &&
     (!isMobile() || !sidebarHidden())
 
@@ -1103,12 +1109,7 @@ export function MainWorkspace(props: AppProps) {
   })
 
   const revealSonificationPanel = () => {
-    setShowSidebar(true)
-    setSidebarHidden(false)
-    setSidebarDiffView(null)
-    setShowBlendGallery(false)
-    setShowAudioPanel(false)
-    setShowSonificationPanel(true)
+    layoutStore.revealPanel('sonification', 'reveal')
   }
 
   /** Explicitly enabling generated audio is authored intent. Keep its stop
@@ -1148,7 +1149,7 @@ export function MainWorkspace(props: AppProps) {
       disable: () => {
         executeCommand('sonification.setEnabled', cmdContext, false)
       },
-      hide: () => setShowSonificationPanel(false),
+      hide: () => layoutStore.setShowSonificationPanel(false),
     })
   }
 
@@ -1187,42 +1188,32 @@ export function MainWorkspace(props: AppProps) {
 
   function pickBlendFlame() {
     setBlendIntent('blend')
-    setShowAudioPanel(false)
     closeSonificationPanelAsAuthoredAction()
-    setShowSidebar(true)
-    setShowBlendGallery(true)
+    layoutStore.revealPanel('blend', 'show')
   }
 
   function pickMorphFlame() {
     setBlendIntent('morph')
-    setShowAudioPanel(false)
     closeSonificationPanelAsAuthoredAction()
-    setShowSidebar(true)
-    setShowBlendGallery(true)
+    layoutStore.revealPanel('blend', 'show')
   }
 
   function pickBreedFlame() {
     setBlendIntent('breed')
-    setShowAudioPanel(false)
     closeSonificationPanelAsAuthoredAction()
-    setShowSidebar(true)
-    setShowBlendGallery(true)
+    layoutStore.revealPanel('blend', 'show')
   }
 
   function pickEvolveFlame() {
     setBlendIntent('evolve')
-    setShowAudioPanel(false)
     closeSonificationPanelAsAuthoredAction()
-    setShowSidebar(true)
-    setShowBlendGallery(true)
+    layoutStore.revealPanel('blend', 'show')
   }
 
   function pickDiffFlame() {
     setBlendIntent('diff')
-    setShowAudioPanel(false)
     closeSonificationPanelAsAuthoredAction()
-    setShowSidebar(true)
-    setShowBlendGallery(true)
+    layoutStore.revealPanel('blend', 'show')
   }
 
   function openDiffView(flameA: FlameDescriptor, flameB: FlameDescriptor) {
@@ -2211,16 +2202,8 @@ export function MainWorkspace(props: AppProps) {
     expandAnimation = false,
     preserveSonificationOutput = false,
   } = {}) => {
-    setShowSidebar(true)
-    setSidebarHidden(false)
-    setSidebarDiffView(null)
-    setShowBlendGallery(false)
-    setShowAudioPanel(false)
-    if (preserveSonificationOutput) {
-      setShowSonificationPanel(false)
-    } else {
-      closeSonificationPanelAsAuthoredAction()
-    }
+    if (!preserveSonificationOutput) closeSonificationPanelAsAuthoredAction()
+    layoutStore.revealPanel('editor', 'reveal')
     setQuickPickState(null)
     setRandomizerOpen(true)
     if (expandAnimation) {
@@ -2234,24 +2217,6 @@ export function MainWorkspace(props: AppProps) {
   // Timeline "Animate" button.
   const openAnimationGenerator = () => {
     openRandomizerCard({ expandAnimation: true })
-  }
-
-  /**
-   * Show the sidebar and clear whatever is currently covering it.
-   *
-   * Every sidebar panel below lives behind the same chain of `Show`s
-   * (diff view > blend gallery > audio > sonification > the editor), so opening
-   * one means closing the others as well as un-hiding the sidebar itself — a
-   * hand-off that only set its own flag would silently do nothing on mobile, or
-   * with a diff open.
-   */
-  const revealSidebar = () => {
-    setShowSidebar(true)
-    setSidebarHidden(false)
-    setSidebarDiffView(null)
-    setShowBlendGallery(false)
-    setShowAudioPanel(false)
-    setShowSonificationPanel(false)
   }
 
   /**
@@ -2290,17 +2255,15 @@ export function MainWorkspace(props: AppProps) {
    */
   const resetWorkspaceForHandoff = () => {
     // ── Overlays and panels ────────────────────────────────────────────────
-    // Everything `openCapability`/`revealSidebar` can open, plus the pickers a
+    // Everything `openCapability`/`revealPanel` can open, plus the pickers a
     // previous session could have left covering the sidebar.
     setShowSidebar(true)
     setSidebarHidden(!isWideLayout())
     setSidebarDiffView(null)
-    setShowBlendGallery(false)
+    layoutStore.revealPanel('editor')
     setBlendIntent('blend')
     setQuickPickState(null)
     setRandomizerOpen(false)
-    setShowAudioPanel(false)
-    setShowSonificationPanel(false)
 
     // ── Live modulation ────────────────────────────────────────────────────
     // Both loops write render settings continuously while enabled, so left on
@@ -2363,16 +2326,14 @@ export function MainWorkspace(props: AppProps) {
         openRandomizerCard()
         return
       case 'genetics':
-        revealSidebar()
+        layoutStore.revealPanel('editor', 'reveal')
         pickBreedFlame()
         return
       case 'audio':
-        revealSidebar()
-        setShowAudioPanel(true)
+        layoutStore.revealPanel('audio', 'reveal')
         return
       case 'sonification':
-        revealSidebar()
-        setShowSonificationPanel(true)
+        layoutStore.revealPanel('sonification', 'reveal')
         return
       default:
         // Content can be newer than this build: gallery_items.capability is a
@@ -3561,12 +3522,12 @@ export function MainWorkspace(props: AppProps) {
         setTimelineCollapsed,
         sidebarDiffView,
         setSidebarDiffView,
-        showBlendGallery,
-        setShowBlendGallery,
-        showAudioPanel,
-        setShowAudioPanel,
-        showSonificationPanel,
-        setShowSonificationPanel,
+        showBlendGallery: layoutStore.showBlendGallery,
+        setShowBlendGallery: layoutStore.setShowBlendGallery,
+        showAudioPanel: layoutStore.showAudioPanel,
+        setShowAudioPanel: layoutStore.setShowAudioPanel,
+        showSonificationPanel: layoutStore.showSonificationPanel,
+        setShowSonificationPanel: layoutStore.setShowSonificationPanel,
         quickPickState,
         setQuickPickState,
         hoveredVariationType,
@@ -3590,7 +3551,9 @@ export function MainWorkspace(props: AppProps) {
         replayColorViewRequest,
         setReplayColorViewRequest,
       },
-      revealSidebar,
+      revealSidebar: () => {
+        layoutStore.revealPanel('editor', 'reveal')
+      },
       openRandomizerCard,
       handlePreviewBlend: blendPick.preview,
       setHoveredBlendName: blendPick.name,
@@ -3773,14 +3736,11 @@ export function MainWorkspace(props: AppProps) {
                   }}
                   onBlendWeightChange={setBlendWeight}
                   onAudioReactive={() => {
-                    setShowBlendGallery(false)
                     closeSonificationPanelAsAuthoredAction()
-                    setShowAudioPanel(true)
+                    layoutStore.revealPanel('audio')
                   }}
                   onSonification={() => {
-                    setShowBlendGallery(false)
-                    setShowAudioPanel(false)
-                    setShowSonificationPanel(true)
+                    layoutStore.revealPanel('sonification')
                   }}
                   showTimeline={showTimeline}
                   timeline={timeline}
@@ -3909,18 +3869,15 @@ export function MainWorkspace(props: AppProps) {
                 setTouchLayoutPreference('desktop')
                 showToast('Switched to Desktop Layout for Audio Reactive', 3500)
               }
-              setShowBlendGallery(false)
               closeSonificationPanelAsAuthoredAction()
-              setShowAudioPanel(true)
+              layoutStore.revealPanel('audio')
             }}
             onSonification={() => {
               if (isTouchLayout()) {
                 setTouchLayoutPreference('desktop')
                 showToast('Switched to Desktop Layout for Sonification', 3500)
               }
-              setShowBlendGallery(false)
-              setShowAudioPanel(false)
-              setShowSonificationPanel(true)
+              layoutStore.revealPanel('sonification')
             }}
             onTimelineToggle={() => {
               if (isTouchLayout()) {
@@ -3968,11 +3925,11 @@ export function MainWorkspace(props: AppProps) {
               setSidebarEl={setSidebarEl}
               sidebarDiffView={sidebarDiffView}
               closeSidebarDiff={closeSidebarDiff}
-              showBlendGallery={showBlendGallery}
-              setShowBlendGallery={setShowBlendGallery}
-              showAudioPanel={showAudioPanel}
-              setShowAudioPanel={setShowAudioPanel}
-              showSonificationPanel={showSonificationPanel}
+              showBlendGallery={layoutStore.showBlendGallery}
+              setShowBlendGallery={layoutStore.setShowBlendGallery}
+              showAudioPanel={layoutStore.showAudioPanel}
+              setShowAudioPanel={layoutStore.setShowAudioPanel}
+              showSonificationPanel={layoutStore.showSonificationPanel}
               closeSonificationPanelAsAuthoredAction={
                 closeSonificationPanelAsAuthoredAction
               }
