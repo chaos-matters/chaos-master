@@ -1,4 +1,10 @@
 ---
+// Inter comes from the app's copy (packages/app/src/assets/fonts/inter), so
+// both sites ship one set of files. The ?url import names the Latin file for
+// the preload below; the build emits it once, under the same hashed name the
+// url() in inter.css gets.
+import '@/assets/fonts/inter/inter.css'
+import interLatin from '@/assets/fonts/inter/inter-latin.woff2?url'
 import '../styles/global.css'
 import Nav from '../components/Nav.astro'
 import Footer from '../components/Footer.astro'
@@ -96,11 +102,15 @@ const isReviewDeploy = import.meta.env.PUBLIC_REVIEW_DEPLOY === 'true'
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href={canonical} />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Every page sets Latin text in Inter: fetch it with the stylesheet
+         instead of after it. crossorigin makes it the request a font load
+         makes, so it is downloaded once. -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      href={interLatin}
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
 
     <title>{title}</title>
