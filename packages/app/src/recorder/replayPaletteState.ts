@@ -1,7 +1,9 @@
+// The palette's restore stash beside the flame: the colours Unselect gives
+// back, kept atomic with each undo step and coherent through a replay.
 import { tryValidateTransformColorSnapshot } from './schema'
 import type { TransformColorSnapshot } from './schema'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
-import type { ChangeHistory } from '@/utils/createStoreHistory'
+import type { ChangeHistory, HistoryCommitOptions, } from '@/utils/createStoreHistory'
 
 export type { TransformColorSnapshot } from './schema'
 
@@ -68,6 +70,9 @@ export function paletteRestoreColorsAfterReplayCommand(
  * history entry. Palette apply/remove and whole-document loads all change
  * what a later Palette “Unselect” is allowed to restore; undo/redo therefore
  * has to move that provenance together with the document patches.
+ *
+ * `alongside` is anything else that entry moves: a load's outgoing animation
+ * (lib/loadUndo.ts).
  */
 export function runPaletteRestoreTransition(
   history: Pick<ChangeHistory<FlameDescriptor>, 'startPreview' | 'commit'>,
@@ -76,6 +81,7 @@ export function runPaletteRestoreTransition(
   setColors: (colors: TransformColorSnapshot) => void,
   description: string,
   writeDocument: () => void,
+  alongside: Pick<HistoryCommitOptions, 'undoEffect' | 'redoEffect'> = {},
 ): void {
   const previous = cloneTransformColors(before)
   const next = cloneTransformColors(after)
@@ -86,9 +92,11 @@ export function runPaletteRestoreTransition(
   history.commit({
     undoEffect: () => {
       setColors(cloneTransformColors(previous))
+      alongside.undoEffect?.()
     },
     redoEffect: () => {
       setColors(cloneTransformColors(next))
+      alongside.redoEffect?.()
     },
   })
 }
