@@ -16,9 +16,9 @@
  * The mark is READ FROM public/favicon.svg at generation time, so the geometry
  * lives in exactly one place -- change the favicon and the card follows.
  *
- * Headless Chromium renders the type (no WebGPU needed); Inter loads from
- * Google Fonts, the same source the landing page uses, so network access is
- * required.
+ * Headless Chromium renders the type (no WebGPU needed). Inter is the Latin
+ * file both sites serve (packages/app/src/assets/fonts/inter), read from disk
+ * and handed to the page as a data: URL, so the card needs no network.
  *
  * Run (after pnpm install):
  *   node packages/landing/scripts/generate-og-cover.mjs
@@ -46,6 +46,12 @@ const H = 1260
 const CROP = { x: 0, y: 30, w: 1440, h: 756 }
 
 const heroB64 = readFileSync(HERO).toString('base64')
+// Every character on the card is in the Latin subset.
+const INTER_LATIN = resolve(
+  __dirname,
+  '../../app/src/assets/fonts/inter/inter-latin.woff2',
+)
+const interB64 = readFileSync(INTER_LATIN).toString('base64')
 // One source of truth for the mark: the shipped favicon.
 const MARK = readFileSync(resolve(__dirname, '../public/favicon.svg'), 'utf8')
   .replace(/<\?xml[^>]*\?>/, '')
@@ -55,10 +61,9 @@ const html = /* html */ `<!doctype html>
 <html>
 <head>
 <meta charset="utf-8" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=block" rel="stylesheet" />
 <style>
+  @font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900;
+    font-display: block; src: url(data:font/woff2;base64,${interB64}) format('woff2'); }
   * { margin: 0; padding: 0; }
   html, body { width: ${W}px; height: ${H}px; overflow: hidden; background: #000; }
   #stage { position: relative; width: ${W}px; height: ${H}px; }
