@@ -61,6 +61,6 @@
     "eslint": "^9.39.4",
     "fake-indexeddb": "^6.2.9",
     "vite-plugin-qrcode": "^0.4.1",
-    "wrangler": "^4.157.0"
+    "wrangler": "4.157.0"
   }
 }
