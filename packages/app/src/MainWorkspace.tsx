@@ -3726,13 +3726,6 @@ export function MainWorkspace(props: AppProps) {
               closeSonificationPanelAsAuthoredAction()
               layoutStore.revealPanel('audio')
             }}
-            onSonification={() => {
-              if (isTouchLayout()) {
-                setTouchLayoutPreference('desktop')
-                showToast('Switched to Desktop Layout for Sonification', 3500)
-              }
-              layoutStore.revealPanel('sonification')
-            }}
             onTimelineToggle={() => {
               if (isTouchLayout()) {
                 setTouchLayoutPreference('desktop')

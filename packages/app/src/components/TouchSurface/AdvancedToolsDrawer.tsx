@@ -9,7 +9,6 @@ export interface AdvancedToolsDrawerProps {
   onFlameClash?: () => void
   onBreed?: () => void
   onAudio?: () => void
-  onSonification?: () => void
   onTimelineToggle?: () => void
   onExportPng?: () => void
   onShare?: () => void
