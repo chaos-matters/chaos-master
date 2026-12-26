@@ -1743,7 +1743,8 @@
   transition: opacity 0.15s;
 }
 
-.custom-var-item:hover .custom-var-item-actions {
+.custom-var-item:hover .custom-var-item-actions,
+.custom-var-item:has(:focus-visible) .custom-var-item-actions {
   opacity: 1;
 }
 
@@ -1805,6 +1806,19 @@
 .custom-var-item-btn svg {
   width: 0.75rem;
   height: 0.75rem;
+}
+
+/* A finger has no hover to show the buttons with, and needs more of them. A
+   laptop with a touch screen has a mouse and a finger. */
+@media (hover: none), (any-pointer: coarse) {
+  .custom-var-item-actions {
+    opacity: 1;
+  }
+
+  .custom-var-item-btn {
+    width: 2rem;
+    height: 2rem;
+  }
 }
 
 .custom-var-empty {

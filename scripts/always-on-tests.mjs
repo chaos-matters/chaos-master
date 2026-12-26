@@ -133,6 +133,11 @@ export const ALWAYS_ON = [
     genre: 'filesystem',
   },
   {
+    file: 'src/components/WorkspaceSidebar/CustomVariationsSection.test.tsx',
+    why: "reads App.module.css to check that a row's buttons show without a mouse",
+    genre: 'filesystem',
+  },
+  {
     file: 'src/components/WorkspaceSidebar/sidebarGlass.module.test.ts',
     why: 'reads App.module.css to check the canvas box beside the glass sidebar and the hooks its captions read',
     genre: 'filesystem',
