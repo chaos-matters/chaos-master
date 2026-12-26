@@ -166,7 +166,7 @@ swiftshader standing in for a GPU:
 
 | Project       | Specs                         | Runs                               | Today               |
 | ------------- | ----------------------------- | ---------------------------------- | ------------------- |
-| `chromium-ci` | `tests/*.ci.spec.ts`          | CI, every push; `pnpm test:e2e:ci` | 28 specs, 116 tests |
+| `chromium-ci` | `tests/*.ci.spec.ts`          | CI, every push; `pnpm test:e2e:ci` | 28 specs, 119 tests |
 | `chromium`    | every other `tests/*.spec.ts` | only when someone runs it locally  | 9 specs, 32 tests   |
 
 **Only `*.ci.spec.ts` runs in CI.** A spec in the `chromium` project is

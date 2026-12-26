@@ -2849,19 +2849,29 @@ export function MainWorkspace(props: AppProps) {
       }
 
       if (IS_DEV) console.info('[share] applying flame from shared URL')
-      history.replace(deepClone(validated))
+      // Opened on this link already, or a load like any other when it
+      // arrived after the mount (lib/initialFlame.ts).
+      const arrivedLate = !isOpenedOn(data.flame)
+      if (arrivedLate) {
+        writeLoad('Open shared flame', () => {
+          setFlameDescriptor(() => deepClone(validated), 'Open shared flame')
+        })
+      }
       opened = true
 
       if (data.animation && data.animation.tracks.length > 0) {
         timeline.loadTracks(data.animation.tracks)
         timeline.setAnimationEnabled(true)
         setAnimationEnabled(true)
-        timeline.setConfig({
-          ...timeline.config(),
-          ...data.animation.config,
-        })
+        timeline.setConfig({ ...timeline.config(), ...data.animation.config })
         timeline.goToFrame(0)
         timeline.play()
+      } else if (arrivedLate) {
+        setLoadedAnimation({
+          flame: validated,
+          tracks: [],
+          config: defaultTimelineConfig(),
+        })
       }
       restoreLoadedAudioWiring(cmdContext, data.audio)
     } catch (err) {

@@ -1,8 +1,11 @@
 // Pins what Share Link makes of the open flame (the flame as it is now, its
 // animation and its audio wiring), and that opening the link gives the same
-// flame back (refactor WP5, before the share code leaves MainWorkspace).
+// flame back (refactor WP5, before the share code leaves MainWorkspace). A
+// link the workspace opened on leaves Undo nothing to do; one that resolves
+// after the workspace is a load, and one Undo goes back to the starter flame.
 import { expect, test } from './helpers'
-import { closeShareLink, flameOf, IDENTITY_2D, keyframesOf, openWorkspace, shareLink, stopPlayback, } from './workspaceNet'
+import { callTool } from './pilotLock'
+import { animationNow, closeShareLink, expectOneUndoBringsBack, flameOf, IDENTITY_2D, keyframesOf, openWorkspace, shareLink, shareParam, stopPlayback, undoStateOf, } from './workspaceNet'
 
 /**
  * The dialog itself (its toggles, Copy JSON, the short link) is tested with
@@ -126,5 +129,79 @@ test.describe('share link', () => {
     const again = await shareLink(page)
     expect(again.payload).toEqual(made.payload)
     expect(again.payload.audio).toEqual(audio)
+  })
+
+  test('leaves Undo nothing to do when the workspace opened on the link', async ({
+    page,
+  }) => {
+    await openWorkspace(page, { payload: { flame, animation } })
+    await stopPlayback(page)
+    expect((await undoStateOf(page)).canUndo).toBe(false)
+  })
+
+  test('a short link that resolves late is a load, and one Undo takes it back', async ({
+    page,
+  }) => {
+    await openWorkspace(page, {
+      query: '?s=latelink',
+      api: async () => {
+        await page.route('**/api/shorten/latelink', async (route) => {
+          // Answered after the workspace has mounted on its starter flame.
+          await new Promise((resolve) => setTimeout(resolve, 1500))
+          await route.fulfill({
+            json: { payload: shareParam({ flame, animation }) },
+          })
+        })
+      },
+    })
+    await expect(page.getByTestId('end-frame')).toHaveText(String(END_FRAME))
+    await stopPlayback(page)
+    const opened = await flameOf(page)
+    expect(opened).toMatchObject({ metadata: flame.metadata })
+
+    await page.getByRole('button', { name: 'Undo', exact: true }).click()
+    expect(await flameOf(page)).not.toEqual(opened)
+    expect(await animationNow(page)).toBeUndefined()
+  })
+
+  test('a short link without an animation, resolving late, clears a timeline started meanwhile', async ({
+    page,
+  }) => {
+    let answer: () => void = () => undefined
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    await openWorkspace(page, {
+      query: '?s=latestill',
+      api: async () => {
+        await page.route('**/api/shorten/latestill', async (route) => {
+          // Held until the starter flame has a timeline of its own.
+          await answered
+          await route.fulfill({ json: { payload: shareParam({ flame }) } })
+        })
+      },
+    })
+    const track = {
+      parameterPath: 'palettePhase',
+      keyframes: [{ frame: 0, value: 0.5 }],
+    }
+    expect(
+      await callTool(page, 'execute_command', {
+        commandId: 'timeline.addKeyframe',
+        args: [track.parameterPath, 0.5, 0],
+      }),
+    ).toMatchObject({ success: true })
+    const starter = await flameOf(page)
+
+    answer()
+    await expect
+      .poll(async () => (await flameOf(page)).metadata?.name)
+      .toBe(flame.metadata.name)
+    expect(await animationNow(page)).toBeUndefined()
+
+    await expectOneUndoBringsBack(page, starter, {
+      tracks: [track],
+      config: {},
+    })
   })
 })
