@@ -1101,7 +1101,7 @@ export function MainWorkspace(props: AppProps) {
   })
 
   const revealSonificationPanel = () => {
-    layoutStore.revealPanel('sonification', 'reveal')
+    layoutStore.revealPanel('sonification')
   }
 
   /** Explicitly enabling generated audio is authored intent. Keep its stop
@@ -1181,31 +1181,31 @@ export function MainWorkspace(props: AppProps) {
   function pickBlendFlame() {
     setBlendIntent('blend')
     closeSonificationPanelAsAuthoredAction()
-    layoutStore.revealPanel('blend', 'show')
+    layoutStore.revealPanel('blend')
   }
 
   function pickMorphFlame() {
     setBlendIntent('morph')
     closeSonificationPanelAsAuthoredAction()
-    layoutStore.revealPanel('blend', 'show')
+    layoutStore.revealPanel('blend')
   }
 
   function pickBreedFlame() {
     setBlendIntent('breed')
     closeSonificationPanelAsAuthoredAction()
-    layoutStore.revealPanel('blend', 'show')
+    layoutStore.revealPanel('blend')
   }
 
   function pickEvolveFlame() {
     setBlendIntent('evolve')
     closeSonificationPanelAsAuthoredAction()
-    layoutStore.revealPanel('blend', 'show')
+    layoutStore.revealPanel('blend')
   }
 
   function pickDiffFlame() {
     setBlendIntent('diff')
     closeSonificationPanelAsAuthoredAction()
-    layoutStore.revealPanel('blend', 'show')
+    layoutStore.revealPanel('blend')
   }
 
   function openDiffView(flameA: FlameDescriptor, flameB: FlameDescriptor) {
@@ -2175,7 +2175,7 @@ export function MainWorkspace(props: AppProps) {
     preserveSonificationOutput = false,
   } = {}) => {
     if (!preserveSonificationOutput) closeSonificationPanelAsAuthoredAction()
-    layoutStore.revealPanel('editor', 'reveal')
+    layoutStore.revealPanel('editor')
     setQuickPickState(null)
     setRandomizerOpen(true)
     if (expandAnimation) {
@@ -2227,12 +2227,12 @@ export function MainWorkspace(props: AppProps) {
    */
   const resetWorkspaceForHandoff = () => {
     // ── Overlays and panels ────────────────────────────────────────────────
-    // Everything `openCapability`/`revealPanel` can open, plus the pickers a
+    // Everything `openCapability` can open, plus the pickers a
     // previous session could have left covering the sidebar.
     setShowSidebar(true)
     setSidebarHidden(!isWideLayout())
     setSidebarDiffView(null)
-    layoutStore.revealPanel('editor')
+    layoutStore.closePanels()
     setBlendIntent('blend')
     setQuickPickState(null)
     setRandomizerOpen(false)
@@ -2298,14 +2298,13 @@ export function MainWorkspace(props: AppProps) {
         openRandomizerCard()
         return
       case 'genetics':
-        layoutStore.revealPanel('editor', 'reveal')
         pickBreedFlame()
         return
       case 'audio':
-        layoutStore.revealPanel('audio', 'reveal')
+        layoutStore.revealPanel('audio')
         return
       case 'sonification':
-        layoutStore.revealPanel('sonification', 'reveal')
+        layoutStore.revealPanel('sonification')
         return
       default:
         // Content can be newer than this build: gallery_items.capability is a
@@ -3544,7 +3543,7 @@ export function MainWorkspace(props: AppProps) {
         setReplayColorViewRequest,
       },
       revealSidebar: () => {
-        layoutStore.revealPanel('editor', 'reveal')
+        layoutStore.revealPanel('editor')
       },
       openRandomizerCard,
       handlePreviewBlend: blendPick.preview,

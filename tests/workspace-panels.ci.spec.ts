@@ -1,7 +1,7 @@
-// Pins which sidebar panel each opener in the desktop layout shows, which ones
-// it closes, and what it leaves alone: the sidebar's own visibility, a diff
-// on top, a sidebar slid away on a narrow window. Then the panels a phone
-// opens from its tools drawer, which switches it to the desktop layout.
+// Every opener in the desktop layout puts its sidebar panel on screen, whatever
+// covered it: another panel, a hidden sidebar, a diff on top, a sidebar slid
+// away on a narrow window. Then the panels a phone opens from its tools
+// drawer, which switches it to the desktop layout.
 import { expect, test } from './helpers'
 import { moreButton, openWorkspace, workspaceMenu } from './workspaceNet'
 import type { Page } from '@playwright/test'
@@ -13,8 +13,8 @@ import type { Page } from '@playwright/test'
  * The sidebar shows one thing at a time, in this order: a diff, the flame
  * gallery (blend, morph, breed, evolve, diff), the Audio Reactive panel, the
  * Sonification panel, and otherwise the editor. Each panel has its own flag,
- * so a flag can stay set under a panel that covers it; the diff checks below
- * pin one such case.
+ * so a flag can stay set under a panel that covers it: closing a panel must
+ * show the editor and nothing left over.
  */
 
 const sidebar = (page: Page) => page.locator('[data-tour-target="sidebar"]')
@@ -92,16 +92,20 @@ test.describe('the sidebar panels', () => {
     await expect(editor(page)).toBeVisible()
   })
 
-  test('Blend brings a hidden sidebar back, the Audio menu does not', async ({
+  test('the Audio menu and Blend bring a hidden sidebar back', async ({
     page,
   }) => {
     await hideSidebar(page)
     await audioReactive(page)
-    await expect(sidebar(page)).toHaveCount(0)
+    await expect(audioPanel(page)).toBeVisible()
 
+    await hideSidebar(page)
+    await sonification(page)
+    await expect(sonificationPanel(page)).toBeVisible()
+
+    await hideSidebar(page)
     await pickBlend(page)
     await expect(gallery(page)).toBeVisible()
-    // Blend closed the audio panel it found under the hidden sidebar.
     await sidebar(page).getByRole('button', { name: 'Close (Esc)' }).click()
     await expect(editor(page)).toBeVisible()
   })
@@ -118,17 +122,16 @@ test.describe('the sidebar panels', () => {
     await expect(audioPanel(page)).toHaveCount(0)
   })
 
-  test('a diff stays over the panel the Audio menu opens under it', async ({
-    page,
-  }) => {
+  test('the Audio menu and Blend close a diff', async ({ page }) => {
     await openDiff(page)
     await audioReactive(page)
-    await expect(diffPanel(page)).toBeVisible()
-    await expect(audioPanel(page)).toHaveCount(0)
-
-    // Back to Editor closes only the diff, so the audio panel shows.
-    await diffPanel(page).click()
     await expect(audioPanel(page)).toBeVisible()
+    await expect(diffPanel(page)).toHaveCount(0)
+
+    await openDiff(page)
+    await pickBlend(page)
+    await expect(gallery(page)).toBeVisible()
+    await expect(diffPanel(page)).toHaveCount(0)
   })
 
   test('Animate closes a diff', async ({ page }) => {
@@ -158,20 +161,88 @@ test.describe('the sidebar panels on a narrow window', () => {
     await expect(sidebar(page)).toHaveClass(/sidebarHidden/)
   })
 
-  test('Blend and the Audio menu leave the sidebar slid away', async ({
+  for (const { opener, open, panel } of [
+    { opener: 'Blend', open: pickBlend, panel: gallery },
+    {
+      opener: 'Morph',
+      open: (page: Page) =>
+        page.getByRole('button', { name: 'Morph...', exact: true }).click(),
+      panel: (page: Page) => gallery(page, 'Pick End Flame'),
+    },
+    {
+      opener: 'Animate',
+      open: async (page: Page) => {
+        // The timeline, which holds the button, starts closed on this width.
+        await page.locator('[data-tour-target="show-timeline"]').click()
+        await animate(page)
+      },
+      panel: generator,
+    },
+    { opener: 'Audio Reactive', open: audioReactive, panel: audioPanel },
+    { opener: 'Sonification', open: sonification, panel: sonificationPanel },
+  ]) {
+    test(`${opener} slides the sidebar back in`, async ({ page }) => {
+      await open(page)
+      await expect(sidebar(page)).not.toHaveClass(/sidebarHidden/)
+      await expect(panel(page)).toBeInViewport()
+    })
+  }
+
+  test('the toolbar leaves an open sidebar alone, the canvas slides it away', async ({
     page,
   }) => {
-    await pickBlend(page)
-    await expect(gallery(page)).toBeAttached()
-    await expect(sidebar(page)).toHaveClass(/sidebarHidden/)
-
-    await audioReactive(page)
-    await expect(audioPanel(page)).toBeAttached()
-    await expect(sidebar(page)).toHaveClass(/sidebarHidden/)
-
+    // Held upright the sidebar covers the whole canvas; sideways, a part.
+    await page.setViewportSize({ width: 760, height: 560 })
     await page.getByRole('button', { name: 'Toggle sidebar' }).click()
     await expect(sidebar(page)).not.toHaveClass(/sidebarHidden/)
-    await expect(audioPanel(page)).toBeVisible()
+    await page.getByRole('button', { name: 'Audio', exact: true }).click()
+    await expect(sidebar(page)).not.toHaveClass(/sidebarHidden/)
+    await page.keyboard.press('Escape')
+
+    await page
+      .locator('[data-tour-target="canvas"]')
+      .click({ position: { x: 700, y: 120 } })
+    await expect(sidebar(page)).toHaveClass(/sidebarHidden/)
+  })
+})
+
+test.describe('the floating buttons on a narrow window', () => {
+  test.use({ viewport: { width: 700, height: 900 } })
+
+  test('lie over the bottom bar, and under the sidebar while it is in', async ({
+    page,
+  }) => {
+    await openWorkspace(page, {
+      gpu: false,
+      init: () => {
+        localStorage.setItem(
+          'chaos-master-chaos-touch-layout-pref',
+          JSON.stringify('desktop'),
+        )
+      },
+    })
+    const timeline = page.locator('[data-tour-target="show-timeline"]')
+    const handle = page.getByTitle('Drag to move / double-tap to collapse')
+    await expect(sidebar(page)).toHaveClass(/sidebarHidden/)
+
+    // Dropped at the foot of the window, where the timeline opens over them.
+    await handle.hover()
+    await page.mouse.down()
+    await page.mouse.move(60, 860, { steps: 5 })
+    await page.mouse.up()
+    await timeline.click()
+    await expect(timeline).toHaveAttribute('title', /^Hide timeline/)
+    await timeline.click()
+    await expect(timeline).toHaveAttribute('title', 'Show timeline')
+
+    // Back at the top, where the sidebar's panels have their close button.
+    await handle.hover()
+    await page.mouse.down()
+    await page.mouse.move(500, 70, { steps: 5 })
+    await page.mouse.up()
+    await sonification(page)
+    await sidebar(page).getByRole('button', { name: 'Close (Esc)' }).click()
+    await expect(sonificationPanel(page)).toHaveCount(0)
   })
 })
 
@@ -201,10 +272,24 @@ test.describe('the panels from the tools drawer on a phone', () => {
         .getByRole('button', { name: tool })
         .click()
       await expect(workspaceMenu(page)).toBeVisible()
-      await expect(panel(page)).toBeAttached()
-      await expect(sidebar(page)).toHaveClass(/sidebarHidden/)
-      await page.getByRole('button', { name: 'Toggle sidebar' }).click()
-      await expect(panel(page)).toBeVisible()
+      await expect(sidebar(page)).not.toHaveClass(/sidebarHidden/)
+      await expect(panel(page)).toBeInViewport()
     })
   }
+
+  test('nothing lies over the panel, from its close button to its last control', async ({
+    page,
+  }) => {
+    await page
+      .getByRole('dialog', { name: 'Advanced Tools Drawer' })
+      .getByRole('button', { name: 'Audio Reactive & Beats' })
+      .click()
+    // A click waits until nothing else would take it. The bottom bar lay over
+    // the first of the two, the floating buttons over the second.
+    await sidebar(page)
+      .getByRole('button', { name: /^Keep audio playing after closing/ })
+      .click()
+    await audioPanel(page).click()
+    await expect(audioPanel(page)).toHaveCount(0)
+  })
 })

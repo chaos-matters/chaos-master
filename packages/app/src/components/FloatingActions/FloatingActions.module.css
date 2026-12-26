@@ -1,7 +1,9 @@
 .widget {
   composes: optionalPanel from '@/styles/designSystem/glass.module.css';
   position: fixed;
-  z-index: 200;
+  /* Under the sidebar while it lies over the canvas on a narrow window
+     (.layout in App.module.css). */
+  z-index: var(--floating-actions-z, 200);
   display: flex;
   flex-direction: row;
   align-items: stretch;

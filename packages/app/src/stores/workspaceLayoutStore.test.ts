@@ -344,50 +344,10 @@ describe('revealPanel', () => {
     ['sonification', { blend: false, audio: false, sonification: true }],
     ['editor', { blend: false, audio: false, sonification: false }],
   ] as const)(
-    '%s, on its own: opens it, closes the other panels, leaves the sidebar and the diff',
+    'puts %s on screen whatever covered it, and closes the other panels',
     (panel, panels) => {
       withStore((store) => {
         store.revealPanel(panel)
-        expect(panelsOf(store)).toEqual({
-          sidebar: false,
-          hidden: true,
-          diff: true,
-          ...panels,
-        })
-      })
-    },
-  )
-
-  it.each([
-    ['blend', { blend: true, audio: false, sonification: false }],
-    ['audio', { blend: false, audio: true, sonification: false }],
-    ['sonification', { blend: false, audio: false, sonification: true }],
-    ['editor', { blend: false, audio: false, sonification: false }],
-  ] as const)(
-    '%s, show: also shows the sidebar, but leaves it slid away and the diff on top',
-    (panel, panels) => {
-      withStore((store) => {
-        store.revealPanel(panel, 'show')
-        expect(panelsOf(store)).toEqual({
-          sidebar: true,
-          hidden: true,
-          diff: true,
-          ...panels,
-        })
-      })
-    },
-  )
-
-  it.each([
-    ['blend', { blend: true, audio: false, sonification: false }],
-    ['audio', { blend: false, audio: true, sonification: false }],
-    ['sonification', { blend: false, audio: false, sonification: true }],
-    ['editor', { blend: false, audio: false, sonification: false }],
-  ] as const)(
-    '%s, reveal: also slides the sidebar back in and closes the diff',
-    (panel, panels) => {
-      withStore((store) => {
-        store.revealPanel(panel, 'reveal')
         expect(panelsOf(store)).toEqual({
           sidebar: true,
           hidden: false,
@@ -398,12 +358,26 @@ describe('revealPanel', () => {
     },
   )
 
+  it('leaves the sidebar and the diff alone when it only closes the panels', () => {
+    withStore((store) => {
+      store.closePanels()
+      expect(panelsOf(store)).toEqual({
+        sidebar: false,
+        hidden: true,
+        diff: true,
+        blend: false,
+        audio: false,
+        sonification: false,
+      })
+    })
+  })
+
   it('leaves the cards, the timeline and the randomizer alone', () => {
     withStore((store) => {
       store.setRandomizerOpen(true)
       store.setShowTimeline(false)
       store.setRenderCardOpen(false)
-      store.revealPanel('audio', 'reveal')
+      store.revealPanel('audio')
       expect(store.randomizerOpen()).toBe(true)
       expect(store.showTimeline()).toBe(false)
       expect(store.renderCardOpen()).toBe(false)
@@ -432,8 +406,7 @@ describe('revealPanel', () => {
         createComputed(() => seen.push(isOpen(store)))
         return { store, seen, dispose }
       })
-      store.revealPanel(panel, 'reveal')
-      store.revealPanel(panel, 'show')
+      store.revealPanel(panel)
       store.revealPanel(panel)
       expect(seen).toEqual([true])
       dispose()
@@ -451,7 +424,7 @@ describe('revealPanel', () => {
       })
       return { store, atOpen, dispose }
     })
-    store.revealPanel('blend', 'reveal')
+    store.revealPanel('blend')
     expect(atOpen).toEqual([
       {
         sidebar: true,

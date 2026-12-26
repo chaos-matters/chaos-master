@@ -4,6 +4,9 @@
   right: 1rem;
   z-index: 1;
   pointer-events: auto;
+  /* Off while the sidebar covers the canvas it turns (.layout in
+     App.module.css). */
+  visibility: var(--orientation-gizmo-visibility, inherit);
 }
 
 .gizmo {

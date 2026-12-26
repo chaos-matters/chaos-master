@@ -318,14 +318,10 @@ describe('real UI recorder coverage ratchet', () => {
     // Closing the panel first would let the safety effect silence the output,
     // and the take would replay with the sound still on.
     const stop = 'closeSonificationPanelAsAuthoredAction()'
-    // System paths: a replay, a flame from Home and a fresh workspace silence
-    // it without recording anything. The live pilot's spotlight goes through
+    // System paths: a replay and a flame from Home silence it without
+    // recording anything. The live pilot's spotlight goes through
     // `revealSidebar` too, which docs/agent/BUGS.md lists as open.
-    const unrecorded = new Set([
-      'revealSidebar',
-      'openCapability',
-      'resetWorkspaceForHandoff',
-    ])
+    const unrecorded = new Set(['revealSidebar', 'openCapability'])
     const nameOf = (node: ts.Node): string => {
       const { parent } = node
       if (ts.isFunctionDeclaration(node)) return node.name?.text ?? ''
@@ -368,6 +364,8 @@ describe('real UI recorder coverage ratchet', () => {
       'pickEvolveFlame',
       'pickMorphFlame',
     ])
+    // closePanels silences it too, and only the reset from Home may use it.
+    expect(workspaceAst.text.split('layoutStore.closePanels()')).toHaveLength(2)
   })
 
   it('keeps symmetry-row follow-cam anchors on the dedicated card', () => {

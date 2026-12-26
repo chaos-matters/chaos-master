@@ -1051,13 +1051,13 @@ the points a still frame stops at, and under a tenth of them for a sixth to a fi
 time, so the picture is grainier while the zoom moves.
 
 _(`utils/renderedFlame.ts:84` (`zoomFactor`), `components/Duel/SeatView.tsx:54` (`viewZoom`),
-`components/CanvasViewport/CanvasViewport.tsx:226` (`renderedZoom`), `:327` (`viewZoom`),
+`components/CanvasViewport/CanvasViewport.tsx:226` (`renderedZoom`), `:330` (`viewZoom`),
 `lib/WheelZoomCamera2D.tsx:110` (`viewZoom`), `:27` (`viewZoom`); guarded by
 `WheelZoomCamera2D.viewZoom.test.tsx:106` "shows the view zoom and writes the authored zoom by exactly the wheel step",
 `:114` "leaves the camera alone when a frame of music keeps the zoom where it was",
 `:127` "keeps the point under the pointer where the picture shows it" and
 `renderedFlame.test.ts:138` "is a factor on the flame own zoom, and 1 without a zoom row" and
-`CanvasViewport.wiring.test.tsx:183` "shows the zoom the music makes of the flame, and gestures keep the authored one".)_
+`CanvasViewport.wiring.test.tsx:217` "shows the zoom the music makes of the flame, and gestures keep the authored one".)_
 
 ### REQ-TA-040 — A target keeps pointing at what it was wired to
 
@@ -1190,7 +1190,7 @@ its gradient.
 
 _(`jsonQueryParam.ts:193-210` (`buildSharePayload`), `:317` (`parseAudioWiring`),
 `audioWiringParse.ts:8-14` (`parseAudioWiring`), `lib/audioWiringLoad.ts:13-19` (`restoreLoadedAudioWiring`),
-`MainWorkspace.tsx:2876` (`restoreLoadedAudioWiring`), `utils/shareLink.ts:33-41` (`userAudioWiring`), `ShareLinkModal.tsx:58-62` (`sharedAudioWiring`); guarded by
+`MainWorkspace.tsx:2875` (`restoreLoadedAudioWiring`), `utils/shareLink.ts:33-41` (`userAudioWiring`), `ShareLinkModal.tsx:58-62` (`sharedAudioWiring`); guarded by
 `jsonQueryParam.test.ts:50` "travels with the flame",
 `:58` "is dropped on its own when it does not fit, and the flame still opens",
 `:70` "is absent from a link made before links carried it",
@@ -1201,7 +1201,7 @@ _(`jsonQueryParam.ts:193-210` (`buildSharePayload`), `:317` (`parseAudioWiring`)
 `lib/audioWiringLoad.test.ts:47` "puts the rows back and leaves audio off".)_
 
 _(`recentFlames.ts:128-140` (`readStoredEntry`), `useWorkspaceAutosave.ts:138` (`getAudioMapping`),
-`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2627` (`restoreLoadedAudioWiring`),
+`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2626` (`restoreLoadedAudioWiring`),
 `:829` (`restoreLoadedAudioWiring`), `pauseSave.ts:246` (`audio`), `ExportJobHost.tsx:88-94` (`saveImageJobToRecents`),
 `ExportPngDialog.tsx:1119` (`getAudioMapping`), `:1316` (`getAudioMapping`); guarded by
 `recentFlames.test.ts:764` "comes back with the entry Save for Later stored it in",
@@ -1238,7 +1238,7 @@ opened without its animation: the animation data is damaged." A link whose flame
 opened shall not say that it reverted to the default flame.
 
 _(`utils/animationPayload.ts:31` (`readAnimation`), `:76` (`onTimelineFrames`), `:115` (`readConfig`),
-`utils/timeline.ts:347` (`clampTimelineConfig`), `MainWorkspace.tsx:2887` (`ANIMATION_DAMAGED_MESSAGE`),
+`utils/timeline.ts:347` (`clampTimelineConfig`), `MainWorkspace.tsx:2886` (`ANIMATION_DAMAGED_MESSAGE`),
 `useAppDragAndDrop.ts:111` (`animationDamaged`), `LoadFlameModal.tsx:791` (`animationDamaged`). Guarded by
 `animationPayload.test.ts:75` "leaves out an animation with a track that has no keyframes",
 `:96` "brings settings an older build wrote into range",
@@ -1285,9 +1285,9 @@ load brought either. The WebMCP tool that loads a share link
 (`webmcp/tools/shareLink.ts`) is not covered yet: it loads the link's flame
 alone, keeps the open flame's tracks and drops the link's.
 
-_(`lib/loadUndo.ts:76` (`createLoadUndo`), `:110` (`swap`); `MainWorkspace.tsx:2703` (`writeLoad`),
-`:2708` (`loadWithoutAnimation`), `:1250` (`acceptDialogFlame`), `:781` (`keepForUndo`),
-`:784` (`isOpenedOn`) for a hand-off, `:2854` (`isOpenedOn`) for a shared link, `:501` (`onOpenedOn`);
+_(`lib/loadUndo.ts:76` (`createLoadUndo`), `:110` (`swap`); `MainWorkspace.tsx:2702` (`writeLoad`),
+`:2707` (`loadWithoutAnimation`), `:1250` (`acceptDialogFlame`), `:781` (`keepForUndo`),
+`:784` (`isOpenedOn`) for a hand-off, `:2853` (`isOpenedOn`) for a shared link, `:501` (`onOpenedOn`);
 `lib/initialFlame.ts:25` (`resolveInitialFlame`); `useWorkspaceAutosave.ts:194` (`loadUndoSessions`),
 `documentLoad.ts:89` (`documentReplacedByRedo`). Guarded by
 `loadUndo.test.ts:403` "brings back the flame and the animation the load left behind",
@@ -1352,8 +1352,8 @@ covered, however often a change asks it to", `:107` "draws the flame as it is
 then on the first frame after the page goes", `:125` "draws once when the page
 goes while a dialog keeps the canvas parked", `:136` "still draws a change
 behind a dialog once, and then waits", `:146` "draws nothing for a canvas built
-while covered, until the page goes", `CanvasViewport.wiring.test.tsx:338` "draws
-nothing under Home or the Arcade, and an image export still draws" and `:357`
+while covered, until the page goes", `CanvasViewport.wiring.test.tsx:375` "draws
+nothing under Home or the Arcade, and an image export still draws" and `:391`
 "draws nothing under a duel, until the sidebar is raised over it".)_
 
 ### REQ-TA-049 — A redraw that only grades keeps the filtered points
