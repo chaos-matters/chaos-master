@@ -1,5 +1,6 @@
 import { onCleanup } from 'solid-js'
 import { useOptionalToast } from '@/contexts/ToastContext'
+import { documentReplacedByRedo } from '@/lib/documentLoad'
 import { askBeforeLeaving } from '@/routing/pageLinks'
 import { autosaveIntervalMin, autosaveRecents } from '@/utils/autosaveSettings'
 import { getOldestRecentFlame, MAX_RECENT_FLAMES, saveRecentFlame, upsertRecentFlame, } from '@/utils/recentFlames'
@@ -137,12 +138,22 @@ export function useWorkspaceAutosave(params: UseWorkspaceAutosaveParams) {
       audio: getAudioMapping(),
     })
   let autosaveBaseline = autosaveSnapshot()
+  /** The sound wiring in that baseline: the one part of a document no Undo
+   *  touches, so it can hold work when an Undo leaves the document. */
+  const wiringNow = () => JSON.stringify(getAudioMapping())
+  let baselineWiring = wiringNow()
   let editingSince: number | null = null
+  /** Unsaved whatever the baseline says: a flame an Undo or Redo brought
+   *  back across a load, with work no entry holds yet. */
+  let owesSave = false
   let lastAutosaveAt = 0
 
-  const isFlameDirty = () => autosaveSnapshot() !== autosaveBaseline
+  const isEdited = () => autosaveSnapshot() !== autosaveBaseline
+  const isFlameDirty = () => owesSave || isEdited()
   const markSavedBaseline = () => {
     autosaveBaseline = autosaveSnapshot()
+    baselineWiring = wiringNow()
+    owesSave = false
   }
   /**
    * A different document is on screen: re-take the baseline, and start a
@@ -160,9 +171,39 @@ export function useWorkspaceAutosave(params: UseWorkspaceAutosaveParams) {
    * both halves.
    */
   const markLoadedBaseline = () => {
-    autosaveBaseline = autosaveSnapshot()
+    markSavedBaseline()
     editingSince = null
     autosaveSessionId = newAutosaveId()
+  }
+  /**
+   * The two sides of a load crossed by Undo and Redo (lib/loadUndo.ts).
+   *
+   * An Undo brings back a flame that counts as unsaved until it is written,
+   * into the entry this undo step gave it the first time, or a new one.
+   * Nothing else in Recents is written over: an edit after the Undo leaves
+   * no Redo of the load, so that entry only ever holds this flame as the
+   * Undo brought it back. A pause saves it and points the next launch at
+   * it, and work dropped with "open anyway" is saved again. The
+   * five-minute reminder waits for an edit.
+   *
+   * A Redo is the load again: the reopen pointer goes as after any load, and
+   * the flame is clean, unless it was unsaved when the Undo left it or its
+   * sound wiring has changed since it was last loaded or saved. `left` is
+   * what the Undo noted about that.
+   */
+  const loadUndoSessions = {
+    startUnsaved: (id?: string) => {
+      const left = { owes: owesSave, wiring: baselineWiring }
+      markLoadedBaseline()
+      if (id !== undefined) autosaveSessionId = id
+      owesSave = true
+      return { entry: autosaveSessionId, left }
+    },
+    startLoaded: (left: { owes: boolean; wiring: string | undefined }) => {
+      markLoadedBaseline()
+      owesSave = left.owes || wiringNow() !== left.wiring
+      documentReplacedByRedo()
+    },
   }
 
   /**
@@ -257,7 +298,7 @@ export function useWorkspaceAutosave(params: UseWorkspaceAutosaveParams) {
    * second time over the answer that was just given (lib/documentLoad.ts).
    */
   const dropUnsavedWork = () => {
-    autosaveBaseline = autosaveSnapshot()
+    markSavedBaseline()
   }
 
   /**
@@ -267,8 +308,9 @@ export function useWorkspaceAutosave(params: UseWorkspaceAutosaveParams) {
    * At the cap the two things that could give way are both the user's: the
    * flame they are looking at, unsaved, or the oldest one they kept. The app
    * picking silently is how a tap on Library came to destroy the open
-   * document's keyframe tracks - undo brings a flame back, not its tracks -
-   * so it asks, with the same modal Save for Later asks with.
+   * document's keyframe tracks - undo brought the flame back and not its
+   * tracks then, and undo ends with the page - so it asks, with the same
+   * modal Save for Later asks with.
    *
    * A refusal is the other way the flush writes nothing, and it read as
    * success here for as long as only `full` was tested for: the replacement
@@ -470,7 +512,7 @@ export function useWorkspaceAutosave(params: UseWorkspaceAutosaveParams) {
   const AUTOSAVE_POLL_MS = 30_000
   const autosavePoll = setInterval(() => {
     const dirty = isFlameDirty()
-    if (dirty && editingSince === null) editingSince = Date.now()
+    if (editingSince === null && isEdited()) editingSince = Date.now()
 
     // The first-run question. It waits while a view with its own top bar
     // covers the editor (hooks/autosaveQuestion.ts).
@@ -493,6 +535,7 @@ export function useWorkspaceAutosave(params: UseWorkspaceAutosaveParams) {
     isFlameDirty,
     markSavedBaseline,
     markLoadedBaseline,
+    loadUndoSessions,
     autosaveNow,
     flushDirtyToRecents,
     prepareDocumentReplacement,

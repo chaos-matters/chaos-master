@@ -83,3 +83,9 @@ export function onDocumentReplaced(
 ): void {
   afterReplace = listener
 }
+
+/** A replacement with nothing to flush or ask: a Redo of a load, which puts
+ *  the loaded flame back (lib/loadUndo.ts). */
+export function documentReplacedByRedo(): void {
+  afterReplace?.(false)
+}

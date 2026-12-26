@@ -245,6 +245,53 @@ describe('the Recents entry a session writes to', () => {
       dispose()
     })
   })
+
+  it('saves the flame an Undo of a load brings back into an entry of its own', () => {
+    // An Undo or Redo across a load starts a fresh session (lib/loadUndo.ts).
+    // Handed its old one back, the returning flame read as clean, and its next
+    // write went over its own entry with the loaded flame's sound wiring.
+    createRoot((dispose) => {
+      const { autosave, setOpen } = workspace()
+      autosave.markLoadedBaseline()
+      setOpen('metadata', 'name', 'Outgoing work')
+      expect(autosave.flushDirtyToRecents()).toBe('saved')
+      setOpen('metadata', 'name', 'Loaded')
+      autosave.markLoadedBaseline()
+      setOpen('metadata', 'name', 'Loaded and edited')
+      expect(autosave.flushDirtyToRecents()).toBe('saved')
+      const before = loadRecentFlames()
+
+      // Undo of the edit, then of the load.
+      setOpen('metadata', 'name', 'Outgoing work')
+      autosave.loadUndoSessions.startUnsaved()
+      expect(autosave.isFlameDirty()).toBe(true)
+      expect(autosave.flushDirtyToRecents()).toBe('saved')
+
+      const after = loadRecentFlames()
+      expect(after).toHaveLength(3)
+      for (const entry of before) expect(after).toContainEqual(entry)
+      expect(autosave.isFlameDirty()).toBe(false)
+      dispose()
+    })
+  })
+
+  it('waits for an edit before the reminder, after an Undo of a load', () => {
+    vi.useFakeTimers()
+    setAutosaveRecents('off')
+    const { ws, dispose } = createRoot((dispose) => ({
+      ws: workspace(),
+      dispose,
+    }))
+    ws.autosave.markLoadedBaseline()
+    ws.autosave.loadUndoSessions.startUnsaved()
+    vi.advanceTimersByTime(8 * 60_000)
+    expect(ws.toasts).not.toContain(REMINDER)
+
+    ws.setOpen('metadata', 'name', 'Edited')
+    vi.advanceTimersByTime(6 * 60_000)
+    expect(ws.toasts).toContain(REMINDER)
+    dispose()
+  })
 })
 
 describe('a replacement the open flame could not be saved for', () => {
