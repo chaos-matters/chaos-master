@@ -1,6 +1,7 @@
 import { children, createEffect, createMemo, createSignal, createUniqueId, For, onCleanup, onMount, Show, } from 'solid-js'
 import { pageOverEditor } from '@/arcade/editorCover'
 import { CameraIcon, ColourWedge, ShapeTriangle, Shuffle, VariationSpiral, } from '@/icons'
+import { analyticsBarSpace } from '@/lib/analytics/barSpace'
 import { createBackLayer } from '@/lib/backStack'
 import { glassAllowed } from '@/lib/glass'
 import { haptic } from '@/lib/haptics'
@@ -46,7 +47,10 @@ export function EditorRail(props: EditorRailProps) {
   const [vh, setVh] = createSignal(viewportHeight())
   const [chrome, setChrome] = createSignal(0)
   const [dragHeight, setDragHeight] = createSignal<number | null>(null)
-  const heights = createMemo(() => detentHeights(vh(), vh() - chrome()))
+  // The page is shorter by the analytics question's strip while it is open
+  // (lib/analytics/barSpace.ts), and no resize event says so.
+  const stage = () => vh() - analyticsBarSpace()
+  const heights = createMemo(() => detentHeights(stage(), stage() - chrome()))
   const sheetHeight = () =>
     dragHeight() ?? clampSheetHeight(heightOf(detent(), heights()), heights())
 

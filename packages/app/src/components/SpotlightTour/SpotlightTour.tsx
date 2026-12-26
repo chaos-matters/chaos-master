@@ -4,6 +4,7 @@ import { pilotOwnsKeyboard } from '@/arcade/pilot'
 import { COVERED_ATTRIBUTES, visibleClientRect, } from '@/components/CanvasViewport/visibleCanvas'
 import { useSpotlightTour } from '@/contexts/SpotlightTourContext'
 import { useTheme } from '@/contexts/ThemeContext'
+import { stageHeight } from '@/lib/analytics/barSpace'
 import { isTouchLayout } from '@/stores/workspaceLayoutStore'
 import { clamp } from '@/utils/easing'
 import ui from './SpotlightTour.module.css'
@@ -129,7 +130,7 @@ export function SpotlightTour(props: SpotlightTourProps) {
     // it runs on under the floating deck, sidebar and rail sheet.
     const targetRect = visibleClientRect(target)
     const vw = window.innerWidth
-    const vh = window.innerHeight
+    const vh = stageHeight()
 
     // Check if target is in viewport
     const isOffScreen =
@@ -274,7 +275,7 @@ export function SpotlightTour(props: SpotlightTourProps) {
     const cardW = cardRef?.offsetWidth ?? 340
     const cardH = cardRef?.offsetHeight ?? 200
     const vw = window.innerWidth
-    const vh = window.innerHeight
+    const vh = stageHeight()
     setCentred(true)
     setCardStyle({
       top: `${keepInside((vh - cardH) / 2, cardH, vh)}px`,

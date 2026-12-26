@@ -353,7 +353,7 @@
     border-color 0.3s ease,
     box-shadow 0.3s ease,
     filter 0.3s ease;
-  max-height: calc(100vh - 110px);
+  max-height: calc(var(--la-stage-h, 100dvh) - 110px);
   overflow-y: auto;
   box-sizing: border-box;
   width: 320px;
@@ -1336,7 +1336,7 @@
 
 .winnerTrophyCard {
   width: 100%;
-  max-height: calc(100vh - 120px);
+  max-height: calc(var(--la-stage-h, 100dvh) - 120px);
   overflow-y: auto;
   background: rgba(10, 15, 29, 0.94);
   /* Literal on purpose: the arena keeps its own glass, not the app's. */

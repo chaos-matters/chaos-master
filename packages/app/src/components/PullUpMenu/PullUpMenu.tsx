@@ -1,5 +1,6 @@
 import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js'
 import { Portal } from 'solid-js/web'
+import { stageHeight } from '@/lib/analytics/barSpace'
 import { Button } from '../Button/Button'
 import ui from './PullUpMenu.module.css'
 
@@ -37,7 +38,7 @@ export function PullUpMenu(props: {
     const left = Math.min(rect.left, window.innerWidth - PANEL_MAX - 8)
     setAnchor({
       left: Math.max(8, left),
-      bottom: window.innerHeight - rect.top + 6,
+      bottom: stageHeight() - rect.top + 6,
       width: rect.width,
     })
   }

@@ -49,6 +49,36 @@ body {
   overscroll-behavior: none;
 }
 
+/* The analytics question (components/AnalyticsBar) gets a strip of its own at
+   the foot of the window while it is open, rather than a layer over the page.
+   Layout containment makes <body> the box every fixed layer is placed in, on
+   every page, and <body> ends where the strip starts: a layer placed from the
+   bottom edge, a full-screen page or the welcome screen stands on the strip,
+   and the pages size themselves to --la-stage-h. A modal dialog is in the top
+   layer, outside <body>'s box, and covers the strip while it is open.
+   Overflow moves to <html>, which hands it to the window as <body> did, so
+   <body> clips nothing and the strip below it shows. The strip owns the home
+   indicator's inset meanwhile. lib/analytics/barSpace.ts sets the attribute
+   and --la-analytics-bar, and tells the code that measures the window.
+   <html> takes the page's background, dark unless the page is light, so
+   nothing white shows behind the strip as it fades in. */
+:root[data-analytics-bar] {
+  --la-stage-h: calc(100dvh - var(--la-analytics-bar, 0px));
+  --la-safe-bottom: 0px;
+  overflow: hidden;
+  background-color: black;
+}
+
+:root[data-analytics-bar]:has(> body[data-theme='light']) {
+  background-color: var(--neutral-100);
+}
+
+:root[data-analytics-bar] body {
+  contain: layout;
+  height: var(--la-stage-h);
+  overflow: visible;
+}
+
 * {
   font-family: Inter;
   font-variant-numeric: tabular-nums;

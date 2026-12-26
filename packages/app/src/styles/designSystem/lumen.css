@@ -241,6 +241,11 @@
   --la-safe-left: env(safe-area-inset-left, 0px);
   --la-safe-right: env(safe-area-inset-right, 0px);
 
+  /* The height a page fills: the window, less the strip the analytics
+     question takes while it is open (styles/index.css). Read with the
+     window's height as fallback, var(--la-stage-h, 100dvh). */
+  --la-stage-h: 100dvh;
+
   --la-hud-h: 44px;
   --la-rail-h: 64px; /* the rail's peek row: a 56px capsule and 8px under it */
   --la-hud-top: max(var(--la-s-2), calc(var(--la-safe-top) + var(--la-s-2)));
@@ -307,7 +312,9 @@
       only) and every env() returns 0px, so a bare env() silently removes
       the padding on half the fleet.
    2. Height is 100dvh, never 100vh. The iOS URL-less WebView still reports
-      a stale 100vh through a keyboard show/hide cycle.
+      a stale 100vh through a keyboard show/hide cycle. A page that fills
+      the window takes var(--la-stage-h, 100dvh), which leaves the analytics
+      question its strip while it is open.
    3. Landscape honours --la-safe-left / --la-safe-right on the leading
       navigation rail and the trailing inspector deck, or the rail lands
       under the notch on an iPhone held rotated.

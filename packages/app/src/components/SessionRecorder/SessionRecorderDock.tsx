@@ -1,6 +1,7 @@
 import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js'
 import { useToast } from '@/contexts/ToastContext'
 import { ChevronDown, CircleHalf, Cross } from '@/icons'
+import { stageHeight } from '@/lib/analytics/barSpace'
 import { isSessionRecording } from '@/recorder/recorder'
 import { blockShowMode } from '@/stores/showMode'
 import { storeSession } from '@/utils/sessionsDB'
@@ -155,7 +156,7 @@ export function SessionRecorderDock(props: {
       ),
       y: Math.max(
         VIEWPORT_MARGIN_PX,
-        Math.min(window.innerHeight - VIEWPORT_MARGIN_PX - height, y),
+        Math.min(stageHeight() - VIEWPORT_MARGIN_PX - height, y),
       ),
     }
   }
@@ -186,7 +187,7 @@ export function SessionRecorderDock(props: {
       panelWidth,
       panelHeight,
       viewportWidth: window.innerWidth,
-      viewportHeight: window.innerHeight,
+      viewportHeight: stageHeight(),
     })
     const current = panelPlacement()
     if (
