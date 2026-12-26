@@ -1,7 +1,7 @@
 import { For, Show } from 'solid-js'
 import ui from '@/App.module.css'
 import { CollapsibleCard } from '@/components/CollapsibleCard/CollapsibleCard'
-import { BoxArrowRight, Plus, Share } from '@/icons'
+import { BoxArrowRight, Copy, Cross, Plus, Share } from '@/icons'
 import type { Accessor } from 'solid-js'
 import type { CustomVariationDef } from '@/flame/variations/custom/types'
 
@@ -78,7 +78,7 @@ export function CustomVariationsSection(props: CustomVariationsSectionProps) {
                     props.onDuplicateCustomVariation(def.id)
                   }}
                 >
-                  ⧉
+                  <Copy />
                 </button>
                 <button
                   class={ui.customVarItemBtn}
@@ -91,7 +91,7 @@ export function CustomVariationsSection(props: CustomVariationsSectionProps) {
                     props.onDeleteCustomVariation(def)
                   }}
                 >
-                  ×
+                  <Cross />
                 </button>
               </div>
             </div>
