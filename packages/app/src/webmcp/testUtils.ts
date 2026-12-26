@@ -129,9 +129,6 @@ export function createMockCommandContext(): CommandContext {
         .mockResolvedValue({ winner: 'A', finalScore: { A: 2, B: 1 } }),
       gameState: () => 'idle',
     },
-    camera: {
-      center: vi.fn(),
-    },
     // Present so commands whose normalizeArgs expands a boolean into the
     // bounded snapshot replay needs can be exercised without a workspace.
     sonification: {

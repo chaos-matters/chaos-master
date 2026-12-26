@@ -778,14 +778,6 @@ export function createReplayVideoDriver(
       },
     },
     view: worldView.commands,
-    camera: {
-      center: () => {
-        setFlameDescriptor((draft) => {
-          draft.renderSettings.camera.position = [0, 0]
-          draft.renderSettings.camera.zoom = 1
-        })
-      },
-    },
     seatId: DENIED,
     beforeCommand: DENIED,
     // The take's own steps say what the palette stash holds.

@@ -128,7 +128,6 @@ function makeTimelineWorld() {
         load: loadSnapshot,
       },
     },
-    camera: { center: () => undefined },
     modal: { open: () => undefined },
   }
 

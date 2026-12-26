@@ -95,12 +95,6 @@ function makeHeadlessWorld(start: FlameDescriptor) {
       setFps: () => {},
       addKeyframe: () => {},
     },
-    camera: {
-      center: () => {
-        setZoom(1)
-        setPosition(vec2f(0, 0))
-      },
-    },
     modal: { open: () => {} },
     // No timeline stack here, so the peeks report this history directly —
     // the router's own arbitration is covered in undoRouting.test.ts.
