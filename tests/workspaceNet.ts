@@ -127,8 +127,19 @@ export async function openWorkspace<Arg>(
     initArg?: Arg
     /** The touch layout has More where the desktop has the workspace menu. */
     touch?: boolean
+    /** False leaves the page without WebGPU: the editor stays usable and
+     *  previews show their posters (lib/Root.tsx). For a spec that mounts many
+     *  previews, which the software adapter loses its device under. */
+    gpu?: boolean
   } = {},
 ) {
+  if (options.gpu === false) {
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'gpu', {
+        get: () => undefined,
+      })
+    })
+  }
   await page.addInitScript(() => {
     localStorage.setItem('chaos-master-welcome-dismissed', 'true')
   })
