@@ -165,8 +165,6 @@ describe('real UI recorder coverage ratchet', () => {
       ['runGenerateFlame', 'flame.randomize'],
       ['runMutateFlame', 'flame.mutate'],
       ['handleLoadHistory', 'flame.history'],
-      ['pickSimulatorFlame', 'flame.simulator'],
-      ['pickAncestryFlame', 'flame.ancestry'],
     ] as const
 
     for (const [declaration, origin] of semanticLoads) {
@@ -176,6 +174,29 @@ describe('real UI recorder coverage ratchet', () => {
         `snapshotOrigin('${origin}')`,
       )
     }
+
+    // The simulator's and the ancestry tree's flame start without the
+    // animation, through the same load.
+    for (const [declaration, origin] of [
+      ['pickSimulatorFlame', 'flame.simulator'],
+      ['pickAncestryFlame', 'flame.ancestry'],
+    ] as const) {
+      expectNamedDeclarationToUse(
+        declaration,
+        'acceptDialogFlame(',
+        `snapshotOrigin('${origin}')`,
+      )
+    }
+    expectNamedDeclarationToUse(
+      'acceptDialogFlame',
+      'loadWithoutAnimation(',
+      'origin',
+    )
+    expectNamedDeclarationToUse(
+      'loadWithoutAnimation',
+      'executeFlameLoad(',
+      'origin',
+    )
 
     // Load Candidate and the Arena's fighter load run in their hooks, which
     // get the workspace's `executeFlameLoad` as `loadFlame`.

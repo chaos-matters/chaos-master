@@ -237,6 +237,29 @@ export const keyframesOf = (payload: SharePayload) =>
     keyframes: track.keyframes.map(({ frame, value }) => ({ frame, value })),
   }))
 
+/** The animation the open document has, as Share Link carries it: none
+ *  once its tracks are gone. */
+export async function animationNow(page: Page) {
+  const link = await shareLink(page)
+  await closeShareLink(page)
+  return link.payload.animation
+}
+
+/** One Undo brings back the flame a load replaced and its animation
+ *  (docs/specs/timeline-and-audio-modulation.ears.md, REQ-TA-050). */
+export async function expectOneUndoBringsBack(
+  page: Page,
+  before: FlameDetail,
+  animation: { tracks: unknown[]; config: Record<string, unknown> },
+) {
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  expect(await flameOf(page)).toEqual(before)
+  const link = await shareLink(page)
+  await closeShareLink(page)
+  expect(keyframesOf(link.payload)).toEqual(animation.tracks)
+  expect(link.payload.animation?.config).toMatchObject(animation.config)
+}
+
 /**
  * A share link with an animation starts playing as it opens, and the view
  * controls stay disabled while it plays. This stops it the way a person does,

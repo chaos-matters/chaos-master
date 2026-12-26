@@ -16,6 +16,8 @@ import { createBackLayer } from '@/lib/backStack'
 import { SHOWCASE_CONSENT_VERSION } from '@/lib/communityShowcase'
 import { replaceOpenDocument } from '@/lib/documentLoad'
 import { hapticsEnabled, setHapticsEnabled } from '@/lib/haptics'
+import { resolveInitialFlame } from '@/lib/initialFlame'
+import { createLoadUndo } from '@/lib/loadUndo'
 import { trackAppInit } from '@/lib/telemetry'
 import { onHandoffSeeded } from '@/lib/workspaceHandoff'
 import { ANIMATION_DAMAGED_MESSAGE } from '@/utils/animationPayload'
@@ -88,7 +90,6 @@ import { useTheme } from './contexts/ThemeContext'
 import { TimelineContextProvider } from './contexts/TimelineContext'
 import { DEFAULT_RENDER_INTERVAL_MS, IS_DEV } from './defaults'
 import { DEFAULT_BLEND_WEIGHT } from './flame/blend'
-import { example1 } from './flame/examples/example1'
 import { example34 } from './flame/examples/example34'
 import { initExample } from './flame/examples/initExample'
 import { initExample3D } from './flame/examples/initExample3D'
@@ -240,24 +241,6 @@ export function extractFlameVariationTypes(
  * opened from Home second must land in the state it would have landed in first.
  */
 const DEFAULT_ANIMATION_ENABLED = true
-
-function resolveInitialFlame(props: AppProps): FlameDescriptor {
-  const welcome = props.flameFromWelcome?.()
-  if (welcome) {
-    const valid = tryValidateFlame(welcome)
-    if (valid) return valid
-  }
-  const query = props.flameFromQuery?.flame
-  if (query) {
-    const valid = tryValidateFlame(query)
-    if (valid) return valid
-    console.error(
-      '[share] initial flame from query is invalid, falling back to example1',
-      query,
-    )
-  }
-  return example1
-}
 
 function logStoreInitDev(props: AppProps, flameDescriptor: FlameDescriptor) {
   if (!IS_DEV) return
@@ -512,7 +495,11 @@ export function MainWorkspace(props: AppProps) {
     }
     openReplaySession(session)
   }
-  const initialFlame = resolveInitialFlame(props)
+  const { flame: initialFlame, isOpenedOn } = resolveInitialFlame({
+    welcome: props.flameFromWelcome?.(),
+    query: props.flameFromQuery?.flame,
+    onOpenedOn: invalidateLastFinishedSession,
+  })
   // Above the history, whose hooks below end the hover: a flame can be loaded
   // before this body is through.
   const blendPick = useWorkspaceBlendPick({
@@ -685,11 +672,11 @@ export function MainWorkspace(props: AppProps) {
       // A different document cannot inherit another flame's pre-palette
       // stash. If the loaded flame already carries a palette, its earlier
       // natural colours are unknowable; Unselect safely keeps its current
-      // colours. The history side effects restore the outgoing provenance if
-      // this load is undone and clear it again on redo.
+      // colours. The history side effects restore the outgoing provenance,
+      // and the outgoing animation, if this load is undone (lib/loadUndo.ts).
       replace: () => {
         withRecordingSuppressed(() => {
-          withPaletteRestoreTransition({}, description, () => {
+          writeLoad(description, () => {
             setFlameDescriptor(() => flame, description)
           })
         })
@@ -790,7 +777,11 @@ export function MainWorkspace(props: AppProps) {
           // Home looks exactly like the first one would have. See
           // resetWorkspaceForHandoff for what was leaking and why.
           replace: () => {
+            // Before the reset drops it: what one Undo brings back.
+            const outgoing = keepForUndo()
             resetWorkspaceForHandoff()
+            // Opened on it, nothing written since: no step (lib/initialFlame).
+            if (!history.hasUndo() && isOpenedOn(newFlame)) return
             runPaletteRestoreTransition(
               history,
               outgoingPaletteRestoreColors,
@@ -802,6 +793,7 @@ export function MainWorkspace(props: AppProps) {
               () => {
                 setFlameDescriptor(() => deepClone(newFlame), 'Load Home flame')
               },
+              outgoing,
             )
           },
         })
@@ -1250,6 +1242,28 @@ export function MainWorkspace(props: AppProps) {
     void showLoadFlameModal('gallery')
   }
 
+  /**
+   * The flame the simulator or the ancestry tree hands back replaces the open
+   * one like any other load, through the chokepoint: these two dropped
+   * whatever was unsaved in the flame they replaced (lib/documentLoad.ts).
+   */
+  function acceptDialogFlame(flame: FlameDescriptor, origin: SnapshotOrigin) {
+    void (async () => {
+      if (!(await prepareDocumentReplacement())) return
+      if (blendFlame())
+        showToast(
+          'Blend is still active — the loaded flame will look mixed',
+          4000,
+        )
+      replaceOpenDocument({
+        flushUnsaved: flushDirtyToRecents,
+        replace: () => {
+          loadWithoutAnimation(flame, undefined, origin)
+        },
+      })
+    })()
+  }
+
   function pickSimulatorFlame() {
     void _requestModal({
       content: ({ respond }) => (
@@ -1258,28 +1272,7 @@ export function MainWorkspace(props: AppProps) {
             flame={flameDescriptor}
             hardwareTier={props.hardwareTier}
             onApply={(flame) => {
-              // A document replacement like any other, and it was not going
-              // through the chokepoint: applying a simulator result dropped
-              // whatever was unsaved in the flame it replaced
-              // (lib/documentLoad.ts).
-              void (async () => {
-                if (!(await prepareDocumentReplacement())) return
-                if (blendFlame())
-                  showToast(
-                    'Blend is still active — the loaded flame will look mixed',
-                    4000,
-                  )
-                replaceOpenDocument({
-                  flushUnsaved: flushDirtyToRecents,
-                  replace: () => {
-                    executeFlameLoad(
-                      flame,
-                      undefined,
-                      snapshotOrigin('flame.simulator'),
-                    )
-                  },
-                })
-              })()
+              acceptDialogFlame(flame, snapshotOrigin('flame.simulator'))
             }}
             respond={respond}
           />
@@ -1296,28 +1289,7 @@ export function MainWorkspace(props: AppProps) {
             flame={flameDescriptor}
             hardwareTier={props.hardwareTier}
             onApply={(flame) => {
-              // A document replacement like any other, and it was not going
-              // through the chokepoint: applying an ancestry result dropped
-              // whatever was unsaved in the flame it replaced
-              // (lib/documentLoad.ts).
-              void (async () => {
-                if (!(await prepareDocumentReplacement())) return
-                if (blendFlame())
-                  showToast(
-                    'Blend is still active — the loaded flame will look mixed',
-                    4000,
-                  )
-                replaceOpenDocument({
-                  flushUnsaved: flushDirtyToRecents,
-                  replace: () => {
-                    executeFlameLoad(
-                      flame,
-                      undefined,
-                      snapshotOrigin('flame.ancestry'),
-                    )
-                  },
-                })
-              })()
+              acceptDialogFlame(flame, snapshotOrigin('flame.ancestry'))
             }}
             onCompare={openDiffAsModal}
             respond={respond}
@@ -2699,6 +2671,7 @@ export function MainWorkspace(props: AppProps) {
   // ── Autosave & save-awareness ──────────────────────────────────────────
   const {
     markLoadedBaseline,
+    loadUndoSessions,
     flushDirtyToRecents,
     prepareDocumentReplacement,
     saveForLater: saveFlameForLater,
@@ -2717,11 +2690,34 @@ export function MainWorkspace(props: AppProps) {
     confirmDiscardUnsaved,
   })
 
+  // What an Undo of a load brings back besides the flame (lib/loadUndo.ts).
+  const keepForUndo = createLoadUndo({
+    timeline,
+    animationEnabled,
+    setAnimationEnabled,
+    showTimeline,
+    setShowTimeline,
+    sessions: loadUndoSessions,
+  })
+  /** A whole-document write that leaves the animation behind for Undo. */
+  const writeLoad = (description: string, write: () => void) => {
+    withNewFlame(description, write, keepForUndo())
+  }
+  /** A command load on a timeline of its own: without the seed the flame
+   *  kept the frame rate, end frame and loop mode of the one it replaced. */
+  const loadWithoutAnimation = (
+    flame: FlameDescriptor,
+    label: string | undefined,
+    origin: SnapshotOrigin,
+  ) => {
+    executeFlameLoad(flame, label, origin, true)
+    setLoadedAnimation({ flame, tracks: [], config: defaultTimelineConfig() })
+  }
+
   /**
    * Start again from the starter flame. A document replacement like any
-   * other: the outgoing flame and its animation reach Recents first, because
-   * undo restores the flame but keyframe tracks are not part of change
-   * history (lib/documentLoad.ts).
+   * other: the outgoing flame and its animation reach Recents first, and one
+   * Undo brings both back (lib/documentLoad.ts).
    */
   const loadNewFlame = async () => {
     // Before the pause, so a no leaves the workspace exactly as it was.
@@ -2732,16 +2728,7 @@ export function MainWorkspace(props: AppProps) {
       replace: () => {
         const is3D = (flameDescriptor.renderSettings.dimensions ?? 2) === 3
         const flame = deepClone(is3D ? initExample3D : initExample)
-        executeFlameLoad(flame, 'New Flame', snapshotOrigin('flame.new'))
-        // The timeline is part of the document too. A fresh flame that said
-        // nothing about it kept the frame rate, the end frame and the loop
-        // mode of the flame it replaced, because the effect that consumes
-        // this only applies a timeline when it is handed one.
-        setLoadedAnimation({
-          flame,
-          tracks: [],
-          config: defaultTimelineConfig(),
-        })
+        loadWithoutAnimation(flame, 'New Flame', snapshotOrigin('flame.new'))
       },
     })
     showToast('Fresh flame loaded — undo restores the previous one')
@@ -2792,7 +2779,7 @@ export function MainWorkspace(props: AppProps) {
         // not also flag the same, faithfully represented switch as an unnamed
         // write.
         withRecordingSuppressed(() => {
-          withPaletteRestoreTransition({}, `Switch to ${v}D`, () => {
+          writeLoad(`Switch to ${v}D`, () => {
             setFlameDescriptor(() => deepClone(restored), `Switch to ${v}D`)
           })
           // Swap the timeline to the target dimension's tracks (empty on
@@ -3207,14 +3194,7 @@ export function MainWorkspace(props: AppProps) {
         clearTracks: timeline.clearAllTracks,
         setLoopMode: timeline.setLoopMode,
         setAutoKeyframe: timeline.setAutoKeyframe,
-        snapshot: () => ({
-          config: deepClone(timeline.config()),
-          currentFrame: timeline.currentFrame(),
-          animationEnabled: animationEnabled(),
-          autoKeyframe: timeline.autoKeyframe(),
-          previewHeld: timeline.previewHeld(),
-          tracks: deepClone(timeline.tracks()),
-        }),
+        snapshot: captureTimelineSnapshot,
         load: (data) => {
           timeline.loadTracks(data.tracks)
           timeline.setConfig(data.config)
@@ -3376,9 +3356,11 @@ export function MainWorkspace(props: AppProps) {
     flame: FlameDescriptor,
     label?: string,
     origin?: SnapshotOrigin,
+    leavesAnimation = false,
   ) => {
     const description = snapshotOriginLabel(origin) ?? label ?? 'Load Flame'
-    withPaletteRestoreTransition({}, description, () => {
+    const write = leavesAnimation ? writeLoad : withNewFlame
+    write(description, () => {
       if (origin !== undefined) {
         executeCommand('flame.load', cmdContext, flame, description, {}, origin)
       } else if (label === undefined) {

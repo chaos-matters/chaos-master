@@ -18,6 +18,7 @@ import { createStoreHistory } from '@/utils/createStoreHistory'
 import { createTimelineState, defaultConfig } from '@/utils/timeline'
 import { createUndoRouter } from '@/utils/undoRouting'
 import { createMockCommandContext } from '@/webmcp/testUtils'
+import { resolveInitialFlame } from './initialFlame'
 import { createLoadUndo } from './loadUndo'
 import type { CommandContext } from '@/commands/types'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
@@ -139,6 +140,36 @@ function workspace(start: FlameDescriptor, opening: Animation) {
     }
   }
 
+  /** A hand-off from Home or the welcome grid, as MainWorkspace runs one:
+   *  no undo step for the flame the workspace opened on, while nothing else
+   *  has been written over it. */
+  const handOff = (
+    next: FlameDescriptor,
+    animation: Animation,
+    isOpenedOn: (incoming: unknown) => boolean,
+  ) => {
+    withRecordingSuppressed(() => {
+      const outgoing = keepForUndo()
+      timeline.pause()
+      timeline.loadTracks([])
+      timeline.setConfig(defaultConfig())
+      if (history.hasUndo() || !isOpenedOn(next)) {
+        runPaletteRestoreTransition(
+          history,
+          restoreColors(),
+          {},
+          setRestoreColors,
+          'Load Home flame',
+          () => {
+            setFlame(() => deepClone(next), 'Load Home flame')
+          },
+          outgoing,
+        )
+      }
+      applyAnimation(animation)
+    })
+  }
+
   const ctx: CommandContext = {
     ...createMockCommandContext(),
     flameDescriptor: () => flame,
@@ -193,6 +224,7 @@ function workspace(start: FlameDescriptor, opening: Animation) {
     animationEnabled,
     showTimeline,
     sessions: () => sessions,
+    handOff,
     snapshot,
     load,
     ctx,
@@ -240,6 +272,28 @@ afterEach(() => {
   stopSessionRecording()
   vi.restoreAllMocks()
   for (const dispose of disposers.splice(0)) dispose()
+})
+
+describe('a hand-off of the flame the workspace opened on', () => {
+  it('writes no undo step: there is nothing to go back to', () => {
+    const welcome = deepClone(flameB)
+    const initial = resolveInitialFlame({ welcome })
+    const w = opened(initial.flame, still)
+    w.handOff(welcome, animatedB, initial.isOpenedOn)
+
+    expect(animationOf(w)).toEqual(asOpened(animatedB))
+    expect(w.router.canUndo()).toBe(false)
+  })
+
+  it('is a load when it arrives after the workspace opened on its own', () => {
+    const initial = resolveInitialFlame({})
+    const w = opened(flameA, animatedA)
+    w.handOff(deepClone(flameB), animatedB, initial.isOpenedOn)
+
+    w.undo()
+    expect(transformsOf(w)).toEqual(flameA.transforms)
+    expect(animationOf(w)).toEqual(asOpened(animatedA))
+  })
 })
 
 describe('one Undo of a load', () => {

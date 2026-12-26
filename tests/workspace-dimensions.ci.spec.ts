@@ -1,9 +1,10 @@
 // Pins the 2D/3D switch as MainWorkspace runs it: the 2D flame and its tracks
 // are put aside, 3D opens on a flame and tracks of its own, and switching back
 // brings the 2D pair back as it was (refactor WP5, before the switch leaves
-// MainWorkspace).
+// MainWorkspace). One Undo of the switch, or of New Flame, brings the flame
+// and its tracks back too.
 import { expect, test } from './helpers'
-import { closeShareLink, flameOf, IDENTITY_2D, keyframesOf, openWorkspace, shareLink, stopPlayback, } from './workspaceNet'
+import { animationNow, closeShareLink, expectOneUndoBringsBack, flameOf, IDENTITY_2D, keyframesOf, openWorkspace, shareLink, stopPlayback, } from './workspaceNet'
 
 /**
  * The tracks are read from Share Link, the one place outside the canvas that
@@ -63,5 +64,30 @@ test.describe('the 2D/3D switch', () => {
     const back = await shareLink(page)
     expect(keyframesOf(back.payload)).toEqual(animation.tracks)
     await closeShareLink(page)
+  })
+
+  test('one Undo takes the switch back, flame and tracks', async ({ page }) => {
+    await openWorkspace(page, { payload: { flame, animation } })
+    await stopPlayback(page)
+    const flame2D = await flameOf(page)
+
+    await page.getByTitle('Switch to 3D').click()
+    expect((await flameOf(page)).renderSettings.dimensions).toBe(3)
+    await expectOneUndoBringsBack(page, flame2D, animation)
+  })
+})
+
+test.describe('New Flame', () => {
+  test('starts without the tracks, and one Undo brings them back', async ({
+    page,
+  }) => {
+    await openWorkspace(page, { payload: { flame, animation } })
+    await stopPlayback(page)
+    const before = await flameOf(page)
+
+    await page.getByRole('button', { name: 'New Flame' }).click()
+    expect(await flameOf(page)).not.toEqual(before)
+    expect(await animationNow(page)).toBeUndefined()
+    await expectOneUndoBringsBack(page, before, animation)
   })
 })
