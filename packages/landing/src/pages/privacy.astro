@@ -4,7 +4,7 @@ import Base from '../layouts/Base.astro'
 // Who answers privacy requests. Same contact as the other Irchiinnuss sites.
 const CONTROLLER = 'Irchiinnuss'
 const CONTACT_EMAIL = 'hello@irchiinnuss.com'
-const UPDATED = 'December 26, 2026'
+const UPDATED = 'December 27, 2026'
 ---
 
 <Base
@@ -51,7 +51,9 @@ const UPDATED = 'December 26, 2026'
             <strong>Share links.</strong> When you create a share link, the flame
             you are sharing (its parameters, its name, and any custom variation
             code in it) is stored with Cloudflare so the link can be opened. The
-            stored flame expires after 60 days. A preview image and title may be
+            stored flame expires after two years, or later if we extend the link
+            so it keeps working where it was posted. It is deleted up to 90 days
+            after that. A preview image and title may be
             kept so the link shows a preview when it is posted elsewhere.
           </li>
           <li>
@@ -124,7 +126,8 @@ const UPDATED = 'December 26, 2026'
       <section>
         <h2>Retention and your choices</h2>
         <p>
-          Stored share links expire after 60 days. Discord posts stay on Discord
+          Stored share links expire after two years, or later if we extend them,
+          and are deleted up to 90 days after that. Discord posts stay on Discord
           until they are deleted, and gallery suggestions stay until they are
           declined or removed. Event-level analytics data is kept for at most 14
           months. If you want a share link, preview or gallery entry removed
