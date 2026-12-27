@@ -3,6 +3,91 @@
 What's new in Lumen Apeiron. Concise highlights for each release; the full
 developer history lives in `dev.changelog.md`.
 
+## [0.9.17] - 2026-12-27
+
+### Added
+
+- **Flame atlas.** Open Flame atlas from the menu, or visit `/flame-atlas`, to
+  explore five 3D flame worlds (Sol, Verdant, Ember, Tide and Irchiinnuss) on a
+  fullscreen page of their own. The selected world renders live while the
+  camera flies between them; drag to orbit, scroll or pinch to zoom, use the
+  arrow keys and `+` / `-` when focused, start a guided passage through all
+  five, go fullscreen, open world details to inspect its variations, isolate a
+  world or keep discoveries on your device. Leaving the editor for it asks
+  first at a full Recents or while a take is recording.
+- **Play and pause on phones and tablets.** While an animated flame is open, a
+  round button under the phone's top bar and in the tablet inspector's header
+  pauses and resumes playback. During a video render it can stop playback but
+  not start it.
+- **Analytics choice on the web.** In the EU, the EEA, the UK, Switzerland and
+  wherever we can't tell where you are, a strip at the foot of the window asks
+  before Google Analytics starts, with No and Yes buttons and a link to the
+  privacy notice. No Google Analytics script or cookie loads before a yes, and
+  saying no clears existing Google Analytics cookies. Your choice is shared
+  with about.lumenapeiron.com for up to six months, and every web visitor can
+  change it at any time under **Google Analytics** in Settings. The phone apps
+  contain no analytics.
+
+### Changed
+
+- **Short links last two years.** Shortened share links now stay open for two
+  years instead of 60 days, and the share dialog notes the two-year lifetime.
+  An ended short link shows its own message ("This short link has expired.").
+- **Inter served from the app itself.** The interface font loads from the app's
+  own files, with the Latin subset preloaded, instead of fetching stylesheets
+  and fonts from Google Fonts.
+- **Faster colour and audio-reactive redraws.** Changing exposure, vibrancy,
+  the palette or music modulation on those controls no longer re-runs the
+  density filter over unchanged points, and the audio brightness limiter only
+  reads back once a frame has stood still instead of on every music update.
+
+### Fixed
+
+- **One Undo after loading a flame brings back its animation.** Loading a flame
+  from the gallery, a file or drop, Home, the welcome screen, New Flame,
+  Migration, the logo generator, a 2D/3D switch, the ancestry tree, the
+  population simulator or a shared link that finishes loading after the editor
+  opens now restores the previous flame together with its animation tracks and
+  timeline settings on a single Undo, and Redo restores the loaded flame and
+  its animation. Applying a flame from the ancestry tree or the population
+  simulator also starts without the previous flame's animation playing over it,
+  and recorded sessions capture that Undo with the timeline it restores.
+- **Every sidebar tool opens on screen.** Opening Blend, Morph, Breed, Evolve,
+  Diff, Audio Reactive or Sonification now opens or slides in a hidden sidebar
+  and closes any open comparison view so the tool is visible right away, on
+  phones from the tools drawer too. On narrow windows, tapping the bottom bar
+  no longer slides the sidebar shut, the sidebar stops above the bottom bar so
+  its bottom rows stay reachable, the floating actions sit behind an open
+  sidebar instead of over its close button, and the 3D orientation gizmo hides
+  while a portrait sidebar covers the canvas.
+- **One Undo takes back a view reset.** Resetting the camera with the zoom
+  readout or `Ctrl+0` used to split zoom and position into two steps; one Undo
+  now restores both.
+- **Animations pause whichever way Render Flame opens.** Opening the export
+  dialog from a phone, a tablet or `Ctrl+E` now pauses a playing animation, and
+  starting a render pauses it again if playback was resumed behind the dialog.
+- **Ancestry tree lets you load the flame you picked.** Clicking another flame
+  in the tree used to lock **Load selected** as if it were already open. It is
+  now disabled only for the flame currently open in the editor.
+- **Gallery tile names keep their room.** On narrow tiles, a long description
+  no longer squeezes out the flame's name; the description takes what the name
+  leaves.
+- **Custom variation buttons work without a mouse.** The action buttons on a
+  saved custom variation row now appear on touch screens and when keyboard
+  focus enters the row, with app icons for Duplicate and Delete instead of text
+  symbols.
+- **Hovering a gallery partner leaves the open flame alone.** Previewing a
+  partner in Blend, Morph or Breed draws over the canvas instead of writing
+  into the flame: flying the 3D camera with keys while hovering a Breed tile
+  ends the preview and keeps the move, and hovered Breed children show without
+  the open flame's final transform.
+- **The welcome card fits on desktop windows.** On wide windows with a mouse,
+  the card now grows tall enough to keep its bottom row, Support and the
+  version number in view.
+- **Interrupted pinches no longer jump.** When a notification or app switch
+  cancels a two-finger pinch, the next pinch starts cleanly instead of jumping
+  from the previous finger distance.
+
 ## [0.9.16] - 2026-12-25
 
 ### Added
