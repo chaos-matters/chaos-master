@@ -26,6 +26,7 @@ import { createBackLayer } from './lib/backStack'
 import { migrateLegacyDraft, reopenTarget, takePauseSaveEviction, takePauseSaveFailure, } from './lib/pauseSave'
 import { IS_NATIVE } from './lib/platform'
 import { Root } from './lib/Root'
+import { shortLinkFetchError } from './lib/shortLink'
 import { createWorkspaceHandoff } from './lib/workspaceHandoff'
 
 const MainWorkspace = lazy(() =>
@@ -177,7 +178,7 @@ export function Wrappers() {
             flameDef = json.payload
           }
         } else {
-          setQueryError('The shared link could not be found or has expired.')
+          setQueryError(shortLinkFetchError(res.status))
           console.error('Failed to fetch short URL payload', await res.text())
         }
       } catch (err) {
