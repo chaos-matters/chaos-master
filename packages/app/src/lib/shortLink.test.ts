@@ -1,7 +1,7 @@
 // Pins the shared short-link lifetime constants, KV timings, expiry check,
 // duration phrasing, and HTTP error messages.
 import { describe, expect, it } from 'vitest'
-import { formatShortLinkLifetime, isShortLinkExpired, SHORT_LINK_EXPIRED_MESSAGE, SHORT_LINK_GRACE_DAYS, SHORT_LINK_GRACE_SECONDS, SHORT_LINK_NOT_FOUND_MESSAGE, SHORT_LINK_TTL_DAYS, SHORT_LINK_TTL_SECONDS, shortLinkFetchError, shortLinkTimings, } from './shortLink'
+import { formatShortLinkLifetime, isShortLinkExpired, SHORT_LINK_EXPIRED_MESSAGE, SHORT_LINK_GRACE_DAYS, SHORT_LINK_GRACE_SECONDS, SHORT_LINK_NOT_FOUND_MESSAGE, SHORT_LINK_STORE_TTL_SECONDS, SHORT_LINK_TTL_DAYS, SHORT_LINK_TTL_SECONDS, shortLinkFetchError, shortLinkTimings, } from './shortLink'
 
 describe('shortLink', () => {
   it('uses 730 days for visitors and 90 more days in the store', () => {
@@ -9,6 +9,7 @@ describe('shortLink', () => {
     expect(SHORT_LINK_GRACE_DAYS).toBe(90)
     expect(SHORT_LINK_TTL_SECONDS).toBe(730 * 86400)
     expect(SHORT_LINK_GRACE_SECONDS).toBe(90 * 86400)
+    expect(SHORT_LINK_STORE_TTL_SECONDS).toBe((730 + 90) * 86400)
   })
 
   it('computes until and store expiration in Unix seconds', () => {
