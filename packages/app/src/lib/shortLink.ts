@@ -14,6 +14,9 @@ export const SHORT_LINK_GRACE_DAYS = 90
 
 export const SHORT_LINK_TTL_SECONDS = SHORT_LINK_TTL_DAYS * DAY_SECONDS
 export const SHORT_LINK_GRACE_SECONDS = SHORT_LINK_GRACE_DAYS * DAY_SECONDS
+/** Total seconds a short link and its OG preview text stay in KV (TTL + grace). */
+export const SHORT_LINK_STORE_TTL_SECONDS =
+  SHORT_LINK_TTL_SECONDS + SHORT_LINK_GRACE_SECONDS
 
 export const SHORT_LINK_EXPIRED_MESSAGE = 'This short link has expired.'
 export const SHORT_LINK_NOT_FOUND_MESSAGE =

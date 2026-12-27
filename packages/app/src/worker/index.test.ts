@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { example1 } from '@/flame/examples/example1'
 import { SHOWCASE_CONSENT_VERSION } from '@/lib/communityShowcase'
-import { SHORT_LINK_GRACE_SECONDS, SHORT_LINK_TTL_SECONDS, } from '@/lib/shortLink'
+import { SHORT_LINK_GRACE_SECONDS, SHORT_LINK_STORE_TTL_SECONDS, SHORT_LINK_TTL_SECONDS, } from '@/lib/shortLink'
 import worker from './index'
 import { resolveOgCard } from './routes/og'
 import { MAX_DISCORD_UPLOAD, MAX_OG_UPLOAD, MAX_SHORTEN_BODY, MAX_SHORTEN_PAYLOAD, } from './types'
@@ -239,7 +239,7 @@ describe('worker /api/og — S-1 OG integrity', () => {
     ).not.toHaveBeenCalled()
   })
 
-  it('stores the image and the card text, the text for SHORT_LINK_TTL_SECONDS', async () => {
+  it('stores the image and the card text, the text for SHORT_LINK_STORE_TTL_SECONDS', async () => {
     const env = makeEnv()
     const kv = env.KV_SHORTENER as ReturnType<typeof makeKv>
     const res = await worker.fetch(
@@ -256,12 +256,12 @@ describe('worker /api/og — S-1 OG integrity', () => {
       true,
     )
     expect(kv.put).toHaveBeenCalledWith(`og:${KEY}`, expect.any(String), {
-      expirationTtl: SHORT_LINK_TTL_SECONDS,
+      expirationTtl: SHORT_LINK_STORE_TTL_SECONDS,
     })
   })
 
   it('writes the card text again once it has expired, and not the image', async () => {
-    // The image never expires and the text does, after SHORT_LINK_TTL_SECONDS. A later
+    // The image never expires and the text does, after SHORT_LINK_STORE_TTL_SECONDS. A later
     // share of the same flame was deduped before the text was written, so
     // from then on the link preview fell back to the defaults for good.
     const env = makeEnv()
@@ -269,7 +269,7 @@ describe('worker /api/og — S-1 OG integrity', () => {
     const r2 = env.OG_IMAGES as ReturnType<typeof makeR2>
     const upload = { image: PNG, title: 'Fern', description: 'Four transforms' }
     await worker.fetch(post(`https://x.test/api/og/${KEY}`, upload), env, ctx)
-    kv.store.delete(`og:${KEY}`) // what KV does after SHORT_LINK_TTL_SECONDS
+    kv.store.delete(`og:${KEY}`) // what KV does after SHORT_LINK_STORE_TTL_SECONDS
     kv.put.mockClear()
 
     const again = await worker.fetch(
@@ -282,7 +282,7 @@ describe('worker /api/og — S-1 OG integrity', () => {
     expect(await again.json()).toMatchObject({ ok: true, deduped: true })
     expect(r2.put).toHaveBeenCalledTimes(1)
     expect(kv.put).toHaveBeenCalledWith(`og:${KEY}`, expect.any(String), {
-      expirationTtl: SHORT_LINK_TTL_SECONDS,
+      expirationTtl: SHORT_LINK_STORE_TTL_SECONDS,
     })
     expect(await resolveOgCard(env, 'https://x.test', KEY)).toEqual({
       title: 'Fern',
@@ -309,7 +309,7 @@ describe('worker /api/og — S-1 OG integrity', () => {
 
     expect(kv.put).toHaveBeenCalledTimes(1)
     expect(kv.put).toHaveBeenCalledWith(`og:${KEY}`, expect.any(String), {
-      expirationTtl: SHORT_LINK_TTL_SECONDS,
+      expirationTtl: SHORT_LINK_STORE_TTL_SECONDS,
     })
     expect(JSON.parse(kv.store.get(`og:${KEY}`)!)).toMatchObject({
       t: 'Fern',
