@@ -2,6 +2,7 @@ import { createEffect, createMemo, createSignal, Show } from 'solid-js'
 import { useToast } from '@/contexts/ToastContext'
 import { exportFlameXml } from '@/flame/flameXml'
 import { collectFlameCustomVariations } from '@/flame/variations/custom'
+import { formatShortLinkLifetime, SHORT_LINK_TTL_DAYS } from '@/lib/shortLink'
 import { createCopyFeedback } from '@/utils/createCopyFeedback'
 import { buildSharePayload } from '@/utils/jsonQueryParam'
 import { deriveOgMeta, encodeShareUrl, shortenShareUrl, uploadOgPreview, userAudioWiring, } from '@/utils/shareLink'
@@ -15,12 +16,7 @@ import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 import type { HandOver } from '@/utils/createCopyFeedback'
 import type { TimelineConfig, TimelineTrack } from '@/utils/timeline'
 
-/**
- * Keep in sync with the Worker's `SHORTEN_TTL` (currently 60 days). Short `?s=`
- * links are stored in KV and evicted after this window; the full `?flame=` link
- * carries the data inline and never expires.
- */
-const SHORT_LINK_TTL_DAYS = 60
+const SHORT_LINK_LIFETIME = formatShortLinkLifetime(SHORT_LINK_TTL_DAYS)
 
 type ShareLinkModalProps = {
   flameDescriptor: FlameDescriptor
@@ -80,7 +76,7 @@ function ShareLinkModal(props: ShareLinkModalProps) {
   }
 
   // One short link and one card per payload while the dialog is open: each
-  // short link is kept for 60 days, so toggling back reuses the answer. An
+  // short link is kept for 2 years, so toggling back reuses the answer. An
   // answer for a payload that is no longer the current one is kept for that
   // reuse and changes nothing on screen.
   const shortLinks = new Map<string, Promise<string>>()
@@ -227,7 +223,7 @@ function ShareLinkModal(props: ShareLinkModalProps) {
             {onClipboard() === shortUrl()
               ? 'Short link copied. It expires'
               : 'This short link expires'}{' '}
-            after {SHORT_LINK_TTL_DAYS} days. For a permanent link use{' '}
+            after {SHORT_LINK_LIFETIME}. For a permanent link use{' '}
             <strong>Copy full link</strong> (it carries the flame data inline).
           </Show>
         </p>

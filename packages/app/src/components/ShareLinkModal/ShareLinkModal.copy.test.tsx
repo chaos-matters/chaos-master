@@ -169,7 +169,7 @@ describe('the share dialog says what the copy did', () => {
     })
     await settle()
     expect(note()).not.toMatch(/copied/i)
-    expect(note()).toMatch(/expires after 60 days/)
+    expect(note()).toMatch(/^This short link expires after 2 years/)
     expect(screen.queryByText(/Copied/)).toBeNull()
     expect([box.selectionStart, box.selectionEnd]).toEqual([
       0,
@@ -185,7 +185,7 @@ describe('the share dialog says what the copy did', () => {
     const box = await linkBox()
     await settle()
     expect(note()).not.toMatch(/copied/i)
-    expect(note()).toMatch(/expires after 60 days/)
+    expect(note()).toMatch(/^This short link expires after 2 years/)
     expect(screen.queryByText(/Copied/)).toBeNull()
     expect([box.selectionStart, box.selectionEnd]).toEqual([
       0,
@@ -199,7 +199,7 @@ describe('the share dialog says what the copy did', () => {
     openShare()
     const box = await linkBox()
     await waitFor(() => {
-      expect(note()).toMatch(/^Short link copied\. It expires after 60 days/)
+      expect(note()).toMatch(/^Short link copied\. It expires after 2 years/)
     })
     expect(writes).toEqual([box.value])
     expect(screen.getByText('Copied to clipboard!')).toBeTruthy()
