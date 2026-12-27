@@ -1,7 +1,29 @@
+import { isShortLinkExpired, shortLinkTimings } from '@/lib/shortLink'
 import { BODY_TOO_LARGE, readJsonBody } from '../readJsonBody'
-import { MAX_SHORTEN_BODY, MAX_SHORTEN_PAYLOAD, SHORTEN_TTL } from '../types'
+import { MAX_SHORTEN_BODY, MAX_SHORTEN_PAYLOAD } from '../types'
 import { errMsg, generateShortId, isShortId, json } from '../utils'
 import type { Env } from '../types'
+
+export type ShortLinkLookup =
+  | { status: 'found'; payload: string }
+  | { status: 'expired' }
+  | { status: 'missing' }
+
+/**
+ * Look up a short link in KV along with its `{ until }` expiry metadata.
+ * Entries without metadata stay live until KV evicts them on its own expiration.
+ */
+export async function readShortLink(
+  env: Env,
+  shortId: string,
+): Promise<ShortLinkLookup> {
+  const { value, metadata } = (await env.KV_SHORTENER.getWithMetadata(
+    shortId,
+  )) as { value: string | null; metadata: unknown }
+  if (!value) return { status: 'missing' }
+  if (isShortLinkExpired(metadata)) return { status: 'expired' }
+  return { status: 'found', payload: value }
+}
 
 /**
  * Create a short link (POST /api/shorten).
@@ -25,8 +47,10 @@ export async function handleShortenPost(
       return json({ error: 'Payload too large' }, 413)
     }
     const shortId = generateShortId()
+    const { until, expiration } = shortLinkTimings()
     await env.KV_SHORTENER.put(shortId, payload, {
-      expirationTtl: SHORTEN_TTL,
+      expiration,
+      metadata: { until },
     })
     return json({ id: shortId })
   } catch (err) {
@@ -48,9 +72,10 @@ export async function handleShortenGet(
   // already explains as a link that could not be found or has expired.
   if (!isShortId(shortId)) return json({ error: 'Not found' }, 404)
   try {
-    const payload = await env.KV_SHORTENER.get(shortId)
-    if (!payload) return json({ error: 'Not found' }, 404)
-    return json({ payload })
+    const lookup = await readShortLink(env, shortId)
+    if (lookup.status === 'missing') return json({ error: 'Not found' }, 404)
+    if (lookup.status === 'expired') return json({ error: 'expired' }, 410)
+    return json({ payload: lookup.payload })
   } catch (err) {
     console.error('Error handling /api/shorten GET:', errMsg(err))
     return json({ error: 'Server error' }, 500)

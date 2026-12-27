@@ -27,7 +27,6 @@ export interface Env {
   TURNSTILE_ALLOWED_HOSTNAMES?: string
 }
 
-export const SHORTEN_TTL = 60 * 24 * 60 * 60 // 60 days in seconds
 export const MAX_SHORTEN_PAYLOAD = 256 * 1024 // 256 KB
 // The cap above counts the payload's characters; a request body counts bytes.
 // JSON writes one character as at most six (a \u0001 escape), so a body this

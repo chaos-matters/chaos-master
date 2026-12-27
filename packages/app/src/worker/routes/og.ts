@@ -1,6 +1,8 @@
+import { SHORT_LINK_TTL_SECONDS } from '@/lib/shortLink'
 import { BODY_TOO_LARGE, readJsonBody } from '../readJsonBody'
-import { DEFAULT_DESCRIPTION, DEFAULT_OG_PATH, DEFAULT_TITLE, MAX_OG_UPLOAD, SHORTEN_TTL, SITE_NAME, } from '../types'
+import { DEFAULT_DESCRIPTION, DEFAULT_OG_PATH, DEFAULT_TITLE, MAX_OG_UPLOAD, SITE_NAME, } from '../types'
 import { base64ToBytes, errMsg, escapeHtml, isShortId, json } from '../utils'
+import { readShortLink } from './shorten'
 import type { Env, OgMeta } from '../types'
 
 /**
@@ -148,7 +150,7 @@ export async function handleOgPost(
         httpMetadata: { contentType: 'image/png' },
       })
     }
-    // The image is kept for good and its text for SHORTEN_TTL, so the text is
+    // The image is kept for good and its text for SHORT_LINK_TTL_SECONDS, so the text is
     // written on every upload, deduped or not. Returning before this left a
     // card whose text had expired without any: every later share of the
     // flame was deduped, and its link preview showed the defaults for good.
@@ -164,7 +166,7 @@ export async function handleOgPost(
       img: 1,
     }
     await env.KV_SHORTENER.put(`og:${key}`, JSON.stringify(meta), {
-      expirationTtl: SHORTEN_TTL,
+      expirationTtl: SHORT_LINK_TTL_SECONDS,
     })
     return json(existing ? { ok: true, deduped: true } : { ok: true })
   } catch (err) {
@@ -216,13 +218,13 @@ export async function handleMetaInject(
       imageUrl: `${url.origin}${DEFAULT_OG_PATH}`,
     } as { title: string; description: string; imageUrl?: string }
     try {
-      // A link with anything but a short id gets the default card, as an
-      // unknown one does, and the app says it could not be found.
-      const payload = isShortId(shortId)
-        ? await env.KV_SHORTENER.get(shortId)
-        : null
-      if (payload) {
-        card = await resolveOgCard(env, url.origin, await ogKey(payload))
+      // A link with anything but a short id, or one whose `until` has passed,
+      // gets the default card, as an unknown one does.
+      const lookup = isShortId(shortId)
+        ? await readShortLink(env, shortId)
+        : { status: 'missing' as const }
+      if (lookup.status === 'found') {
+        card = await resolveOgCard(env, url.origin, await ogKey(lookup.payload))
       }
     } catch (err) {
       console.error('Error resolving short link OG:', errMsg(err))
