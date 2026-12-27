@@ -6,6 +6,46 @@ Versioned independently from the app. Tag a release as `vA.B.C-web` (e.g.
 
 This file is internal (not surfaced anywhere on the site).
 
+## [0.3.4] - 2026-12-27
+
+### Added
+
+- **Analytics choice and footer switch.** The landing page no longer puts the
+  Google Analytics tag in `<head>`. It uses the shared analytics runtime
+  (`packages/app/src/lib/analytics/analytics.ts`, `packages/core/src/analytics/`),
+  showing a strip at the foot of the window (`AnalyticsBar.astro`) to ask
+  visitors in the EU, the EEA, the UK, Switzerland and wherever their region
+  can't be determined before loading Google Analytics, while reserving room at
+  the bottom of the page and lifting fixed controls above it (`Hero.astro`,
+  `Arcade.astro`, `global.css`). No Google Analytics script, request or cookie
+  loads before a yes, declining clears existing Google Analytics cookies, and
+  launch CTA clicks (`click_launch_app`, `click_launch_arcade`) go through the
+  same runtime (`Base.astro`). The choice is shared with `lumenapeiron.com` via
+  a first-party cookie (`la_analytics`, or `la_analytics_dev` on dev hosts) for
+  up to six months, and the footer adds an **Analytics** switch
+  (`Footer.astro`) so every visitor on a build with analytics can see and
+  change it.
+
+### Changed
+
+- **Self-hosted Inter font.** `Base.astro` imports the shared `inter.css` from
+  `packages/app/src/assets/fonts/inter/` and preloads the Latin subset instead
+  of fetching stylesheets and fonts from Google Fonts.
+  `scripts/generate-og-cover.mjs` embeds the local Latin woff2 as a `data:` URL
+  so regenerating the social card needs no network.
+- **Privacy Notice (`/privacy/`).** Updated (December 27, 2026) to describe
+  where both sites ask before analytics starts, how the shared choice cookie
+  works and how to turn analytics off in the app's Settings or the landing
+  footer, and to update stored share-link retention to two years (or later if
+  extended), deleted up to 90 days after that.
+- **Dependencies and build config.** `astro` 7.4.7 -> 7.5.3 and
+  `@astrojs/check` 0.9.10 -> 0.9.12 (`@astrojs/solid-js` stays on 7.1.2).
+  Shared with app 0.9.17: `solid-js` 1.9.20 -> 1.9.21, `valibot` 1.4.2 ->
+  1.6.0, `structurajs` 0.12.6 -> 0.12.10, `wgpu-matrix` 3.4.2 -> 3.4.3,
+  `@webgpu/types` 0.1.69 -> 0.1.74 and `vite` 8.3.8 -> 8.4.6. `wrangler` is
+  pinned to `4.157.0`. Removed `esbuild` and `esbuildOptions` targets ignored
+  by Vite 8 from `astro.config.mjs`.
+
 ## [0.3.3] — 2026-12-25
 
 ### Fixed
