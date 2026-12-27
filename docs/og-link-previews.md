@@ -50,10 +50,11 @@ You only need `r2:create:dev` to test on the dev environment. Bucket names /
 bindings are wired in `wrangler.jsonc` (`OG_IMAGES`); R2 is local-simulated under
 `wrangler dev`, so no bucket is needed for local testing.
 
-**Optional — auto-expire images** to bound storage (recommended; matches the plan).
+**Optional: auto-expire images** to bound storage.
 R2 lifecycle rules are set in the Cloudflare dashboard → R2 → bucket → Settings →
-Object lifecycle rules → "Delete objects N days after creation" (e.g. 30). Note: if the
-image TTL is shorter than the 60-day link TTL, old links fall back to the text card.
+Object lifecycle rules → "Delete objects N days after creation". Note: if an image
+lifecycle rule is shorter than the two-year (730-day) link TTL, older links fall back
+to the text card.
 
 ## Deploy
 
