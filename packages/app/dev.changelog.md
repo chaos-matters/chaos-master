@@ -7,6 +7,164 @@ changelog surfaced in the About panel lives in `CHANGELOG.md`.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.17] - 2026-12-27
+
+Flame atlas (`/flame-atlas`), self-hosted Inter, asking before web analytics
+starts and a Settings toggle, two-year short links with a dedicated expired
+message, single-Undo flame loads with animation state, faster colour/audio
+redraws, and workspace/command/recorder cleanups. No change to Worker bindings,
+D1 migrations, secrets or `wrangler.jsonc`, so a deploy needs no manual step.
+
+### Added
+
+- **flame atlas:** standalone fullscreen `/flame-atlas` page with five 3D
+  flame worlds (`Sol`, `Verdant`, `Ember`, `Tide`, `Irchiinnuss`), live WebGPU
+  rendering for the selected world and WebP posters with Canvas2D starfield
+  and orbit paths for the stage, guided passage, fullscreen, world details
+  inspector, isolate mode and local discovery storage
+  (`pages/FlameAtlas/`, `routing/appPath.ts`, `routing/pageLinks.ts`,
+  `routing/staticEntries.ts`). Linked from `SoftwareVersion` and the touch
+  More menu (`components/Shell/moreMenuItems.ts`), using the same Recents and
+  running-take leave guards. Small worlds stack above the live canvas on
+  phones, guided passage keeps a single play/end button and departs
+  immediately, controls use the app's glass and button tokens, and the GPU
+  error banner sits below the details panel
+- **touch:** `PlaybackButton` under the phone top pill (`TouchHUD.tsx`) and in
+  the tablet inspector header (`TabletInspectorDeck.tsx`) to pause and resume
+  an active flame animation; disabled from starting playback while a video
+  render runs
+- **analytics:** shared decision table, region/timezone lists and
+  first-party answer cookie (`packages/core/src/analytics/`: `regions.ts`,
+  `decision.ts`, `answerCookie.ts`, up to 182 days on `la_analytics` /
+  `la_analytics_dev`), and framework-free runtime
+  (`lib/analytics/analytics.ts`) reading `/cdn-cgi/trace` when the clock is
+  outside asked regions, holding up to 32 events during lookup, expiring
+  Google Analytics cookies when asking or declining, honouring `ga-disable-*`
+  and syncing answers across tabs on `pageshow` / `focus` / `visibilitychange`
+- **analytics UI:** lazy-loaded bottom strip (`components/AnalyticsBar/`,
+  mounted via `lib/telemetry.ts`) with reserved viewport space
+  (`lib/analytics/barSpace.ts`, `--la-analytics-bar`, `--la-stage-h`, timeline
+  height capped against `stageHeight()`), stepping aside in show mode and
+  while a touch keyboard is open, plus the **Google Analytics** checkbox in
+  Settings (`components/HelpModal/AnalyticsSetting.tsx`). Preview builds work
+  without a GA id via `VITE_ANALYTICS_PREVIEW=true`; native builds exclude
+  the chunk. EARS spec in `docs/specs/analytics-consent.ears.md` and CI e2e
+  coverage in `tests/analytics-consent.ci.spec.ts`
+- **undo & autosave:** `lib/loadUndo.ts` and `useWorkspaceAutosave.ts`
+  (`loadUndoSessions`) carry a load's outgoing animation tracks, timeline
+  config, enabled state and timeline visibility across Undo/Redo, keeping
+  separate autosave sessions on both sides of the load without overwriting
+  other Recents entries; `lib/initialFlame.ts` tracks the initial flame so a
+  workspace that opens directly on a welcome or share flame writes no stray
+  undo step (`docs/specs/timeline-and-audio-modulation.ears.md`)
+
+### Changed
+
+- **short links:** shared constants and helpers in `lib/shortLink.ts`
+  (`SHORT_LINK_TTL_DAYS = 730`, `SHORT_LINK_STORE_TTL_SECONDS` for deletion up
+  to 90 days after expiry). `POST /api/shorten` stores `{ until }` metadata at
+  two years and sets KV expiration 90 days past `until`; `POST /api/og/:key`
+  writes `og:<key>` preview text with `SHORT_LINK_STORE_TTL_SECONDS`;
+  `GET /api/shorten/:id` answers `410 { error: 'expired' }` once `until` passes
+  (entries without metadata stay live until KV evicts them); `/?s=` falls back
+  to the default card on expired links. `ShareLinkModal` reads
+  `SHORT_LINK_TTL_DAYS` to display "after 2 years", and `App.tsx` surfaces
+  `SHORT_LINK_EXPIRED_MESSAGE` on 410
+- **fonts:** vendored Inter's seven variable woff2 subsets, `inter.css` and
+  `OFL.txt` under `packages/app/src/assets/fonts/inter/`; `styles/index.css`
+  imports `inter.css` and `index.html` preloads `inter-latin.woff2`. Worker
+  CSP (`worker/middleware/securityHeaders.ts`) drops Google Fonts hosts from
+  `font-src` and `style-src`. Enforced by `selfHostedFonts.test.ts` and a
+  post-build CI check in `.github/workflows/node.js.yml`
+- **perf (canvas):** `flame/adaptiveFilter.ts` runs density estimation and
+  adaptive blur only when points were added or cleared, or when
+  `densityEstimationQuality` or `estimatorCurve` changed (`Flam3.tsx`).
+  `createTimestampQuery.ts` ignores zero-point redraws (`div === 0`) when
+  estimating per-iteration GPU time without hardware timestamps
+- **perf (audio):** `flame/frameBrightnessPass.ts` reads back the frame light
+  factor only after a frame has stood for 58 ms (`STANDS_MS`) rather than on
+  every music tick, re-presenting a held still picture around 15 times a second
+- **commands:** centralized command context construction in
+  `commands/worlds.ts` so every world (editor, live replay, artwork export,
+  synthesis sandbox, duel seat, Home portal) explicitly grants or denies each
+  capability; moved narration, recording log, export queue
+  (`utils/exportQueueState.ts`) and Glide switches onto the context with an
+  ESLint rule blocking direct module imports in `commands/builtins`; dropped
+  unused `camera.center()` from `CommandContext`; moved artwork export
+  timeline helpers into `recorder/replayVideoTimeline.ts`
+- **workspace refactors:** gallery hover previews render via a canvas-only
+  signal (`useWorkspaceBlendPick.ts`, `utils/blendWeights.ts`) instead of
+  mutating the open flame; unified sidebar panel visibility in
+  `workspaceLayoutStore.ts` (`revealPanel`, `closePanels`); unified
+  `pickBlendFlame(intent)`, `loadRandomizerFlame` / `guardRandomizer`, and
+  palette-level extra undo effects (`replayPaletteState.ts`,
+  `useWorkspacePalette.ts`); moved lazy modals and `AppProps` out of
+  `MainWorkspace.tsx` (`lazyModals.ts`, `mainWorkspaceProps.ts`); removed
+  unused `onSonification` prop on `AdvancedToolsDrawer` and dead
+  `extractFlameVariationTypes`; broke circular import between `AnalyticsBar`
+  and `lib/telemetry.ts`
+- **deps & tooling:** `vite` 8.3.8 -> 8.4.6, `vite-plugin-solid` 2.11.10 ->
+  2.11.17, `vitest` and `@vitest/coverage-v8` 5.1.0 -> 5.1.2, `esbuild` 0.28.1
+  -> 0.28.2, `vite-bundle-analyzer` 1.3.6 -> 1.3.9; `solid-js` 1.9.20 ->
+  1.9.21, `valibot` 1.4.2 -> 1.6.0, `structurajs` 0.12.6 -> 0.12.10,
+  `wgpu-matrix` 3.4.2 -> 3.4.3, `marked` 18.0.4 -> 18.4.4, `dompurify` 3.5.0
+  -> 3.5.2, `dexie` 4.4.2 -> 4.4.7, `fflate` 0.8.3 -> 0.8.4, `mathjax` 4.1.2
+  -> 4.1.3, `acorn` 8.16.0 -> 8.19.2, CodeMirror packages, `fake-indexeddb`
+  6.2.5 -> 6.2.9 and `@webgpu/types` 0.1.69 -> 0.1.74; `typescript-eslint`
+  8.56.1 -> 8.77.0, `eslint-plugin-import-x` 4.16.1 -> 4.20.4,
+  `eslint-plugin-security` 4.0.1 -> 4.2.1, `eslint-plugin-simple-import-sort`
+  12.1.1 -> 14.0.0, `eslint-import-resolver-typescript` 4.4.4 -> 4.4.6, and
+  `prettier` 3.8.1 -> 3.10.3 (reformatted 50 files). Dropped unused
+  `@solid-primitives/upload`, `@codemirror/lang-javascript`,
+  `@codemirror/theme-one-dark`, `eslint-plugin-solid` (app) and `structurajs`
+  (core). Pinned `wrangler` at exact `4.157.0` (`docs/agent/MISTAKES.md`)
+- **tests:** added `MainWorkspace` behavioral test net across CI Playwright
+  specs (`tests/workspace-*.ci.spec.ts`, `tests/workspaceNet.ts`), unit tests
+  for hover readers (`hoverPreviewReaders.test.tsx`), randomizer handlers
+  (`MainWorkspace.randomizer.test.ts`), and recorder UI intent pinning
+  (`uiCoverageRatchet.test.ts`)
+
+### Fixed
+
+- **undo & recorder:** every flame load (gallery, file/drop, Home, welcome,
+  New Flame, Migration, logo generator, 2D/3D switch, ancestry tree,
+  population simulator, late-resolving share links) restores the outgoing
+  flame and animation on one Undo (`MainWorkspace.tsx`, `lib/loadUndo.ts`),
+  ancestry/simulator loads clear the previous flame's animation instead of
+  playing it over the new flame, and the recorder captures a timeline-moving
+  Undo as a workspace snapshot with accompanying Pause and visibility steps
+  (`commands/builtins/history.ts`, `recorder/recorder.ts`, `streamState.ts`)
+- **sidebar:** `revealPanel` always shows/slides in the sidebar and closes
+  any diff view so Blend, Morph, Breed, Evolve, Diff, Audio Reactive and
+  Sonification appear immediately; `CanvasViewport.tsx` stops bottom-bar
+  clicks from closing the sidebar on narrow windows; CSS anchors the narrow
+  sidebar above the bottom bar, lowers floating actions behind it and hides
+  the 3D orientation gizmo in portrait (`App.module.css`,
+  `FloatingActions.module.css`, `OrientationGizmo.module.css`)
+- **camera:** zoom readout and `Ctrl+0` run `camera.center` via `asOneEdit`
+  (`writeAsOneEdit` in `createStoreHistory.ts`) so one Undo reverts both
+  position and zoom (`commands/builtins/camera.ts`, `ViewControls.tsx`)
+- **export:** `ExportPngDialog` pauses playback on open and on render start
+  via `pausePlayback.ts`, covering phone, tablet and `Ctrl+E` entry points
+- **ancestry:** `AncestryTreeModal` disables **Load selected** only when the
+  picked node matches the open flame (`selectedIsOpen`), not whichever node
+  holds tree focus
+- **gallery:** `LoadFlameModal.module.css` lets `.item-desc` shrink from
+  `flex: 1 1 0` so flame names keep space on narrow tiles
+- **sidebar:** custom variation row actions stay visible on touch devices (at
+  32 px) and under `:focus-visible`, with `Copy` and `Cross` icons for
+  Duplicate and Delete (`App.module.css`, `CustomVariationsSection.tsx`)
+- **hover preview:** flying in 3D while a Breed tile is hovered ends the
+  preview and keeps the camera move, and hovered Breed children omit the open
+  flame's final transform (`useWorkspaceBlendPick.ts`, `MainWorkspace.tsx`)
+- **welcome:** wide mouse viewports raise `.card` to `height: 88%` /
+  `max-height: min(46rem, 100%)` so the guided tours column no longer clips
+  Support and the version row (`WelcomeScreen.module.css`)
+- **touch:** `createPinchHandler.ts` ends active pinches on `touchcancel` so
+  interrupted gestures do not jump on the next pinch
+- **commands:** artwork export no longer leaks a take's narration into
+  `arcade_status` (`commands/builtins/lesson.ts`)
+
 ## [0.9.16] - 2026-12-25
 
 The first feature release since 0.9.13: 0.9.14 and 0.9.15 only moved
