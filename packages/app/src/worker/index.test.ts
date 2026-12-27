@@ -1,19 +1,46 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { example1 } from '@/flame/examples/example1'
 import { SHOWCASE_CONSENT_VERSION } from '@/lib/communityShowcase'
+import { SHORT_LINK_GRACE_SECONDS, SHORT_LINK_TTL_SECONDS, } from '@/lib/shortLink'
 import worker from './index'
 import { resolveOgCard } from './routes/og'
-import { MAX_DISCORD_UPLOAD, MAX_OG_UPLOAD, MAX_SHORTEN_BODY, MAX_SHORTEN_PAYLOAD, SHORTEN_TTL, } from './types'
+import { MAX_DISCORD_UPLOAD, MAX_OG_UPLOAD, MAX_SHORTEN_BODY, MAX_SHORTEN_PAYLOAD, } from './types'
 import type { Env } from './index'
 
 // ── Hand-mocked bindings (no Miniflare needed) ──────────────────────────────
+type KvPutOptions = {
+  expiration?: number
+  expirationTtl?: number
+  metadata?: unknown
+}
+
 function makeKv() {
   const store = new Map<string, string>()
+  const meta = new Map<string, unknown>()
+  const expirations = new Map<string, number>()
   return {
     store,
+    meta,
+    expirations,
     get: vi.fn((k: string) => Promise.resolve(store.get(k) ?? null)),
-    put: vi.fn((k: string, v: string) => {
+    getWithMetadata: vi.fn((k: string) =>
+      Promise.resolve({
+        value: store.get(k) ?? null,
+        metadata: store.has(k) ? (meta.get(k) ?? null) : null,
+      }),
+    ),
+    put: vi.fn((k: string, v: string, opts?: KvPutOptions) => {
       store.set(k, v)
+      if (opts && 'metadata' in opts && opts.metadata !== undefined) {
+        meta.set(k, opts.metadata)
+      } else {
+        meta.delete(k)
+      }
+      if (opts?.expiration !== undefined) {
+        expirations.set(k, opts.expiration)
+      } else {
+        expirations.delete(k)
+      }
       return Promise.resolve()
     }),
   }
@@ -76,6 +103,7 @@ const post = (url: string, body: unknown) =>
   new Request(url, { method: 'POST', body: JSON.stringify(body) })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -211,7 +239,7 @@ describe('worker /api/og — S-1 OG integrity', () => {
     ).not.toHaveBeenCalled()
   })
 
-  it('stores the image and the card text, the text for SHORTEN_TTL', async () => {
+  it('stores the image and the card text, the text for SHORT_LINK_TTL_SECONDS', async () => {
     const env = makeEnv()
     const kv = env.KV_SHORTENER as ReturnType<typeof makeKv>
     const res = await worker.fetch(
@@ -228,12 +256,12 @@ describe('worker /api/og — S-1 OG integrity', () => {
       true,
     )
     expect(kv.put).toHaveBeenCalledWith(`og:${KEY}`, expect.any(String), {
-      expirationTtl: SHORTEN_TTL,
+      expirationTtl: SHORT_LINK_TTL_SECONDS,
     })
   })
 
   it('writes the card text again once it has expired, and not the image', async () => {
-    // The image never expires and the text does, after SHORTEN_TTL. A later
+    // The image never expires and the text does, after SHORT_LINK_TTL_SECONDS. A later
     // share of the same flame was deduped before the text was written, so
     // from then on the link preview fell back to the defaults for good.
     const env = makeEnv()
@@ -241,7 +269,7 @@ describe('worker /api/og — S-1 OG integrity', () => {
     const r2 = env.OG_IMAGES as ReturnType<typeof makeR2>
     const upload = { image: PNG, title: 'Fern', description: 'Four transforms' }
     await worker.fetch(post(`https://x.test/api/og/${KEY}`, upload), env, ctx)
-    kv.store.delete(`og:${KEY}`) // what KV does after SHORTEN_TTL
+    kv.store.delete(`og:${KEY}`) // what KV does after SHORT_LINK_TTL_SECONDS
     kv.put.mockClear()
 
     const again = await worker.fetch(
@@ -254,7 +282,7 @@ describe('worker /api/og — S-1 OG integrity', () => {
     expect(await again.json()).toMatchObject({ ok: true, deduped: true })
     expect(r2.put).toHaveBeenCalledTimes(1)
     expect(kv.put).toHaveBeenCalledWith(`og:${KEY}`, expect.any(String), {
-      expirationTtl: SHORTEN_TTL,
+      expirationTtl: SHORT_LINK_TTL_SECONDS,
     })
     expect(await resolveOgCard(env, 'https://x.test', KEY)).toEqual({
       title: 'Fern',
@@ -281,7 +309,7 @@ describe('worker /api/og — S-1 OG integrity', () => {
 
     expect(kv.put).toHaveBeenCalledTimes(1)
     expect(kv.put).toHaveBeenCalledWith(`og:${KEY}`, expect.any(String), {
-      expirationTtl: SHORTEN_TTL,
+      expirationTtl: SHORT_LINK_TTL_SECONDS,
     })
     expect(JSON.parse(kv.store.get(`og:${KEY}`)!)).toMatchObject({
       t: 'Fern',
@@ -399,6 +427,7 @@ describe('worker short links — only a short id reaches the store', () => {
       expect(res.status).toBe(404)
       expect(await res.json()).toEqual({ error: 'Not found' })
       expect(kv.get).not.toHaveBeenCalled()
+      expect(kv.getWithMetadata).not.toHaveBeenCalled()
     },
   )
 
@@ -417,6 +446,7 @@ describe('worker short links — only a short id reaches the store', () => {
       expect(html).toContain('<title>Fractal Flame — Lumen Apeiron</title>')
       expect(html).toContain('content="https://x.test/og-cover.jpg"')
       expect(kv.get).not.toHaveBeenCalled()
+      expect(kv.getWithMetadata).not.toHaveBeenCalled()
     },
   )
 
@@ -447,6 +477,159 @@ describe('worker short links — only a short id reaches the store', () => {
       ctx,
     )
     expect(await page.text()).toContain('<title>Fern</title>')
+  })
+})
+
+describe('worker short links — two-year lifetime and 90-day grace expiry', () => {
+  it('stores { until } for 730 days and KV expiration 90 days later, serving a fresh link', async () => {
+    vi.useFakeTimers()
+    const createdAtSec = 1_800_000_000
+    vi.setSystemTime(createdAtSec * 1000)
+
+    const env = makeEnv()
+    const kv = env.KV_SHORTENER as ReturnType<typeof makeKv>
+    const made = await worker.fetch(
+      post('https://x.test/api/shorten', { payload: 'payload-fresh' }),
+      env,
+      ctx,
+    )
+    expect(made.status).toBe(200)
+    const { id } = (await made.json()) as { id: string }
+
+    const expectedUntil = createdAtSec + SHORT_LINK_TTL_SECONDS
+    expect(kv.put).toHaveBeenCalledWith(id, 'payload-fresh', {
+      expiration: expectedUntil + SHORT_LINK_GRACE_SECONDS,
+      metadata: { until: expectedUntil },
+    })
+
+    kv.store.set(
+      `og:${await ogKey('payload-fresh')}`,
+      JSON.stringify({ t: 'Fresh Flame', d: 'Still open', img: 1 }),
+    )
+
+    // One second before `until`, the link and its preview are still live.
+    vi.setSystemTime((expectedUntil - 1) * 1000)
+    const api = await worker.fetch(
+      new Request(`https://x.test/api/shorten/${id}`),
+      env,
+      ctx,
+    )
+    expect(api.status).toBe(200)
+    expect(await api.json()).toEqual({ payload: 'payload-fresh' })
+
+    const page = await worker.fetch(
+      new Request(`https://x.test/?s=${id}`),
+      env,
+      ctx,
+    )
+    expect(page.status).toBe(200)
+    expect(await page.text()).toContain('<title>Fresh Flame</title>')
+  })
+
+  it('answers 410 { error: "expired" } without payload once until has passed', async () => {
+    vi.useFakeTimers()
+    const createdAtSec = 1_800_000_000
+    vi.setSystemTime(createdAtSec * 1000)
+
+    const env = makeEnv()
+    const kv = env.KV_SHORTENER as ReturnType<typeof makeKv>
+    const id = 'Ab3dE6gH'
+    const until = createdAtSec + SHORT_LINK_TTL_SECONDS
+    await kv.put(id, 'payload-ended', {
+      expiration: until + SHORT_LINK_GRACE_SECONDS,
+      metadata: { until },
+    })
+
+    // At `until`, the entry is still in KV (90-day grace) but ended for visitors.
+    vi.setSystemTime(until * 1000)
+    const api = await worker.fetch(
+      new Request(`https://x.test/api/shorten/${id}`),
+      env,
+      ctx,
+    )
+    expect(api.status).toBe(410)
+    const body = (await api.json()) as Record<string, unknown>
+    expect(body).toEqual({ error: 'expired' })
+    expect(body).not.toHaveProperty('payload')
+  })
+
+  it('serves the default OG card for an ended ?s= link as if it were unknown', async () => {
+    vi.useFakeTimers()
+    const createdAtSec = 1_800_000_000
+    vi.setSystemTime(createdAtSec * 1000)
+
+    const env = makeEnv()
+    const kv = env.KV_SHORTENER as ReturnType<typeof makeKv>
+    const id = 'Ab3dE6gH'
+    const until = createdAtSec + SHORT_LINK_TTL_SECONDS
+    await kv.put(id, 'payload-ended', {
+      expiration: until + SHORT_LINK_GRACE_SECONDS,
+      metadata: { until },
+    })
+    kv.store.set(
+      `og:${await ogKey('payload-ended')}`,
+      JSON.stringify({ t: 'Ended Flame', d: 'Should not show', img: 1 }),
+    )
+
+    vi.setSystemTime(until * 1000)
+    const page = await worker.fetch(
+      new Request(`https://x.test/?s=${id}`),
+      env,
+      ctx,
+    )
+    expect(page.status).toBe(200)
+    const html = await page.text()
+    expect(html).toContain('<title>Fractal Flame — Lumen Apeiron</title>')
+    expect(html).toContain('content="https://x.test/og-cover.jpg"')
+    expect(html).not.toContain('Ended Flame')
+  })
+
+  it('still serves an entry without metadata as today', async () => {
+    const env = makeEnv()
+    const kv = env.KV_SHORTENER as ReturnType<typeof makeKv>
+    const id = 'Legacy12'
+    kv.store.set(id, 'payload-legacy')
+    kv.store.set(
+      `og:${await ogKey('payload-legacy')}`,
+      JSON.stringify({ t: 'Legacy Flame', d: 'No metadata', img: 1 }),
+    )
+
+    const api = await worker.fetch(
+      new Request(`https://x.test/api/shorten/${id}`),
+      env,
+      ctx,
+    )
+    expect(api.status).toBe(200)
+    expect(await api.json()).toEqual({ payload: 'payload-legacy' })
+
+    const page = await worker.fetch(
+      new Request(`https://x.test/?s=${id}`),
+      env,
+      ctx,
+    )
+    expect(page.status).toBe(200)
+    expect(await page.text()).toContain('<title>Legacy Flame</title>')
+  })
+
+  it('answers 404 for an unknown short id and serves the default card', async () => {
+    const env = makeEnv()
+    const api = await worker.fetch(
+      new Request('https://x.test/api/shorten/Unkn0wn1'),
+      env,
+      ctx,
+    )
+    expect(api.status).toBe(404)
+    expect(await api.json()).toEqual({ error: 'Not found' })
+
+    const page = await worker.fetch(
+      new Request('https://x.test/?s=Unkn0wn1'),
+      env,
+      ctx,
+    )
+    expect(page.status).toBe(200)
+    const html = await page.text()
+    expect(html).toContain('<title>Fractal Flame — Lumen Apeiron</title>')
+    expect(html).toContain('content="https://x.test/og-cover.jpg"')
   })
 })
 
