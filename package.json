@@ -101,9 +101,13 @@
       "esbuild": "^0.28.2",
       "ws": "^8.23.0",
       "undici": "^7.30.1",
-      "rimraf>glob": "^14.0.6",
-      "@capacitor/cli>tar": "^8.0.0",
-      "typed-rest-client>qs": "^6.16.1"
+      "rimraf>glob": "^14.0.9",
+      "@capacitor/cli>tar": "^8.1.9",
+      "typed-rest-client>qs": "^6.16.1",
+      "@stryker-mutator/core>minimatch": "^11.0.25",
+      "eslint-plugin-typegpu>@typescript-eslint/utils": "^8.77.0",
+      "svgo>css-select": "^7.0.0",
+      "svgo>css-what": "^8.1.0"
     }
   }
 }
