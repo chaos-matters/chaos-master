@@ -23,13 +23,14 @@ export type InterruptedSession = {
   title: string
   /**
    * What ended it. A page reload (the default, and the only cause a marker
-   * can carry), or the GPU failing to render the session's canvas, which ends
-   * it without a reload but leaves the agent just as unaware.
+   * can carry), the GPU failing to render the session's canvas, or the
+   * session's screen not loading. The last two end it without a reload but
+   * leave the agent just as unaware.
    */
   cause?: InterruptionCause
 }
 
-export type InterruptionCause = 'reload' | 'render'
+export type InterruptionCause = 'reload' | 'render' | 'load'
 
 const ARCADE_SESSION_KEY = 'chaos-master:arcade-session'
 const CHANNEL_NAME = 'chaos-master:arcade-session'
@@ -254,15 +255,15 @@ export function markSessionClosed(): void {
 }
 
 /**
- * The GPU could not render a running session, so the app ended it (see
- * `endDuelOnRenderFailure`). No reload happened, but the agent is exactly as
- * unaware as after one: its next `execute_command` would land on the viewer's
- * flame. So the same hold applies, and the viewer gets the same kind of
- * notice. Call it after the session has ended: ending clears the marker, not
- * this.
+ * The GPU could not render a running session, or its screen did not load, so
+ * the app ended it (`endFailedDuel`, duelActions.ts). No reload happened, but
+ * the agent is exactly as unaware as after one: its next `execute_command`
+ * would land on the viewer's flame. So the same hold applies, and the viewer
+ * gets the same kind of notice. Call it after the session has ended: ending
+ * clears the marker, not this.
  */
 export function markSessionFailed(session: InterruptedSession): void {
-  setInterrupted({ ...session, cause: 'render' })
+  setInterrupted({ cause: 'render', ...session })
   announceFailure(session)
 }
 
@@ -273,7 +274,7 @@ export function markSessionFailed(session: InterruptedSession): void {
 export function announceFailure(session: InterruptedSession): void {
   // Through undefined, so a second failure with the same words still shows.
   setAnnouncement(undefined)
-  setAnnouncement(interruptionNotice({ ...session, cause: 'render' }))
+  setAnnouncement(interruptionNotice({ cause: 'render', ...session }))
 }
 
 /**
@@ -314,6 +315,14 @@ export function interruptionMessage(session: InterruptedSession): string {
       `Another ${kind} on this device is likely to fail the same way.`,
     ].join(' ')
   }
+  if (session.cause === 'load') {
+    return [
+      `The Arcade ${kind} "${session.title}" ended because its screen could not load in the viewer's browser, and no Arcade session is active.`,
+      'Its recording was stopped.',
+      "Other tools would now act on the viewer's own flame, so they are held until you call arcade_status, which acknowledges this.",
+      `Another ${kind} needs the viewer to reload the page first.`,
+    ].join(' ')
+  }
   const start = START_TOOL[session.mode]
   const again = start ? ` To play again, call ${start}.` : ''
   return (
@@ -330,6 +339,9 @@ export function interruptionNotice(session: InterruptedSession): string {
   const kind = MODE_NAME[session.mode] ?? 'session'
   if (session.cause === 'render') {
     return `The ${kind} ended because your GPU could not render it. Your own flame is still in the editor.`
+  }
+  if (session.cause === 'load') {
+    return `The ${kind} ended because its screen couldn't load. The app may have been updated since you opened it. Your own flame is still in the editor.`
   }
   return `The reload ended the agent's ${kind}. Its recording was not saved.`
 }
