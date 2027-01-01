@@ -12,6 +12,7 @@ import { AutoCanvas } from '@/lib/AutoCanvas'
 import { Camera2D } from '@/lib/Camera2D'
 import { Default3DPreviewCamera } from '@/lib/Camera3D'
 import { Root } from '@/lib/Root'
+import { byMouse } from '@/utils/byMouse'
 import { deepClone } from '@/utils/clone'
 import { detectHardwareTier, hardwareTiers } from '@/utils/hardwareTier'
 import { formatRecentDate, loadRecentFlames } from '@/utils/recentFlames'
@@ -88,9 +89,9 @@ function FlameThumbnail(props: {
   const LOOP_DURATION_MS = (TOTAL_FRAMES / FPS) * 1000
 
   function startAnimation() {
-    // A duplicate mouseenter (touch-emulated hover, nested pointer events)
-    // without an intervening mouseleave would otherwise overwrite rafId with
-    // a second loop, orphaning the first one to recurse forever uncancelled.
+    // A duplicate pointerenter without a pointerleave between would otherwise
+    // overwrite rafId with a second loop, orphaning the first one to recurse
+    // forever uncancelled.
     if (rafId !== undefined) return
     startTime = globalThis.performance.now()
 
@@ -135,11 +136,11 @@ function FlameThumbnail(props: {
         props.onClickWithTracks?.(props.flame, props.tracks)
         props.onClick?.(props.flame)
       }}
-      onMouseEnter={() => {
+      onPointerEnter={byMouse(() => {
         setHovered(true)
         if (hasTracks()) startAnimation()
-      }}
-      onMouseLeave={() => {
+      })}
+      onPointerLeave={() => {
         setHovered(false)
         stopAnimation()
       }}
