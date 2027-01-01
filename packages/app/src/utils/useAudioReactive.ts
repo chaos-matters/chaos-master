@@ -1,4 +1,4 @@
-import { createEffect, createSignal, onCleanup } from 'solid-js'
+import { createEffect, createSignal, onCleanup, untrack } from 'solid-js'
 import { MAX_STEP_SECONDS } from '@/comfort/comfortGovernor'
 import { comfortPreset } from '@/comfort/comfortPreference'
 import { analyzerFrameRate, createAudioModulator } from './audioModulator'
@@ -418,4 +418,31 @@ export function useAudioReactive(
   }
 
   return modulating
+}
+
+/**
+ * Hidden-panel rule for file audio playback and its render overlay.
+ *
+ * When the Audio Reactive panel goes away with "keep playing when closed" off,
+ * playback pauses (buffer, analysis and position survive) and the overlay comes
+ * down so the flame returns to its authored look instead of staying frozen in
+ * its last modulated frame with no visible cause. Pausing while the panel stays
+ * open keeps the last look on purpose, and modes that play with the panel
+ * closed on purpose ("keep playing when closed", Show mode, Arcade Beats) keep
+ * modulating.
+ */
+export function createHiddenAudioPolicy(input: {
+  audible: Accessor<boolean>
+  playbackPaused: Accessor<boolean>
+  setPlaybackPaused: (paused: boolean) => void
+  replaySuspended: Accessor<boolean>
+}): Accessor<boolean> {
+  createEffect(() => {
+    if (input.audible()) return
+    if (!untrack(input.playbackPaused)) {
+      input.setPlaybackPaused(true)
+    }
+  })
+  return () =>
+    input.replaySuspended() || (!input.audible() && input.playbackPaused())
 }
