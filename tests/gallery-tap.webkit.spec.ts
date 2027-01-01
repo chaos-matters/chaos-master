@@ -8,7 +8,8 @@ import { expect, test } from './helpers'
 import { dialogWith, openDialogs, openWorkspace } from './workspaceNet'
 import type { Page } from '@playwright/test'
 
-const ANIMATION = 'Camera Pan & Exposure'
+// The first tile of the list: the mouse leaves it without crossing another one.
+const ANIMATION = 'Silk Current Gnarl'
 
 /** The tile, once the gallery has come to rest on it. */
 async function animatedTile(page: Page) {
