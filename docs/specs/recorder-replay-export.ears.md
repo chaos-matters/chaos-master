@@ -757,7 +757,7 @@ dismissing itself, so no zero-frame file is offered.
 _(`utils/animationExport.ts:228-241` (`forceAnimationExportNow`), `:285-337` (`ExportInfo`),
 `components/ExportJobs/OffscreenAnimationRender.tsx:375-402` (`actionIndex`), `:433-441` (`encodeFrame`),
 `components/ExportJobs/ExportJobHost.tsx:193-218` (`handleExport`), `utils/exportJobs.ts:266-268` (`requestJobForceExport`),
-`:298-305` (`dismissJob`).)_
+`:311-318` (`dismissJob`).)_
 
 ### REQ-RR-040 — Play and Pause are steps that pin the frame
 

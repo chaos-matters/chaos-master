@@ -281,6 +281,17 @@ export function markJobDownloaded(id: string) {
   setStore('items', (j) => j.id === id, 'downloaded', true)
 }
 
+/**
+ * True while a finished export exists in this page alone. An animation waits
+ * in the tracker for its Download; an image went to the browser's downloads by
+ * itself when it finished (ExportJobHost).
+ */
+export function hasUndownloadedExport(): boolean {
+  return store.items.some(
+    (j) => j.type === 'animation' && j.status === 'done' && !j.downloaded,
+  )
+}
+
 /** True while there is work the user likely doesn't want to lose on reload: a
  *  job still rendering/queued, or a finished one they haven't downloaded yet. */
 export function hasPendingExportJobs(): boolean {

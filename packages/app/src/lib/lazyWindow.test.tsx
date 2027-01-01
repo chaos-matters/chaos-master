@@ -6,9 +6,11 @@
 import { cleanup, fireEvent, render, screen, waitFor, } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Modal } from '@/components/Modal/Modal'
-import { lazyWindow, NOT_LOADED } from './lazyWindow'
+import { dismissJob, enqueueAnimationJob, enqueueImageJob, exportJobs, markJobDownloaded, setJobResult, } from '@/utils/exportJobs'
+import { EXPORT_WAITS, lazyWindow, NOT_LOADED } from './lazyWindow'
 import { keepFlameOnReload } from './reloadPage'
 import type { FlushOutcome } from './documentLoad'
+import type { AnimationJobSpec, ImageJobSpec } from '@/utils/exportJobs'
 
 type Module = { window: string }
 
@@ -112,6 +114,53 @@ describe('a window that does not load', () => {
     const again = open()
     fetches[1].resolve({ window: 'the tree' })
     await expect(again).resolves.toBe('the tree')
+  })
+
+  describe('with exports in the tracker', () => {
+    const video = { frameStart: 0, frameEnd: 9, playCount: 1 }
+    const finish = (id: string) => {
+      setJobResult(id, { blobUrl: 'blob:export', width: 640, height: 360 })
+      return id
+    }
+    const animation = () => enqueueAnimationJob(video as AnimationJobSpec)
+
+    async function message() {
+      const { open, fetches } = mountWindow()
+      void open()
+      fetches[0].reject(new TypeError('Failed to fetch the module'))
+      return (await screen.findByRole('alert')).textContent
+    }
+    afterEach(() => {
+      for (const { id } of [...exportJobs()]) dismissJob(id)
+    })
+
+    it('says that a reload drops a finished one that waits for its download', async () => {
+      finish(animation())
+      expect(await message()).toBe(`${NOT_LOADED.failed} ${EXPORT_WAITS}`)
+    })
+
+    it.each([
+      [
+        'was downloaded',
+        () => {
+          markJobDownloaded(finish(animation()))
+        },
+      ],
+      ['is not finished', animation],
+      [
+        'is an image, which downloads itself',
+        () => finish(enqueueImageJob({} as ImageJobSpec)),
+      ],
+    ])('does not when it %s', async (_, queue) => {
+      queue()
+      expect(await message()).toBe(NOT_LOADED.failed)
+    })
+
+    it('does not where no reload is offered', async () => {
+      appIsThere = false
+      finish(animation())
+      expect(await message()).toBe(NOT_LOADED.offline)
+    })
   })
 
   it('offers no reload while nothing answers', async () => {
