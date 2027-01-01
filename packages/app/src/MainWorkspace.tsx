@@ -1,5 +1,5 @@
 import '@/commands/builtins'
-import { batch, createEffect, createMemo, createSignal, onCleanup, onMount, Show, Suspense, untrack, } from 'solid-js'
+import { batch, createEffect, createMemo, createSignal, onCleanup, onMount, Show, Suspense, } from 'solid-js'
 import { createStore } from 'solid-js/store'
 import { vec2f } from 'typegpu/data'
 import { decodeBundledTrack } from '@/arcade/bundledTracks'
@@ -104,7 +104,7 @@ import { createTrackLoads } from './utils/trackLoads'
 import { sortedTransformEntries } from './utils/transformOrder'
 import { createUndoRouter } from './utils/undoRouting'
 import { useAppDragAndDrop } from './utils/useAppDragAndDrop'
-import { useAudioReactive } from './utils/useAudioReactive'
+import { createHiddenAudioPolicy, useAudioReactive, } from './utils/useAudioReactive'
 import { useSonification } from './utils/useSonification'
 import type { OverwriteOccasion } from './components/LoadFlameModal/ConfirmOverwriteRecentModal'
 import type { WorkspaceRecorderBinding } from './components/SessionRecorder/WorkspaceRecorderDock'
@@ -944,14 +944,15 @@ export function MainWorkspace(props: AppProps) {
    * continuously from the flame, so every edit keeps feeding it.
    *
    * The file transport is only PAUSED — buffer, analysis and position all
-   * survive, so reopening resumes instead of reloading.
+   * survive, so reopening resumes instead of reloading. Nothing moves the
+   * flame then, so it goes back to its own look.
    */
   const audible = () => audioPanelVisible() || keepAudioPlayingWhenClosed()
-  createEffect(() => {
-    if (audible()) return
-    if (!untrack(playbackPaused)) {
-      setPlaybackPaused(true)
-    }
+  const audioModulationSuspended = createHiddenAudioPolicy({
+    audible,
+    playbackPaused,
+    setPlaybackPaused,
+    replaySuspended: replaySuspendsAudioModulation,
   })
   createEffect(() => {
     if (
@@ -1484,7 +1485,7 @@ export function MainWorkspace(props: AppProps) {
     seekTarget,
     setPlaybackTime,
     fileAnalyzer,
-    replaySuspendsAudioModulation,
+    audioModulationSuspended,
     canvasFlame,
   )
   renderedFlame.followRunning(audioModulating)
