@@ -1,6 +1,7 @@
 import { onCleanup } from 'solid-js'
 import { useOptionalToast } from '@/contexts/ToastContext'
 import { documentReplacedByRedo } from '@/lib/documentLoad'
+import { keepFlameOnReload } from '@/lib/reloadPage'
 import { askBeforeLeaving } from '@/routing/pageLinks'
 import { autosaveIntervalMin, autosaveRecents } from '@/utils/autosaveSettings'
 import { getOldestRecentFlame, MAX_RECENT_FLAMES, saveRecentFlame, upsertRecentFlame, } from '@/utils/recentFlames'
@@ -388,6 +389,26 @@ export function useWorkspaceAutosave(params: UseWorkspaceAutosaveParams) {
       showToast('Could not save the flame to Recents', 5000)
     }
   }
+
+  /**
+   * "Reload page" in a window that could not load (lib/reloadPage.ts). An
+   * entry of its own, as Save for Later makes one: not this session's, which
+   * may hold an older version worth keeping, and none in place of another.
+   * The flame is clean after it, so the pagehide that follows adds nothing.
+   */
+  onCleanup(
+    keepFlameOnReload(() => {
+      const name = flameDescriptor.metadata?.name || 'Flame'
+      if (!isFlameDirty()) return { outcome: 'clean', name }
+      const outcome = saveRecentFlame(flameDescriptor, {
+        tracks: getTracks(),
+        config: getConfig(),
+        audio: getAudioMapping(),
+      })
+      if (outcome === 'saved') markSavedBaseline()
+      return { outcome, name }
+    }),
+  )
 
   const saveOnPagehide = () => {
     // One of the two automatic paths allowed to evict a kept flame - the

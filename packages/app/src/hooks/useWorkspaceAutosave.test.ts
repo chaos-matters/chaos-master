@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setArenaShowing } from '@/arcade/editorCover'
 import { parseFlameXml } from '@/flame/flameXml'
 import { setActiveTab } from '@/lib/activeTab'
+import { reloadPage } from '@/lib/reloadPage'
 import { BENCHMARKS_PATH, EXPLORER_PATH } from '@/routing/appPath'
 import { openBenchmarkLab, openExplorer } from '@/routing/pageLinks'
 import { autosaveRecents, setAutosaveRecents, setSaveReminderDismissed, } from '@/utils/autosaveSettings'
@@ -462,6 +463,65 @@ describe('the flames on the shelf, when the shelf is full', () => {
       expect(toasts).toEqual([])
       dispose()
     })
+  })
+})
+
+/** "Reload page" in a window that could not load (lib/reloadPage.ts). */
+describe('the open flame when the page is to be reloaded', () => {
+  /** Edits the flame, lets `before` happen, and presses it. */
+  const press = async (
+    before: (w: ReturnType<typeof workspace>) => void = () => {},
+  ) => {
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response(null)))
+    const reload = vi.fn(() => {
+      // What the browser does next, to a page that goes.
+      window.dispatchEvent(new Event('pagehide'))
+    })
+    const names: string[] = []
+    await createRoot(async (dispose) => {
+      const w = workspace()
+      w.autosave.markLoadedBaseline()
+      w.setOpen('metadata', 'name', 'First version')
+      before(w)
+      await reloadPage(reload)
+      names.push(...loadRecentFlamesForRewrite().map((kept) => kept.name))
+      dispose()
+    })
+    vi.unstubAllGlobals()
+    return { reload, names }
+  }
+
+  it('goes into Recents as one entry of its own, over no older one', async () => {
+    const { reload, names } = await press(({ autosave, setOpen }) => {
+      // This session's own entry, which a pagehide alone would write over.
+      autosave.flushDirtyToRecents()
+      setOpen('metadata', 'name', 'Second version')
+    })
+    expect(reload).toHaveBeenCalledOnce()
+    expect(names).toEqual(['Second version', 'First version'])
+  })
+
+  it('leaves Recents alone when it holds no edit', async () => {
+    const { reload, names } = await press(({ autosave }) => {
+      autosave.flushDirtyToRecents()
+    })
+    expect(reload).toHaveBeenCalledOnce()
+    expect(names).toEqual(['First version'])
+  })
+
+  it('keeps the page and every flame on a full shelf', async () => {
+    const { reload, names } = await press(fillRecents)
+    expect(reload).not.toHaveBeenCalled()
+    expect(names).toHaveLength(MAX_RECENT_FLAMES)
+    expect(names).not.toContain('First version')
+  })
+
+  it('keeps the page when storage refuses', async () => {
+    const { reload, names } = await press(() => {
+      storageRefuses = true
+    })
+    expect(reload).not.toHaveBeenCalled()
+    expect(names).toEqual([])
   })
 })
 

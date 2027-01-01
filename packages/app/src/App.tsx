@@ -25,6 +25,7 @@ import { activeTab, arcadeMode, setActiveTab, tabFromHash, } from './lib/activeT
 import { createBackLayer } from './lib/backStack'
 import { migrateLegacyDraft, reopenTarget, takePauseSaveEviction, takePauseSaveFailure, } from './lib/pauseSave'
 import { IS_NATIVE } from './lib/platform'
+import { takeKeptNotice } from './lib/reloadPage'
 import { Root } from './lib/Root'
 import { shortLinkFetchError } from './lib/shortLink'
 import { createWorkspaceHandoff } from './lib/workspaceHandoff'
@@ -144,7 +145,7 @@ export function Wrappers() {
     // Said together in one toast rather than one after another: a launch has
     // at most a sentence of the user's attention, and a second toast would
     // evict the first from a column that holds four.
-    const notices: string[] = []
+    const notices = takeKeptNotice()
     if (takePauseSaveFailure()) notices.push(PAUSE_SAVE_REFUSED)
     const evicted = takePauseSaveEviction()
     if (evicted !== undefined) notices.push(evictionNotice(evicted))
