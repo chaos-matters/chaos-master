@@ -14,7 +14,7 @@ import { createCopyFeedback } from '@/utils/createCopyFeedback'
 import { getWebglRenderer } from '@/utils/deviceInfo'
 import { formatBytes } from '@/utils/formatBytes'
 import { GIT_SHA, VERSION } from '@/version'
-import { useRequestModal } from '../Modal/ModalContext'
+import { useDialogTitle, useRequestModal } from '../Modal/ModalContext'
 import ui from './BenchmarkModal.module.css'
 
 const BENCHMARK_SECONDS = 10
@@ -253,6 +253,7 @@ function drawAchievementBadge(
 }
 
 function BenchmarkModal(props: { respond: () => void; autoStart?: boolean }) {
+  const titleId = useDialogTitle()
   const [gpuDeviceInfo] = createResource(getGPUDeviceInformation)
   const [state, setState] = createSignal<BenchmarkState>('idle')
   const [totalPoints, setTotalPoints] = createSignal(0)
@@ -559,7 +560,9 @@ function BenchmarkModal(props: { respond: () => void; autoStart?: boolean }) {
   return (
     <>
       <div class={ui.heroSection}>
-        <h1 class={ui.heroTitle}>Benchmark</h1>
+        <h1 id={titleId} class={ui.heroTitle}>
+          Benchmark
+        </h1>
         <button
           class={ui.closeBtn}
           onClick={() => {
@@ -845,8 +848,7 @@ function BenchmarkModal(props: { respond: () => void; autoStart?: boolean }) {
 
 export function createShowBenchmark() {
   const requestModal = useRequestModal()
-
-  async function showBenchmark(options?: { autoStart?: boolean }) {
+  return async function showBenchmark(options?: { autoStart?: boolean }) {
     await requestModal({
       class: ui.benchmarkModal,
       content: ({ respond }) => (
@@ -854,6 +856,4 @@ export function createShowBenchmark() {
       ),
     })
   }
-
-  return showBenchmark
 }

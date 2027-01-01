@@ -1,7 +1,7 @@
 import { Show, useContext } from 'solid-js'
 import { Cross } from '@/icons'
 import { useKeyboardShortcuts } from '@/utils/useKeyboardShortcuts'
-import { TopDialogContext } from './ModalContext'
+import { TopDialogContext, useDialogTitle } from './ModalContext'
 import ui from './ModalTitleBar.module.css'
 import type { ParentProps } from 'solid-js'
 
@@ -15,6 +15,7 @@ type ModalTitleBarProps = {
  */
 export function ModalTitleBar(props: ParentProps<ModalTitleBarProps>) {
   const isOnTop = useContext(TopDialogContext)
+  const titleId = useDialogTitle()
   useKeyboardShortcuts({
     Escape: () => {
       if (props.onClose && isOnTop()) {
@@ -25,7 +26,9 @@ export function ModalTitleBar(props: ParentProps<ModalTitleBarProps>) {
   })
   return (
     <h1 class={ui.bar}>
-      <span class={ui.title}>{props.children}</span>
+      <span id={titleId} class={ui.title}>
+        {props.children}
+      </span>
       <Show when={props.onClose} keyed>
         {(onClose) => (
           <button

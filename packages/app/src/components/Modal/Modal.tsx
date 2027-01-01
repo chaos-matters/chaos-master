@@ -2,7 +2,7 @@ import { createSignal, For, onCleanup, onMount } from 'solid-js'
 import { Portal } from 'solid-js/web'
 import { pushBackHandler } from '@/lib/backStack'
 import ui from './Modal.module.css'
-import { ModalContext, TopDialogContext } from './ModalContext'
+import { DialogTitleContext, ModalContext, TopDialogContext, } from './ModalContext'
 import type { ParentProps } from 'solid-js'
 import type { ModalConfig } from './ModalContext'
 
@@ -100,11 +100,16 @@ export function Modal(props: ParentProps<ModalProps>) {
             // tracker, and a Close pressed meanwhile was a second answer and
             // did nothing.
             let settled = false
+            let dialog: HTMLDialogElement | undefined
+            const [titleId, setTitleId] = createSignal<string>()
 
             function respond(option: unknown) {
               if (settled) return
               settled = true
               resolve(option)
+              // Closed, not only removed: that gives the focus back to what
+              // had it when the dialog opened.
+              dialog?.close()
               setModalInstances((instances) =>
                 instances.filter((ins) => ins !== instance),
               )
@@ -122,7 +127,11 @@ export function Modal(props: ParentProps<ModalProps>) {
 
             return (
               <dialog
-                ref={showModal}
+                ref={(el) => {
+                  dialog = el
+                  showModal(el)
+                }}
+                aria-labelledby={titleId()}
                 class={ui.modal}
                 classList={{ [class_ ?? '']: true }}
                 onCancel={(ev) => {
@@ -133,7 +142,9 @@ export function Modal(props: ParentProps<ModalProps>) {
                 <TopDialogContext.Provider
                   value={() => modalInstances().at(-1) === instance}
                 >
-                  <Content respond={respond} />
+                  <DialogTitleContext.Provider value={setTitleId}>
+                    <Content respond={respond} />
+                  </DialogTitleContext.Provider>
                 </TopDialogContext.Provider>
               </dialog>
             )

@@ -1,5 +1,6 @@
 import { createSignal, For, Show } from 'solid-js'
 import { extractFlameTasteFeatures, recordCandidateFeedback, } from '@/arcade/tasteStore'
+import { useDialogTitle } from '@/components/Modal/ModalContext'
 import { VariationPreview } from '@/components/VariationSelector/VariationSelector'
 import { ComputeGate } from '@/contexts/ComputeGateContext'
 import { COMPUTE_GATE_CAPACITY } from '@/defaults'
@@ -32,6 +33,7 @@ const QUICK_TAGS = [
 ] as const
 
 export const DirectorOverlay: Component<DirectorOverlayProps> = (props) => {
+  const titleId = useDialogTitle()
   const directorState = () => props.director.state()
   const [selectedIndices, setSelectedIndices] = createSignal<number[]>([])
   const [prompt, setPrompt] = createSignal('')
@@ -241,7 +243,9 @@ export const DirectorOverlay: Component<DirectorOverlayProps> = (props) => {
         <div class={ui.header}>
           <div class={ui.titleGroup}>
             <div class={ui.pulseDot} />
-            <h2 class={ui.title}>Evolutionary Art Director</h2>
+            <h2 id={titleId} class={ui.title}>
+              Evolutionary Art Director
+            </h2>
           </div>
           <div class={ui.headerActions}>
             <Show when={directorState()}>
