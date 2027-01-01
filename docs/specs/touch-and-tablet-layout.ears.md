@@ -25,7 +25,7 @@ desktop sidebar, the timeline, the Arena/Arcade overlays, or the export pipeline
   memos, the persisted `touchLayoutPreference`, and `createWorkspaceLayoutStore`
 - `packages/app/src/MainWorkspace.tsx` — the `railLayout` memo (`:219`
   (`railLayout`)), the touch-device offer toast (`:1318-1342` (`isTouchDevice`)),
-  the layout class string (`:3461` (`railLayout`)) and every `isPhone()` /
+  the layout class string (`:3467` (`railLayout`)) and every `isPhone()` /
   `isTablet()` / `isTouchLayout()` mount gate
 - `packages/app/src/App.module.css` — `.layout`, `.phoneLayout`, `.tabletLayout`,
   the legacy `@media (max-width: 768px)` block, and the touch toast column
@@ -203,7 +203,7 @@ the union.
 
 _(`workspaceLayoutStore.ts:238` (`isTouchLayout`); read by `Toast.tsx:20` (`toastRegionTouch`), `:30` (`toastTouch`),
 `ExportJobTracker.tsx:55` (`trackerTouch`), and
-`MainWorkspace.tsx:3699` (`isTouchLayout`), `:3709` (`isTouchLayout`), `:3717` (`isTouchLayout`). Guarded by
+`MainWorkspace.tsx:3709` (`isTouchLayout`), `:3719` (`isTouchLayout`), `:3727` (`isTouchLayout`). Guarded by
 `workspaceLayoutStore.test.ts:216-217` (`isTouchLayout`), `:233-234` (`isTouchLayout`).)_
 
 ### REQ-TL-009 — The shared classification memos are owned
@@ -242,7 +242,7 @@ offer returns on the next mount.)_
 `EditorRail`, and shall mount neither the desktop sidebar, the bottom bar, nor
 the floating action cluster.
 
-_(`MainWorkspace.tsx:218` (`railLayout`) defines the layout; `:3610-3644` (`railLayout`) mounts the pair; `:3510` (`isPhone`), `:3738` (`isPhone`) and `:4025` (`showArena`)
+_(`MainWorkspace.tsx:218` (`railLayout`) defines the layout; `:3610-3644` (`railLayout`) mounts the pair; `:3516` (`isPhone`), `:3749` (`isPhone`) and `:4025` (`showArena`)
 gate the three desktop surfaces on `!isPhone() && !isTablet()`.)_
 
 ### REQ-TL-012 — Tablet chrome is the inspector deck alone
@@ -266,9 +266,9 @@ actions, and the desktop version pill — and shall mount no TouchSurface
 component except the `AdvancedToolsDrawer`, which is always mounted but renders
 nothing while closed.
 
-_(`MainWorkspace.tsx:3510` (`isPhone`), `:3738` (`isPhone`), `:4025` (`showArena`); `SoftwareVersion.tsx:266` (`hideTrigger`)
+_(`MainWorkspace.tsx:3521` (`isPhone`), `:3748` (`isPhone`), `:4025` (`showArena`); `SoftwareVersion.tsx:266` (`hideTrigger`)
 renders only the desktop trigger, and `MainWorkspace.tsx:4145` (`hideVersionTrigger`) hides it
-under `isTouchLayout()`; `AdvancedToolsDrawer.tsx:127` (`open`)
+under `isTouchLayout()`; `AdvancedToolsDrawer.tsx:143` (`open`)
 wraps the whole panel in `<Show when={props.open}>`.)_
 
 ### REQ-TL-014 — No orphaned hamburger under a touch layout
@@ -286,7 +286,7 @@ isTablet()}`; `CanvasViewport.tsx:289` (`hideMobileSidebarToggle`) gates the but
 `.phoneLayout`, collapsing the grid to a single `viewport` area with one column
 and one row, so the canvas fills the screen under the fixed HUD and bottom rail.
 
-_(`MainWorkspace.tsx:3461` (`railLayout`); `App.module.css:15-19` (`.phoneLayout`). The HUD and rail are
+_(`MainWorkspace.tsx:3467` (`railLayout`); `App.module.css:15-19` (`.phoneLayout`). The HUD and rail are
 `position: fixed` with `z-index` 42 and 40 — `TouchSurface.module.css:8-20` (`.hudFrame`, around the HUD pill),
 `EditorRail.module.css:5-10` (`.dock`) — so neither consumes grid space.)_
 
@@ -295,7 +295,7 @@ _(`MainWorkspace.tsx:3461` (`railLayout`); `App.module.css:15-19` (`.phoneLayout
 > **Superseded** by #95 (`fac9214a`) and #96 (`68a4ef51`). `.tabletLayout` is
 > now a three-column `'navrail viewport inspector'` grid (`App.module.css:24-28`
 > (`.tabletLayout`)), applied only while the deck fits: a tablet at least
-> `DECK_MIN_WIDTH` (900 px) wide (`MainWorkspace.tsx:3461` (`deckFits`)). A
+> `DECK_MIN_WIDTH` (900 px) wide (`MainWorkspace.tsx:3467` (`deckFits`)). A
 > narrower tablet gets the rail layout. The requirement and the fixed deviation
 > below describe the code at `a5c2f26f`.
 
@@ -345,7 +345,7 @@ device, or its accumulated render.
 
 _(`MainWorkspace.tsx:3460-3594` (`CanvasViewport`) mounts one `CanvasViewport` outside every
 layout gate; `CanvasViewport.tsx:313-416` (`AutoCanvas`) mounts one `AutoCanvas`. The layout
-reads beside it, `MainWorkspace.tsx:3456` (`railLayout`) and `:3463`
+reads beside it, `MainWorkspace.tsx:3467` (`railLayout`) and `:3474`
 (`hideMobileSidebarToggle`), only feed a class string and a boolean prop.)_
 
 ### REQ-TL-019 — Corner overlays move away from the inspector
@@ -485,7 +485,7 @@ _(`TouchControlSurface.tsx:171-216` (`transformNav`); the delete button is wrapp
 `flame.setVariationWeight` with the transform id, variation id and the numeric
 value, over the range −1 … 2 in steps of 0.02.
 
-_(`TouchControlSurface.tsx:290-303` (`input`); guarded by `TouchSurface.test.tsx:308-326` "dispatches flame.setVariationWeight when variation slider changes",
+_(`TouchControlSurface.tsx:290-303` (`input`); guarded by `TouchSurface.test.tsx:333-351` "dispatches flame.setVariationWeight when variation slider changes",
 which asserts the resulting descriptor value.)_
 
 ### REQ-TL-030 — Shape edits all route through one affine command
@@ -566,7 +566,7 @@ drawer is open and removed as soon as it closes or the component is disposed.
 
 _(`AdvancedToolsDrawer.tsx:20-31` (`createEffect`) — the effect returns early on `!props.open`,
 so `onCleanup` runs the removal on the transition to closed. Guarded by
-`TouchSurface.test.tsx:254-266` "closes on Escape key press when open".)_
+`TouchSurface.test.tsx:279-285` "closes on Escape key press when open".)_
 
 ### REQ-TL-038 — Desktop-only tools switch the layout before they open
 
@@ -575,18 +575,29 @@ tapped **while** `isTouchLayout()` holds, the workspace shall first set the
 preference to `'desktop'` and raise a timed toast naming the reason, then open
 the requested tool — because none of those panels have a touch layout.
 
-> **Known deviation:** `packages/app/src/components/TouchSurface/AdvancedToolsDrawer.tsx:32-121` (`tools`)
-> — the drawer's `tools()` list contains gallery, switch-desktop, art-director,
+> **Known deviation:** `packages/app/src/components/TouchSurface/AdvancedToolsDrawer.tsx:35-140` (`tools`)
+> — the drawer's `tools()` list contains gallery, switch-desktop, custom-variations, art-director,
 > arena-clash, genetics-breeding, audio-reactive, timeline-animation and
 > high-res-export. There is **no Sonification card**, and the drawer takes no
 > handler for one. The Sonification half of this requirement therefore
 > describes a path a user cannot take today. Tracked in `docs/agent/BUGS.md`.
 
-_(`MainWorkspace.tsx:3696-3721` (`onBreed`); the "Switch to Desktop Layout" card itself at
-`:3687-3693` (`onSwitchToDesktop`). `TouchSurface.test.tsx:216-252` "renders cards and dispatches actions when open" asserts only that the callbacks
+_(`MainWorkspace.tsx:3708-3733` (`onBreed`); the "Switch to Desktop Layout" card itself at
+`:3699-3707` (`onSwitchToDesktop`). `TouchSurface.test.tsx:216-252` "renders cards and dispatches actions when open" asserts only that the callbacks
 fire — the preference write and toast live in `MainWorkspace`. The switch to the
 desktop layout and the panel it opens are covered for Audio Reactive and Breeding by
 `tests/workspace-panels.ci.spec.ts`; the Timeline card and the toast by nothing.)_
+
+### REQ-TL-051 — The tools drawer opens the custom variations
+
+**When** the drawer's Custom Variations card is tapped, the workspace shall open
+the Custom Variation Editor over the touch layout, without a switch to the
+desktop one: the editor lists the saved variations and writes new ones, and a
+variation chosen there joins the flame as it does from the sidebar. **Where**
+the flame is 3D, which takes no custom variation, the card shall not be there.
+
+_(`MainWorkspace.tsx:3694` (`onCustomVariations`); guarded by
+`TouchSurface.test.tsx:258` "opens the custom variations, where the flame can take one".)_
 
 ### REQ-TL-050 — A sidebar tool is on screen once it opens
 
@@ -622,7 +633,7 @@ touch layout's tools drawer — and shall close the menu in the same click.
 _(`SoftwareVersion.tsx:95-110` (`renderMenuItems`); the writer prefers the injected
 `setTouchLayoutPreference` prop and falls back to the module setter at `:46-80` (`setTouchPref`).
 The touch direction is `AdvancedToolsDrawer.tsx:49-61` (`onSwitchToDesktop`), wired to
-`setTouchLayoutPreference('desktop')` at `MainWorkspace.tsx:3689-3690` (`onSwitchToDesktop`).
+`setTouchLayoutPreference('desktop')` at `MainWorkspace.tsx:3699-3700` (`onSwitchToDesktop`).
 Guarded by `SoftwareVersion.test.tsx:61-65` (`fireEvent`) and `TouchSurface.test.tsx:247-248`
 (`onSwitchToDesktop`). SoftwareVersion's touch hamburger, which this requirement named until
 2026-09-25, was removed then: every touch layout hid it through `hideTrigger`, so it never

@@ -1201,7 +1201,7 @@ its gradient.
 
 _(`jsonQueryParam.ts:193-210` (`buildSharePayload`), `:317` (`parseAudioWiring`),
 `audioWiringParse.ts:8-14` (`parseAudioWiring`), `lib/audioWiringLoad.ts:13-19` (`restoreLoadedAudioWiring`),
-`MainWorkspace.tsx:2715` (`restoreLoadedAudioWiring`), `utils/shareLink.ts:33-41` (`userAudioWiring`), `ShareLinkModal.tsx:58-62` (`sharedAudioWiring`); guarded by
+`MainWorkspace.tsx:2721` (`restoreLoadedAudioWiring`), `utils/shareLink.ts:33-41` (`userAudioWiring`), `ShareLinkModal.tsx:58-62` (`sharedAudioWiring`); guarded by
 `jsonQueryParam.test.ts:50` "travels with the flame",
 `:58` "is dropped on its own when it does not fit, and the flame still opens",
 `:70` "is absent from a link made before links carried it",
@@ -1212,7 +1212,7 @@ _(`jsonQueryParam.ts:193-210` (`buildSharePayload`), `:317` (`parseAudioWiring`)
 `lib/audioWiringLoad.test.ts:47` "puts the rows back and leaves audio off".)_
 
 _(`recentFlames.ts:128-140` (`readStoredEntry`), `useWorkspaceAutosave.ts:138` (`getAudioMapping`),
-`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2470` (`restoreLoadedAudioWiring`),
+`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2476` (`restoreLoadedAudioWiring`),
 `:718` (`restoreLoadedAudioWiring`), `pauseSave.ts:246` (`audio`), `ExportJobHost.tsx:88-94` (`saveImageJobToRecents`),
 `ExportPngDialog.tsx:1119` (`getAudioMapping`), `:1316` (`getAudioMapping`); guarded by
 `recentFlames.test.ts:764` "comes back with the entry Save for Later stored it in",
@@ -1249,7 +1249,7 @@ opened without its animation: the animation data is damaged." A link whose flame
 opened shall not say that it reverted to the default flame.
 
 _(`utils/animationPayload.ts:31` (`readAnimation`), `:76` (`onTimelineFrames`), `:115` (`readConfig`),
-`utils/timeline.ts:347` (`clampTimelineConfig`), `MainWorkspace.tsx:2726` (`ANIMATION_DAMAGED_MESSAGE`),
+`utils/timeline.ts:347` (`clampTimelineConfig`), `MainWorkspace.tsx:2731` (`ANIMATION_DAMAGED_MESSAGE`),
 `useAppDragAndDrop.ts:111` (`animationDamaged`), `LoadFlameModal.tsx:791` (`animationDamaged`). Guarded by
 `animationPayload.test.ts:75` "leaves out an animation with a track that has no keyframes",
 `:96` "brings settings an older build wrote into range",
@@ -1296,9 +1296,9 @@ load brought either. The WebMCP tool that loads a share link
 (`webmcp/tools/shareLink.ts`) is not covered yet: it loads the link's flame
 alone, keeps the open flame's tracks and drops the link's.
 
-_(`lib/loadUndo.ts:76` (`createLoadUndo`), `:110` (`swap`); `MainWorkspace.tsx:2542` (`writeLoad`),
-`:2547` (`loadWithoutAnimation`), `:1113` (`acceptDialogFlame`), `:667` (`keepForUndo`),
-`:670` (`isOpenedOn`) for a hand-off, `:2693` (`isOpenedOn`) for a shared link, `:387` (`onOpenedOn`);
+_(`lib/loadUndo.ts:76` (`createLoadUndo`), `:110` (`swap`); `MainWorkspace.tsx:2548` (`writeLoad`),
+`:2553` (`loadWithoutAnimation`), `:1113` (`acceptDialogFlame`), `:667` (`keepForUndo`),
+`:670` (`isOpenedOn`) for a hand-off, `:2699` (`isOpenedOn`) for a shared link, `:387` (`onOpenedOn`);
 `lib/initialFlame.ts:25` (`resolveInitialFlame`); `useWorkspaceAutosave.ts:194` (`loadUndoSessions`),
 `documentLoad.ts:89` (`documentReplacedByRedo`). Guarded by
 `loadUndo.test.ts:403` "brings back the flame and the animation the load left behind",

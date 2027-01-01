@@ -1,5 +1,6 @@
 import '@/commands/builtins'
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
+import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi, } from 'vitest'
 import { closeDuelView } from '@/arcade/duel'
 import { setActiveTab } from '@/lib/activeTab'
@@ -253,6 +254,26 @@ describe('TouchSurface Components', () => {
 
       screen.getByText('Art Director Mode').click()
       expect(onArtDirector).toHaveBeenCalled()
+    })
+
+    it('opens the custom variations, where the flame can take one', () => {
+      const onClose = vi.fn()
+      const onCustomVariations = vi.fn()
+      const [in3D, setIn3D] = createSignal(false)
+      render(() => (
+        <AdvancedToolsDrawer
+          open={true}
+          onClose={onClose}
+          onCustomVariations={in3D() ? undefined : onCustomVariations}
+        />
+      ))
+
+      screen.getByText('Custom Variations').click()
+      expect(onCustomVariations).toHaveBeenCalledOnce()
+      expect(onClose).toHaveBeenCalledOnce()
+
+      setIn3D(true)
+      expect(screen.queryByText('Custom Variations')).toBeNull()
     })
 
     it('closes on Escape key press when open', () => {

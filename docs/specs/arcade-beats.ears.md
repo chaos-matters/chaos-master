@@ -439,7 +439,7 @@ reactivity (and sonification) before swapping the document, because the
 modulation loop writes render settings continuously and would otherwise keep
 driving the incoming flame.
 
-_(`MainWorkspace.tsx:2092-2097` (`setAudioEnabled`))_
+_(`MainWorkspace.tsx:2098-2103` (`setAudioEnabled`))_
 
 ---
 
