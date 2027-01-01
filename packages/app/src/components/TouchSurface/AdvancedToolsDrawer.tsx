@@ -1,5 +1,5 @@
 import { createEffect, For, onCleanup, Show } from 'solid-js'
-import { CameraIcon, Cross, Film, GridIcon, Lineage, MusicNote, Robot, SidebarPanel, Swords, } from '@/icons'
+import { CameraIcon, Cross, Film, GridIcon, Lineage, MusicNote, Robot, SidebarPanel, Sparkle, Swords, } from '@/icons'
 import ui from './TouchSurface.module.css'
 
 export interface AdvancedToolsDrawerProps {
@@ -14,6 +14,8 @@ export interface AdvancedToolsDrawerProps {
   onShare?: () => void
   onSwitchToDesktop?: () => void
   onPickGallery?: () => void
+  /** Absent for a 3D flame, which takes no custom variation. */
+  onCustomVariations?: () => void
 }
 
 export function AdvancedToolsDrawer(props: AdvancedToolsDrawerProps) {
@@ -56,6 +58,20 @@ export function AdvancedToolsDrawer(props: AdvancedToolsDrawerProps) {
             highlight: true,
             action: () => {
               props.onSwitchToDesktop?.()
+              props.onClose()
+            },
+          },
+        ]
+      : []),
+    ...(props.onCustomVariations
+      ? [
+          {
+            id: 'custom-variations',
+            title: 'Custom Variations',
+            subtitle: 'Write your own, or edit and add a saved one',
+            icon: Sparkle,
+            action: () => {
+              props.onCustomVariations?.()
               props.onClose()
             },
           },

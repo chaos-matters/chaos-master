@@ -1202,6 +1202,12 @@ export function MainWorkspace(props: AppProps) {
   const { showCustomVariationEditor, customVariationEditorIsOpen } =
     createLazyShowCustomVariationEditor()
 
+  async function editCustomVar(def?: CustomVariationDef) {
+    const added = await showCustomVariationEditor(def)
+    if (added) executeCommand('flame.addTransform', cmdContext, added.id)
+    setCustomVarsVersion((v) => v + 1)
+  }
+
   const isAnyModalOpen = () =>
     loadModalIsOpen() ||
     varSelectorModalIsOpen() ||
@@ -3686,6 +3692,11 @@ export function MainWorkspace(props: AppProps) {
             open={touchDrawerOpen()}
             onClose={() => setTouchDrawerOpen(false)}
             onPickGallery={pickGalleryFlame}
+            onCustomVariations={
+              flameDescriptor.renderSettings.dimensions === 3
+                ? undefined
+                : () => void editCustomVar()
+            }
             onSwitchToDesktop={() => {
               setTouchLayoutPreference('desktop')
               showToast(
@@ -3914,18 +3925,7 @@ export function MainWorkspace(props: AppProps) {
                 customVariationsList: customVariationsList,
                 hoveredCustomVarDef: hoveredCustomVarDef,
                 setHoveredCustomVarDef: setHoveredCustomVarDef,
-                onOpenCustomVariationEditor: (def) => {
-                  void showCustomVariationEditor(def).then((addedDef) => {
-                    if (addedDef) {
-                      executeCommand(
-                        'flame.addTransform',
-                        cmdContext,
-                        addedDef.id,
-                      )
-                    }
-                    setCustomVarsVersion((v) => v + 1)
-                  })
-                },
+                onOpenCustomVariationEditor: (def) => void editCustomVar(def),
                 onAddTransform: (defId) => {
                   executeCommand('flame.addTransform', cmdContext, defId)
                 },
