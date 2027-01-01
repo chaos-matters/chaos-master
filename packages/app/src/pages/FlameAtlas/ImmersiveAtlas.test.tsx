@@ -257,6 +257,35 @@ describe('immersive atlas scheduling', () => {
     expect(seen).toBeGreaterThan(5)
   })
 
+  // "Irchiinnuss" ended past the edge of a phone, with Tide on show.
+  it('keeps every name inside the scene', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      width: 390,
+      height: 844,
+    } as DOMRect)
+    const atlas = mount()
+    atlas.setReduced(true)
+    atlas.setPreset(getOrbPreset('tide'))
+    const button = atlas.getByLabelText('Inspect Irchiinnuss')
+    const at = Number(
+      /translate3d\(([\d.-]+)px/.exec(
+        button.parentElement!.style.transform,
+      )![1],
+    )
+    const [, left, right] =
+      /clamp\(([\d.-]+)px, -50%, ([\d.-]+)px - 100%\)/.exec(
+        (button.nextElementSibling as HTMLElement).style.transform,
+      )!
+    expect(at + Number(left)).toBeCloseTo(8)
+    expect(at + Number(right)).toBeCloseTo(390 - 8)
+
+    // Ember's world is off screen there, and its name goes with it.
+    const label = (name: string) =>
+      atlas.getByLabelText(`Inspect ${name}`).nextElementSibling as HTMLElement
+    expect(label('Ember').style.visibility).toBe('hidden')
+    expect(label('Irchiinnuss').style.visibility).toBe('')
+  })
+
   it('gives the live world the whole scene to pinch on', () => {
     const scene = mount()
     expect(vi.mocked(FlameOrb).mock.lastCall![0].pinchSurface).toBe(
