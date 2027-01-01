@@ -13,7 +13,7 @@ import { createShowChangelog } from '../AboutPanel/Changelog'
 import { Checkbox } from '../Checkbox/Checkbox'
 import { ConsoleLog } from '../ConsoleLog/ConsoleLog'
 import { DataManagement } from '../DataManagement/DataManagement'
-import { useRequestModal } from '../Modal/ModalContext'
+import { useDialogTitle, useRequestModal } from '../Modal/ModalContext'
 import { AnalyticsSetting } from './AnalyticsSetting'
 import { GlassPanelsSetting } from './GlassPanelsSetting'
 import ui from './HelpModal.module.css'
@@ -199,6 +199,7 @@ export type HelpModalProps = {
 }
 
 export function HelpModal(props: HelpModalProps) {
+  const titleId = useDialogTitle()
   const [gpuDeviceInfo] = createResource(getGPUDeviceInformation)
   const showChangelog = createShowChangelog()
   const [showConsole, setShowConsole] = createSignal(true)
@@ -230,7 +231,9 @@ export function HelpModal(props: HelpModalProps) {
     <>
       {/* Compact hero: title left, icons + badges center, close top-right */}
       <div class={ui.heroSection}>
-        <h1 class={ui.heroTitle}>Lumen Apeiron</h1>
+        <h1 id={titleId} class={ui.heroTitle}>
+          Lumen Apeiron
+        </h1>
         <div class={ui.heroRight}>
           <div class={ui.iconRow}>
             <a

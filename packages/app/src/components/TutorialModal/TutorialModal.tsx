@@ -1,4 +1,5 @@
 import { createEffect, createSignal, For, Show } from 'solid-js'
+import { useDialogTitle } from '@/components/Modal/ModalContext'
 import { Cross, SkipBack, SkipForward } from '@/icons'
 import { ensureMathJax, renderTexToSvg } from '@/utils/mathjax'
 import { renderMarkdown } from '@/utils/renderMarkdown'
@@ -31,6 +32,7 @@ interface TutorialModalProps {
 }
 
 export function TutorialModal(props: TutorialModalProps) {
+  const titleId = useDialogTitle()
   const [currentPage, setCurrentPage] = createSignal(0)
   const [mathJaxLoaded, setMathJaxLoaded] = createSignal(false)
   const totalPages = () => props.pages.length
@@ -91,15 +93,9 @@ export function TutorialModal(props: TutorialModalProps) {
   }
 
   return (
-    <div
-      class={ui.root}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="tutorial-title"
-      onKeyDown={onKeyDown}
-    >
+    <div class={ui.root} onKeyDown={onKeyDown}>
       <div class={ui.header}>
-        <h1 id="tutorial-title" class={ui.title}>
+        <h1 id={titleId} class={ui.title}>
           {props.title}
         </h1>
         <button
