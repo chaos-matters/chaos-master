@@ -1,14 +1,9 @@
+import { featuredAnimationDefs } from './featuredAnimations'
 import { examples } from './index'
+import type { AnimationDef } from './animationDef'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
-import type { TimelineTrack } from '@/utils/timeline'
 
-export interface AnimationDef {
-  id: string
-  name: string
-  description: string
-  exampleId: keyof typeof examples
-  tracks: TimelineTrack[]
-}
+export type { AnimationDef }
 
 /** Resolve the flame descriptor for an animation */
 export function getAnimationFlame(anim: AnimationDef): FlameDescriptor {
@@ -5614,6 +5609,7 @@ const anim36b: AnimationDef = {
 // ---------------------------------------------------------------------------
 
 export const animationDefs: AnimationDef[] = [
+  ...featuredAnimationDefs,
   anim1a,
   anim1b,
   anim1c,

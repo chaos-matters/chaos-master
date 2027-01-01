@@ -19,7 +19,7 @@
   "packages/app/src/components/Timeline/presets.ts": 940,
   "packages/app/src/components/VariationSelector/VariationSelector.tsx": 1335,
   "packages/app/src/flame/Flam3.tsx": 1278,
-  "packages/app/src/flame/examples/animations.ts": 5713,
+  "packages/app/src/flame/examples/animations.ts": 5709,
   "packages/app/src/flame/flameXml.ts": 997,
   "packages/app/src/flame/variations/docs/content.general.ts": 1894,
   "packages/app/src/flame/variations/docs/content.general2.ts": 1751,
