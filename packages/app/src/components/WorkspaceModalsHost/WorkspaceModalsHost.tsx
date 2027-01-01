@@ -1,4 +1,4 @@
-import { createEffect, createSignal, lazy, Show, Suspense } from 'solid-js'
+import { createEffect, createMemo, createSignal, lazy, Show, Suspense, } from 'solid-js'
 import { endDuelOnLoadFailure } from '@/arcade/duelActions'
 import { PilotOverlay } from '@/components/Arcade/PilotOverlay'
 import { SoftwareVersion } from '@/components/SoftwareVersion/SoftwareVersion'
@@ -67,8 +67,11 @@ export function WorkspaceModalsHost(props: WorkspaceModalsHostProps) {
   })
   // The duel has no dialog for this: an agent holds the screen.
   const [duelLoaded, setDuelLoaded] = createSignal(false)
+  // Once per duel, not once per phase of it: the state behind this changes
+  // while it shows, and each run asks for the code again.
+  const duelShowing = createMemo(() => props.duelShowing())
   createEffect(() => {
-    if (!props.duelShowing()) return
+    if (!duelShowing()) return
     loadDuelStage().then(
       () => setDuelLoaded(true),
       (err: unknown) => endDuelOnLoadFailure(props.cmdContext, err),
@@ -97,7 +100,7 @@ export function WorkspaceModalsHost(props: WorkspaceModalsHostProps) {
         onPrepareFocus={props.prepareReplayFocus}
       />
 
-      <Show when={props.duelShowing() && duelLoaded()}>
+      <Show when={duelShowing() && duelLoaded()}>
         <Suspense>
           <DuelStage
             ctx={props.cmdContext}
