@@ -8,9 +8,9 @@ afterEach(cleanup)
 describe('DiffViewContent', () => {
   it('leaves the colour of the score’s number to the stylesheet', () => {
     // It was white inline, in both themes, on a bright amber.
-    const [flameA, flameB] = Object.values(examples)
+    const [flameA, flameB] = [examples.benchmark, examples.sierpinskiTriangle]
     const { container } = render(() => (
-      <DiffViewContent flameA={flameA!} flameB={flameB!} />
+      <DiffViewContent flameA={flameA} flameB={flameB} />
     ))
     const score = container.querySelector<HTMLElement>('[class*="scoreCircle"]')
     expect(score?.textContent).toMatch(/^\d+%$/)

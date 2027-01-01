@@ -1,0 +1,250 @@
+// Venetian Bubble Lattice: A tight stained-glass mosaic of twisted emerald
+// bubble lenses interwoven with threefold julian copper tracery.
+import type { FlameDescriptor } from '../schema/flameSchema'
+
+export const venetianBubbleLattice = {
+  version: '1.0',
+  metadata: {
+    author: 'Lumen Apeiron',
+    name: 'Venetian Bubble Lattice',
+    description:
+      'A tight stained-glass mosaic of twisted emerald bubble lenses interwoven with threefold julian copper tracery.',
+  },
+  renderSettings: {
+    exposure: 1.52,
+    skipIters: 20,
+    plotsPerChain: 16,
+    autoExposure3D: false,
+    autoExposure3DStrength: 1,
+    autoExposure3DRefRadius: 5,
+    autoExposure3DBase: 0,
+    dimensions: 2,
+    drawMode: 'light',
+    colorInitMode: 'colorInitZero',
+    pointInitMode: 'pointInitUnitDisk',
+    vibrancy: 1.6,
+    contrast: 0.78,
+    gamma: 2.65,
+    depthColorPower: 0,
+    lightDirection: [-0.45, 0.55, -0.75],
+    lightPower: 0,
+    highlightPower: 0.88,
+    densityEstimationQuality: 0.94,
+    estimatorCurve: 0.55,
+    paletteMode: 0,
+    palettePhase: 0,
+    paletteSpeed: 3.5,
+    palette: {
+      id: 'pal_venetian',
+      name: 'Sea-Glass Emerald & Copper',
+      entries: [
+        {
+          id: 'pal_venetian_s0',
+          position: 0,
+          a: -0.0975,
+          b: 0.0093,
+        },
+        {
+          id: 'pal_venetian_s1',
+          position: 0.18,
+          a: -0.1784,
+          b: 0.0248,
+        },
+        {
+          id: 'pal_venetian_s2',
+          position: 0.44,
+          a: -0.1939,
+          b: 0.0453,
+        },
+        {
+          id: 'pal_venetian_s3',
+          position: 0.72,
+          a: 0.1944,
+          b: 0.1644,
+        },
+        {
+          id: 'pal_venetian_s4',
+          position: 0.95,
+          a: 0.0175,
+          b: 0.0718,
+        },
+      ],
+    },
+    backgroundColor: [0.004, 0.013, 0.012],
+    camera: {
+      zoom: 1.06,
+      position: [0.08, -0.07],
+      rotation: 0,
+    },
+    camera3D: {
+      theta: 0,
+      phi: 1.5707963267948966,
+      radius: 5,
+      target: [0, 0, 0],
+      fov: 55,
+      roll: 0,
+    },
+  },
+  transforms: {
+    f02_t1_bwraps: {
+      probability: 0.46,
+      preAffine: {
+        a: 0.939,
+        b: -0.1996,
+        c: 0.14,
+        d: 0.1996,
+        e: 0.939,
+        f: -0.06,
+      },
+      postAffine: {
+        a: 1,
+        b: 0,
+        c: 0,
+        d: 0,
+        e: 1,
+        f: 0,
+      },
+      color: {
+        x: -0.1782,
+        y: 0.0249,
+      },
+      colorSpeed: 0.6,
+      visible: true,
+      variations: {
+        f02_v1_bw: {
+          type: 'bwraps7Var',
+          weight: 1,
+          visible: true,
+          params: {
+            cellsize: 0.96,
+            space: 0.04,
+            gain: 2.35,
+            inner_twist: 1.85,
+            outer_twist: -0.85,
+          },
+        },
+      },
+    },
+    f02_t2_julian: {
+      probability: 0.3,
+      preAffine: {
+        a: 0.8405,
+        b: 0.3742,
+        c: 0.34,
+        d: -0.3742,
+        e: 0.8405,
+        f: 0.18,
+      },
+      postAffine: {
+        a: 1,
+        b: 0,
+        c: 0,
+        d: 0,
+        e: 1,
+        f: 0,
+      },
+      color: {
+        x: 0.2065,
+        y: 0.1704,
+      },
+      colorSpeed: 0.74,
+      visible: true,
+      variations: {
+        f02_v2_jn: {
+          type: 'juliaNVar',
+          weight: 1,
+          visible: true,
+          params: {
+            power: 3,
+            dist: 1.12,
+          },
+        },
+      },
+    },
+    f02_t3_pearl: {
+      probability: 0.16,
+      preAffine: {
+        a: 0.6588,
+        b: -0.5528,
+        c: -0.24,
+        d: 0.5528,
+        e: 0.6588,
+        f: -0.16,
+      },
+      postAffine: {
+        a: 1,
+        b: 0,
+        c: 0,
+        d: 0,
+        e: 1,
+        f: 0,
+      },
+      color: {
+        x: -0.1942,
+        y: 0.0345,
+      },
+      colorSpeed: 0.66,
+      visible: true,
+      variations: {
+        f02_v3_bub: {
+          type: 'bubbleVar',
+          weight: 0.78,
+          visible: true,
+        },
+        f02_v3_eye: {
+          type: 'eyefishVar',
+          weight: 0.24,
+          visible: true,
+        },
+      },
+    },
+    f02_t4_lead: {
+      probability: 0.08,
+      preAffine: {
+        a: -0.34,
+        b: -0.5889,
+        c: -0.18,
+        d: 0.5889,
+        e: -0.34,
+        f: 0.22,
+      },
+      postAffine: {
+        a: 1,
+        b: 0,
+        c: 0,
+        d: 0,
+        e: 1,
+        f: 0,
+      },
+      color: {
+        x: 0.0498,
+        y: 0.2037,
+      },
+      colorSpeed: 0.76,
+      visible: true,
+      variations: {
+        f02_v4_ell: {
+          type: 'ellipticVar',
+          weight: 0.68,
+          visible: true,
+          params: {
+            mode: 1,
+          },
+        },
+        f02_v4_lin: {
+          type: 'linearVar',
+          weight: 0.32,
+          visible: true,
+        },
+      },
+    },
+  },
+  finalTransform: {
+    a: 1.24,
+    b: 0,
+    c: 0,
+    d: 0,
+    e: 0.95,
+    f: 0,
+  },
+} as FlameDescriptor

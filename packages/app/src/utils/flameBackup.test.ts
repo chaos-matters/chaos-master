@@ -5,7 +5,6 @@ import { buildFlameBackupZip } from './flameBackup'
 import { parseFlameEnvelope } from './flameImport'
 import { clearRecentFlames, upsertRecentFlame } from './recentFlames'
 import type { TimelineConfig } from './timeline'
-import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 
 const store = new Map<string, string>()
 vi.mock('@/utils/storage', () => ({
@@ -19,7 +18,7 @@ vi.mock('@/utils/storage', () => ({
   },
 }))
 
-const flame = () => Object.values(examples)[0] as FlameDescriptor
+const flame = () => examples.benchmark
 
 const config: TimelineConfig = {
   fps: 60,

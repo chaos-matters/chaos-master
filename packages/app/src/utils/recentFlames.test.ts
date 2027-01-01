@@ -7,7 +7,7 @@ import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 
 const STORAGE_KEY = 'chaos-master-recent-flames'
 
-const sampleFlame = () => Object.values(examples)[0] as FlameDescriptor
+const sampleFlame = () => examples.benchmark
 
 /** A whole timeline, as the workspace hands one over. */
 const sampleConfig = () => ({

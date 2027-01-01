@@ -1,3 +1,4 @@
+import { aurelianLoom } from './aurelianLoom'
 import { benchmark } from './benchmark'
 import { classicExamples } from './classics'
 import { cliffordCsch2 } from './cliffordCsch2'
@@ -48,15 +49,28 @@ import { example44 } from './example44'
 import { example45 } from './example45'
 import { example46 } from './example46'
 import { goldenApollonianGasket } from './goldenApollonianGasket'
+import { goldenNautilus } from './goldenNautilus'
+import { illuminatedDragon } from './illuminatedDragon'
 import { initExample } from './initExample'
 import { initExample3D } from './initExample3D'
 import { invCircleEx1, invCircleEx2 } from './invCircle'
 import { invCircle2Ex1 } from './invCircle2'
 import { linear1 } from './linear1'
 import { neonJulianCosmos } from './neonJulianCosmos'
+import { poincareRosette } from './poincareRosette'
+import { silkCurrentGnarl } from './silkCurrentGnarl'
+import { solarLotus } from './solarLotus'
+import { venetianBubbleLattice } from './venetianBubbleLattice'
 import type { FlameDescriptor } from '../schema/flameSchema'
 
 export const examples = {
+  silkCurrentGnarl,
+  solarLotus,
+  goldenNautilus,
+  aurelianLoom,
+  poincareRosette,
+  venetianBubbleLattice,
+  illuminatedDragon,
   benchmark,
   ...classicExamples,
   cliffordCsch2,

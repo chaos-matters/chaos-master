@@ -13,7 +13,7 @@ import type { CommandContext } from '../types'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 
 function randomize(seed: number): FlameDescriptor {
-  let flame = deepClone(Object.values(examples)[0]!) as FlameDescriptor
+  let flame: FlameDescriptor = deepClone(examples.benchmark)
   const ctx = {
     flameDescriptor: () => flame,
     setFlameDescriptor: (updater: (draft: FlameDescriptor) => unknown) => {
