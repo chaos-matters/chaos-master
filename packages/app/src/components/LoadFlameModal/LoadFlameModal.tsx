@@ -20,6 +20,7 @@ import { EMPTY_DROP_MESSAGE, filesFromDataTransfer, } from '@/utils/dataTransfer
 import { createFileDragState } from '@/utils/fileDragState'
 import { ANIMATION_DAMAGED_MESSAGE, applyFlameImport, MAX_IMPORT_FILE_SIZE, readFlameFiles, readSingleFlameFile, summarizeImport, } from '@/utils/flameImport'
 import { useElementIsScrolling } from '@/utils/isScrolling'
+import { loopFrameAt } from '@/utils/loopFrame'
 import { persistentSignal } from '@/utils/persistentSignal'
 import { pickFiles } from '@/utils/pickFiles'
 import { deleteRecentFlame, formatRecentDate, loadRecentFlames, } from '@/utils/recentFlames'
@@ -39,7 +40,6 @@ import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 import type { ChangeHistory } from '@/utils/createStoreHistory'
 import type { AcceptMap } from '@/utils/pickFiles'
 import type { RecentFlame } from '@/utils/recentFlames'
-import type { TimelineTrack } from '@/utils/timeline'
 
 const { performance } = globalThis
 
@@ -113,16 +113,12 @@ function FlamePreviewInner(props: {
   )
 }
 
-const ANIM_TOTAL_FRAMES = 90
-const ANIM_FPS = 30
-const ANIM_LOOP_MS = (ANIM_TOTAL_FRAMES / ANIM_FPS) * 1000
-
 /** AnimatedPreview -- renders the animation flame, plays on hover. */
 function AnimatedPreview(props: {
   anim: (typeof animationDefs)[number]
   trackVisibility: ReturnType<typeof createSharedIntersectionObserver>
   scrolling: Accessor<boolean>
-  onSelect: (flame: FlameDescriptor, tracks: TimelineTrack[]) => void
+  onSelect: (load: FlameDescriptor | AnimationLoad) => void
 }) {
   const baseFlame = getAnimationFlame(props.anim)
   const [hovered, setHovered] = createSignal(false)
@@ -140,10 +136,7 @@ function AnimatedPreview(props: {
 
     function tick() {
       const elapsed = performance.now() - startTime
-      const f =
-        Math.floor((elapsed / ANIM_LOOP_MS) * ANIM_TOTAL_FRAMES) %
-        ANIM_TOTAL_FRAMES
-      setAnimFrame(f)
+      setAnimFrame(loopFrameAt(elapsed, props.anim.config))
       rafId = requestAnimationFrame(tick)
     }
     rafId = requestAnimationFrame(tick)
@@ -173,7 +166,7 @@ function AnimatedPreview(props: {
     <button
       class={ui.item}
       onClick={() => {
-        props.onSelect(baseFlame, [...props.anim.tracks])
+        props.onSelect(flameLoadOf({ ...props.anim, flame: baseFlame }))
       }}
       onPointerEnter={byMouse(startAnimating)}
       onPointerLeave={stopAnimating}
@@ -260,10 +253,7 @@ function RecentFlameItem(props: {
 
     function tick() {
       const elapsed = performance.now() - startTime
-      const f =
-        Math.floor((elapsed / ANIM_LOOP_MS) * ANIM_TOTAL_FRAMES) %
-        ANIM_TOTAL_FRAMES
-      setAnimFrame(f)
+      setAnimFrame(loopFrameAt(elapsed, props.recent.config))
       rafId = requestAnimationFrame(tick)
     }
     rafId = requestAnimationFrame(tick)
@@ -1194,8 +1184,8 @@ export function LoadFlameModal(props: LoadFlameModalProps) {
                       anim={anim}
                       trackVisibility={trackTileVisibility}
                       scrolling={galleryScrolling}
-                      onSelect={(flame, tracks) => {
-                        props.respond({ flame, tracks })
+                      onSelect={(load) => {
+                        props.respond(load)
                       }}
                     />
                   )}
@@ -1218,8 +1208,8 @@ export function LoadFlameModal(props: LoadFlameModalProps) {
                       anim={anim}
                       trackVisibility={trackTileVisibility}
                       scrolling={galleryScrolling}
-                      onSelect={(flame, tracks) => {
-                        props.respond({ flame, tracks })
+                      onSelect={(load) => {
+                        props.respond(load)
                       }}
                     />
                   )}

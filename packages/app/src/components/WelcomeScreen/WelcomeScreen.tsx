@@ -15,6 +15,7 @@ import { Root } from '@/lib/Root'
 import { byMouse } from '@/utils/byMouse'
 import { deepClone } from '@/utils/clone'
 import { detectHardwareTier, hardwareTiers } from '@/utils/hardwareTier'
+import { loopFrameAt } from '@/utils/loopFrame'
 import { formatRecentDate, loadRecentFlames } from '@/utils/recentFlames'
 import { applyTracksToFlame } from '@/utils/timeline'
 import { useIntersectionObserver } from '@/utils/useIntersectionObserver'
@@ -23,7 +24,7 @@ import ui from './WelcomeScreen.module.css'
 import type { AudioMapping } from '@/flame/schema/audioWiring'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 import type { HardwareTier } from '@/utils/hardwareTier'
-import type { TimelineTrack } from '@/utils/timeline'
+import type { TimelineConfig, TimelineTrack } from '@/utils/timeline'
 
 type WelcomeScreenProps = {
   showDontShowAgain?: boolean
@@ -40,6 +41,8 @@ type WelcomeScreenProps = {
     tracks?: TimelineTrack[],
     /** The audio wiring a Recents entry was kept with. */
     audio?: AudioMapping,
+    /** The timeline it was kept or made with, where it has its own. */
+    config?: TimelineConfig,
   ) => void
   onStartTour?: (tourId: string) => void
   onShowAbout?: () => void
@@ -52,6 +55,7 @@ type GalleryItem = {
   name: string
   flame: FlameDescriptor
   tracks?: TimelineTrack[]
+  config?: TimelineConfig
   savedAt?: number
   audio?: AudioMapping
 }
@@ -61,6 +65,8 @@ function FlameThumbnail(props: {
   name: string
   onClick?: (flame: FlameDescriptor) => void
   tracks?: TimelineTrack[]
+  /** The loop's own length and rate; without one, 90 frames at 30fps. */
+  config?: TimelineConfig
   savedAt?: number
   onClickWithTracks?: (flame: FlameDescriptor, tracks?: TimelineTrack[]) => void
 }) {
@@ -84,10 +90,6 @@ function FlameThumbnail(props: {
   let rafId: number | undefined
   let startTime = 0
 
-  const TOTAL_FRAMES = 90
-  const FPS = 30
-  const LOOP_DURATION_MS = (TOTAL_FRAMES / FPS) * 1000
-
   function startAnimation() {
     // A duplicate pointerenter without a pointerleave between would otherwise
     // overwrite rafId with a second loop, orphaning the first one to recurse
@@ -97,9 +99,7 @@ function FlameThumbnail(props: {
 
     function tick() {
       const elapsed = globalThis.performance.now() - startTime
-      const frame =
-        Math.floor((elapsed / LOOP_DURATION_MS) * TOTAL_FRAMES) % TOTAL_FRAMES
-      setAnimFrame(frame)
+      setAnimFrame(loopFrameAt(elapsed, props.config))
       rafId = requestAnimationFrame(tick)
     }
     rafId = requestAnimationFrame(tick)
@@ -255,6 +255,7 @@ export function WelcomeScreen(props: WelcomeScreenProps) {
           name: anim.name,
           flame: getAnimationFlame(anim),
           tracks: anim.tracks,
+          config: anim.config,
         })
       }
     }
@@ -275,6 +276,7 @@ export function WelcomeScreen(props: WelcomeScreenProps) {
     name: r.name,
     flame: r.flame,
     tracks: r.tracks,
+    config: r.config,
     savedAt: r.savedAt,
     ...(r.audio ? { audio: r.audio } : {}),
   }))
@@ -308,8 +310,9 @@ export function WelcomeScreen(props: WelcomeScreenProps) {
     flame: FlameDescriptor,
     tracks?: TimelineTrack[],
     audio?: AudioMapping,
+    config?: TimelineConfig,
   ) => {
-    props.onSelectFlame?.(flame, tracks, audio)
+    props.onSelectFlame?.(flame, tracks, audio, config)
     props.onEnter()
   }
 
@@ -350,9 +353,10 @@ export function WelcomeScreen(props: WelcomeScreenProps) {
                           flame={item.flame}
                           name={item.name}
                           tracks={item.tracks}
+                          config={item.config}
                           savedAt={item.savedAt}
                           onClickWithTracks={(flame, tracks) => {
-                            handleSelect(flame, tracks, item.audio)
+                            handleSelect(flame, tracks, item.audio, item.config)
                           }}
                         />
                       )}
@@ -373,7 +377,10 @@ export function WelcomeScreen(props: WelcomeScreenProps) {
                         flame={item.flame}
                         name={item.name}
                         tracks={item.tracks}
-                        onClickWithTracks={handleSelect}
+                        config={item.config}
+                        onClickWithTracks={(flame, tracks) => {
+                          handleSelect(flame, tracks, undefined, item.config)
+                        }}
                       />
                     )}
                   </For>

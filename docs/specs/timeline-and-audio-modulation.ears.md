@@ -1250,7 +1250,7 @@ opened shall not say that it reverted to the default flame.
 
 _(`utils/animationPayload.ts:31` (`readAnimation`), `:76` (`onTimelineFrames`), `:115` (`readConfig`),
 `utils/timeline.ts:347` (`clampTimelineConfig`), `MainWorkspace.tsx:2731` (`ANIMATION_DAMAGED_MESSAGE`),
-`useAppDragAndDrop.ts:111` (`animationDamaged`), `LoadFlameModal.tsx:791` (`animationDamaged`). Guarded by
+`useAppDragAndDrop.ts:111` (`animationDamaged`), `LoadFlameModal.tsx:781` (`animationDamaged`). Guarded by
 `animationPayload.test.ts:75` "leaves out an animation with a track that has no keyframes",
 `:96` "brings settings an older build wrote into range",
 `:111` "leaves out keyframes past the last frame a timeline can hold",
