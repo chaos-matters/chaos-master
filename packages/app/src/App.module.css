@@ -1446,6 +1446,13 @@
   animation: hoverBadgeIn 0.15s cubic-bezier(0.22, 1, 0.36, 1);
   white-space: nowrap;
 
+  /* Under the block of floating buttons (FloatingActions), which starts beside
+     the sidebar, reaches past the middle of a 1440 px window and ends 108 px
+     down with its three rows. */
+  .layout:not(.phoneLayout, .tabletLayout) & {
+    top: 7.25rem;
+  }
+
   [data-theme='light'] .layout:not(.phoneLayout, .tabletLayout) & {
     background: oklch(96% 0.01 240 / 0.92);
     border: 1px solid oklch(65% 0.08 240 / 0.5);
