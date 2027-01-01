@@ -184,12 +184,13 @@ jobs:
         done
 
     - name: Install Playwright browsers
-      run: pnpm exec playwright install --with-deps chromium
+      run: pnpm exec playwright install --with-deps chromium webkit
 
     # The chromium-ci Playwright project: every *.ci.spec.ts, i.e. the specs
     # that hold on the software WebGPU (swiftshader) GitHub runners provide.
+    # And webkit-ci: every *.webkit.spec.ts, in Safari's engine.
     # The rest of tests/ is not enforced here (see packages/app/TESTING.md).
-    # A skip in this project fails the run.
+    # A skip in either project fails the run.
     - name: Run CI-safe e2e
       run: pnpm test:e2e:ci
 

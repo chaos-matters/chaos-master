@@ -470,7 +470,7 @@ instead. `wc -l` gives the current size.
 | `pnpm test:ui` | `pnpm --filter chaos-master exec vitest --ui` |
 | `pnpm test:watch` | `pnpm --filter chaos-master exec vitest` |
 | `pnpm test:e2e` | `playwright test` |
-| `pnpm test:e2e:ci` | `playwright test --project=chromium-ci` |
+| `pnpm test:e2e:ci` | `playwright test --project=chromium-ci --project=webkit-ci` |
 | `pnpm ci` | `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e:ci` |
 | `pnpm lines` | `cloc packages --exclude-dir=node_modules,dist --by-file-by-lang --not-match-f='(.*[.]d[.]ts\|.*[.]stories[.].*\|.*[.]test[.].*\|.*[.]json)'` |
 | `pnpm deploy:dev` | `pnpm --filter chaos-master deploy:dev` |

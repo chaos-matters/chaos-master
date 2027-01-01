@@ -25,6 +25,8 @@ const reuseExistingServer = !isCI && process.env.E2E_REUSE_SERVER === '1'
 
 /** Specs that pass on the software adapter GitHub runners provide. */
 const CI_SPEC = /\.ci\.spec\.ts$/
+/** Specs for what Safari's engine does its own way. They run in CI too. */
+const WEBKIT_SPEC = /\.webkit\.spec\.ts$/
 
 const swiftshader = {
   ...devices['Desktop Chrome'],
@@ -69,7 +71,7 @@ export default defineConfig({
       // them with the same swiftshader flags as CI, so nothing enforces them;
       // checking them needs a real GPU (packages/app/TESTING.md).
       name: 'chromium',
-      testIgnore: CI_SPEC,
+      testIgnore: [CI_SPEC, WEBKIT_SPEC],
       use: swiftshader,
     },
     {
@@ -78,6 +80,12 @@ export default defineConfig({
       name: 'chromium-ci',
       testMatch: CI_SPEC,
       use: swiftshader,
+    },
+    {
+      // Without WebGPU: the editor works, previews show their posters.
+      name: 'webkit-ci',
+      testMatch: WEBKIT_SPEC,
+      use: devices['Desktop Safari'],
     },
   ],
 })
