@@ -279,7 +279,7 @@ describe('FlameAtlasPage scene controls', () => {
         screen.getByText(
           available
             ? 'Fullscreen could not start. You can continue exploring in this window.'
-            : 'Fullscreen is unavailable in this browser. The atlas already fills this window.',
+            : 'Fullscreen is unavailable in this browser.',
         ),
       ).toBeTruthy()
       click('Next world')
@@ -314,6 +314,38 @@ describe('FlameAtlasPage world details', () => {
 
     click('Close details')
     expect(floating.dataset.visible).toBe('true')
+  })
+})
+
+describe('FlameAtlasPage notice in the open panel', () => {
+  const notice = 'Fullscreen is unavailable in this browser.'
+  let shown: string[]
+  beforeEach(() => {
+    shown = []
+    vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (
+      this: Element,
+    ) {
+      shown.push(this.textContent)
+    })
+  })
+
+  it('is scrolled to when it comes', () => {
+    open('#sol')
+    details()
+    expect(shown).toEqual([])
+    click('Enter fullscreen')
+    expect(shown).toEqual([expect.stringContaining(notice)])
+  })
+
+  // It lay below the edge of a low screen's panel.
+  it('is scrolled to when the panel opens under it, and keeps its time', () => {
+    open('#sol')
+    click('Enter fullscreen')
+    vi.advanceTimersByTime(3000)
+    details()
+    expect(shown).toEqual([expect.stringContaining(notice)])
+    vi.advanceTimersByTime(2000)
+    expect(screen.queryByText(notice)).toBeNull()
   })
 })
 

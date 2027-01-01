@@ -111,12 +111,16 @@ export function FlameAtlasPage() {
 
   createEffect(() => {
     if (!notice()) return
-    // Where the open panel says it, should that be scrolled away.
-    recipe?.scrollIntoView({ block: 'nearest' })
     const timer = window.setTimeout(() => setNotice(''), NOTICE_MS)
     onCleanup(() => {
       window.clearTimeout(timer)
     })
+  })
+
+  // Where the open panel says it, should that be scrolled away: when the notice
+  // comes, and when the panel opens under one that is still up.
+  createEffect(() => {
+    if (notice() && details()) recipe?.scrollIntoView({ block: 'nearest' })
   })
 
   function closeDetails() {
@@ -128,10 +132,7 @@ export function FlameAtlasPage() {
     try {
       if (document.fullscreenElement) await document.exitFullscreen()
       else if (page?.requestFullscreen) await page.requestFullscreen()
-      else
-        setNotice(
-          'Fullscreen is unavailable in this browser. The atlas already fills this window.',
-        )
+      else setNotice('Fullscreen is unavailable in this browser.')
     } catch {
       setNotice(
         'Fullscreen could not start. You can continue exploring in this window.',
