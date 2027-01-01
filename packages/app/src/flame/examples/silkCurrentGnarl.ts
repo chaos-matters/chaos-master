@@ -1,0 +1,247 @@
+// Silk Current Gnarl: Tight braided waves2 silk streamlines and swirling
+// vortices dyed in Prussian blue, electric cyan, and glowing burnt ochre.
+import type { FlameDescriptor } from '../schema/flameSchema'
+
+export const silkCurrentGnarl = {
+  version: '1.0',
+  metadata: {
+    author: 'Lumen Apeiron',
+    name: 'Silk Current Gnarl',
+    description:
+      'Tight braided waves2 silk streamlines and swirling vortices dyed in Prussian blue, electric cyan, and glowing burnt ochre.',
+  },
+  renderSettings: {
+    exposure: 1.4,
+    skipIters: 20,
+    plotsPerChain: 16,
+    autoExposure3D: false,
+    autoExposure3DStrength: 1,
+    autoExposure3DRefRadius: 5,
+    autoExposure3DBase: 0,
+    dimensions: 2,
+    drawMode: 'light',
+    colorInitMode: 'colorInitZero',
+    pointInitMode: 'pointInitUnitDisk',
+    vibrancy: 1.68,
+    contrast: 1.07,
+    gamma: 2.5,
+    depthColorPower: 0,
+    lightDirection: [-0.45, 0.55, -0.75],
+    lightPower: 0,
+    highlightPower: 0.88,
+    densityEstimationQuality: 0.94,
+    estimatorCurve: 0.55,
+    paletteMode: 0,
+    palettePhase: 0,
+    paletteSpeed: 3.3,
+    palette: {
+      id: 'pal_gnarl_silk',
+      name: 'Prussian Silk & Burnt Ochre',
+      entries: [
+        {
+          id: 'pal_gnarl_silk_s0',
+          position: 0,
+          a: -0.0208,
+          b: -0.2726,
+        },
+        {
+          id: 'pal_gnarl_silk_s1',
+          position: 0.2,
+          a: -0.07,
+          b: -0.2287,
+        },
+        {
+          id: 'pal_gnarl_silk_s2',
+          position: 0.48,
+          a: -0.1543,
+          b: -0.095,
+        },
+        {
+          id: 'pal_gnarl_silk_s3',
+          position: 0.74,
+          a: 0.1902,
+          b: 0.1795,
+        },
+        {
+          id: 'pal_gnarl_silk_s4',
+          position: 0.95,
+          a: -0.0001,
+          b: 0.0768,
+        },
+      ],
+    },
+    backgroundColor: [0.004, 0.008, 0.018],
+    camera: {
+      zoom: 1.05,
+      position: [0.07, -0.01],
+      rotation: 0,
+    },
+    camera3D: {
+      theta: 0,
+      phi: 1.5707963267948966,
+      radius: 5,
+      target: [0, 0, 0],
+      fov: 55,
+      roll: 0,
+    },
+  },
+  transforms: {
+    f03_t1_gnarl: {
+      probability: 0.78,
+      preAffine: {
+        a: 0.9791,
+        b: -0.041,
+        c: 0.025,
+        d: 0.041,
+        e: 0.9791,
+        f: -0.018,
+      },
+      postAffine: {
+        a: 1,
+        b: 0,
+        c: 0,
+        d: 0,
+        e: 1,
+        f: 0,
+      },
+      color: {
+        x: -0.0737,
+        y: -0.2321,
+      },
+      colorSpeed: 0.18,
+      visible: true,
+      variations: {
+        f03_v1_w2: {
+          type: 'waves2Var',
+          weight: 0.988,
+          visible: true,
+          params: {
+            scaleX: 0.082,
+            scaleY: 0.082,
+            freqX: 7.4,
+            freqY: 7.4,
+          },
+        },
+      },
+    },
+    f03_t2_ochre: {
+      probability: 0.1,
+      preAffine: {
+        a: 0,
+        b: -0.72,
+        c: 0,
+        d: 0.72,
+        e: 0,
+        f: 0,
+      },
+      postAffine: {
+        a: 1,
+        b: 0,
+        c: 0,
+        d: 0,
+        e: 1,
+        f: 0,
+      },
+      color: {
+        x: 0.2032,
+        y: 0.1869,
+      },
+      colorSpeed: 0.84,
+      visible: true,
+      variations: {
+        f03_v2_spl: {
+          type: 'splitsVar',
+          weight: 0.72,
+          visible: true,
+          params: {
+            x: 0.56,
+            y: 0.32,
+            lshear: 0.04,
+            rshear: 0.04,
+            ushear: 0,
+            dshear: 0,
+          },
+        },
+        f03_v2_w2: {
+          type: 'waves2Var',
+          weight: 0.28,
+          visible: true,
+          params: {
+            scaleX: -0.084,
+            scaleY: 0.084,
+            freqX: 7.4,
+            freqY: 7.4,
+          },
+        },
+      },
+    },
+    f03_t3_seed: {
+      probability: 0.07,
+      preAffine: {
+        a: 0.9359,
+        b: -0.4037,
+        c: 0.36,
+        d: 0.4976,
+        e: 0.7593,
+        f: -0.22,
+      },
+      postAffine: {
+        a: 1,
+        b: 0,
+        c: 0,
+        d: 0,
+        e: 1,
+        f: 0,
+      },
+      color: {
+        x: -0.1784,
+        y: -0.0781,
+      },
+      colorSpeed: 0.82,
+      visible: true,
+      variations: {
+        f03_v3_jn: {
+          type: 'juliaNVar',
+          weight: 0.96,
+          visible: true,
+          params: {
+            power: 2,
+            dist: 1,
+          },
+        },
+      },
+    },
+    f03_t4_sym: {
+      probability: 0.05,
+      preAffine: {
+        a: -1,
+        b: 0,
+        c: 0,
+        d: 0,
+        e: -1,
+        f: 0,
+      },
+      postAffine: {
+        a: 1,
+        b: 0,
+        c: 0,
+        d: 0,
+        e: 1,
+        f: 0,
+      },
+      color: {
+        x: -0.0245,
+        y: -0.302,
+      },
+      colorSpeed: 0.08,
+      visible: true,
+      variations: {
+        f03_v4_lin: {
+          type: 'linearVar',
+          weight: 1,
+          visible: true,
+        },
+      },
+    },
+  },
+} as FlameDescriptor

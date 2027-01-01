@@ -85,6 +85,13 @@ describe('the bundled examples, as players see them', () => {
     it('2D', () => {
       // pins:arena2D
       expect(examples2D.map(arenaRow)).toEqual([
+        'silkCurrentGnarl       Order   134  36  21 1008  2.00  0.34',
+        'solarLotus             Vortex  146  43  29 1212  2.00  0.46',
+        'goldenNautilus         Void    152  38  33 1174  2.00  0.52',
+        'aurelianLoom           Order   149  41  31 1193  2.00  0.49',
+        'poincareRosette        Order   141  37  26 1087  2.00  0.41',
+        'venetianBubbleLattice  Order   140  43  25 1170  2.00  0.40',
+        'illuminatedDragon      Order   155  40  34 1229  2.00  0.55',
         'benchmark              Tide    159  52  37 1455  2.00  0.59',
         'sierpinskiTriangle     Order   165  33  33 1193  1.58  0.65',
         'sierpinskiCarpet       Order   177  34  39 1257  1.89  0.77',
@@ -163,6 +170,13 @@ describe('the bundled examples, as players see them', () => {
     it('2D', () => {
       // pins:duel2D
       expect(examples2D.map(duelRow)).toEqual([
+        'silkCurrentGnarl         466   4.3   3.7   3.9    6.8  2183',
+        'solarLotus               476   4.4   3.8   4.0    6.9  2284',
+        'goldenNautilus           458   4.9   3.4   3.2    7.0  2257',
+        'aurelianLoom             487   4.3   4.2   3.9    7.1  2520',
+        'poincareRosette          472   4.4   3.5   4.0    7.1  2337',
+        'venetianBubbleLattice    495   4.4   4.3   4.0    7.1  2515',
+        'illuminatedDragon        422   4.7   2.8   3.1    6.5  1807',
         'benchmark                532   5.9   5.7   5.5    4.2  2792',
         'sierpinskiTriangle       217   3.4   0.0   0.0    5.7   840',
         'sierpinskiCarpet         270   5.8   0.0   0.0    5.7  1190',
@@ -343,6 +357,13 @@ describe('the bundled examples, as players see them', () => {
     it('2D', () => {
       // pins:taste2D
       expect(examples2D.map(tasteRow)).toEqual([
+        'silkCurrentGnarl       general',
+        'solarLotus             general',
+        'goldenNautilus         general',
+        'aurelianLoom           general',
+        'poincareRosette        general',
+        'venetianBubbleLattice  general',
+        'illuminatedDragon      general',
         'benchmark              general',
         'sierpinskiTriangle     general',
         'sierpinskiCarpet       general',

@@ -55,7 +55,7 @@ vi.mock('@/utils/blob', () => ({
 
 /** The authored document: what the user edited, and what Recents must hold. */
 function authoredFlame(): FlameDescriptor {
-  const flame = deepClone(Object.values(examples)[0] as FlameDescriptor)
+  const flame = deepClone(examples.benchmark)
   flame.renderSettings.exposure = 1
   return flame
 }
