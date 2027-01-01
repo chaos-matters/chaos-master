@@ -331,6 +331,11 @@ export function ImmersiveAtlas(props: ImmersiveAtlasProps) {
               point.y + radius < viewport().height - 150
             )
           })
+          // `visible` reaches past the edges, for a world's glow. A name there
+          // would stand at the edge on its own.
+          const onScreen = () =>
+            projected().x + diameter() / 2 > 0 &&
+            projected().x - diameter() / 2 < viewport().width
           return (
             <div
               class={ui.world}
@@ -368,7 +373,10 @@ export function ImmersiveAtlas(props: ImmersiveAtlasProps) {
               <span
                 class={ui.label}
                 style={{
-                  transform: `translate(-50%, ${diameter() / 2 + 10}px)`,
+                  visibility: onScreen() ? undefined : 'hidden',
+                  // Centred under its world, and whole beside the edge of a
+                  // phone: the longest name is wider than the space there.
+                  transform: `translate(clamp(${8 - projected().x}px, -50%, ${viewport().width - 8 - projected().x}px - 100%), ${diameter() / 2 + 10}px)`,
                 }}
               >
                 {orb.name}

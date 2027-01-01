@@ -299,6 +299,24 @@ describe('FlameAtlasPage scene controls', () => {
   })
 })
 
+describe('FlameAtlasPage world details', () => {
+  // It floated over the panel's own buttons.
+  it('says what was kept inside the open panel, not over it', () => {
+    open('#tide')
+    click('Inspect world details')
+    click('Keep this discovery')
+    const floating = screen
+      .getAllByRole('status')
+      .find((status) => status.textContent === 'Tide saved on this device.')!
+    expect(floating.dataset.visible).toBe('false')
+    const panel = screen.getByRole('complementary', { name: 'World details' })
+    expect(panel.textContent).toContain('Tide saved on this device.')
+
+    click('Close details')
+    expect(floating.dataset.visible).toBe('true')
+  })
+})
+
 describe('FlameAtlasPage guided journey', () => {
   // The first world used to stay for nine seconds, so Play seemed dead.
   it('leaves for the next world the moment it starts', () => {
@@ -448,7 +466,11 @@ describe('FlameAtlasPage discoveries', () => {
     const second = open('#sol')
     details()
     click('Discovered')
-    expect(screen.getByText('Sol removed from your discoveries.')).toBeTruthy()
+    expect(
+      screen.getByText('Sol removed from your discoveries.', {
+        selector: '[role=status]',
+      }),
+    ).toBeTruthy()
     second.unmount()
     open('#sol')
     details()
@@ -483,6 +505,7 @@ describe('FlameAtlasPage discoveries', () => {
     expect(
       screen.getByText(
         'Storage is unavailable. Your discoveries will last for this visit.',
+        { selector: '[role=status]' },
       ),
     ).toBeTruthy()
     vi.advanceTimersByTime(5000)

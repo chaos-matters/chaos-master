@@ -54,6 +54,7 @@ export function FlameAtlasPage() {
   const [discoveries, toggleDiscovery] = createDiscoveries()
   // The same words again start their time anew.
   const [notice, setNotice] = createSignal('', { equals: false })
+  let recipe: HTMLDivElement | undefined
   const [isolated, setIsolated] = createSignal(false)
   const [details, setDetails] = createSignal(false)
   const [guided, setGuided] = createSignal(false)
@@ -110,6 +111,8 @@ export function FlameAtlasPage() {
 
   createEffect(() => {
     if (!notice()) return
+    // Where the open panel says it, should that be scrolled away.
+    recipe?.scrollIntoView({ block: 'nearest' })
     const timer = window.setTimeout(() => setNotice(''), NOTICE_MS)
     onCleanup(() => {
       window.clearTimeout(timer)
@@ -373,8 +376,13 @@ export function FlameAtlasPage() {
           <h3>{selected().name}</h3>
           <p class={ui.subtitle}>{selected().subtitle}</p>
           <p class={ui.description}>{selected().description}</p>
-          <div class={ui.recipe} aria-label="Flame variations">
-            <For each={selected().recipe}>{(part) => <span>{part}</span>}</For>
+          <div class={ui.recipe} data-notice={!!notice()} ref={recipe}>
+            <div aria-label="Flame variations">
+              <For each={selected().recipe}>
+                {(part) => <span>{part}</span>}
+              </For>
+            </div>
+            <p aria-hidden="true">{notice()}</p>
           </div>
           <button
             class={ui.collect}
@@ -440,7 +448,12 @@ export function FlameAtlasPage() {
           </a>
         </aside>
       </Show>
-      <div class={ui.notice} role="status" data-visible={!!notice()}>
+      {/* Over the open panel it would cover the buttons: the panel says it. */}
+      <div
+        class={ui.notice}
+        role="status"
+        data-visible={!!notice() && !details()}
+      >
         {notice()}
       </div>
       <Show when={error()}>
