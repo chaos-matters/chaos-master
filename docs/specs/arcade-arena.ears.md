@@ -15,7 +15,7 @@ engine itself beyond the tracks the arena writes into it, or `VariationPreview` 
 **Source:**
 
 - `packages/app/src/hooks/useWorkspaceArena.ts` — arena signals, Player 1 seeding on entry, sidebar/timeline save-and-restore
-- `packages/app/src/components/WorkspaceModalsHost/WorkspaceModalsHost.tsx:92-100` (`showArena`) — the mount gate for the overlay
+- `packages/app/src/components/WorkspaceModalsHost/WorkspaceModalsHost.tsx:116-124` (`showArena`) — the mount gate for the overlay
 - `packages/app/src/components/ArenaOverlay.tsx` — the HUD, fighter slots, spectator pacing, results, champion-card export
 - `packages/app/src/components/ArenaOverlay.module.css` — full-screen immersion, `isClashing`, shake and shockwave presentation
 - `packages/app/src/MainWorkspace.tsx:2919-3038` (`initialStartClash`) — the arena facade on the command context, `selectFighter`, and the placeholder `startClash`

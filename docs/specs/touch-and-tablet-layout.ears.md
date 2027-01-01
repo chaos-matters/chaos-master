@@ -242,7 +242,7 @@ offer returns on the next mount.)_
 `EditorRail`, and shall mount neither the desktop sidebar, the bottom bar, nor
 the floating action cluster.
 
-_(`MainWorkspace.tsx:215` (`railLayout`) defines the layout; `:3610-3644` (`railLayout`) mounts the pair; `:3510` (`isPhone`), `:3738` (`isPhone`) and `:4025` (`showArena`)
+_(`MainWorkspace.tsx:218` (`railLayout`) defines the layout; `:3610-3644` (`railLayout`) mounts the pair; `:3510` (`isPhone`), `:3738` (`isPhone`) and `:4025` (`showArena`)
 gate the three desktop surfaces on `!isPhone() && !isTablet()`.)_
 
 ### REQ-TL-012 — Tablet chrome is the inspector deck alone
@@ -665,7 +665,7 @@ Record and Stop shall be the same start and stop the dock uses
 (`recorder/personTake.ts`). **While** an agent's take runs, More shall offer
 neither.
 
-_(`useWorkspaceTake.tsx:116` (`recorderItem`), `moreMenuItems.ts:116`
+_(`useWorkspaceTake.tsx:109` (`recorderItem`), `moreMenuItems.ts:116`
 (`recorderItem`), `TouchHUD.tsx:170` (`personTakeRunning`). Guarded by
 `useWorkspaceTake.test.tsx:121` "offers Record, then Stop and save while the take
 runs", `:140` "offers nothing while an agent takes the recorder",
@@ -747,7 +747,7 @@ the hub shall cover the whole screen, as before.
 _(`ArcadeHub.tsx:98` (`deckFits`), `ArcadeHub.module.css:37,41` (`.deck`) beside
 `HomeTab.module.css:169` (`.deck`), `ArcadeHub.module.css:7` (`z-index`) under
 `NavRail.module.css:76` (`z-index`), `destinations.ts:36` (`shellDestination`),
-`moreMenuItems.ts:79` (`onOpenDrawer`) and `useWorkspaceTake.tsx:143`
+`moreMenuItems.ts:79` (`onOpenDrawer`) and `useWorkspaceTake.tsx:136`
 (`setActiveTab`). Guarded by `ArcadeHub.deck.test.tsx:25` "leaves the rail
 uncovered on the deck layout only", `ArcadeHub.module.test.ts:15` "starts after
 the navigation rail, as Home does", `:23` "stays under the rail's More list, as

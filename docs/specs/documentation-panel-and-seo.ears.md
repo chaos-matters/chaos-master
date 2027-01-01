@@ -27,6 +27,7 @@ crawlers a rich link preview — those are separate surfaces.
 - `packages/app/src/flame/variations/docs/{index,types}.ts`, `content*.ts` — the authored doc map and its TeX strings
 - `packages/app/src/components/HelpModal/HelpModal.tsx` — settings, shortcuts, tours, GPU/device info, copy
 - `packages/app/src/components/WorkspaceModalsHost/lazyModals.ts` — code-split launchers for both modals
+- `packages/app/src/lib/lazyWindow.tsx`, `reloadPage.ts` — the wait for a window's code, and the reload when it does not come
 - `packages/app/src/components/SoftwareVersion/SoftwareVersion.tsx` — the version menu both modals launch from
 - `packages/app/src/components/Modal/Modal.tsx`, `ModalContext.ts`, `ModalTitleBar.tsx` — Portal, dismissal, promise resolution
 - `packages/app/src/components/VariationSelector/VariationSelector.tsx` — `VariationPreview` mount/unmount and snapshot policy
@@ -50,30 +51,51 @@ crawlers a rich link preview — those are separate surfaces.
 
 ### REQ-DS-001 — The documentation panel is code-split and instantiated once
 
-**When** the documentation launcher is first invoked, the app shall dynamically
-import the modal chunk, construct the launcher inside the captured owner via
-`runWithOwner` so it can read the app's modal context, and memoise the resulting
-promise, so that every later invocation reuses the same module and launcher.
+**When** the documentation launcher is first invoked, the app shall import the
+modal chunk, construct the launcher inside the captured owner via
+`runWithOwner` so it can read the app's modal context, and keep it, so that
+every later invocation reuses the same module and launcher. **While** the chunk
+loads, a dialog with the window's name shall say "Loading…"; a load that takes
+under 150 ms shows nothing. Closing that dialog shall close the window for good:
+it does not open by itself later.
 
-_(`lazyModals.ts:61-73` (`createLazyShowDocumentation`) over `:28-53` (`lazyWindow`); the owner is captured at `:29` (`getOwner`) and re-entered at `:36` (`runWithOwner`)
-because `createShowDocumentation` calls `useRequestModal` during construction —
-`DocumentationModal.tsx:98` (`requestModal`). `createLazyShowHelp` at `lazyModals.ts:75-115`
-follows the same shape.)_
+_(`lazyWindow.tsx:88` (`lazyWindow`), with the owner captured at `:93`
+(`getOwner`) and re-entered at `:106` (`runWithOwner`) because
+`createShowDocumentation` calls `useRequestModal` during construction —
+`DocumentationModal.tsx:98` (`requestModal`). Every window the workspace loads
+on demand goes through it: those in `lazyModals.ts`, and, through `windowReady`,
+those drawn with Solid's `lazy`. Guarded by `lazyWindow.test.tsx`.)_
 
-### REQ-DS-002 — A failed panel chunk load is recoverable
+### REQ-DS-002 — A window that cannot load says so, and the editor stays
 
-**If** the dynamic import of the documentation or help chunk rejects — a stale
-hashed chunk after a redeploy, or a dropped connection — **then** the launcher
-shall clear its memoised promise and surface the failure to the user, so that a
-subsequent click retries the import instead of silently doing nothing. The
-retry shall ask again for the stylesheets that failed too: the bundler's loader
-asks for each once per page, and would open the panel without them.
+**If** the import of a window's chunk or of a stylesheet of it fails — a file a
+new release replaced, a start page served in its place, or a dropped
+connection — **then** the dialog with the window's name shall say so, and the
+editor, its flame and every other window shall stay as they are. The launcher
+shall not keep the failure: the next invocation asks again, for the stylesheets
+too, which the bundler's loader asks for only once per page. **Where** the app
+still answers, the dialog shall offer "Reload page" (REQ-DS-041); **where** it
+does not, it shall offer nothing that leaves the page.
 
-The windows in `lazyModals.ts` share this code. Those the workspace loads with
-Solid's `lazy` do not. The caller gets `undefined`, as when nothing was chosen.
+_(`lazyWindow.tsx:19` (`NOT_LOADED`), `:40` (`appAnswers`); guarded by
+`lazyWindow.test.tsx`, `lazyModals.failedLoad.test.tsx`,
+`WorkspaceModalsHost.failedLoad.test.tsx` and, in a browser,
+`tests/window-not-loaded.ci.spec.ts`. The Arena closes again. The duel has no
+dialog, because an agent holds the screen: it ends with a toast,
+`duelActions.ts:295` (`endDuelOnLoadFailure`).)_
 
-_(`lazyModals.ts:42` (`kept = undefined`), `:43` (`showToast`); guarded by
-`lazyModals.failedLoad.test.tsx:33` "says so, opens nothing, and loads on the next click".)_
+### REQ-DS-041 — "Reload page" puts the edited flame into Recents first
+
+**When** "Reload page" is pressed and the open flame has unsaved edits, the app
+shall add it to Recents as an entry of its own, writing over no entry and
+pushing none out, and then reload. The page opens as any reload does, with a
+line that names the entry, once. **If** the app does not answer, Recents is full
+or the device refuses the write, **then** the page shall stay and the dialog say
+which it was.
+
+_(`reloadPage.ts:41` (`reloadPage`), `useWorkspaceAutosave.ts:400`
+(`keepFlameOnReload`), `App.tsx:148` (`takeKeptNotice`); guarded by
+`reloadPage.test.ts` and `useWorkspaceAutosave.test.ts`.)_
 
 ### REQ-DS-003 — Both panels launch from the version menu, which closes first
 
@@ -117,7 +139,7 @@ _(`Modal.tsx:104-111` (`respond`) resolves, then filters the instance out, in
 the same call. It used to do both inside `document.startViewTransition`'s
 callback, which runs only after a rendered frame, so an answered dialog stayed
 open and modal for as long as frames were late, seconds during an export;
-`:128-131` (`onCancel`) maps the dialog's `cancel` event onto `respond(undefined)`;
+`:137-140` (`onCancel`) maps the dialog's `cancel` event onto `respond(undefined)`;
 `DocumentationModal.tsx:36` (`ModalTitleBar`) wires the title bar's `onClose` to `respond`. The
 title bar listens on the document, so it asks `TopDialogContext` before it
 answers the key: guarded by `Modal.escape.test.tsx`. No
