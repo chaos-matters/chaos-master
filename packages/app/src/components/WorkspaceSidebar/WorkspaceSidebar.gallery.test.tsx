@@ -54,7 +54,13 @@ vi.mock('@/components/DiffViewModal/DiffViewModal', () => ({
   DiffViewContent: () => null,
 }))
 
-type Intent = 'blend' | 'evolve' | 'diff'
+/** Whether the code of a view comes; lib/lazyWindow.test.tsx has the rest. */
+let codeComes = true
+vi.mock('@/lib/lazyWindow', () => ({
+  windowReady: () => () => Promise.resolve(codeComes),
+}))
+
+type Intent = 'blend' | 'breed' | 'evolve' | 'diff'
 
 function makeWorkspace() {
   const [flame, setFlame, history] = createStoreHistory(
@@ -196,6 +202,7 @@ function workspaceRoot(): Workspace {
 }
 
 afterEach(() => {
+  codeComes = true
   setActiveTab('workspace')
   cancelSessionRecording()
   disposeWorld?.()
@@ -205,7 +212,7 @@ afterEach(() => {
 describe.each(['evolve', 'diff'] as const)(
   'the %s pick, made from a hovered tile',
   (intent) => {
-    it('opens on the document before the hover and leaves it, and its undo, as they were', () => {
+    it('opens on the document before the hover and leaves it, and its undo, as they were', async () => {
       const workspace = workspaceRoot()
       const before = plain(workspace)
       startSessionRecording(workspace.flame)
@@ -223,6 +230,7 @@ describe.each(['evolve', 'diff'] as const)(
 
       expect(showBlendGallery()).toBe(false)
       expect(workspace.blendPick.partner()).toBeUndefined()
+      await Promise.resolve()
       // The view was given the flame the user has, not the one they hovered.
       expect(opened).toEqual([{ view: intent, flame: before }])
       expect(plain(workspace)).toEqual(before)
@@ -231,6 +239,21 @@ describe.each(['evolve', 'diff'] as const)(
       expect(session.actions).toEqual([])
       expect(session.unnamedWriteCount).toBe(0)
       expect(plain(replayInto(session))).toEqual(plain(workspace))
+      unmount()
+    })
+  },
+)
+
+describe.each(['breed', 'evolve', 'diff'] as const)(
+  'the %s pick, when the code of its view does not come',
+  (intent) => {
+    it('opens nothing, and the sidebar is there', async () => {
+      codeComes = false
+      const { opened, unmount } = renderSidebar(workspaceRoot(), intent)
+      fireEvent.click(tile('example2'))
+      await Promise.resolve()
+      await Promise.resolve()
+      expect(opened).toEqual([])
       unmount()
     })
   },

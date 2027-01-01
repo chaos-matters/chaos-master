@@ -1,7 +1,10 @@
-import { lazy, Show, Suspense } from 'solid-js'
+import { createEffect, createSignal, lazy, Show, Suspense } from 'solid-js'
+import { endDuelOnLoadFailure } from '@/arcade/duelActions'
 import { PilotOverlay } from '@/components/Arcade/PilotOverlay'
 import { SoftwareVersion } from '@/components/SoftwareVersion/SoftwareVersion'
 import { SpotlightTour } from '@/components/SpotlightTour/SpotlightTour'
+import { windowReady } from '@/lib/lazyWindow'
+import { withStyles } from '@/lib/withStyles'
 import type { Accessor, Signal } from 'solid-js'
 import type { v2f } from 'typegpu/data'
 import type { CommandContext } from '@/commands/types'
@@ -12,14 +15,14 @@ import type { TouchLayoutPreference } from '@/stores/workspaceLayoutStore'
 import type { HardwareTier } from '@/utils/hardwareTier'
 import type { RenderedFlame } from '@/utils/renderedFlame'
 
+const loadDuelStage = withStyles(() => import('@/components/Duel/DuelStage'))
 const DuelStage = lazy(() =>
-  import('@/components/Duel/DuelStage').then((m) => ({ default: m.DuelStage })),
+  loadDuelStage().then((m) => ({ default: m.DuelStage })),
 )
 
+const loadArena = () => import('@/components/ArenaOverlay')
 const ArenaOverlay = lazy(() =>
-  import('@/components/ArenaOverlay').then((m) => ({
-    default: m.ArenaOverlay,
-  })),
+  loadArena().then((m) => ({ default: m.ArenaOverlay })),
 )
 
 export interface WorkspaceModalsHostProps {
@@ -51,6 +54,27 @@ export interface WorkspaceModalsHostProps {
 }
 
 export function WorkspaceModalsHost(props: WorkspaceModalsHostProps) {
+  // Both put themselves over the editor from a state the workspace holds, so
+  // it is that state that ends when their code does not come.
+  const [arenaLoaded, setArenaLoaded] = createSignal(false)
+  const arenaReady = windowReady('Flame Clash Arena', loadArena)
+  createEffect(() => {
+    if (!props.showArena()) return
+    void arenaReady().then((loaded) => {
+      if (loaded) setArenaLoaded(true)
+      else props.onCloseArena()
+    })
+  })
+  // The duel has no dialog for this: an agent holds the screen.
+  const [duelLoaded, setDuelLoaded] = createSignal(false)
+  createEffect(() => {
+    if (!props.duelShowing()) return
+    loadDuelStage().then(
+      () => setDuelLoaded(true),
+      (err: unknown) => endDuelOnLoadFailure(props.cmdContext, err),
+    )
+  })
+
   return (
     <>
       <SpotlightTour tourContext={props.tourContext} />
@@ -73,7 +97,7 @@ export function WorkspaceModalsHost(props: WorkspaceModalsHostProps) {
         onPrepareFocus={props.prepareReplayFocus}
       />
 
-      <Show when={props.duelShowing()}>
+      <Show when={props.duelShowing() && duelLoaded()}>
         <Suspense>
           <DuelStage
             ctx={props.cmdContext}
@@ -89,7 +113,7 @@ export function WorkspaceModalsHost(props: WorkspaceModalsHostProps) {
         </Suspense>
       </Show>
 
-      <Show when={props.showArena()}>
+      <Show when={props.showArena() && arenaLoaded()}>
         <Suspense>
           <ArenaOverlay
             arena={props.arena}

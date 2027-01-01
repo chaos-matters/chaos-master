@@ -60,10 +60,14 @@ export const workspaceMenu = (page: Page) =>
 /** The dialogs open on the page; the top one is last. */
 export const openDialogs = (page: Page) => page.locator('dialog[open]')
 
-/** The dialog on top, once it has the text it is known by. */
+/** The dialog on top, once its code has loaded (lib/lazyWindow.tsx) and it has
+ *  the text it is known by. */
 export async function dialogWith(page: Page, text: string | RegExp) {
   const dialog = openDialogs(page).last()
   await expect(dialog).toBeVisible({ timeout: 10_000 })
+  await expect(
+    openDialogs(page).getByText('Loading…', { exact: true }),
+  ).toHaveCount(0, { timeout: 10_000 })
   await expect(dialog.getByText(text).first()).toBeVisible()
   return dialog
 }

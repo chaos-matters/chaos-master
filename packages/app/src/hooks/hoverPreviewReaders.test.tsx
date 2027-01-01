@@ -37,6 +37,16 @@ vi.mock('@/components/ShareLinkModal/ShareLinkModal', () => ({
   }),
 }))
 
+// The dialog's code is there, and there is no <Modal> here to wait in
+// (lib/lazyWindow.test.tsx has both).
+vi.mock('@/lib/lazyWindow', () => ({
+  lazyWindow:
+    <M, T>(_: string, load: () => Promise<M>, create: (module: M) => T) =>
+    async () =>
+      create(await load()),
+  windowReady: () => () => Promise.resolve(true),
+}))
+
 function makeWorkspace(intent: () => BlendIntent) {
   let endPreview = () => {}
   const [flame, setFlame, history] = createStoreHistory(

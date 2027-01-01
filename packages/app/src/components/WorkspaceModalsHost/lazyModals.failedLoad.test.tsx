@@ -1,20 +1,16 @@
 /**
- * A window whose code does not arrive: the connection is gone, or a new
- * release replaced the files the open page asks for. The click used to do
- * nothing, then and ever after. Now it says so and the next click asks again.
+ * A launcher whose window does not load: the click answers undefined, as when
+ * nothing was chosen, and the next one asks again. lib/lazyWindow.test.tsx has
+ * what the person sees meanwhile.
  */
-import { createRoot } from 'solid-js'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createLazyDiscordShareModal, WINDOW_NOT_LOADED_MESSAGE, } from './lazyModals'
+import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
+import { afterEach, expect, it, vi } from 'vitest'
+import { Modal } from '@/components/Modal/Modal'
+import { createLazyDiscordShareModal } from './lazyModals'
 
-const { showToast, load, shown } = vi.hoisted(() => ({
-  showToast: vi.fn(),
+const { load, shown } = vi.hoisted(() => ({
   load: { fails: true },
   shown: vi.fn(() => Promise.resolve('shared')),
-}))
-
-vi.mock('@/contexts/ToastContext', () => ({
-  useOptionalToast: () => ({ showToast }),
 }))
 
 // The factory throws while the network is "down", as the import would.
@@ -26,26 +22,33 @@ vi.mock('@/components/DiscordShareModal/DiscordShareModal', () => ({
 }))
 
 afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
 
-describe('a window that does not load', () => {
-  it('says so, opens nothing, and loads on the next click', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {})
-    const { showDiscordShareModal } = createRoot(() =>
-      createLazyDiscordShareModal(),
-    )
-    const options = {} as never
+it('opens nothing, and loads on the next click', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.stubGlobal('fetch', () => Promise.resolve(new Response(null)))
+  let launcher!: ReturnType<typeof createLazyDiscordShareModal>
+  const Host = () => {
+    launcher = createLazyDiscordShareModal()
+    return null
+  }
+  render(() => (
+    <Modal>
+      <Host />
+    </Modal>
+  ))
 
-    await expect(showDiscordShareModal(options)).resolves.toBeUndefined()
-    expect(showToast).toHaveBeenCalledExactlyOnceWith(
-      WINDOW_NOT_LOADED_MESSAGE,
-      8000,
-    )
-    expect(shown).not.toHaveBeenCalled()
+  const first = launcher.showDiscordShareModal({} as never)
+  await screen.findByRole('alert')
+  fireEvent.click(screen.getByRole('button', { name: 'Close modal' }))
+  await expect(first).resolves.toBeUndefined()
+  expect(shown).not.toHaveBeenCalled()
 
-    load.fails = false
-    await expect(showDiscordShareModal(options)).resolves.toBe('shared')
-    expect(showToast).toHaveBeenCalledOnce()
-  })
+  load.fails = false
+  await expect(launcher.showDiscordShareModal({} as never)).resolves.toBe(
+    'shared',
+  )
 })

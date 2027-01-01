@@ -25,10 +25,13 @@ import { recordEntries } from '@/utils/record'
 import ui from './App.module.css'
 import { duelShowing, duelSidebarOpen } from './arcade/duel'
 import { CanvasViewport, visibleCanvasAspect, visibleThumbnail, } from './components/CanvasViewport'
+import { ConfirmDeleteVariationModal } from './components/CustomVariationEditor/ConfirmDeleteVariationModal'
 import { DebugOverlay } from './components/DebugOverlay'
 import { Dropzone } from './components/Dropzone/Dropzone'
 import { createExportPngDialog } from './components/ExportPngDialog/ExportPngDialog'
 import { FloatingActions } from './components/FloatingActions/FloatingActions'
+import { ConfirmDiscardUnsavedModal } from './components/LoadFlameModal/ConfirmDiscardUnsavedModal'
+import { ConfirmOverwriteRecentModal } from './components/LoadFlameModal/ConfirmOverwriteRecentModal'
 import { createLoadFlame } from './components/LoadFlameModal/LoadFlameModal'
 import { useRequestModal } from './components/Modal/ModalContext'
 import { qualityPresets } from './components/Quality/QualityPresets'
@@ -40,7 +43,7 @@ import { ShellBar } from './components/Shell/ShellBar'
 import { AdvancedToolsDrawer, EditorRail, TabletInspectorDeck, TouchHUD, } from './components/TouchSurface'
 import { createVariationSelector } from './components/VariationSelector/VariationSelector'
 import { WorkspaceBottomBar } from './components/WorkspaceBottomBar'
-import { AncestryTreeModal, ConfirmDeleteVariationModal, ConfirmDiscardUnsavedModal, ConfirmOverwriteRecentModal, createLazyDiscordShareModal, createLazyImportVariationsModal, createLazyLogoFaviconGenerator, createLazyMigrationModal, createLazyShareLinkModal, createLazyShareVariationLinkModal, createLazyShareVariationLoadModal, createLazyShowBenchmark, createLazyShowCustomVariationEditor, createLazyShowDocumentation, createLazyShowHelp, DiffViewModal, PopulationSimulator, WorkspaceModalsHost, } from './components/WorkspaceModalsHost'
+import { AncestryTreeModal, createDialogLoaders, createLazyDiscordShareModal, createLazyImportVariationsModal, createLazyLogoFaviconGenerator, createLazyMigrationModal, createLazyShareLinkModal, createLazyShareVariationLinkModal, createLazyShareVariationLoadModal, createLazyShowBenchmark, createLazyShowCustomVariationEditor, createLazyShowDocumentation, createLazyShowHelp, DiffViewModal, PopulationSimulator, WorkspaceModalsHost, } from './components/WorkspaceModalsHost'
 import { SIDEBAR_DRAWER_QUERY, WorkspaceSidebar, } from './components/WorkspaceSidebar'
 import { ChangeHistoryContextProvider } from './contexts/ChangeHistoryContext'
 import { useCompactMode } from './contexts/CompactModeContext'
@@ -1078,18 +1081,18 @@ export function MainWorkspace(props: AppProps) {
     setShowSidebar(true)
   }
 
+  const dialogLoaders = createDialogLoaders()
+
   /** Opens DiffViewModal on top of the current modal stack — used when
    *  compare/diff is triggered from within an already-open modal so the
    *  diff doesn't render behind the ::backdrop. */
-  function openDiffAsModal(flameA: FlameDescriptor, flameB: FlameDescriptor) {
-    void _requestModal({
+  async function openDiffAsModal(a: FlameDescriptor, b: FlameDescriptor) {
+    const flames = { flameA: deepClone(a), flameB: deepClone(b) }
+    if (!(await dialogLoaders.diffView())) return
+    await _requestModal({
       content: ({ respond }) => (
         <Suspense>
-          <DiffViewModal
-            flameA={deepClone(flameA)}
-            flameB={deepClone(flameB)}
-            respond={respond}
-          />
+          <DiffViewModal {...flames} respond={respond} />
         </Suspense>
       ),
     })
@@ -1128,8 +1131,9 @@ export function MainWorkspace(props: AppProps) {
     })()
   }
 
-  function pickSimulatorFlame() {
-    void _requestModal({
+  async function pickSimulatorFlame() {
+    if (!(await dialogLoaders.populationSimulator())) return
+    await _requestModal({
       content: ({ respond }) => (
         <Suspense>
           <PopulationSimulator
@@ -1145,8 +1149,9 @@ export function MainWorkspace(props: AppProps) {
     })
   }
 
-  function pickAncestryFlame() {
-    void _requestModal({
+  async function pickAncestryFlame() {
+    if (!(await dialogLoaders.ancestryTree())) return
+    await _requestModal({
       content: ({ respond }) => (
         <Suspense>
           <AncestryTreeModal
@@ -1155,7 +1160,7 @@ export function MainWorkspace(props: AppProps) {
             onApply={(flame) => {
               acceptDialogFlame(flame, snapshotOrigin('flame.ancestry'))
             }}
-            onCompare={openDiffAsModal}
+            onCompare={(a, b) => void openDiffAsModal(a, b)}
             respond={respond}
           />
         </Suspense>
@@ -2220,9 +2225,7 @@ export function MainWorkspace(props: AppProps) {
     if (usedByFlame) {
       const confirmed = await _requestModal<boolean>({
         content: ({ respond }) => (
-          <Suspense>
-            <ConfirmDeleteVariationModal name={def.name} respond={respond} />
-          </Suspense>
+          <ConfirmDeleteVariationModal name={def.name} respond={respond} />
         ),
       })
       if (!confirmed) return
@@ -2481,13 +2484,11 @@ export function MainWorkspace(props: AppProps) {
     const oldestName = getOldestRecentFlame()?.name || 'Flame'
     return await _requestModal<boolean>({
       content: ({ respond }) => (
-        <Suspense>
-          <ConfirmOverwriteRecentModal
-            oldestName={oldestName}
-            occasion={occasion}
-            respond={respond}
-          />
-        </Suspense>
+        <ConfirmOverwriteRecentModal
+          oldestName={oldestName}
+          occasion={occasion}
+          respond={respond}
+        />
       ),
     })
   }
@@ -2502,9 +2503,7 @@ export function MainWorkspace(props: AppProps) {
   const confirmDiscardUnsaved = async (page?: LeavingFor) =>
     await _requestModal<boolean>({
       content: ({ respond }) => (
-        <Suspense>
-          <ConfirmDiscardUnsavedModal page={page} respond={respond} />
-        </Suspense>
+        <ConfirmDiscardUnsavedModal page={page} respond={respond} />
       ),
     })
 
