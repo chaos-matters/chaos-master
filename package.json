@@ -39,7 +39,7 @@
     "test:ui": "pnpm --filter chaos-master exec vitest --ui",
     "test:watch": "pnpm --filter chaos-master exec vitest",
     "test:e2e": "playwright test",
-    "test:e2e:ci": "playwright test --project=chromium-ci",
+    "test:e2e:ci": "playwright test --project=chromium-ci --project=webkit-ci",
     "ci": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e:ci",
     "lines": "cloc packages --exclude-dir=node_modules,dist --by-file-by-lang --not-match-f='(.*[.]d[.]ts|.*[.]stories[.].*|.*[.]test[.].*|.*[.]json)'",
     "deploy:dev": "pnpm --filter chaos-master deploy:dev",

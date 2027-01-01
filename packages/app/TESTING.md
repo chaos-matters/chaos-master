@@ -161,15 +161,18 @@ specs in `packages/app/e2e/` are type-checked the same way, through
 It builds the app and serves the production
 preview (`pnpm --filter chaos-master e2e:serve`, `vite preview --strictPort`
 with a self-signed certificate, on `https://localhost:4273` unless `E2E_PORT`
-says otherwise), then runs one of two projects, both on headless Chromium with
-swiftshader standing in for a GPU:
+says otherwise), then runs its projects: two on headless Chromium with
+swiftshader standing in for a GPU, and one on Playwright's WebKit, which has no
+WebGPU:
 
 | Project       | Specs                         | Runs                               | Today               |
 | ------------- | ----------------------------- | ---------------------------------- | ------------------- |
 | `chromium-ci` | `tests/*.ci.spec.ts`          | CI, every push; `pnpm test:e2e:ci` | 30 specs, 135 tests |
+| `webkit-ci`   | `tests/*.webkit.spec.ts`      | CI, every push; `pnpm test:e2e:ci` | 1 spec, 2 tests     |
 | `chromium`    | every other `tests/*.spec.ts` | only when someone runs it locally  | 9 specs, 32 tests   |
 
-**Only `*.ci.spec.ts` runs in CI.** A spec in the `chromium` project is
+**Only `*.ci.spec.ts` and `*.webkit.spec.ts` run in CI.** The second kind is for
+what Safari's engine does its own way, such as holding back a tap's click. A spec in the `chromium` project is
 effectively unenforced: nothing runs it for you, and several of its tests need
 a real GPU to pass. A new spec should hold on the software adapter and be named
 `*.ci.spec.ts`; if it cannot, say so in its header. In the CI project a skip
