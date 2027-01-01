@@ -767,6 +767,17 @@ _(`useAudioReactive.ts:266-275` (`modulationSuspended`), `:337-341` (`modulation
 microphone, by `useAudioReactive.test.ts:54` "freezes both the overlay and smoothing time while replay owns the document" and, for a
 paused track, by `:238` "shows the authored flame when $when on a paused track".)_
 
+### REQ-TA-051 — Closing the audio panel gives the flame its own look back
+
+**When** the audio panel closes and music does not play on without it ("keep
+playing when closed", Show mode, Arcade Beats), playback shall pause and the
+overlay shall come down, so the flame shows what is authored. **While** the
+panel is open, a paused track shall hold the last step (REQ-TA-034).
+
+_(`useAudioReactive.ts:434` (`createHiddenAudioPolicy`), wired at
+`MainWorkspace.tsx:954` (`audioModulationSuspended`); guarded by
+`audioPanelCloseOverlay.test.ts`.)_
+
 ---
 
 ### The wiring editor
@@ -1201,14 +1212,14 @@ _(`jsonQueryParam.ts:193-210` (`buildSharePayload`), `:317` (`parseAudioWiring`)
 `lib/audioWiringLoad.test.ts:47` "puts the rows back and leaves audio off".)_
 
 _(`recentFlames.ts:128-140` (`readStoredEntry`), `useWorkspaceAutosave.ts:138` (`getAudioMapping`),
-`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2466` (`restoreLoadedAudioWiring`),
-`:715` (`restoreLoadedAudioWiring`), `pauseSave.ts:246` (`audio`), `ExportJobHost.tsx:88-94` (`saveImageJobToRecents`),
+`flameLoad.ts:34-46` (`flameLoadOf`), `MainWorkspace.tsx:2470` (`restoreLoadedAudioWiring`),
+`:718` (`restoreLoadedAudioWiring`), `pauseSave.ts:246` (`audio`), `ExportJobHost.tsx:88-94` (`saveImageJobToRecents`),
 `ExportPngDialog.tsx:1119` (`getAudioMapping`), `:1316` (`getAudioMapping`); guarded by
 `recentFlames.test.ts:764` "comes back with the entry Save for Later stored it in",
 `:794` "is dropped when it does not fit, and its entry stays",
 `ExportJobHost.recents.test.ts:69` "keeps the audio wiring it was exported under",
 `quickExport.test.tsx:186` "files the audio wiring with the flame in Recents",
-`useWorkspaceAutosave.test.ts:871` "is unsaved work on its own, and the write stores it",
+`useWorkspaceAutosave.test.ts:931` "is unsaved work on its own, and the write stores it",
 `flameLoad.test.ts:35` "carries the audio wiring, even for an entry with no animation",
 `pauseSave.test.ts:521` "reopens it with the audio wiring it was kept with" and
 `workspaceHandoff.test.ts:166` "arrives with the flame, and a later seeding without one clears it".)_
