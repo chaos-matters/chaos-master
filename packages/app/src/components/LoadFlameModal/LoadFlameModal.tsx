@@ -14,6 +14,7 @@ import { AutoCanvas } from '@/lib/AutoCanvas'
 import { Camera2D } from '@/lib/Camera2D'
 import { Default3DPreviewCamera } from '@/lib/Camera3D'
 import { Root } from '@/lib/Root'
+import { byMouse } from '@/utils/byMouse'
 import { deepClone } from '@/utils/clone'
 import { EMPTY_DROP_MESSAGE, filesFromDataTransfer, } from '@/utils/dataTransferFiles'
 import { createFileDragState } from '@/utils/fileDragState'
@@ -134,6 +135,7 @@ function AnimatedPreview(props: {
   const settledVisible = () => nearViewport() && !props.scrolling()
 
   function startAnimating() {
+    setHovered(true)
     startTime = performance.now()
 
     function tick() {
@@ -148,6 +150,7 @@ function AnimatedPreview(props: {
   }
 
   function stopAnimating() {
+    setHovered(false)
     if (rafId !== undefined) {
       cancelAnimationFrame(rafId)
       rafId = undefined
@@ -172,14 +175,8 @@ function AnimatedPreview(props: {
       onClick={() => {
         props.onSelect(baseFlame, [...props.anim.tracks])
       }}
-      onMouseEnter={() => {
-        setHovered(true)
-        startAnimating()
-      }}
-      onMouseLeave={() => {
-        setHovered(false)
-        stopAnimating()
-      }}
+      onPointerEnter={byMouse(startAnimating)}
+      onPointerLeave={stopAnimating}
       ref={setContainer}
     >
       <StaticVariationPreview
@@ -297,11 +294,11 @@ function RecentFlameItem(props: {
       onClick={() => {
         props.onSelect(flameLoadOf(props.recent))
       }}
-      onMouseEnter={() => {
+      onPointerEnter={byMouse(() => {
         setHovered(true)
         if (hasTracks()) startAnimating()
-      }}
-      onMouseLeave={() => {
+      })}
+      onPointerLeave={() => {
         setHovered(false)
         stopAnimating()
       }}
