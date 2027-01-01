@@ -426,24 +426,26 @@
   font: var(--la-t-body-sm);
 }
 .recipe {
-  position: relative;
+  display: grid;
   padding: var(--la-s-3) 0 var(--la-s-4);
   font: var(--la-t-caption);
   color: var(--la-ink-2);
 }
 .recipe div {
+  grid-area: 1 / 1;
   display: flex;
   flex-wrap: wrap;
   gap: var(--la-s-1) var(--la-s-3);
 }
-/* A notice while the panel is open, over the variations: right above the button
-   that brought it, with room for two lines, and nothing moves. */
+/* A notice while the panel is open, over the variations and their padding:
+   right above the button that brought it. Two lines fit and nothing moves;
+   larger text makes the room it needs. */
 .recipe p {
-  position: absolute;
-  inset: 0;
+  grid-area: 1 / 1;
   display: flex;
   align-items: center;
-  margin: 0;
+  margin: calc(-1 * var(--la-s-3)) 0 calc(-1 * var(--la-s-4));
+  padding: var(--la-s-1) 0;
   color: var(--la-ink);
 }
 .recipe[data-notice='true'] div {
