@@ -2427,12 +2427,12 @@ export function MainWorkspace(props: AppProps) {
       // came back intact. Applied outside the branch above because the
       // envelope carries a config whether or not it carries tracks, and
       // inside it the stored fps and end frame of a flame with no animation
-      // were read back and then dropped. Loop stays on by default for a
-      // loaded animation; a stored config decides for itself.
+      // were read back and then dropped. An animation without one gets the
+      // default, not the length of whatever was open before it.
       if (anim.config || anim.tracks.length > 0) {
         timeline.setConfig({
           ...timeline.config(),
-          ...(anim.tracks.length > 0 ? { loop: true } : {}),
+          ...(anim.tracks.length > 0 ? defaultTimelineConfig() : {}),
           ...anim.config,
         })
       }

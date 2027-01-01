@@ -466,10 +466,11 @@ export function Wrappers() {
                             setShowWelcome(false)
                           })
                         }}
-                        onSelectFlame={(flame, tracks, audio) => {
+                        onSelectFlame={(flame, tracks, audio, config) => {
                           seedWorkspace({
                             flame,
                             ...(tracks ? { tracks } : {}),
+                            ...(config ? { config } : {}),
                             ...(audio ? { audio } : {}),
                             enterWorkspace: true,
                           })
