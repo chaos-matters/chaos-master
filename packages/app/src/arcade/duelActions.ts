@@ -13,6 +13,7 @@ import { clearNarration } from './narration'
 import { agentDriving, appendPilotLog, drivingState, endPilot, notePilotSaveResult, startPilot, } from './pilot'
 import { ALWAYS_ALLOWED, DUEL_ALLOWED, DUEL_STEP_BUDGET } from './topics'
 import type { DuelVerdict } from './duelJudge'
+import type { InterruptedSession } from './interruptedSession'
 import type { PilotEndReason } from './pilot'
 import type { DuelOpponent, DuelStartFrom } from './types'
 import type { CommandContext } from '@/commands/types'
@@ -287,9 +288,29 @@ export async function endDuelOnRenderFailure(
     `[arcade] the ${side} seat could not render; ending the duel`,
     error,
   )
+  await endFailedDuel(ctx, 'render')
+}
+
+/** The same ending for a split screen whose code did not load. */
+export async function endDuelOnLoadFailure(
+  ctx: CommandContext,
+  error: unknown,
+): Promise<void> {
+  console.error('[arcade] the duel could not load; ending it', error)
+  await endFailedDuel(ctx, 'load')
+}
+
+async function endFailedDuel(
+  ctx: CommandContext,
+  cause: 'render' | 'load',
+): Promise<void> {
   const driving = drivingState()
   const agentDuel = driving?.mode === 'duel' ? driving : undefined
-  const session = { mode: 'duel', title: agentDuel?.title ?? 'Duel' }
+  const session: InterruptedSession = {
+    mode: 'duel',
+    title: agentDuel?.title ?? 'Duel',
+    cause,
+  }
   if (!runningDuel()) {
     // Under the result card: the duel is already over and its takes saved.
     // Only the screen has to go.
@@ -300,9 +321,11 @@ export async function endDuelOnRenderFailure(
     }
     return
   }
-  // Before the ending, which runs the save: from here on no tool call may
-  // reach the viewer's flame unannounced.
+  // `finishDuel` ends the agent's turn before its first await: while an agent
+  // drives, toasts are muted. What it then waits for is the save, and in it no
+  // tool call may reach the viewer's flame unannounced.
+  const ended = finishDuel(ctx, 'error', { closeView: true })
   if (agentDuel) markSessionFailed(session)
   else announceFailure(session)
-  await finishDuel(ctx, 'error', { closeView: true })
+  await ended
 }

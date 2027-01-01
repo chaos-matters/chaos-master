@@ -1,10 +1,13 @@
+import { createRenderEffect, createRoot } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createToastStore } from '@/contexts/ToastContext'
 import { recorderStream } from '@/recorder/recorder'
 import { clearWebMcpContext, getWebMcpTarget, setWebMcpContext, setWebMcpTarget, } from '@/webmcp/contextBridge'
 import { createMockCommandContext, createTestFlame } from '@/webmcp/testUtils'
-import { duelActive, startDuel, stopDuel } from './duel'
-import { finishDuel } from './duelActions'
-import { pilot, resetPilot, startPilot } from './pilot'
+import { duelActive, duelShowing, startDuel, stopDuel } from './duel'
+import { endDuelOnLoadFailure, finishDuel } from './duelActions'
+import { acknowledgeInterruption, interruptionAnnouncement, } from './interruptedSession'
+import { agentDriving, pilot, resetPilot, startPilot } from './pilot'
 import type { CommandContext } from '@/commands/types'
 import type { RecordedSession } from '@/recorder/schema'
 
@@ -148,5 +151,46 @@ describe('finishDuel', () => {
 
     if ('error' in result) throw new Error(result.error)
     expect(result.title).toBe('Duel')
+  })
+})
+
+describe('a duel whose split screen does not load', () => {
+  it('ends, hands the editor back, and tells the viewer and the agent why', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const ctx = createMockCommandContext()
+    ctx.recorder = recorderFacade(() => Promise.resolve())
+    setWebMcpContext(ctx)
+    beginDuel()
+    // As the app shows it (MessageToast): muted for as long as an agent drives.
+    const toasts = createToastStore(agentDriving)
+    const dispose = createRoot((dispose) => {
+      createRenderEffect(() => {
+        const said = interruptionAnnouncement()
+        if (said !== undefined) toasts.showToast(said)
+      })
+      return dispose
+    })
+
+    await endDuelOnLoadFailure(ctx, new TypeError('Failed to fetch the module'))
+
+    expect(toasts.toasts().map((toast) => toast.message)).toEqual([
+      interruptionAnnouncement(),
+    ])
+    toasts.dismissToast()
+    dispose()
+
+    expect(duelShowing()).toBe(false)
+    expect(pilot().phase).toBe('ended')
+    expect(getWebMcpTarget()).toBe('player')
+    expect(interruptionAnnouncement()).toContain("its screen couldn't load")
+    // Held, so the agent's next call cannot land on the viewer's own flame.
+    expect(acknowledgeInterruption()).toMatchObject({
+      mode: 'duel',
+      title: 'Duelling you',
+      cause: 'load',
+    })
+    resetPilot()
+    clearWebMcpContext('player')
+    clearWebMcpContext('rival')
   })
 })
