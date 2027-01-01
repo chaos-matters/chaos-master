@@ -10,6 +10,7 @@ import { createSignal, getOwner, runWithOwner, Show, useContext, } from 'solid-j
 import { Button } from '@/components/Button/Button'
 import { ModalContext } from '@/components/Modal/ModalContext'
 import { ModalTitleBar } from '@/components/Modal/ModalTitleBar'
+import { hasUndownloadedExport } from '@/utils/exportJobs'
 import ui from './lazyWindow.module.css'
 import { appAnswers, reloadPage } from './reloadPage'
 import { withStyles } from './withStyles'
@@ -25,6 +26,10 @@ export const NOT_LOADED: Record<'failed' | ReloadStopped, string> = {
   refused:
     "This device refused to store your flame, so the page wasn't reloaded. Export a PNG to keep the flame.",
 }
+
+/** Added to `failed`, beside the reload it offers. */
+export const EXPORT_WAITS =
+  "Your finished export hasn't been downloaded yet, and a reload drops it."
 
 function WaitingForWindow(props: {
   title: string
@@ -60,7 +65,15 @@ function WaitingForWindow(props: {
       </ModalTitleBar>
       <div class={ui.body}>
         <Show when={problem()} fallback={<p role="status">Loading…</p>}>
-          {(what) => <p role="alert">{NOT_LOADED[what()]}</p>}
+          {(what) => (
+            <p role="alert">
+              {NOT_LOADED[what()]}
+              <Show when={what() === 'failed' && hasUndownloadedExport()}>
+                {' '}
+                {EXPORT_WAITS}
+              </Show>
+            </p>
+          )}
         </Show>
         <Show when={problem() === 'failed'}>
           <div class={ui.actions}>

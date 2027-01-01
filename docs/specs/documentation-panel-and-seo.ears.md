@@ -59,8 +59,8 @@ loads, a dialog with the window's name shall say "Loading…"; a load that takes
 under 150 ms shows nothing. Closing that dialog shall close the window for good:
 it does not open by itself later.
 
-_(`lazyWindow.tsx:88` (`lazyWindow`), with the owner captured at `:93`
-(`getOwner`) and re-entered at `:106` (`runWithOwner`) because
+_(`lazyWindow.tsx:101` (`lazyWindow`), with the owner captured at `:106`
+(`getOwner`) and re-entered at `:119` (`runWithOwner`) because
 `createShowDocumentation` calls `useRequestModal` during construction —
 `DocumentationModal.tsx:98` (`requestModal`). Every window the workspace loads
 on demand goes through it: those in `lazyModals.ts`, and, through `windowReady`,
@@ -75,9 +75,12 @@ editor, its flame and every other window shall stay as they are. The launcher
 shall not keep the failure: the next invocation asks again, for the stylesheets
 too, which the bundler's loader asks for only once per page. **Where** the app
 still answers, the dialog shall offer "Reload page" (REQ-DS-041); **where** it
-does not, it shall offer nothing that leaves the page.
+does not, it shall offer nothing that leaves the page. **While** a finished
+animation waits in the export tracker and was not downloaded, a dialog that
+offers the reload shall say that the reload drops it.
 
-_(`lazyWindow.tsx:19` (`NOT_LOADED`), `:40` (`appAnswers`); guarded by
+_(`lazyWindow.tsx:20` (`NOT_LOADED`), `:46` (`appAnswers`),
+`exportJobs.ts:290` (`hasUndownloadedExport`); guarded by
 `lazyWindow.test.tsx`, `lazyModals.failedLoad.test.tsx`,
 `WorkspaceModalsHost.failedLoad.test.tsx` and, in a browser,
 `tests/window-not-loaded.ci.spec.ts`. The Arena closes again. The duel has no
