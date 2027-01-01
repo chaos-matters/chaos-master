@@ -42,10 +42,12 @@ vi.mock('@/components/Duel/DuelStage', () => ({
 
 function mountHost(state: { arena?: boolean; duel?: boolean }) {
   const [showArena, setShowArena] = createSignal(state.arena === true)
+  // The duel's own state, which changes while the duel shows.
+  const [phase, setPhase] = createSignal(state.duel ? 'setup' : 'idle')
   const crashed = vi.fn(() => null)
   const props = {
     devCrashTest: () => false,
-    duelShowing: () => state.duel === true,
+    duelShowing: () => phase() !== 'idle',
     showArena,
     onCloseArena: () => setShowArena(false),
     cmdContext: { the: 'context' },
@@ -57,7 +59,7 @@ function mountHost(state: { arena?: boolean; duel?: boolean }) {
       </ErrorBoundary>
     </Modal>
   ))
-  return { showArena, crashed }
+  return { showArena, crashed, setPhase }
 }
 
 beforeEach(() => {
@@ -83,8 +85,9 @@ it('closes the Arena once its message is closed', async () => {
   expect(crashed).not.toHaveBeenCalled()
 })
 
-it('ends the duel', async () => {
-  const { crashed } = mountHost({ duel: true })
+it('ends the duel, once, whatever phase it gets to meanwhile', async () => {
+  const { crashed, setPhase } = mountHost({ duel: true })
+  setPhase('running')
   await waitFor(() => {
     expect(endDuel).toHaveBeenCalledExactlyOnceWith(
       { the: 'context' },
