@@ -10,6 +10,7 @@ import { SonificationPanel } from '@/components/SonificationPanel/SonificationPa
 import { isVariationType } from '@/flame/variations'
 import { getVariationDefault } from '@/flame/variations/utils'
 import { workspaceIsVisible } from '@/lib/activeTab'
+import { windowReady } from '@/lib/lazyWindow'
 import { snapshotOrigin } from '@/recorder/snapshotOrigin'
 import { deepClone } from '@/utils/clone'
 import { AffineEditorSection } from './AffineEditorSection'
@@ -44,22 +45,20 @@ import type { AdoptTrack, TrackLoad } from '@/utils/trackLoads'
 
 // Lazy, like MainWorkspace's DiffViewModal: a static import of this module from
 // here pinned it into the eager bundle and defeated that lazy boundary.
+const loadDiffView = () => import('@/components/DiffViewModal/DiffViewModal')
 const DiffViewContent = lazy(() =>
-  import('@/components/DiffViewModal/DiffViewModal').then((m) => ({
-    default: m.DiffViewContent,
-  })),
+  loadDiffView().then((m) => ({ default: m.DiffViewContent })),
 )
 
+const loadBreedGallery = () => import('@/components/BreedGallery/BreedGallery')
 const BreedGallery = lazy(() =>
-  import('@/components/BreedGallery/BreedGallery').then((m) => ({
-    default: m.BreedGallery,
-  })),
+  loadBreedGallery().then((m) => ({ default: m.BreedGallery })),
 )
 
+const loadEvolutionChamber = () =>
+  import('@/components/EvolutionChamber/EvolutionChamber')
 const EvolutionChamber = lazy(() =>
-  import('@/components/EvolutionChamber/EvolutionChamber').then((m) => ({
-    default: m.EvolutionChamber,
-  })),
+  loadEvolutionChamber().then((m) => ({ default: m.EvolutionChamber })),
 )
 
 export interface WorkspaceSidebarProps {
@@ -180,6 +179,10 @@ export interface WorkspaceSidebarProps {
 export function WorkspaceSidebar(props: WorkspaceSidebarProps) {
   let sidebarScrollRef: HTMLDivElement | undefined
   let savedScrollTop = 0
+  // Each opens once its code is there (lib/lazyWindow.tsx).
+  const diffReady = windowReady('Flame Diff', loadDiffView)
+  const breedReady = windowReady('Flame Breeding', loadBreedGallery)
+  const evolutionReady = windowReady('Evolution Chamber', loadEvolutionChamber)
 
   // With the Glass panels setting on, the sidebar floats over the canvas as
   // glass, the way the tablet deck does (useSidebarGlass.ts).
@@ -530,91 +533,100 @@ export function WorkspaceSidebar(props: WorkspaceSidebarProps) {
                       } else if (props.blendIntent() === 'breed') {
                         // Read here: the hover ends as the gallery closes.
                         const seed = props.breedPreviewChild()
-                        void props._requestModal({
-                          content: ({ respond }: { respond: () => void }) => (
-                            <Suspense>
-                              <BreedGallery
-                                parentA={
-                                  props.renderSettingsSectionProps
-                                    .flameDescriptor
-                                }
-                                parentB={deepClone(flame)}
-                                seedChild={seed}
-                                parentInfo={{
-                                  nameA:
+                        void breedReady().then((loaded) => {
+                          if (!loaded) return
+                          void props._requestModal({
+                            content: ({ respond }: { respond: () => void }) => (
+                              <Suspense>
+                                <BreedGallery
+                                  parentA={
                                     props.renderSettingsSectionProps
-                                      .flameDescriptor.metadata?.name ||
-                                    'Current',
-                                  nameB: flame.metadata?.name || 'Selected',
-                                }}
-                                hardwareTier={props.hardwareTier}
-                                onApply={(child) => {
-                                  if (props.blendFlame())
-                                    props.showToast(
-                                      'Blend is still active — the loaded flame will look mixed',
-                                      4000,
+                                      .flameDescriptor
+                                  }
+                                  parentB={deepClone(flame)}
+                                  seedChild={seed}
+                                  parentInfo={{
+                                    nameA:
+                                      props.renderSettingsSectionProps
+                                        .flameDescriptor.metadata?.name ||
+                                      'Current',
+                                    nameB: flame.metadata?.name || 'Selected',
+                                  }}
+                                  hardwareTier={props.hardwareTier}
+                                  onApply={(child) => {
+                                    if (props.blendFlame())
+                                      props.showToast(
+                                        'Blend is still active — the loaded flame will look mixed',
+                                        4000,
+                                      )
+                                    props.executeFlameLoad(
+                                      child,
+                                      'Load Bred Flame',
+                                      snapshotOrigin('flame.breed'),
                                     )
-                                  props.executeFlameLoad(
-                                    child,
-                                    'Load Bred Flame',
-                                    snapshotOrigin('flame.breed'),
-                                  )
-                                }}
-                                onChangeParent={() => {
-                                  respond()
-                                  props.pickBlendFlame('breed')
-                                }}
-                                onCompare={props.openDiffAsModal}
-                                respond={respond}
-                              />
-                            </Suspense>
-                          ),
+                                  }}
+                                  onChangeParent={() => {
+                                    respond()
+                                    props.pickBlendFlame('breed')
+                                  }}
+                                  onCompare={props.openDiffAsModal}
+                                  respond={respond}
+                                />
+                              </Suspense>
+                            ),
+                          })
                         })
                       } else if (props.blendIntent() === 'evolve') {
-                        void props._requestModal({
-                          content: ({ respond }: { respond: () => void }) => (
-                            <Suspense>
-                              <EvolutionChamber
-                                parentA={
-                                  props.renderSettingsSectionProps
-                                    .flameDescriptor
-                                }
-                                parentB={deepClone(flame)}
-                                parentInfo={{
-                                  nameA:
+                        void evolutionReady().then((loaded) => {
+                          if (!loaded) return
+                          void props._requestModal({
+                            content: ({ respond }: { respond: () => void }) => (
+                              <Suspense>
+                                <EvolutionChamber
+                                  parentA={
                                     props.renderSettingsSectionProps
-                                      .flameDescriptor.metadata?.name ||
-                                    'Current',
-                                  nameB: flame.metadata?.name || 'Selected',
-                                }}
-                                hardwareTier={props.hardwareTier}
-                                onApply={(child) => {
-                                  if (props.blendFlame())
-                                    props.showToast(
-                                      'Blend is still active — the loaded flame will look mixed',
-                                      4000,
+                                      .flameDescriptor
+                                  }
+                                  parentB={deepClone(flame)}
+                                  parentInfo={{
+                                    nameA:
+                                      props.renderSettingsSectionProps
+                                        .flameDescriptor.metadata?.name ||
+                                      'Current',
+                                    nameB: flame.metadata?.name || 'Selected',
+                                  }}
+                                  hardwareTier={props.hardwareTier}
+                                  onApply={(child) => {
+                                    if (props.blendFlame())
+                                      props.showToast(
+                                        'Blend is still active — the loaded flame will look mixed',
+                                        4000,
+                                      )
+                                    props.executeFlameLoad(
+                                      child,
+                                      'Load Evolved Flame',
+                                      snapshotOrigin('flame.evolve'),
                                     )
-                                  props.executeFlameLoad(
-                                    child,
-                                    'Load Evolved Flame',
-                                    snapshotOrigin('flame.evolve'),
-                                  )
-                                }}
-                                onChangeParent={() => {
-                                  respond()
-                                  props.pickBlendFlame('evolve')
-                                }}
-                                onCompare={props.openDiffAsModal}
-                                respond={respond}
-                              />
-                            </Suspense>
-                          ),
+                                  }}
+                                  onChangeParent={() => {
+                                    respond()
+                                    props.pickBlendFlame('evolve')
+                                  }}
+                                  onCompare={props.openDiffAsModal}
+                                  respond={respond}
+                                />
+                              </Suspense>
+                            ),
+                          })
                         })
                       } else if (props.blendIntent() === 'diff') {
-                        props.openDiffView(
-                          props.renderSettingsSectionProps.flameDescriptor,
-                          flame,
-                        )
+                        void diffReady().then((loaded) => {
+                          if (!loaded) return
+                          props.openDiffView(
+                            props.renderSettingsSectionProps.flameDescriptor,
+                            flame,
+                          )
+                        })
                       } else {
                         props.commitBlendPick(deepClone(flame))
                       }

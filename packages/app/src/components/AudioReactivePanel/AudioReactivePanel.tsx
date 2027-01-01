@@ -2,6 +2,7 @@ import { createEffect, createMemo, createSignal, For, Index, lazy, onCleanup, Sh
 import { Portal } from 'solid-js/web'
 import { ShowModeButton } from '@/components/ShowMode/ShowModeButton'
 import { Cross, MusicNote, Pause, PlayPause } from '@/icons'
+import { windowReady } from '@/lib/lazyWindow'
 import { dialogIsOpen } from '@/lib/openDialog'
 import { getAudioFeatureNormalized } from '@/utils/audioAnalysis'
 import { envelopeLabel } from '@/utils/audioEnvelope'
@@ -22,12 +23,10 @@ import type { AffineKey, AudioAnalyzer, AudioFeature, FlameTarget, LiveAudioAnal
 import type { AudioMapping, AudioPreset, ParamMapping, } from '@/utils/audioMappingTypes'
 import type { AdoptTrack, TrackLoad } from '@/utils/trackLoads'
 
-// The wiring modal and its node graph are ~90 KB of source that only matter
-// once the user opens it, so they load on demand instead of with the panel.
+// ~90 KB of source that only matters once the wiring editor is opened.
+const loadWiring = () => import('../AudioWiringModal/AudioWiringModal')
 const AudioWiringModal = lazy(() =>
-  import('../AudioWiringModal/AudioWiringModal').then((m) => ({
-    default: m.AudioWiringModal,
-  })),
+  loadWiring().then((m) => ({ default: m.AudioWiringModal })),
 )
 
 // Re-export for consumers (MainWorkspace etc.)
@@ -271,6 +270,7 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
       : beatProgress()
   const [beatProgress, setBeatProgress] = createSignal(0)
   const [showWiringModal, setShowWiringModal] = createSignal(false)
+  const wiringReady = windowReady('Audio Wiring', loadWiring)
   const [liveFeatureLevels, setLiveFeatureLevels] = createSignal<
     Record<string, number>
   >({})
@@ -1119,7 +1119,7 @@ export function AudioReactivePanel(props: AudioReactivePanelProps) {
             </button>
             <button
               class={ui.wiringBtn}
-              onClick={() => setShowWiringModal(true)}
+              onClick={() => void wiringReady().then(setShowWiringModal)}
               aria-label="Open wiring editor"
             >
               Edit Wiring

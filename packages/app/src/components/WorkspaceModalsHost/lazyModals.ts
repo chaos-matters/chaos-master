@@ -1,6 +1,5 @@
-import { createSignal, getOwner, lazy, runWithOwner } from 'solid-js'
-import { useOptionalToast } from '@/contexts/ToastContext'
-import { withStyles } from '@/lib/withStyles'
+import { createSignal, lazy } from 'solid-js'
+import { lazyWindow, windowReady } from '@/lib/lazyWindow'
 import type { createDiscordShareModal } from '@/components/DiscordShareModal/DiscordShareModal'
 import type { SidebarLayoutMode } from '@/components/HelpModal/HelpModal'
 import type { QuickPickerMode } from '@/components/QuickVariationPicker/QuickVariationPicker'
@@ -12,42 +11,9 @@ import type { CustomVariationDef } from '@/flame/variations/custom'
 import type { HardwareTier } from '@/utils/hardwareTier'
 import type { TimelineConfig, TimelineTrack } from '@/utils/timeline'
 
-/** What a click on a window that did not load says. */
-export const WINDOW_NOT_LOADED_MESSAGE =
-  'That window did not load. Check your connection, or reload the page.'
-
-/**
- * One window's code, fetched on the first use and kept after that.
- *
- * The fetch can fail: the connection is gone, or a new release replaced the
- * files this page still asks for. The person who clicked is told, the caller
- * gets undefined (nothing opened), and the failed fetch is not kept, so the
- * next click tries again. A browser that remembers a failed module for the life
- * of the page (Chrome and Firefox before 155) needs the reload.
- */
-function lazyWindow<M, T>(load: () => Promise<M>, create: (module: M) => T) {
-  const owner = getOwner()
-  const toast = useOptionalToast()
-  const fetchWindow = withStyles(load)
-  let kept: Promise<T> | undefined
-
-  return async function instance(): Promise<T | undefined> {
-    const loading = (kept ??= fetchWindow().then((module) =>
-      runWithOwner(owner, () => create(module))!,
-    ))
-    try {
-      return await loading
-    } catch (err) {
-      console.error('[modal] could not load the window', err)
-      if (kept === loading) kept = undefined
-      toast?.showToast(WINDOW_NOT_LOADED_MESSAGE, 8000)
-      return undefined
-    }
-  }
-}
-
 export function createLazyShowBenchmark() {
   const instance = lazyWindow(
+    'Benchmark',
     () => import('@/components/BenchmarkModal/BenchmarkModal'),
     (m) => m.createShowBenchmark(),
   )
@@ -62,6 +28,7 @@ export function createLazyShowDocumentation(opts: {
   hardwareTier: () => HardwareTier | null
 }) {
   const instance = lazyWindow(
+    'Documentation',
     () => import('@/components/DocumentationModal/DocumentationModal'),
     (m) => m.createShowDocumentation(opts),
   )
@@ -88,6 +55,7 @@ export function createLazyShowHelp(
   onHapticsEnabledChange: (enabled: boolean) => void,
 ) {
   const instance = lazyWindow(
+    'Settings and more',
     () => import('@/components/HelpModal/HelpModal'),
     (m) =>
       m.createShowHelp(
@@ -116,6 +84,7 @@ export function createLazyShowHelp(
 export function createLazyShowCustomVariationEditor() {
   const [isOpen, setIsOpen] = createSignal(false)
   const instance = lazyWindow(
+    'Custom Variation Editor',
     () => import('@/components/CustomVariationEditor/CustomVariationEditor'),
     (m) => m.createShowCustomVariationEditor(),
   )
@@ -140,6 +109,7 @@ export function createLazyLogoFaviconGenerator(
   loadIntoMainView: (flame: FlameDescriptor) => void,
 ) {
   const instance = lazyWindow(
+    'Icon Generator',
     () => import('@/components/LogoFaviconGenerator/LogoFaviconGenerator'),
     (m) =>
       m.createLogoFaviconGenerator(
@@ -169,6 +139,7 @@ export function createLazyShareLinkModal(
   getAudioWiring?: () => AudioMapping,
 ) {
   const instance = lazyWindow(
+    'Share Link',
     () => import('@/components/ShareLinkModal/ShareLinkModal'),
     (m) =>
       m.createShareLinkModal(
@@ -191,6 +162,7 @@ export function createLazyShareLinkModal(
 
 export function createLazyDiscordShareModal() {
   const instance = lazyWindow(
+    'Share to Discord',
     () => import('@/components/DiscordShareModal/DiscordShareModal'),
     (m) => m.createDiscordShareModal(),
   )
@@ -211,6 +183,7 @@ export function createLazyMigrationModal(
   loadIntoMainView: (flame: FlameDescriptor) => void,
 ) {
   const instance = lazyWindow(
+    'Migration Toolbox',
     () => import('@/components/Migration/Migration'),
     (m) => m.createMigrationModal(loadIntoMainView),
   )
@@ -225,6 +198,7 @@ export function createLazyMigrationModal(
 
 export function createLazyImportVariationsModal() {
   const instance = lazyWindow(
+    'Custom variations included',
     () => import('@/components/ImportVariationsModal/ImportVariationsModal'),
     (m) => m.createImportVariationsModal(),
   )
@@ -242,6 +216,7 @@ export function createLazyImportVariationsModal() {
 
 export function createLazyShareVariationLinkModal() {
   const instance = lazyWindow(
+    'Share custom variation',
     () => import('@/components/ShareVariationModal/ShareVariationModal'),
     (m) => m.createShareVariationLinkModal(),
   )
@@ -256,6 +231,7 @@ export function createLazyShareVariationLinkModal() {
 
 export function createLazyShareVariationLoadModal() {
   const instance = lazyWindow(
+    'Shared custom variation',
     () => import('@/components/ShareVariationModal/ShareVariationModal'),
     (m) => m.createShareVariationLoadModal(),
   )
@@ -271,41 +247,30 @@ export function createLazyShareVariationLoadModal() {
   }
 }
 
-// Dialogs the workspace puts up itself, each inside a <Suspense>: a dialog's
-// code loads the first time it opens.
+// Dialogs the workspace puts up itself, each inside a <Suspense>. It asks for
+// the code first, through createDialogLoaders, so none of them can fail there.
+const loadAncestryTree = () =>
+  import('@/components/AncestryTreeModal/AncestryTreeModal')
+const loadDiffView = () => import('@/components/DiffViewModal/DiffViewModal')
+const loadPopulationSimulator = () =>
+  import('@/components/PopulationSimulator/PopulationSimulator')
+
 export const AncestryTreeModal = lazy(() =>
-  import('@/components/AncestryTreeModal/AncestryTreeModal').then((m) => ({
-    default: m.AncestryTreeModal,
-  })),
+  loadAncestryTree().then((m) => ({ default: m.AncestryTreeModal })),
 )
 export const DiffViewModal = lazy(() =>
-  import('@/components/DiffViewModal/DiffViewModal').then((m) => ({
-    default: m.DiffViewModal,
-  })),
+  loadDiffView().then((m) => ({ default: m.DiffViewModal })),
 )
 export const PopulationSimulator = lazy(() =>
-  import('@/components/PopulationSimulator/PopulationSimulator').then((m) => ({
-    default: m.PopulationSimulator,
-  })),
+  loadPopulationSimulator().then((m) => ({ default: m.PopulationSimulator })),
 )
-export const ConfirmDeleteVariationModal = lazy(() =>
-  import('@/components/CustomVariationEditor/ConfirmDeleteVariationModal').then(
-    (m) => ({
-      default: m.ConfirmDeleteVariationModal,
-    }),
+
+/** Each resolves to whether its dialog can be put up. */
+export const createDialogLoaders = () => ({
+  ancestryTree: windowReady('Ancestry Tree', loadAncestryTree),
+  diffView: windowReady('Flame Diff', loadDiffView),
+  populationSimulator: windowReady(
+    'Population Simulator',
+    loadPopulationSimulator,
   ),
-)
-export const ConfirmOverwriteRecentModal = lazy(() =>
-  import('@/components/LoadFlameModal/ConfirmOverwriteRecentModal').then(
-    (m) => ({
-      default: m.ConfirmOverwriteRecentModal,
-    }),
-  ),
-)
-export const ConfirmDiscardUnsavedModal = lazy(() =>
-  import('@/components/LoadFlameModal/ConfirmDiscardUnsavedModal').then(
-    (m) => ({
-      default: m.ConfirmDiscardUnsavedModal,
-    }),
-  ),
-)
+})

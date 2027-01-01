@@ -1,8 +1,9 @@
 // The editor's side of a take: Record and Stop for the More menu, the question before leaving, the recovery of a take a closed page left behind, and the recorder as the Arcade drives it.
-import { lazy, onCleanup, onMount, Suspense } from 'solid-js'
+import { onCleanup, onMount } from 'solid-js'
 import { alsoAskWhile } from '@/arcade/leaveSitePrompt'
 import { agentDriving } from '@/arcade/pilot'
 import { useRequestModal } from '@/components/Modal/ModalContext'
+import { ConfirmLeaveTakeModal } from '@/components/SessionRecorder/ConfirmLeaveTakeModal'
 import { deckRecorderVisible, setDeckRecorderVisible, setRecorderCollapsed, setRecorderVisible, } from '@/components/SessionRecorder/recorderUi'
 import { Eye, EyeOff, Record, Stop } from '@/icons'
 import { setActiveTab } from '@/lib/activeTab'
@@ -18,12 +19,6 @@ import type { FlameDescriptor } from '@/flame/schema/flameSchema'
 import type { ShowToast } from '@/recorder/personTake'
 import type { SessionStartExtras } from '@/recorder/recorder'
 import type { RecordedSession } from '@/recorder/schema'
-
-const ConfirmLeaveTakeModal = lazy(() =>
-  import('@/components/SessionRecorder/ConfirmLeaveTakeModal').then((m) => ({
-    default: m.ConfirmLeaveTakeModal,
-  })),
-)
 
 export interface UseWorkspaceTakeParams {
   flameDescriptor: FlameDescriptor
@@ -93,9 +88,7 @@ export function useWorkspaceTake(params: UseWorkspaceTakeParams) {
       if (!personTakeRunning()) return undefined
       const leave = await requestModal<boolean>({
         content: ({ respond }) => (
-          <Suspense>
-            <ConfirmLeaveTakeModal page={page} respond={respond} />
-          </Suspense>
+          <ConfirmLeaveTakeModal page={page} respond={respond} />
         ),
       })
       return leave ? stopAndSave : false
