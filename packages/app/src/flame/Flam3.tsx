@@ -1,6 +1,5 @@
 import { createEffect, createMemo, createSignal, onCleanup, untrack, useContext, } from 'solid-js'
 import { arrayOf, vec2f, vec2u, vec3f, vec4f } from 'typegpu/data'
-import { clamp } from 'typegpu/std'
 import { useChangeHistory } from '@/contexts/ChangeHistoryContext'
 import { useTimeline } from '@/contexts/TimelineContext'
 import { DEBUG_MODE, PERSIST_RESEED_INTERVAL, PLOTS_PER_CHAIN, } from '@/defaults'
@@ -25,8 +24,10 @@ import { drawModeToImplFn } from './drawMode'
 import { createFrameBrightnessPass } from './frameBrightnessPass'
 import { createIFSPipeline } from './ifsPipeline'
 import { createIFSPipeline3D } from './ifsPipeline3D'
+import { estimateIterationCount } from './iterationBudget'
 import { createExportRenderDriver, createInteractiveRenderDriver, EXPORT_COUNT_SIGNAL_INTERVAL_MS, EXPORT_INITIAL_ITERATIONS, EXPORT_PRESENT_INTERVAL_MS, } from './renderDrivers'
 import { shaderShapeOf } from './shaderShape'
+import { createStallLog } from './stallLog'
 import { Bucket, BUCKET_FIXED_POINT_MULTIPLIER, FilterParams } from './types'
 import { customVariationsVersion } from './variations/custom'
 import type { v4f } from 'typegpu/data'
@@ -576,36 +577,6 @@ export function Flam3(props: Flam3Props) {
     })
   })
 
-  const estimateIterationCount = (
-    timings: {
-      ifsMs: number
-      adaptiveFilterMs: number
-      colorGradingMs: number
-    },
-    shouldRenderFinalImage: boolean,
-  ) => {
-    const { ifsMs, adaptiveFilterMs, colorGradingMs } = timings
-    const safeIfsMs = Math.max(ifsMs, 0.001)
-
-    // For benchmarks, we want 100% GPU saturation without triggering a TDR crash or completely freezing the UI.
-    // 50ms gives ~20 FPS, which keeps the browser alive while maximizing throughput.
-    const frameBudgetMs = props.disableQualityLimit
-      ? 50
-      : shouldRenderFinalImage
-        ? 14
-        : 33
-
-    const paintTimeMs =
-      Number(shouldRenderFinalImage) *
-      (colorGradingMs +
-        Number(props.adaptiveFilterEnabled && !props.stochasticFilterEnabled) *
-          adaptiveFilterMs)
-
-    // Use Math.round instead of floor to prevent the dead-zone where budget/ifsMs < 2
-    // would permanently trap the scaler at 1 iteration.
-    return clamp(Math.round((frameBudgetMs - paintTimeMs) / safeIfsMs), 1, 1000)
-  }
-
   // Main render loop — follows the main branch pattern with plain `let` variables
   // inside an outer effect, using rafLoop.redraw() for reactive triggers.
   let ifsPipeline: ReturnType<typeof createIFSPipeline> | undefined
@@ -876,45 +847,19 @@ export function Flam3(props: Flam3Props) {
     // export driver. Returns what was submitted so the export driver can pace
     // and size the next chunk.
 
-    // Diagnostic counters: track consecutive silent bails to surface render
-    // stalls in logs (e.g. iOS Safari canvas-sizing or GPU-init races).
-    let consecutiveGpuNotReadyBails = 0
-    let consecutivePipelineUndefinedBails = 0
+    const stalls = createStallLog()
 
     function validatePreconditions(): boolean {
       if (!gpuReady()) {
-        consecutiveGpuNotReadyBails++
-        consecutivePipelineUndefinedBails = 0
-        if (
-          DEBUG_MODE &&
-          (consecutiveGpuNotReadyBails === 1 ||
-            consecutiveGpuNotReadyBails % 60 === 0)
-        ) {
-          console.warn(
-            `[Flam3] renderTick bailing: gpuReady=false (${consecutiveGpuNotReadyBails} consecutive frames)`,
-          )
-        }
+        stalls.stalled('gpuReady=false')
         return false
       }
-      consecutiveGpuNotReadyBails = 0
-
       if (colorGradingPipeline() === undefined) {
-        consecutivePipelineUndefinedBails++
-        if (
-          DEBUG_MODE &&
-          (consecutivePipelineUndefinedBails === 1 ||
-            consecutivePipelineUndefinedBails % 60 === 0)
-        ) {
-          const size = canvasSize()
-          console.warn(
-            `[Flam3] renderTick bailing: colorGradingPipeline undefined ` +
-              `(canvasSize: ${size.width}x${size.height}, ` +
-              `${consecutivePipelineUndefinedBails} consecutive frames)`,
-          )
-        }
+        const { width, height } = canvasSize()
+        stalls.stalled('colorGradingPipeline undefined', `${width}x${height}`)
         return false
       }
-      consecutivePipelineUndefinedBails = 0
+      stalls.drew()
       return true
     }
 
@@ -936,10 +881,12 @@ export function Flam3(props: Flam3Props) {
         )
       }
       if (timings) {
-        const estimated = estimateIterationCount(
-          timings,
-          forceDrawToScreen || periodicPresentDue,
-        )
+        const estimated = estimateIterationCount(timings, {
+          saturate: props.disableQualityLimit ?? false,
+          shows: forceDrawToScreen || periodicPresentDue,
+          filters:
+            props.adaptiveFilterEnabled && !props.stochasticFilterEnabled,
+        })
         const maxIterations = isInteractive() ? 8 : 1000
         const result = Math.min(
           estimated,

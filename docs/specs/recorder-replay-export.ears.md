@@ -929,7 +929,7 @@ _(`recorder/playWindows.ts:83-150` (`planPlayWindows`), `recorder/playWindowPace
 `:303-314` (`createPlayerPlayWindows`), `:348-355` (`preserveBaseline`), `:400-423` (`rejectAction`), `:476-491` (`runStep`), `:573-578` (`reset`), `:633-677` (`finish`),
 `:705-706` (`holdAt`), `:742-744` (`holdAt`), `:751-758` (`stop`), `recorder/timelineActions.ts:153-159` (`togglePlay`),
 `recorder/replayPlayback.ts:13-35` (`timelineReplayPlayback`), `recorder/replay.ts:189-202` (`playback`),
-`hooks/useWorkspaceReplay.ts:491-494` (`replayTarget`), `flame/Flam3.tsx:555-564` (`createEffect`), `:1188-1195` (`isAutoFpsReady`),
+`hooks/useWorkspaceReplay.ts:491-494` (`replayTarget`), `flame/Flam3.tsx:555-564` (`createEffect`), `:1135-1142` (`isAutoFpsReady`),
 `utils/timeline.ts:728-730` (`setIsPlaying`); guarded by `playWindows.test.ts`,
 `playWindowPace.test.ts`, and `playWindowReplay.test.ts:209` "plays five seconds
 as five seconds and lands on the Pause frame with no jump", `:253` "wraps a looping playback as often as the take did", `:289` "reproduces a render loop slower than the configured fps",
