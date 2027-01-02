@@ -58,7 +58,7 @@ not a gap.
   included, and the authored zoom every gesture writes (REQ-TA-046)
 - `packages/app/src/components/AudioWiringModal/AudioWiringModal.tsx` — the wiring editor
   (connect/replace, defaults, its own undo stack, import/export, shortcuts)
-- `packages/app/src/flame/Flam3.tsx:511-563` (`deepClone`), `:1187-1194` (`isAutoFpsReady`) — where the timeline overlay is
+- `packages/app/src/flame/Flam3.tsx:511-563` (`deepClone`), `:1134-1141` (`isAutoFpsReady`) — where the timeline overlay is
   applied to the rendered flame and where playback advances
 - `packages/app/src/components/Timeline/hooks/useSeekScrubber.ts` — scrub gesture
 - `packages/app/src/lib/loadUndo.ts` — what one Undo of a load brings back besides the
@@ -516,7 +516,7 @@ time the current frame reaches target quality, and the timeline shall report the
 achieved rate as an exponential moving average (`0.8` prior, `0.2` new sample),
 reported as `undefined` whenever playback stops.
 
-_(`Flam3.tsx:539-562` (`createEffect`) and `:1187-1194` (`isAutoFpsReady`); `utils/timeline.ts:1436-1457` (`advanceFrame`), `:757-761` (`resetFpsMeter`).)_
+_(`Flam3.tsx:539-562` (`createEffect`) and `:1134-1141` (`isAutoFpsReady`); `utils/timeline.ts:1436-1457` (`advanceFrame`), `:757-761` (`resetFpsMeter`).)_
 
 ### REQ-TA-027 — Playback without loop stops at the end
 
@@ -1008,7 +1008,7 @@ _(`comfort/frameBrightness.ts:230` (`limitFrame`), `:279` (`nearerScale`), `:129
 `flame/colorGrading.ts:176` (`gradeTexel`), `:457` (`fragment`),
 `utils/renderedFlame.ts:61` (`lastValues`), `:72` (`frameBrightness`),
 `utils/exportAudioModulation.ts:62` (`frameBrightness`),
-`flame/Flam3.tsx:1020` (`frameBrightnessPass`), `:1064` (`holding`), `:542` (`timelinePose`),
+`flame/Flam3.tsx:967` (`frameBrightnessPass`), `:1011` (`holding`), `:542` (`timelinePose`),
 `utils/animationExport.ts:183` (`setExportFrameBrightness`),
 `components/ExportJobs/OffscreenAnimationRender.tsx:127` (`frameBrightness`); guarded by
 `frameBrightness.test.ts:138` "holds a slow square wave of 0.2 to 0.4 inside the %s range at %i fps",
@@ -1357,7 +1357,7 @@ An export that renders on this canvas shall run to the end whichever page covers
 it.
 
 _(`createInteractiveRenderDriver.ts:52` (`covered`), `:113-120` (`wasCovered`),
-`CanvasViewport.tsx:206` (`behindPage`), `Flam3.tsx:1244` (`covered`). Guarded
+`CanvasViewport.tsx:206` (`behindPage`), `Flam3.tsx:1191` (`covered`). Guarded
 by `createInteractiveRenderDriver.covered.test.ts:96` "draws nothing while
 covered, however often a change asks it to", `:107` "draws the flame as it is
 then on the first frame after the page goes", `:125` "draws once when the page
@@ -1378,7 +1378,7 @@ estimates the time of a batch of points without GPU timestamps, as the released
 one does, a redraw without points shall not count towards it.
 
 _(`flame/adaptiveFilter.ts:40` (`createAdaptiveFilter`), `:31` (`densityQualityK`),
-`flame/Flam3.tsx:1109` (`pointsVersion`), `utils/createTimestampQuery.ts:36` (`item.div`). Guarded by
+`flame/Flam3.tsx:1056` (`pointsVersion`), `utils/createTimestampQuery.ts:36` (`item.div`). Guarded by
 `Flam3.filterOnce.test.tsx:185` "is graded anew for %s without being filtered again",
 `:205` "is filtered again for a setting of the filter",
 `:212` "is filtered from its first new points on after an edit",
