@@ -43,6 +43,7 @@ vi.mock('./renderDrivers', async (importOriginal) => ({
 vi.mock('./colorGrading', async (importOriginal) => ({
   ...(await importOriginal<typeof ColorGrading>()),
   createColorGradingPipeline: () => ({
+    setSize: () => {},
     draw: () => seen.passes.push('grade'),
   }),
 }))
@@ -69,12 +70,14 @@ vi.mock('./densityEstimationPipeline', () => ({
     run: () => {},
     setQualityK: () => {},
     setEstimatorCurve: () => {},
+    setSize: () => {},
     destroy: () => {},
   }),
 }))
 vi.mock('./adaptiveBlurPipeline', () => ({
   createAdaptiveBlurPipeline: () => ({
     run: () => seen.passes.push('blur'),
+    setSize: () => {},
     destroy: () => {},
   }),
 }))

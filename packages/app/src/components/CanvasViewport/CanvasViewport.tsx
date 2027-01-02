@@ -353,6 +353,7 @@ export function CanvasViewport(props: CanvasViewportProps) {
                     animationEnabled={props.animationEnabled()}
                     flameDescriptor={props.effectiveFlame()}
                     frameBrightness={props.effectiveFlame.frameBrightness}
+                    musicFrame={props.effectiveFlame.musicFrame()}
                     renderInterval={props.finalRenderInterval()}
                     covered={behindPage()}
                     onExportImage={framing.exportImage()}
@@ -401,6 +402,7 @@ export function CanvasViewport(props: CanvasViewportProps) {
                   animationEnabled={props.animationEnabled()}
                   flameDescriptor={props.effectiveFlame()}
                   frameBrightness={props.effectiveFlame.frameBrightness}
+                  musicFrame={props.effectiveFlame.musicFrame()}
                   renderInterval={props.finalRenderInterval()}
                   covered={behindPage()}
                   onExportImage={framing.exportImage()}

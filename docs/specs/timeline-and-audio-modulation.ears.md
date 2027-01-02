@@ -58,7 +58,7 @@ not a gap.
   included, and the authored zoom every gesture writes (REQ-TA-046)
 - `packages/app/src/components/AudioWiringModal/AudioWiringModal.tsx` — the wiring editor
   (connect/replace, defaults, its own undo stack, import/export, shortcuts)
-- `packages/app/src/flame/Flam3.tsx:511-563` (`deepClone`), `:1134-1141` (`isAutoFpsReady`) — where the timeline overlay is
+- `packages/app/src/flame/Flam3.tsx:511-563` (`deepClone`), `:1185-1192` (`isAutoFpsReady`) — where the timeline overlay is
   applied to the rendered flame and where playback advances
 - `packages/app/src/components/Timeline/hooks/useSeekScrubber.ts` — scrub gesture
 - `packages/app/src/lib/loadUndo.ts` — what one Undo of a load brings back besides the
@@ -488,7 +488,7 @@ consumer that overlays animated values onto the rendered flame shall gate on tha
 accessor rather than on `isPlaying()` alone — otherwise a frame reached by
 clicking or stepping renders its camera but not its transforms.
 
-_(`utils/timeline.ts:773-774` (`isDrivingView`); consumed at `Flam3.tsx:538-541` (`isActive`).)_
+_(`utils/timeline.ts:773-774` (`isDrivingView`); consumed at `Flam3.tsx:550-553` (`isActive`).)_
 
 ### REQ-TA-025 — A seeked frame outlives the gesture that reached it
 
@@ -516,7 +516,7 @@ time the current frame reaches target quality, and the timeline shall report the
 achieved rate as an exponential moving average (`0.8` prior, `0.2` new sample),
 reported as `undefined` whenever playback stops.
 
-_(`Flam3.tsx:539-562` (`createEffect`) and `:1134-1141` (`isAutoFpsReady`); `utils/timeline.ts:1436-1457` (`advanceFrame`), `:757-761` (`resetFpsMeter`).)_
+_(`Flam3.tsx:551-575` (`createEffect`) and `:1185-1192` (`isAutoFpsReady`); `utils/timeline.ts:1436-1457` (`advanceFrame`), `:757-761` (`resetFpsMeter`).)_
 
 ### REQ-TA-027 — Playback without loop stops at the end
 
@@ -1005,10 +1005,10 @@ _(`comfort/frameBrightness.ts:230` (`limitFrame`), `:279` (`nearerScale`), `:129
 `flame/frameBrightnessPass.ts:209` (`createFrameBrightnessPass`), `:59` (`createFrameMeasure`),
 `:101` (`limitEntry`), `:165` (`solveEntry`), `:32` (`STANDS_MS`),
 `:271` (`holding`),
-`flame/colorGrading.ts:176` (`gradeTexel`), `:457` (`fragment`),
-`utils/renderedFlame.ts:61` (`lastValues`), `:72` (`frameBrightness`),
+`flame/colorGrading.ts:170` (`gradeTexel`), `:457` (`fragment`),
+`utils/renderedFlame.ts:78` (`lastValues`), `:90` (`frameBrightness`),
 `utils/exportAudioModulation.ts:62` (`frameBrightness`),
-`flame/Flam3.tsx:967` (`frameBrightnessPass`), `:1011` (`holding`), `:542` (`timelinePose`),
+`flame/Flam3.tsx:1015` (`frameBrightnessPass`), `:1059` (`holding`), `:554` (`timelinePose`),
 `utils/animationExport.ts:183` (`setExportFrameBrightness`),
 `components/ExportJobs/OffscreenAnimationRender.tsx:127` (`frameBrightness`); guarded by
 `frameBrightness.test.ts:138` "holds a slow square wave of 0.2 to 0.4 inside the %s range at %i fps",
@@ -1031,14 +1031,14 @@ _(`comfort/frameBrightness.ts:230` (`limitFrame`), `:279` (`nearerScale`), `:129
 `renderedFlame.test.ts:66` "to limit each new frame of music, and to rebase an edit under it",
 `:100` "of each canvas apart: a duel shows the flame while the canvas under it still draws",
 `DuelStage.music.test.tsx:61` "holds the light of the player's half and shows its music's zoom, and leaves the rival's alone",
-`colorGrading.resolve.test.ts:88` "grades as it always has and scales the light only while the limit runs",
-`:102` "is measured with one grade of its own per texel",
-`:113` "finds the factor on the texels it measured, and records the light the frame shows at it",
-`:171` "is told the light is held until the factor read back after a frame is 1",
-`:208` "reads nothing back while the music moves the picture",
-`:234` "shows a held picture again some 15 times a second on a %i Hz screen",
-`:261` "hears nothing from a read a newer frame overtook",
-`:285` "builds no new measure: one per draw mode serves every colour pass" and
+`colorGrading.resolve.test.ts:95` "grades as it always has and scales the light only while the limit runs",
+`:109` "is measured with one grade of its own per texel",
+`:120` "finds the factor on the texels it measured, and records the light the frame shows at it",
+`:178` "is told the light is held until the factor read back after a frame is 1",
+`:215` "reads nothing back while the music moves the picture",
+`:241` "shows a held picture again some 15 times a second on a %i Hz screen",
+`:268` "hears nothing from a read a newer frame overtook",
+`:292` "builds no new measure: one per draw mode serves every colour pass" and
 `exportAudioModulation.test.ts:285` "steps once per output frame, and rebases a frame whose flame the timeline changed".)_
 
 ### REQ-TA-046 — The canvas shows a zoom row, and every gesture keeps the authored zoom
@@ -1061,7 +1061,7 @@ does. At the 30 a second a zoom row can make, a frame on screen holds a median o
 the points a still frame stops at, and under a tenth of them for a sixth to a fifth of the
 time, so the picture is grainier while the zoom moves.
 
-_(`utils/renderedFlame.ts:84` (`zoomFactor`), `components/Duel/SeatView.tsx:54` (`viewZoom`),
+_(`utils/renderedFlame.ts:102` (`zoomFactor`), `components/Duel/SeatView.tsx:54` (`viewZoom`),
 `components/CanvasViewport/CanvasViewport.tsx:226` (`renderedZoom`), `:330` (`viewZoom`),
 `lib/WheelZoomCamera2D.tsx:110` (`viewZoom`), `:27` (`viewZoom`); guarded by
 `WheelZoomCamera2D.viewZoom.test.tsx:106` "shows the view zoom and writes the authored zoom by exactly the wheel step",
@@ -1357,14 +1357,14 @@ An export that renders on this canvas shall run to the end whichever page covers
 it.
 
 _(`createInteractiveRenderDriver.ts:52` (`covered`), `:113-120` (`wasCovered`),
-`CanvasViewport.tsx:206` (`behindPage`), `Flam3.tsx:1191` (`covered`). Guarded
+`CanvasViewport.tsx:206` (`behindPage`), `Flam3.tsx:1243` (`covered`). Guarded
 by `createInteractiveRenderDriver.covered.test.ts:96` "draws nothing while
 covered, however often a change asks it to", `:107` "draws the flame as it is
 then on the first frame after the page goes", `:125` "draws once when the page
 goes while a dialog keeps the canvas parked", `:136` "still draws a change
 behind a dialog once, and then waits", `:146` "draws nothing for a canvas built
 while covered, until the page goes", `CanvasViewport.wiring.test.tsx:375` "draws
-nothing under Home or the Arcade, and an image export still draws" and `:391`
+nothing under Home or the Arcade, and an image export still draws" and `:405`
 "draws nothing under a duel, until the sidebar is raised over it".)_
 
 ### REQ-TA-049 — A redraw that only grades keeps the filtered points
@@ -1378,13 +1378,52 @@ estimates the time of a batch of points without GPU timestamps, as the released
 one does, a redraw without points shall not count towards it.
 
 _(`flame/adaptiveFilter.ts:40` (`createAdaptiveFilter`), `:31` (`densityQualityK`),
-`flame/Flam3.tsx:1056` (`pointsVersion`), `utils/createTimestampQuery.ts:36` (`item.div`). Guarded by
+`flame/Flam3.tsx:1105` (`pointsVersion`), `utils/createTimestampQuery.ts:36` (`item.div`). Guarded by
 `Flam3.filterOnce.test.tsx:185` "is graded anew for %s without being filtered again",
 `:205` "is filtered again for a setting of the filter",
 `:212` "is filtered from its first new points on after an edit",
 `:193` "tells the estimate of a batch that a redraw drew none",
 `adaptiveFilter.test.ts:37` "filters the points it is given once, however often they are shown" and
 `createTimestampQuery.test.ts:34` "stays where it is over redraws without points".)_
+
+### REQ-TA-052 — A canvas that can't keep up draws a smaller picture to the music
+
+**While** music moves the flame's shape or its zoom, on a device whose hardware
+tier is Low, Mid or not known yet, and a full picture takes its GPU more than 50
+ms, the canvas shall draw the flame at half its width and height with a quarter
+of the points, stretched over the whole canvas, as bright and its glow as wide
+as in the full picture. **When** the small pictures show that a full one would
+take less than that, the canvas shall go back to it while the music plays; where
+that does not last 5 s, it shall stay small until the music rests. **When** the
+music has not moved the picture for 0.4 s, the canvas shall go on showing the
+small one until the full one is no rougher, or has its first batch if its
+colours change meanwhile, and then fade the full one in over it. From then on an
+edit shall show in full at once, and so shall a flame the canvas has not drawn
+yet and each change behind a dialog. A device of tier High or Ultra, measured or
+picked in Settings, shall always draw the full picture, and so shall any device
+that keeps up, a canvas that no music moves, one that only edits move, and every
+picture that is exported, saved or shared.
+
+_(`utils/renderedFlame.ts:40` (`mayDrawSmaller`), `flame/musicPace.ts:16` (`SLOW_MS`),
+`:18` (`LASTS_MS`), `:47` (`createMusicPace`), `flame/musicFrame.ts:24` (`createMusicWatch`), `:20` (`zooms`), `flame/musicPicture.ts:31` (`createMusicPicture`),
+`flame/smallPicture.ts:20` (`createSmallPicture`), `flame/Flam3.tsx:892` (`takePace`). Guarded by
+`musicPace.test.ts:189` "that keeps up, at %d ms a picture: full all the time",
+`:198` "that can't keep up, at %d ms a picture: small to the music, full about a second after",
+`:207` "that only stumbles at the start: full again while the music plays",
+`:220` "that looks faster by its small pictures than it is: one try, then small to the end",
+`renderedFlame.test.ts:178` "on tier %s, may be drawn smaller if the canvas is too slow: %s",
+`CanvasViewport.wiring.test.tsx:396` "hears of the music in the flame, while it may draw it smaller",
+`Flam3.musicPicture.test.tsx:276` "draws every part small while the music moves the shape, and full again after it",
+`:325` "draws every part small while the music moves the zoom alone",
+`:312` "hands a capture the full picture while it is %s",
+`:338` "stays full for %s while the music only moves the light",
+`:369` "shows a change of the colours after one batch of the full picture",
+`:379` "draws each change behind a dialog once, and in full",
+`:359` "keeps the light of the full picture",
+`musicFrame.test.ts:40` "is one of the camera only where the music changes the zoom",
+`musicPicture.test.ts:116` "draws every part at half the size when the GPU is too slow",
+`:139` "draws the full picture unseen after the music, then fades it in" and
+`adaptiveFilter.test.ts:74` "filters the same points again at another size, as far as it is told".)_
 
 ---
 

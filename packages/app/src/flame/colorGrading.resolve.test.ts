@@ -85,6 +85,13 @@ function build(withLimit: boolean): Captured {
 }
 
 describe('the colour pass', () => {
+  it("weighs the slopes of the 3D light by the picture's share of the canvas", () => {
+    const wgsl = tgpu.resolve([build(false).fragment as never], {
+      names: 'strict',
+    })
+    expect(wgsl).toMatch(/zScale = .*100.*lightDirection\.w/)
+  })
+
   it('grades as it always has and scales the light only while the limit runs', () => {
     const wgsl = tgpu.resolve([build(false).fragment as never], {
       names: 'strict',

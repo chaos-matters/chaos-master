@@ -11,12 +11,15 @@ vi.mock('./densityEstimationPipeline', () => ({
     run: () => calls.push('density'),
     setQualityK: (k: number) => calls.push(`k ${k}`),
     setEstimatorCurve: (curve: number) => calls.push(`curve ${curve}`),
+    setSize: (size: number[], reach: number) =>
+      calls.push(`widths for ${size.join('x')}, reach ${reach}`),
     destroy: () => calls.push('density gone'),
   }),
 }))
 vi.mock('./adaptiveBlurPipeline', () => ({
   createAdaptiveBlurPipeline: () => ({
     run: () => calls.push('blur'),
+    setSize: (size: number[]) => calls.push(`blur ${size.join('x')}`),
     destroy: () => calls.push('blur gone'),
   }),
 }))
@@ -66,6 +69,19 @@ describe('the adaptive filter', () => {
     f.update({ ...settings })
     f.run(encoder, 1)
     expect(calls).toEqual(ONE_RUN)
+  })
+
+  it('filters the same points again at another size, as far as it is told', () => {
+    const f = filter()
+    f.run(encoder, 1)
+    f.setSize([40, 20], 0.5)
+    f.run(encoder, 1)
+    expect(calls).toEqual([
+      ...ONE_RUN,
+      'widths for 40x20, reach 0.5',
+      'blur 40x20',
+      ...ONE_RUN,
+    ])
   })
 
   it('reads the quality slider, and the K an older flame stored', () => {

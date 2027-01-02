@@ -429,6 +429,10 @@ export function createIFSPipeline3D(
   // `.with()` binds resources onto the cached base pipeline without recompiling.
   const ifsPipeline = basePipeline.with(camera.bindGroup).with(bindGroup)
   return {
+    /** The size of the picture the points land in, at most the buffer's. */
+    setOutputSize: (size: readonly [number, number]) => {
+      outputTextureDimensionBuffer.write(vec2i(...size))
+    },
     // Mirror the 2D pipeline: let a dispatch error propagate so the app-level
     // WebGPU-resilience handling (reactive gpuReady + the export driver's
     // onSubmittedWorkDone catch) sees it, rather than silently swallowing it

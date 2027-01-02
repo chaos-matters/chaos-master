@@ -10,7 +10,9 @@ import { deepClone } from './clone'
 import type { Accessor } from 'solid-js'
 import type { AudioTargetValue } from './audioMapping'
 import type { FrameBrightnessControl } from '@/comfort/frameBrightnessControl'
+import type { MusicFrame } from '@/flame/musicFrame'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
+import type { HardwareTier } from '@/utils/hardwareTier'
 
 /** The flame the canvas draws, and what the canvas that draws it needs to know of the music. */
 export type RenderedFlame = Accessor<FlameDescriptor> & {
@@ -18,11 +20,25 @@ export type RenderedFlame = Accessor<FlameDescriptor> & {
   frameBrightness: () => FrameBrightnessControl
   /** What the live music makes of the flame's own zoom, as a factor on it: 1 without a zoom row, and while a main-canvas export runs. */
   zoomFactor: Accessor<number>
-  /** Whether the overlay moves: a paused track holds it still. Until told, it moves. */
-  followRunning(running: Accessor<boolean>): void
+  /** The frame of music in the flame while it runs, another one for each. Given where a canvas that can't keep up may draw it smaller (flame/musicPicture.ts). */
+  musicFrame: () => Accessor<MusicFrame | undefined> | undefined
+  /** Whether the overlay moves: a paused track holds it still. Until told, it moves. And the tier of the device it moves on. */
+  followRunning(
+    running: Accessor<boolean>,
+    tier?: Accessor<HardwareTier | null | undefined>,
+  ): void
 }
 
 const OFF: FrameBrightnessControl = { draw: () => 'off' }
+
+/**
+ * Whether a device of this tier may draw a smaller picture to the music, if it
+ * can't keep up. The tier is what the app measured at the first start, or what
+ * was picked in Settings: High and Ultra draw a full picture in time, or were
+ * picked for it. Without a tier the canvas's own pace decides alone.
+ */
+const mayDrawSmaller = (tier: HardwareTier | null | undefined) =>
+  tier !== 'high' && tier !== 'ultra'
 
 /**
  * Given only to the renderers, never to the editing surfaces, and that split
@@ -51,6 +67,7 @@ export function createRenderedFlame(
   modulation: Accessor<AudioTargetValue[] | undefined>,
 ): RenderedFlame {
   let running: Accessor<boolean> = () => true
+  let tier: Accessor<HardwareTier | null | undefined> = () => undefined
   let authored = 0
   let lastValues: AudioTargetValue[] | undefined
   const live = createMemo(() => {
@@ -69,6 +86,7 @@ export function createRenderedFlame(
     }
   })
   const rendered = () => exportFrame() ?? live()
+  const musicFrame = () => (running() ? lastValues : undefined)
   const frameBrightness = () =>
     createLiveFrameBrightness({
       overlay: () => (modulation()?.length ?? 0) > 0,
@@ -86,8 +104,13 @@ export function createRenderedFlame(
         live().renderSettings.camera.zoom / flame().renderSettings.camera.zoom
       return Number.isFinite(factor) && factor > 0 ? factor : 1
     },
-    followRunning: (next: Accessor<boolean>) => {
-      running = next
+    musicFrame: () => (mayDrawSmaller(tier()) ? musicFrame : undefined),
+    followRunning: (
+      nextRunning: Accessor<boolean>,
+      nextTier: typeof tier = tier,
+    ) => {
+      running = nextRunning
+      tier = nextTier
     },
   })
 }

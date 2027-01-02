@@ -48,6 +48,7 @@ interface Seen {
   camera3D?: CameraProps
   flam3?: {
     covered?: boolean
+    musicFrame?: () => unknown
     onExportImage?: ExportImageType
     edgeFadeColor: { x: number; y: number; z: number; w: number }
   }
@@ -108,6 +109,9 @@ const deep = {
   renderSettings: { ...flat.renderSettings, dimensions: 3 as const },
 }
 
+const musicFrame = () => []
+const [mayDrawSmaller, setMayDrawSmaller] = createSignal(true)
+
 function mountViewport(
   effectiveFlame: typeof flat = flat,
   capture?: ExportImageType,
@@ -125,6 +129,7 @@ function mountViewport(
     flameDescriptor: flat,
     effectiveFlame: Object.assign(() => effectiveFlame, {
       zoomFactor: () => zoomFactor,
+      musicFrame: () => (mayDrawSmaller() ? musicFrame : undefined),
     }),
     effectiveZoom: () => flat.renderSettings.camera.zoom,
     setFlameZoom: (zoom: number) => zoom,
@@ -386,6 +391,15 @@ describe.each([
     mountViewport(flame, vi.fn<ExportImageType>())
     setActiveTab('home')
     expect(seen.flam3?.covered).toBe(false)
+  })
+
+  it('hears of the music in the flame, while it may draw it smaller', () => {
+    mountViewport(flame)
+    expect(seen.flam3?.musicFrame).toBe(musicFrame)
+    setMayDrawSmaller(false)
+    expect(seen.flam3?.musicFrame).toBeUndefined()
+    setMayDrawSmaller(true)
+    expect(seen.flam3?.musicFrame).toBe(musicFrame)
   })
 
   it('draws nothing under a duel, until the sidebar is raised over it', () => {

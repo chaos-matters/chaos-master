@@ -74,6 +74,12 @@ export function createAdaptiveFilter(
       density.setEstimatorCurve(curve)
       filtered = undefined
     },
+    /** Filters a picture of this size from now on, at most the buffers', each texel spreading `reach` times as far. */
+    setSize(size: readonly [number, number], reach: number) {
+      density.setSize(size, reach)
+      blur.setSize(size)
+      filtered = undefined
+    },
     /**
      * Filters the accumulation buffer, unless `points` were filtered already:
      * a number that is another one whenever the buffer's points are.

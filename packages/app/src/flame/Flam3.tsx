@@ -25,6 +25,8 @@ import { createFrameBrightnessPass } from './frameBrightnessPass'
 import { createIFSPipeline } from './ifsPipeline'
 import { createIFSPipeline3D } from './ifsPipeline3D'
 import { estimateIterationCount } from './iterationBudget'
+import { createMusicWatch, zooms } from './musicFrame'
+import { createMusicPicture } from './musicPicture'
 import { createExportRenderDriver, createInteractiveRenderDriver, EXPORT_COUNT_SIGNAL_INTERVAL_MS, EXPORT_INITIAL_ITERATIONS, EXPORT_PRESENT_INTERVAL_MS, } from './renderDrivers'
 import { shaderShapeOf } from './shaderShape'
 import { createStallLog } from './stallLog'
@@ -33,6 +35,7 @@ import { customVariationsVersion } from './variations/custom'
 import type { v4f } from 'typegpu/data'
 import type { Palette } from './colorMap'
 import type { ExportImageType } from './exportImageType'
+import type { MusicFrame } from './musicFrame'
 import type { CompletedPointCountInfo, RenderTickResult } from './renderDrivers'
 import type { FlameDescriptor } from './schema/flameSchema'
 import type { FrameBrightnessControl } from '@/comfort/frameBrightnessControl'
@@ -109,6 +112,8 @@ type Flam3Props = {
    *  flames, whose chains would otherwise collapse onto the lone map's
    *  attractor (shape contraction) and decay color toward the transform's. */
   persistChains?: boolean
+  /** The frame of music in this flame, another one for each. Given, a canvas too slow for the music draws it a smaller picture (flame/musicPicture.ts). */
+  musicFrame?: () => MusicFrame | undefined
   /** Makes what holds this canvas's light while music drives it (comfort/frameBrightnessControl.ts). */
   frameBrightness?: () => FrameBrightnessControl
 }
@@ -267,7 +272,7 @@ export function Flam3(props: Flam3Props) {
         ...(props.flameDescriptor.renderSettings.lightDirection ?? [
           -0.5, 0.5, -1.0,
         ]),
-        0.0,
+        1.0,
       ),
       lightPower: props.flameDescriptor.renderSettings.lightPower ?? 0.0,
       highlightPower: 0.5,
@@ -283,8 +288,13 @@ export function Flam3(props: Flam3Props) {
   const onExportImageMemo = createMemo(() => props.onExportImage)
   const paletteMemo = createMemo(() => props.palette?.())
   const outputAlphaMemo = createMemo(() => props.outputAlpha)
+  // A memo, as the frame loop reads it outside any owner.
+  const musicFrameMemo = createMemo(() => props.musicFrame)
+  const flameByMusic = createMusicWatch(musicFrameMemo)
+  const cameraByMusic = createMusicWatch(musicFrameMemo, zooms)
 
   let currentAveragePointCountPerBucketInv = 0
+  let pictureSide = 1
 
   function writeColorGradingUniforms() {
     const rs = animatedFlame().renderSettings
@@ -305,7 +315,7 @@ export function Flam3(props: Flam3Props) {
       lightDirection: vec4f(
         ...(rs.lightDirection ??
           ([-0.5, 0.5, -1.0] as [number, number, number])),
-        0.0,
+        pictureSide,
       ),
       lightPower: lightVal,
       highlightPower: rs.highlightPower ?? 0.5,
@@ -503,6 +513,8 @@ export function Flam3(props: Flam3Props) {
 
   /** The timeline frame the rendered flame is posed at, while one drives it. */
   let timelinePose: number | undefined
+  /** Did a new frame of music make the flame what it is, and not an edit? */
+  let movedByMusic = false
   // Clone flame descriptor and apply timeline keyframes.
   // Explicitly read renderSettings and transforms sub-properties so SolidJS
   // tracks them reliably. JSON.stringify on a store proxy may miss deep paths.
@@ -541,6 +553,7 @@ export function Flam3(props: Flam3Props) {
     const posing = enabled && hasTracks > 0 && isActive ? timeline : undefined
     if (posing) applyTimelineToFlame(posing, flame)
     timelinePose = posing ? _frame : undefined
+    movedByMusic = flameByMusic()
     setAnimatedFlame(flame)
   })
 
@@ -642,6 +655,9 @@ export function Flam3(props: Flam3Props) {
       )
     }
 
+    // What a canvas too slow for the music draws it, into the same buffers.
+    const picture = createMusicPicture(device, canvasFormat, textureSize)
+
     let batchIndex = 0
     let accumulatedPointCount_ = 0
     let lastExportRenderedPointCount = -1
@@ -687,7 +703,7 @@ export function Flam3(props: Flam3Props) {
       if (cg === undefined) return
       const encoder = device.createCommandEncoder()
       const view = context.getCurrentTexture().createView({ label: 'pump' })
-      cg.draw(encoder, view)
+      picture.repeat(encoder, view, cg)
       device.queue.submit([encoder.finish()])
     }
 
@@ -705,7 +721,7 @@ export function Flam3(props: Flam3Props) {
     // Update stochastic filter radius when quality or filter toggle changes.
     // Drives whichever IFS pipeline is active (2D or 3D) — both expose the same
     // setStochasticFilterRadius API.
-    createEffect(() => {
+    function spreadPoints() {
       const pipeline = ifsPipeline3D ?? ifsPipeline
       if (!pipeline) return
       if (!props.stochasticFilterEnabled) {
@@ -714,16 +730,20 @@ export function Flam3(props: Flam3Props) {
       }
       const qualityK = densityQualityK(animatedFlame().renderSettings)
       const radius = Math.max(0.5, qualityK / 2)
-      pipeline.setStochasticFilterRadius(radius)
-    })
+      pipeline.setStochasticFilterRadius(radius * picture.spread())
+    }
+    createEffect(spreadPoints)
 
     // An export loop owns accumulation resets -- the global main-canvas export,
     // or this instance's exportFrameKey -- rather than ordinary edits.
     const exportOwnsResets = () =>
       animationExportRunning() || props.exportFrameKey !== undefined
 
+    let shapeByMusic = false
     const accumulationFingerprint = createMemo(() => {
       const flame = animatedFlame()
+      shapeByMusic = movedByMusic
+      movedByMusic = false
       const bf = props.blendFlame
       return JSON.stringify({
         dimensions: flame.renderSettings.dimensions ?? 2,
@@ -745,7 +765,7 @@ export function Flam3(props: Flam3Props) {
     createEffect(() => {
       accumulationFingerprint()
       if (!exportOwnsResets()) {
-        resetAccumulation()
+        resetAccumulation(shapeByMusic)
       }
     })
 
@@ -773,7 +793,7 @@ export function Flam3(props: Flam3Props) {
     createEffect(() => {
       camera?.update()
       camera3D?.update()
-      if (!exportOwnsResets()) resetAccumulation()
+      if (!exportOwnsResets()) resetAccumulation(!camera3D && cameraByMusic())
     })
 
     // Reset accumulation on export frame index change.
@@ -796,14 +816,24 @@ export function Flam3(props: Flam3Props) {
       if (props.exportFrameKey !== undefined) resetAccumulation()
     })
 
-    function resetAccumulation() {
+    function restartPoints() {
+      batchIndex = 0
+      accumulatedPointCount_ = 0
+      clearRequested = true
+      // The accumulated chains are no longer valid for the new state — re-warm
+      // them on the next tick rather than continuing stale chains.
+      resetPointStatePending = true
+      dispatchesSincePersistReseed = 0
+    }
+
+    function resetAccumulation(byMusic = false) {
+      picture.restarted(byMusic)
       if (DEBUG_MODE && untrack(animationExportRunning)) {
         console.info(
           `[Flam3 ${logTime()}] resetAccumulation (was ${accumulatedPointCount_} pts → 0, clear + re-warm pending)`,
         )
       }
-      batchIndex = 0
-      accumulatedPointCount_ = 0
+      restartPoints()
       if (!props.isExportRenderer && props.setCurrentQuality !== undefined) {
         setInstanceAccumulatedPointCount(0)
       }
@@ -816,11 +846,6 @@ export function Flam3(props: Flam3Props) {
       if (props.isExportRenderer ?? false) {
         setAccumulatedPointCountGlobal(0)
       }
-      clearRequested = true
-      // The accumulated chains are no longer valid for the new state — re-warm
-      // them on the next tick rather than continuing stale chains.
-      resetPointStatePending = true
-      dispatchesSincePersistReseed = 0
       requestRedraw()
     }
 
@@ -861,6 +886,27 @@ export function Flam3(props: Flam3Props) {
       }
       stalls.drew()
       return true
+    }
+
+    /** Whether the music gets the full picture or the small one this frame. */
+    function takePace(captures: boolean): void {
+      const frame = {
+        allowed: musicFrameMemo() !== undefined && !captures,
+        fresh: clearRequested,
+        complete: !continueRendering(accumulatedPointCount_),
+        awaited: forceDrawToScreen,
+        parked: !Number.isFinite(props.renderInterval),
+      }
+      const { restart, redraw } = picture.follow(frame, {
+        points: (ifsPipeline3D ?? ifsPipeline)!,
+        filter: adaptiveFilter(),
+        grading: colorGradingPipeline()!,
+      })
+      if (restart) {
+        restartPoints()
+        spreadPoints()
+      }
+      if (redraw) forceDrawToScreen = true
     }
 
     function estimateIterations(
@@ -930,7 +976,7 @@ export function Flam3(props: Flam3Props) {
         }
         if (persistChains) resetPointStatePending = false
         for (let i = 0; i < iterationCount; i++) {
-          pipeline.run(pass, props.pointCountPerBatch)
+          pipeline.run(pass, picture.batch(props.pointCountPerBatch))
         }
       }
       pass.end()
@@ -948,7 +994,9 @@ export function Flam3(props: Flam3Props) {
       lastPresentMs = performance.now()
       const skipItersFactor =
         1 + animatedFlame().renderSettings.skipIters * 0.05
-      const pts = Math.max(1, accumulatedPointCount_)
+      pictureSide = picture.side()
+      // As many as the whole canvas would have at this density.
+      const pts = Math.max(1, accumulatedPointCount_) / pictureSide ** 2
       const rawInv = (bucketProbabilityInv() / pts) * skipItersFactor
       currentAveragePointCountPerBucketInv =
         Number.isFinite(rawInv) && rawInv > 0 ? rawInv : 0
@@ -966,7 +1014,7 @@ export function Flam3(props: Flam3Props) {
       const limitWrites = timestampWrites.brightnessLimitMs
       frameBrightnessPass?.record(encoder, info, pipeline, limitWrites)
       const view = context.getCurrentTexture().createView({ label: 'canvas' })
-      pipeline.draw(encoder, view, timestampWrites.colorGradingMs)
+      picture.draw(encoder, view, pipeline, timestampWrites.colorGradingMs)
     }
 
     interface TickStatus {
@@ -989,15 +1037,15 @@ export function Flam3(props: Flam3Props) {
         : batchIndex < OUTPUT_EVERY_FRAME_BATCH_INDEX ||
           batchIndex % OUTPUT_INTERVAL_BATCH_INDEX === 0
 
-      const iterationCount = estimateIterations(
-        exportMode,
-        timings,
-        periodicPresentDue,
-      )
+      const iterationCount = picture.fading()
+        ? 0
+        : estimateIterations(exportMode, timings, periodicPresentDue)
 
       const accumulatedAfter =
         accumulatedPointCount_ +
-        props.pointCountPerBatch * plotsPerChainBaked * iterationCount
+        picture.batch(props.pointCountPerBatch) *
+          plotsPerChainBaked *
+          iterationCount
 
       const isQualityReached = !continueRendering(accumulatedAfter)
       const isExportReady = currentExportCb !== undefined && isQualityReached
@@ -1007,11 +1055,12 @@ export function Flam3(props: Flam3Props) {
       const isAutoFpsReady = isAutoFpsActive && isQualityReached
 
       const shouldRenderFinalImage =
-        forceDrawToScreen ||
-        (!exportMode && (frameBrightnessPass?.holding() ?? false)) ||
-        (isExportReady || isAutoFpsReady
-          ? accumulatedAfter !== lastExportRenderedPointCount
-          : periodicPresentDue)
+        !picture.unseen() &&
+        (forceDrawToScreen ||
+          (!exportMode && (frameBrightnessPass?.holding() ?? false)) ||
+          (isExportReady || isAutoFpsReady
+            ? accumulatedAfter !== lastExportRenderedPointCount
+            : periodicPresentDue))
 
       const hadWork =
         clearRequested || iterationCount > 0 || shouldRenderFinalImage
@@ -1089,6 +1138,7 @@ export function Flam3(props: Flam3Props) {
       if (!props.isExportRenderer && props.setCurrentQuality !== undefined) {
         setInstanceAccumulatedPointCount(completedCount)
       }
+      const gpuDone = picture.submitted(status.iterationCount)
       latestQueueFence = device.queue.onSubmittedWorkDone()
 
       if (props.isExportRenderer ?? false) {
@@ -1116,6 +1166,7 @@ export function Flam3(props: Flam3Props) {
       void latestQueueFence
         .then(
           () => {
+            gpuDone()
             props.onCompletedPointCount?.({
               count: completedCount,
               completedAtMs: performance.now(),
@@ -1149,6 +1200,7 @@ export function Flam3(props: Flam3Props) {
       const colorGradingPipeline_ = colorGradingPipeline()!
       const currentExportCb = props.onExportImage
       const exportMode = exportDriverActive()
+      takePace(exportMode || currentExportCb !== undefined)
       const timings = timestampQuery.average()
 
       const status = evaluateTickStatus(exportMode, timings, currentExportCb)
@@ -1191,6 +1243,7 @@ export function Flam3(props: Flam3Props) {
       covered: () => props.covered ?? false,
       continueRendering: () =>
         continueRendering(accumulatedPointCount_) ||
+        picture.changing() ||
         (frameBrightnessPass?.holding() ?? false),
       hasAccumulatedPoints: () => accumulatedPointCount_ > 0,
       latestQueueFence: () => latestQueueFence,
