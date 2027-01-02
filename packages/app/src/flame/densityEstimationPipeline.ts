@@ -18,6 +18,9 @@ const bindGroupLayout = tgpu.bindGroupLayout({
   estimatorCurve: {
     uniform: f32,
   },
+  reach: {
+    uniform: f32,
+  },
   accumulationBuffer: {
     storage: arrayOf(Bucket),
     access: 'readonly',
@@ -54,6 +57,7 @@ export function createDensityEstimationPipeline(
   const estimatorCurveBuffer = root
     .createBuffer(f32, estimatorCurve)
     .$usage('uniform')
+  const reachBuffer = root.createBuffer(f32, 1).$usage('uniform')
 
   const bindGroup = root.createBindGroup(bindGroupLayout, {
     accumulationBuffer,
@@ -61,6 +65,7 @@ export function createDensityEstimationPipeline(
     textureSize: textureSizeBuffer,
     qualityK: qualityKBuffer,
     estimatorCurve: estimatorCurveBuffer,
+    reach: reachBuffer,
   })
 
   const estimate = tgpu.computeFn({
@@ -107,16 +112,16 @@ export function createDensityEstimationPipeline(
       f32(MAX_SIGMA),
     )
 
-    filterParamsBuffer[texelIndex]!.sigma = sigma
+    filterParamsBuffer[texelIndex]!.sigma = sigma * bindGroupLayout.$.reach
   })
 
   const pipeline = root
     .createComputePipeline({ compute: estimate })
     .with(bindGroup)
+  let [width, height] = textureSize
 
   return {
     run: (pass: GPUComputePassEncoder) => {
-      const [width, height] = textureSize
       pipeline
         .with(pass)
         .dispatchWorkgroups(
@@ -124,6 +129,12 @@ export function createDensityEstimationPipeline(
           ceil(height / GROUP_SIZE_Y),
           1,
         )
+    },
+    /** `reach` scales every width: a picture of fewer texels spreads over fewer. */
+    setSize: (size: readonly [number, number], reach: number) => {
+      ;[width, height] = size
+      textureSizeBuffer.write(vec2i(...size))
+      reachBuffer.write(reach)
     },
     setQualityK: (value: number) => {
       qualityKBuffer.write(value)
@@ -135,6 +146,7 @@ export function createDensityEstimationPipeline(
       textureSizeBuffer.destroy()
       qualityKBuffer.destroy()
       estimatorCurveBuffer.destroy()
+      reachBuffer.destroy()
     },
   }
 }

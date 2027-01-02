@@ -61,7 +61,7 @@ export function createAdaptiveBlurPipeline(
     (typeof vBlurBindGroupLayout)['entries']['postprocessBuffer']
   >,
 ) {
-  const [width, height] = textureSize
+  let [width, height] = textureSize
   const pixelCount = width * height
 
   const textureSizeBuffer = root
@@ -206,6 +206,10 @@ export function createAdaptiveBlurPipeline(
           ceilMath(height / GROUP_SIZE_Y),
           1,
         )
+    },
+    setSize: (size: readonly [number, number]) => {
+      ;[width, height] = size
+      textureSizeBuffer.write(vec2i(...size))
     },
     destroy: () => {
       tempBuffer.destroy()

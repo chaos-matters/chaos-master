@@ -1499,7 +1499,7 @@ export function MainWorkspace(props: AppProps) {
     audioModulationSuspended,
     canvasFlame,
   )
-  renderedFlame.followRunning(audioModulating)
+  renderedFlame.followRunning(audioModulating, () => props.hardwareTier)
   useWorkspaceGlassBusy({ timeline, history, exportStore, audioModulating })
 
   // Sonification loop: synthesizes audio in real-time from flame structure.

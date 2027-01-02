@@ -42,7 +42,7 @@ export const ColorGradingUniforms = struct({
   outputAlpha: f32,
   /** Power of depth-based brightness modulation */
   depthColorPower: f32,
-  /** Direction of the 3D lighting (x, y, z, w unused) */
+  /** Direction of the 3D lighting (x, y, z), and the picture's height as a share of the canvas's (w) */
   lightDirection: vec4f,
   /** Strength of directional lighting */
   lightPower: f32,
@@ -125,19 +125,11 @@ export function createColorGradingPipeline(
     .createBuffer(arrayOf(PaletteEntry, entryCount))
     .$usage('storage')
 
-  onCleanup(() => {
-    vramLog('[colorGrading] Destroying paletteBuffer')
-    paletteBuffer.destroy()
-  })
-
   if (palette) {
     const sorted = [...palette.entries].sort((a, b) => a.position - b.position)
-    const entries = sorted.map((entry) => ({
-      a: entry.a,
-      b: entry.b,
-      position: entry.position,
-    }))
-    paletteBuffer.write(entries)
+    paletteBuffer.write(
+      sorted.map(({ a, b, position }) => ({ a, b, position })),
+    )
   }
 
   // A canvas with no frame limit shows every colour as graded.
@@ -145,6 +137,8 @@ export function createColorGradingPipeline(
     ? undefined
     : root.createBuffer(FrameLight, UNLIMITED).$usage('storage')
   onCleanup(() => {
+    vramLog('[colorGrading] Destroying paletteBuffer')
+    paletteBuffer.destroy()
     unlimited?.destroy()
   })
 
@@ -412,7 +406,8 @@ export function createColorGradingPipeline(
 
       // Z scale factor to balance screen pixels with depth range.
       // Lowered from 150 to 100 to smooth out normal calculations on high-frequency fractal depth transitions.
-      const zScale = f32(100.0)
+      // A smaller picture has its neighbours further apart, so its slopes count for less.
+      const zScale = f32(100.0) * uniforms.lightDirection.w
       const normal = normalize(
         vec3f(
           mul(sub(f32(0), dz_dx), zScale),
@@ -478,6 +473,10 @@ export function createColorGradingPipeline(
     .with(bindGroup)
 
   return {
+    /** Grades a picture of this size from now on, at most the buffer's. */
+    setSize: (size: readonly [number, number]) => {
+      textureSizeBuffer.write(vec2i(...size))
+    },
     /** Records the pass that grades the whole accumulation into `view`. */
     draw: (
       encoder: GPUCommandEncoder,

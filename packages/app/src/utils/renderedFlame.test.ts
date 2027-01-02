@@ -2,7 +2,7 @@
 // new frame of music is limited, an edit under a standing overlay rebases, a
 // paused overlay rebases, no overlay is off, and a main-canvas export without
 // music switches the limit off for its frames. And the zoom factor the
-// cameras draw at.
+// cameras draw at, and which devices may draw a smaller picture to the music.
 import { createRoot, createSignal } from 'solid-js'
 import { createStore } from 'solid-js/store'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -14,6 +14,7 @@ import { createRenderedFlame } from './renderedFlame'
 import type { AudioTargetValue } from './audioMapping'
 import type { FrameBrightnessControl, FrameBrightnessDraw, } from '@/comfort/frameBrightnessControl'
 import type { FlameDescriptor } from '@/flame/schema/flameSchema'
+import type { HardwareTier } from '@/utils/hardwareTier'
 
 const exposureAt = (value: number): AudioTargetValue[] => [
   { target: { kind: 'renderSetting', param: 'exposure' }, value },
@@ -43,6 +44,7 @@ function setup() {
       }
     }
     return {
+      rendered,
       setFlame,
       setValues,
       setRunning,
@@ -161,5 +163,50 @@ describe('the zoom the music makes of the flame', () => {
       expect(rendered.zoomFactor()).toBe(1)
       dispose()
     })
+  })
+})
+
+describe('the music in the flame', () => {
+  const tiers: [HardwareTier | null, boolean][] = [
+    [null, true],
+    ['low', true],
+    ['mid', true],
+    ['high', false],
+    ['ultra', false],
+  ]
+  it.each(tiers)(
+    'on tier %s, may be drawn smaller if the canvas is too slow: %s',
+    (tier, may) => {
+      createRoot((dispose) => {
+        const rendered = createRenderedFlame(
+          () => examples.initExample,
+          () => exposureAt(1),
+        )
+        rendered.followRunning(
+          () => true,
+          () => tier,
+        )
+        expect(rendered.musicFrame() !== undefined).toBe(may)
+        dispose()
+      })
+    },
+  )
+
+  it('is another frame for each of the music, the same under an edit, and none while it is paused', () => {
+    const { rendered, setFlame, setValues, setRunning, dispose } = setup()
+    const frame = () => {
+      rendered()
+      return rendered.musicFrame()!()
+    }
+    setValues(exposureAt(1))
+    const first = frame()
+    expect(first).toBeDefined()
+    setFlame('renderSettings', 'exposure', 0.3)
+    expect(frame()).toBe(first)
+    setValues(exposureAt(1))
+    expect(frame()).not.toBe(first)
+    setRunning(false)
+    expect(frame()).toBeUndefined()
+    dispose()
   })
 })

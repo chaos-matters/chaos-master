@@ -717,6 +717,10 @@ export function createIFSPipeline(
   // `.with()` binds resources onto the cached base pipeline without recompiling.
   const ifsPipeline = basePipeline.with(camera.bindGroup).with(bindGroup)
   return {
+    /** The size of the picture the points land in, at most the buffer's. */
+    setOutputSize: (size: readonly [number, number]) => {
+      outputTextureDimensionBuffer.write(vec2i(...size))
+    },
     run: (pass: GPUComputePassEncoder, pointCount: number) => {
       ifsPipeline
         .with(pass)
