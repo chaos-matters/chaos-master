@@ -171,6 +171,7 @@ function canvas({ stochastic = false, orbits = false } = {}) {
   )
   const [capture, setCapture] = createSignal<ExportImageType>()
   const [parked, setParked] = createSignal(false)
+  const [blendWeight, setBlendWeight] = createSignal(0)
   let frame: MusicFrame | undefined
   const timeline = createRoot(() => createTimelineState())
   render(() => (
@@ -207,6 +208,7 @@ function canvas({ stochastic = false, orbits = false } = {}) {
                 musicFrame={() => frame}
                 onExportImage={capture()}
                 flameDescriptor={flame}
+                blendWeight={blendWeight()}
                 edgeFadeColor={vec4f(0)}
               />
             </TimelineContextProvider>
@@ -225,6 +227,7 @@ function canvas({ stochastic = false, orbits = false } = {}) {
     setCapture,
     setParked,
     edit,
+    blend: () => setBlendWeight((now) => now + 0.01),
     /** `frames` new frames of music, each moving the shape, the zoom or the light. */
     music: async (
       frames: number,
@@ -334,14 +337,15 @@ describe('a canvas too slow for the music', () => {
     expect(seen.widths).toEqual(widths(8))
   })
 
-  it.each(['an edit', 'a pan'])(
+  it.each(['an edit', 'a pan', 'a blend'])(
     'stays full for %s while the music only moves the light',
     async (by) => {
-      const { music, edit } = canvas()
+      const { music, edit, blend } = canvas()
       for (let i = 0; i < 12; i++) {
         await music(1, 'light')
         if (by === 'an edit') edit()
-        else pan()
+        else if (by === 'a pan') pan()
+        else blend()
         await tick()
         expect(seen.widths).toEqual(widths(8))
       }

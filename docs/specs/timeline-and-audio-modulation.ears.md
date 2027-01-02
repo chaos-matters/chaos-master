@@ -1401,8 +1401,8 @@ colours change meanwhile, and then fade the full one in over it. From then on an
 edit shall show in full at once, and so shall a flame the canvas has not drawn
 yet and each change behind a dialog. A device of tier High or Ultra, measured or
 picked in Settings, shall always draw the full picture, and so shall any device
-that keeps up, a canvas that no music moves, one that only edits move, and every
-picture that is exported, saved or shared.
+that has kept up so far, a canvas that no music moves, one that only edits move,
+and every picture that is exported, saved or shared.
 
 _(`utils/renderedFlame.ts:40` (`mayDrawSmaller`), `flame/musicPace.ts:16` (`SLOW_MS`),
 `:18` (`LASTS_MS`), `:47` (`createMusicPace`), `flame/musicFrame.ts:24` (`createMusicWatch`), `:20` (`zooms`), `flame/musicPicture.ts:31` (`createMusicPicture`),
@@ -1413,13 +1413,13 @@ _(`utils/renderedFlame.ts:40` (`mayDrawSmaller`), `flame/musicPace.ts:16` (`SLOW
 `:220` "that looks faster by its small pictures than it is: one try, then small to the end",
 `renderedFlame.test.ts:178` "on tier %s, may be drawn smaller if the canvas is too slow: %s",
 `CanvasViewport.wiring.test.tsx:396` "hears of the music in the flame, while it may draw it smaller",
-`Flam3.musicPicture.test.tsx:276` "draws every part small while the music moves the shape, and full again after it",
-`:325` "draws every part small while the music moves the zoom alone",
-`:312` "hands a capture the full picture while it is %s",
-`:338` "stays full for %s while the music only moves the light",
-`:369` "shows a change of the colours after one batch of the full picture",
-`:379` "draws each change behind a dialog once, and in full",
-`:359` "keeps the light of the full picture",
+`Flam3.musicPicture.test.tsx:279` "draws every part small while the music moves the shape, and full again after it",
+`:328` "draws every part small while the music moves the zoom alone",
+`:315` "hands a capture the full picture while it is %s",
+`:341` "stays full for %s while the music only moves the light",
+`:373` "shows a change of the colours after one batch of the full picture",
+`:383` "draws each change behind a dialog once, and in full",
+`:363` "keeps the light of the full picture",
 `musicFrame.test.ts:40` "is one of the camera only where the music changes the zoom",
 `musicPicture.test.ts:116` "draws every part at half the size when the GPU is too slow",
 `:139` "draws the full picture unseen after the music, then fades it in" and
